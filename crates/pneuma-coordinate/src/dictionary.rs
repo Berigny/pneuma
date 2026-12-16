@@ -541,4 +541,26 @@ mod tests {
         }
         assert_eq!(next, facets.len());
     }
+
+    /// The app's own case (E43-T01): primes whose product is exactly
+    /// 2^32 - 1 still share one modulus.
+    #[test]
+    fn primes_whose_product_is_u32_max_share_a_modulus() {
+        let facets: Vec<Facet> = [3u32, 5, 17, 257, 65_537]
+            .into_iter()
+            .map(|p| Facet {
+                id: format!("f.p{p}"),
+                prime: p,
+                family: 0,
+            })
+            .collect();
+        assert_eq!(
+            groups(&facets),
+            [Group {
+                modulus: u32::MAX,
+                start: 0,
+                end: 5
+            }]
+        );
+    }
 }

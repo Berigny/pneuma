@@ -142,7 +142,7 @@ One array, `sha256`, of digests. An entry that is not 64 lowercase hex digits is
 - **S16-S20.** An allow entry passes its own lines only, and fails unused; each list refuses an entry without a reason or a field; an ordinary word must be a term, listed once; the repository's lists load.
 - **S22.** Digests: case, length, hex, twice, empty; the repository's are sorted.
 - **S60.** Kept entries: two load with their lines and digests; an empty list keeps nothing; a missing or blank path, a missing digest, a missing reason, a digest in capitals, short, long or not hex, a path twice and an unknown field each fail with their code and line; the repository's list loads.
-- **S61.** A kept file at its bytes passes its path's term, `not UTF-8` and `not JSON`, alone and in each check, and not a term on its line; at other bytes it fails `not as kept` and passes nothing; an entry whose file is gone is `unused kept entry`; the delete guard and purity check read no list; a list that does not load stops the run, and none keeps nothing.
+- **S61.** A kept file at its bytes passes its path's term, `not UTF-8` and `not JSON`, alone and in each check, and not a term on its line; at other bytes it fails `not as kept` and passes nothing; an entry whose file is gone is `unused kept entry`; the delete guard and purity check read no list; a list that does not load, or cannot be read, stops the run, and none keeps nothing.
 
 ## 5. Model names
 

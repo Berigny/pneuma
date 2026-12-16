@@ -1830,6 +1830,16 @@ mod tests {
         // covered is the largest size, not the latest checkpoint.
         assert_eq!(report.covered.as_ref().map(|c| c.0), Some(5));
 
+        // The app's own case (E43-T01): a size equal to its own seq is not
+        // below it, though as many usable lines come before it (seq 7 is
+        // read twice).
+        let mut log = Log::sample();
+        let content = log.content();
+        log.seq -= 1;
+        log.push_checkpoint(&content, Some(&SEED));
+        let report = verify_lines(&log.lines);
+        assert_eq!(codes(&report), ["S_SEQ_GAP@7", "S_CHECKPOINT_MISMATCH@7"]);
+
         // Two checkpoints of the same size: the first in reading order.
         let mut log = Log::sample();
         let first = log.checkpoint.clone().unwrap().0;
@@ -2432,6 +2442,9 @@ mod tests {
             }
             assert_eq!(tree.root(0), None);
             assert_eq!(tree.root(i + 2), None);
+            // The app's own case (E43-T01): a size with bits above the
+            // tallest subtree is more than the leaves too.
+            assert_eq!(tree.root(usize::MAX), None);
         }
     }
 

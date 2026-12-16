@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 
 use common::{config, stand_in, terms, what, Fixture};
 use pneuma_scan::{
-    digest, files, run, run_checks, run_without, CargoCommand, Check, Input, KEPT, NAMES,
+    digest, files, run, run_checks, run_without, CargoCommand, Check, Input, ScanError, KEPT, NAMES,
 };
 
 /// A term that is not ordinary and no alias may follow.
@@ -632,6 +632,15 @@ fn s61_a_kept_file_passes_its_name_and_encoding_at_its_bytes_only() {
     f.write(KEPT, b"[[kept]]\npath = \"a\"\n");
     assert!(run_checks(&checks, input).is_err());
     std::fs::remove_file(f.root.join(KEPT)).expect("the list");
+    // One that cannot be read, a folder in its place, stops it too.
+    std::fs::create_dir(f.root.join(KEPT)).expect("a folder");
+    assert_eq!(
+        run_checks(&checks, input).err(),
+        Some(ScanError::Read {
+            path: KEPT.to_owned()
+        })
+    );
+    std::fs::remove_dir(f.root.join(KEPT)).expect("the folder");
     assert_eq!(
         summary(&run_checks(&checks, input).expect("a run")),
         [

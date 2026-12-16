@@ -327,24 +327,40 @@ fn member<'a>(members: &'a mut [(String, Value)], key: &str) -> &'a mut Value {
 
 #[test]
 fn a_media_type_s_two_tokens_are_each_checked() {
+    // Without inline content, which only application/json may carry.
     let with_type = |media_type: &str| {
         let media_type = media_type.to_owned();
         edited(move |members| {
             let Value::Object(content) = member(members, "content") else {
                 panic!("content");
             };
+            content.retain(|(k, _)| k != "inline");
             *member(content, "media_type") = Value::String(media_type.clone());
         })
     };
-    assert!(object::check(&with_type("application/json")).is_ok());
+    for good in ["application/json", "text/plain", "0/x!#$&^_.+-9"] {
+        assert!(object::check(&with_type(good)).is_ok(), "{good}");
+    }
     for bad in [
         "Application/json",
         "application/Json",
         "applic ation/json",
         "application/js on",
+        "-text/plain",
+        "text/-plain",
+        "text/",
+        "/plain",
+        "textplain",
     ] {
         let err = object::check(&with_type(bad)).expect_err(bad);
-        assert_eq!(err.code, Code::Shape, "{bad}");
+        assert_eq!(
+            (err.code, err.detail.as_str()),
+            (
+                Code::Shape,
+                "/content/media_type: must be a lowercase type/subtype"
+            ),
+            "{bad}"
+        );
     }
 }
 

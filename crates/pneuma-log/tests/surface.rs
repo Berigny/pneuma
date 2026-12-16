@@ -11,8 +11,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use pneuma_evidence::json::{self, Value};
+use pneuma_evidence::Code;
 use pneuma_log::merkle::{self, Digest, MAX_SIZE};
-use pneuma_log::{Checkpoint, Entry, FindingCode};
+use pneuma_log::{Checkpoint, Entry, FindingCode, Verifier, VerifyOptions};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../evidence/test-vectors/store")
@@ -144,6 +145,48 @@ fn the_largest_tree_still_proves_it_extends_a_one_leaf_tree() {
         &new_root,
         &proof
     ));
+}
+
+#[test]
+fn findings_that_share_a_seq_and_a_code_keep_their_lines_order() {
+    // The records-and-checkpoint export: line 2 creates a record at seq 3
+    // and line 3 updates it at seq 4, naming it as its prev.
+    let path = root().join("exports/002-records-and-checkpoint/000001.jsonl");
+    let text = fs::read_to_string(&path).expect("a segment");
+    let lines: Vec<&str> = text.lines().collect();
+    // Line 2 again, claiming seq 4, with its record's key changed so that
+    // its object no longer has its id: an invalid object, found at once.
+    let changed = lines[2]
+        .replacen("\"seq\":3", "\"seq\":4", 1)
+        .replace("INS-TEST-000001", "INS-TEST-000002");
+    assert_ne!(changed, lines[2]);
+    // The update first, whose prev is never held, so step 6 decides it only
+    // at the end; then the changed line.
+    let mut verifier = Verifier::new(VerifyOptions::default());
+    for line in [lines[0], lines[1], lines[3], changed.as_str()] {
+        verifier.push_line(line.as_bytes());
+    }
+    let report = verifier.finish();
+    let cores: Vec<Option<Code>> = report
+        .findings
+        .iter()
+        .filter(|f| f.seq == Some(4) && f.code == FindingCode::ObjectInvalid)
+        .map(|f| f.core)
+        .collect();
+    // The update's line comes first, though its finding was decided last.
+    assert_eq!(cores, [Some(Code::PrevMissing), Some(Code::IdMismatch)]);
+}
+
+#[test]
+fn the_verifier_reads_the_genesis_from_the_first_line() {
+    let path = root().join("exports/002-records-and-checkpoint/000001.jsonl");
+    let text = fs::read_to_string(&path).expect("a segment");
+    let mut verifier = Verifier::new(VerifyOptions::default());
+    assert!(verifier.genesis().is_none());
+    verifier.push_line(text.lines().next().expect("a line").as_bytes());
+    let genesis = verifier.genesis().expect("the genesis");
+    assert_eq!(genesis.name, "cer-demo");
+    assert_eq!(genesis.signer, "service:evidence-store/cer-demo");
 }
 
 mod bound;
