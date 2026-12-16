@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-16
 
+### Owner's decision: withdrawal as the everyday act, erasure kept for secrets
+
+The owner prefers an append-only, immutable vault, where taking a record out of use is a matter of access rather than destruction, as the dss codebase does with a redaction entry that points to the original and changes its metadata. The owner chose both: the person's everyday act is to withdraw a record, an appended event that hides it from recall, `get` and the brief and can be undone by a later restore, and keeps its content; erasure, which shreds the blob key and deletes the blob, stays as the rare act for a captured secret or a request to delete someone's data. Design 6 ("Withdrawal and erasure"), its recall step 6 and the first slice's viewer now say so. The erasure tickets already closed, E08-T01 to E08-T06, stand as built; withdrawal is planned as a new Epic 08 ticket.
+
 ### Readings of taint sources
 
 Found at F8.1c ([E14-T03](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md)): readings of design 7's "Taint" and design 12's item 7 where the design and foundation are silent. They replace the thin capture's refusal of a taint source's tool with `later-step`. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the [capture contract](contracts/capture.md) (readings 44 to 47 and section 9), the [decide contract](contracts/decide.md) (readings 88 and 89), the [state contract](contracts/state.md) (reading 55) and the [profile contract](contracts/profile.md) (reading 36).
