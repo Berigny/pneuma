@@ -42,5 +42,5 @@ implementation_status:
   scope: draft
   ticket_acceptance: not run
   ci_on_github: not run
-  milestone_review: pending
+  milestone_review: "recorded in findings/03-milestone-review.md at 979e0da: no must, five should (L01 to L05) for the owner, eleven nits; the nit fixes 72fbc91 to 0bb5839 are on the E08-T99 branch; CI and the owner's Hence step pending"
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

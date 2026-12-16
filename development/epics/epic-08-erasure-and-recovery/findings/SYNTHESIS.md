@@ -3,7 +3,8 @@
 | Finding | Status | Consequence |
 |---|---|---|
 | [01 · CER has no erasure yet, so gate B tests replay after erasure](01-erasure-risk.md) | Checked against the plan | Gate B and the canary together test risk 3 and the erasure half of risk 7. |
-| [02 · Questions 4, 7, 20 and 26 are due in F5](02-open-questions.md) | Open: question 4 in part, the rest not yet recorded | Three tickets record the defaults in `docs/decisions.md`, or the owner's choice. |
+| [02 · Questions 4, 7, 20 and 26 are due in F5](02-open-questions.md) | Checked in E08-T99: each default is in `docs/decisions.md` | Questions 20 and 26 on 2026-12-15 under "Readings of the erasure steps", question 7 on 2026-12-16 under "Readings of the recovery key", and question 4's verifier part on 2026-12-16 under "Defaults taken: question 4's verifier part". Gate B is recorded on 2026-12-16, "Gate B: erasure replay holds". |
+| [03 · The F5 milestone review](03-milestone-review.md) | Recorded at `979e0da`; nit fixes on the E08-T99 branch | 16 findings, no "must", 5 "should" and 11 nits. The five "should", L01 to L05, are for the owner: a restore undoes later withdrawals, the recovery secret restores reading but not the store key, a capturer kept across an erasure joins new copies to the erased record, the `erasure-reapplied` event is unchecked, and a withdrawal leaves its copies served. Five nits are fixed and rechecked, `72fbc91` to `0bb5839` and the ticket's text; the rest are recorded with their reasons. No claim's overturn condition is shown. |
 
 ## Resolution order
 
@@ -19,4 +20,6 @@
 | Decision | Who confirms | Evidence to record |
 |---|---|---|
 | Keep or change the defaults of questions 7, 20 and 26, and question 4's verifier part | The owner | An entry in `docs/decisions.md` for each, at its step |
-| If gate B fails: the amendment to design 5 and 6 on which counted items survive erasure | The owner | The amendment in `docs/design.md`, and gate B's record in `docs/decisions.md`, before F6 |
+| If gate B fails: the amendment to design 5 and 6 on which counted items survive erasure | The owner | Not needed: gate B holds (`docs/decisions.md`, 2026-12-16) |
+| The "should" findings L01 to L05 of the milestone review | The owner | Each choice in `docs/decisions.md`, and its fix with a test that fails before it |
+| State reading 56 (the fold takes a prompt's erasure) and vault reading 71 (a matched paste stays Collapsed, so recall skips it once its capture is erased) | The owner | Each choice in `docs/decisions.md` |
