@@ -121,7 +121,7 @@ fn self_subject(n: u64) -> Subject {
     }
 }
 
-fn of_record(id: &RecordId) -> Subject {
+pub fn of_record(id: &RecordId) -> Subject {
     Subject {
         kind: SubjectType::Record,
         key: id.to_string(),
@@ -256,6 +256,19 @@ impl<L: Ledger> Session<L> {
     /// display witness and its stored default `b1` with `also`, in one
     /// capture batch.
     pub fn turn(&mut self, n: u64, also: &[&str]) {
+        self.turn_with(n, also, 2, &|_, _| Vec::new());
+    }
+
+    /// [`Session::turn`] in chat session `session` (the turns of another
+    /// than 2 with no previous turn), with the events `extra` gives, from
+    /// the turn's id and the batch's stamp, last in its batch.
+    pub fn turn_with(
+        &mut self,
+        n: u64,
+        also: &[&str],
+        session: u64,
+        extra: &dyn Fn(&RecordId, Data) -> Vec<Record>,
+    ) {
         let read = self.head();
         let received = self.vault.last_received();
         let at = self.clock_at();
@@ -264,7 +277,7 @@ impl<L: Ledger> Session<L> {
             vec![
                 ("client", Data::text("claude-code")),
                 ("scope", Data::text(key32(1))),
-                ("session", Data::text(key32(2))),
+                ("session", Data::text(key32(session))),
                 ("turn", Data::text(key32(turn_key))),
                 ("labels", labels()),
                 ("screen", screen()),
@@ -286,7 +299,7 @@ impl<L: Ledger> Session<L> {
                 data: Data::map(data),
             }
         });
-        let previous = self.turns.last().cloned();
+        let previous = self.turns.last().cloned().filter(|_| session == 2);
         if let Some(prev) = &previous {
             batch.records.push(Record {
                 kind: Kind::NextPrompt,
@@ -342,6 +355,7 @@ impl<L: Ledger> Session<L> {
             ])),
             data: Data::map(Vec::<(String, Data)>::new()),
         });
+        batch.records.extend(extra(&turn, stamp(read, received)));
         self.vault.write_capture(&batch).unwrap();
         self.prompts.push(prompt);
         self.turns.push(turn);

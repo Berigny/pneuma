@@ -100,6 +100,14 @@ STEPS = [
     ({"step": "recall", "query": {"text": "a", "limit": "4294967296"}}, "bad-decimal"),
     ({"step": "recall", "query": {"text": "a", "place": 1}}, "bad-member"),
     ({"step": "recall", "query": {"text": "\t"}}, "bad-text"),
+    ({"step": "checkpoint"}, None),
+    ({"step": "checkpoint", "size": "1"}, "bad-member"),
+    ({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}, None),
+    ({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000"}, "bad-member"),
+    ({"step": "erase", "record": "sha256:000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}, "bad-member"),
+    ({"step": "erase", "record": "sha256:000000000000000000000000000000000000000000000000000000000000000g", "by": "human:00000000000000000000000000000000"}, "bad-member"),
+    ({"step": "erase", "record": "sha512:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}, "bad-member"),
+    ({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:0000000000000000000000000000000"}, "bad-member"),
     ({"step": "paste", "session": "s", "id": "p", "text": "hi"}, None),
     ({"step": "paste", "session": "s", "id": "p"}, "bad-member"),
     ({"step": "paste", "session": 1, "id": "p", "text": "hi"}, "bad-member"),
@@ -200,6 +208,22 @@ class Spine(unittest.TestCase):
                      if f["finding"] in ("blob-altered", "log-invalid") and "record" in f}
             self.assertEqual(named, {s["names"]["b"]}, p["plant"])
             self.assertFalse(any(f.get("record") == s["names"]["a"] for f in report["findings"]))
+
+
+class EraseOne(unittest.TestCase):
+    def test_the_scenario_file_is_a_fresh_run(self):
+        build()
+        path = ROOT / gen.ERASE_ONE
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), gen.BUILT["erase-one"])
+
+    def test_the_erasure_names_the_paste_and_the_verifier_lists_t1(self):
+        build()
+        s = gen.BUILT["erase-one"]
+        names = s["names"]
+        erased = next(x["expect"] for x in s["steps"] if x["step"] == "erase")
+        self.assertEqual((erased["record"], erased["copies"]), (names["t1"], [names["x1"]]))
+        for v in [x["expect"] for x in s["steps"] if x["step"] == "verify"]:
+            self.assertEqual((v["passed"], v["findings"], v["erased"]), (True, [], [names["t1"]]))
 
 
 if __name__ == "__main__":

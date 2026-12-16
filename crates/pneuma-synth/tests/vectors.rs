@@ -158,7 +158,7 @@ fn texts_the_vectors_cannot_hold() {
 #[test]
 fn form_cases() {
     let cases = file("forms.json");
-    assert_eq!(cases.len(), 10);
+    assert_eq!(cases.len(), 13);
     for c in cases {
         let name = c["name"].as_str().unwrap();
         let got = check(&c["input"]["scenario"]);
@@ -322,6 +322,35 @@ fn the_form_member_by_member() {
         (
             serde_json::json!({"step": "capture", "event": {"event": "prompt", "session": "s", "turn": "t", "text": "hi"}}),
             None,
+        ),
+        (serde_json::json!({"step": "checkpoint"}), None),
+        (
+            serde_json::json!({"step": "checkpoint", "size": "1"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}),
+            None,
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha256:000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha256:000000000000000000000000000000000000000000000000000000000000000g", "by": "human:00000000000000000000000000000000"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha512:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:00000000000000000000000000000000"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "erase", "record": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "by": "human:0000000000000000000000000000000"}),
+            Some("bad-member"),
         ),
         (
             serde_json::json!({"step": "paste", "session": "s", "id": "p", "text": "hi"}),

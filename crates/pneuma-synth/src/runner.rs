@@ -23,8 +23,8 @@ use pneuma_profile::{
 use pneuma_recall::{recall, terms, Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_state::State;
 use pneuma_vault::{
-    blob_folder, Durable, Entropy, FileKeyStore, Ledger, NoFaults, Seams, SeededEntropy,
-    SyncDurable, Vault, VaultError, Written, BLOBS,
+    blob_folder, Durable, Entropy, ErasureReason, FileKeyStore, Ledger, NoFaults, Seams,
+    SeededEntropy, SyncDurable, Vault, VaultError, Written, X25519Seal, BLOBS,
 };
 use pneuma_verify::{codes_as_of, verify_export, verify_vault, Report};
 use serde_json::{json, Map, Value};
@@ -91,6 +91,7 @@ pub struct Runner<L: Ledger> {
     traces: Vec<Trace>,
     capturer: Option<Memory>,
     sync: bool,
+    signer: SeedSigner,
 }
 
 fn str_of<'v>(v: &'v Value, name: &str) -> Result<&'v str, RunError> {
@@ -287,8 +288,8 @@ pub fn advance(t: Timestamp, ms: u64) -> Timestamp {
 }
 
 /// A report as a verify step's outcome: whether it passed, the seq checked
-/// up to, each finding with the record it names, and each graded record's
-/// grade, by record.
+/// up to, each finding with the record it names, the records erased, and
+/// each graded record's grade, by record.
 pub fn report_outcome(r: &Report) -> Value {
     let findings: Vec<Value> = r
         .findings
@@ -312,6 +313,7 @@ pub fn report_outcome(r: &Report) -> Value {
         "passed": r.passed(),
         "as_of": r.as_of.0.to_string(),
         "findings": findings,
+        "erased": r.erased.iter().map(RecordId::as_str).collect::<Vec<_>>(),
         "grades": grades
             .iter()
             .map(|(record, grade)| json!({"record": record, "grade": grade}))
@@ -348,6 +350,7 @@ impl<L: Ledger> Runner<L> {
             recovery,
             &rules,
         )?;
+        let signer = signer.clone();
         vault.append_events(&[setting(&setup)?])?;
         let watch = vault.log().watch();
         let capture_seed = hex_bytes(&setup["capture_seed"], "capture_seed")?;
@@ -368,6 +371,7 @@ impl<L: Ledger> Runner<L> {
             traces: Vec::new(),
             capturer: None,
             sync,
+            signer,
         };
         runner.catch_up()?;
         Ok(runner)
@@ -716,6 +720,8 @@ impl<L: Ledger> Runner<L> {
             Some("export") => self.export().map(|o| (o, None)),
             Some("verify") => self.verify(&s["of"]).map(|o| (o, None)),
             Some("expect") => self.expect().map(|o| (o, None)),
+            Some("checkpoint") => self.checkpoint().map(|o| (o, None)),
+            Some("erase") => self.erase(s).map(|o| (o, None)),
             _ => Err(ScenarioError::new("bad-step", "a step the runner does not take").into()),
         }
     }
@@ -821,6 +827,46 @@ impl<L: Ledger> Runner<L> {
                 "codes": c,
                 "record": record.as_str(),
             })).collect::<Vec<_>>(),
+        }))
+    }
+
+    /// A checkpoint over every entry so far (vault contract, section
+    /// 14.1), signed by the setup's store key: the seq of its object and
+    /// the size it covers.
+    fn checkpoint(&mut self) -> Result<Value, RunError> {
+        let signer = self.signer.clone();
+        let info = self.vault_mut()?.checkpoint(&signer)?;
+        self.catch_up()?;
+        Ok(json!({"seq": info.seq.to_string(), "size": info.size.to_string()}))
+    }
+
+    /// The person's erasure of a blob record through the vault (vault
+    /// contract, section 15), keeping no key and with no derived store
+    /// but the fold and the index, which catch up with the tombstone
+    /// (reading 31): the record, the tombstone's id, its `at` and its
+    /// generation, what it lists as remaining and removed, and the
+    /// matching copies.
+    fn erase(&mut self, s: &Value) -> Result<Value, RunError> {
+        let record = RecordId::parse(str_of(s, "record")?)
+            .ok_or_else(|| ScenarioError::new("bad-member", "record"))?;
+        let why = ErasureReason {
+            by: str_of(s, "by")?.to_string(),
+            kept: None,
+        };
+        let vault = self.vault.take().ok_or_else(|| RunError::run("closed"))?;
+        let erased = vault.erase(&record, &why, &X25519Seal, &mut []);
+        self.vault = erased.vault;
+        let t = erased.result?.tombstone;
+        let (id, _) = t.seal()?;
+        self.catch_up()?;
+        Ok(json!({
+            "record": t.record.as_str(),
+            "tombstone": id.as_str(),
+            "at": t.at,
+            "generation": t.generation.to_string(),
+            "remains": t.remains.iter().map(|r| r.name()).collect::<Vec<_>>(),
+            "removed": t.removed.iter().map(|r| r.name()).collect::<Vec<_>>(),
+            "copies": t.copies.iter().map(RecordId::as_str).collect::<Vec<_>>(),
         }))
     }
 

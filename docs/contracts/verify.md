@@ -42,7 +42,7 @@ No vector file: the thin verifier's cases are planted edits of a vault the tests
 
 ### 1.2 What is not a finding
 
-- A record a tombstone names is listed in `Report::erased`, whatever its blob, never as a finding (foundation 3.3).
+- A record a tombstone names is listed in `Report::erased`, whatever its blob, never as a finding (foundation 3.3); one a verified use cites is listed the same, its grade replayed as written, and the events that name it hold its id only (question 4's verifier part, reading 19).
 - The unsigned tail is a count, `Report::unsigned_tail`, never a finding (question 24's default; section 2.1).
 - A written event whose replay differs under one of `pneuma-state`'s other codes, `decay-mismatch`, `demotion-mismatch`, `rule-replay-mismatch` or `rule-set-unshipped`, is listed in `Report::deferred` with its seq, subject and field. These are the full verifier's findings; the thin verifier lists them so that no difference passes unseen, and a report that lists any has not passed (reading 9).
 
@@ -189,11 +189,12 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 
 ### 11.4 An erasure by the vault
 
-`tests/erasure.rs`, over the session of section 11.1, with A erased through `Vault::erase` as the person asks (step F5.2; [vault.md](vault.md), section 15.8) and a stand-in for the recovery seal.
+`tests/erasure.rs`, over the session of section 11.1, with A erased through `Vault::erase` as the person asks (step F5.2; [vault.md](vault.md), section 15.8) and a stand-in for the recovery seal. `Session::turn_with` writes a turn of another chat session with checks in its batch.
 
 | Test | What it checks |
 |---|---|
 | `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` | On `MemLog` and `SqliteLog`, A erased through `Vault::erase` (step F5.2, [vault.md](vault.md) section 15.8): at the head and as of the seq before the tombstone, no finding, A listed and the report passed, with `"erased"` naming A and `"findings"` empty in its JSON; B and C still graded; an export made after, checked with no keys, the same; on `SqliteLog`, the vault opened again, the same. |
+| `erasure::a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only` | Question 4's verifier part (reading 19), on `MemLog` and `SqliteLog`: turn D of another session quotes A, with the quote's match and A's verify result in D's batch, and A counts more items; A erased, its tombstone lists `events`; turn E of a third session quotes A again, and A's items are those it had before the erasure; the verifier at the head gives no finding, lists A as erased and gives A the grade it had before; the four checks naming A, and the tombstone, are inline and hold A's id and not its text, which no file under the test's folder holds; an export made after, checked with no keys, the same. |
 
 ## Cases
 
@@ -206,6 +207,7 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | Zero findings on a synthetic vault | `a_clean_vault_has_no_finding_and_recomputes_a_b_and_c`, on both logs | Confirmed |
 | Each kind of planted edit gives exactly its finding | Section 11.1's tests, each of the eight | Confirmed |
 | Removing any check leaves a planted edit unfound | Each test's `*_without` call | Confirmed |
+| A cited record erased is listed as erased; the events about it stay, with ids only (question 4) | `erasure::a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only` (E08-T05) | Confirmed |
 | An erased record is listed as erased | `an_erased_record_is_listed_as_erased_never_as_a_finding`, and over an erasure by the vault, its export and the vault opened again, `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` (step F5.2) | Confirmed |
 | The report gives the unsigned tail's count, never as a finding | `the_unsigned_tail_is_counted_never_a_finding` | Confirmed |
 | One byte of a blob changed gives `blob-altered` (spine check 9) | `each_planted_blob_edit_gives_exactly_its_finding` | Confirmed on this crate's session; the spine's own is F4.7's |
@@ -287,6 +289,7 @@ The first run, of 122 mutants, missed ten and timed out on one:
 16. **The seqs a vault's log skips.** A vault's fact log starts after CER's genesis and skips the seqs of checkpoints, and `pneuma-state`'s fold took only seq head + 1. Reading, a change to [state.md](state.md) (its reading 54): the fold takes any seq after the head, so a vault's fact log folds as written; the Python reference, the state vectors (`Q1-seq-repeat` for the case that was `Q1-seq-gap`) and the state contract changed with it.
 17. **Blob details.** [vault.md](vault.md) section 10.2 gives four states, which cannot tell `hash-mismatch` from `blob-altered` or `decrypt-failed` from `blob-missing`. Reading: the vault gives `Vault::blob_detail` with the reason for each state, and section 7's table maps it; a blob file that does not open under its data key is `blob-altered` (spine check 9), not `decrypt-failed`, which is kept for a blob with no data key.
 18. **The anchor finding before the full verifier.** Foundation 3.3 lists `anchor-mismatch` among the full verifier's findings, and step F5.3 adds it with the anchor file. Reading: F5.3 gives the `Finding` and reports it from `verify_vault_anchored`, and F10.3 puts it in `Finding::ALL`, which this contract's section 1.1 and its conformance line still list as the eight ([E16-T03](../../development/epics/epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)). An export carries no anchor file and `pneuma-verify-export` takes none, so the anchor is checked over a vault, whose log the check reads; F10.3 checks it over an export. Added at F5.3 ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)).
+19. **Question 4's verifier part.** Question 4's default (`docs/decisions.md`, 2026-12-07) says items counted while a record verified stay counted, the verifier lists the record as erased, a recount after the erasure adds no new item, and the events about it stay with ids only, the tombstone listing them. The fold's part is [state.md](state.md)'s reading 30. Reading, at E08-T05: the verifier's part is what it already does, now checked over a cited record: the record is in `Report::erased` and in no finding; its grade events replay as written, so the grade it had stays; and the events that name it are inline records that hold its id, as every event does, and never its text, which only its blob held. The tombstone lists them as the class `events`, not one by one (vault contract, section 15.3), so the verifier does not list them either.
 
 ## Done when
 
