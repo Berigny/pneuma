@@ -65,7 +65,7 @@ fn a_rule_set_record_that_is_not_one_is_refused() {
         rig.seams(b"x"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &not_rules,
     );
@@ -79,7 +79,7 @@ fn a_rule_set_record_that_is_not_one_is_refused() {
         rig.seams(b"x"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &|_: Seq, _: Timestamp| no_hash.clone(),
     );
@@ -238,6 +238,7 @@ fn init_takes_over_the_keys_an_init_cut_short_left() {
         &mut pneuma_vault::SeededEntropy::new(b"cut"),
         &pneuma_vault::SyncDurable,
         RECOVERY,
+        &store_seed(),
     )
     .unwrap();
     let before = fs::read(rig.dir().join(KEYS)).unwrap();
@@ -256,6 +257,7 @@ fn init_takes_over_the_keys_an_init_cut_short_left() {
         &mut pneuma_vault::SeededEntropy::new(b"lost"),
         &pneuma_vault::SyncDurable,
         RECOVERY,
+        &store_seed(),
     )
     .unwrap();
     let v = rig.init::<MemLog>(Ticks::default());
@@ -976,6 +978,7 @@ fn a_folder_the_system_refuses_is_an_io_error() {
         &mut pneuma_vault::SeededEntropy::new(b"cut"),
         &pneuma_vault::SyncDurable,
         RECOVERY,
+        &store_seed(),
     )
     .unwrap();
     mode(&rig.dir(), 0o555);

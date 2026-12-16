@@ -11,7 +11,6 @@ use common::{
     hook, hook_with, is_protocol_line, run, scratch, spool, waiting, Server, ToolResult,
     Transcript, REVISIONS,
 };
-use pneuma_store::{Clock, SystemClock};
 use pneuma_capture::{
     Act, ActKind, Capturer, HookEvent, Label, Origin, Prior, SessionRef, Settings, Turn,
 };
@@ -20,6 +19,7 @@ use pneuma_mcp_thin::held::{open_vault, CLIENT, SCOPE};
 use pneuma_profile::{
     deterministic_at, Actor, Content, Data, FactLog, Kind, Record, RecordId, Subject, SubjectType,
 };
+use pneuma_store::{Clock, SystemClock};
 use pneuma_vault::{OsEntropy, Written};
 use serde_json::{json, Value};
 

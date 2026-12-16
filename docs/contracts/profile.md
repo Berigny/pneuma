@@ -238,7 +238,7 @@ A `rules` record carries `read`, `period`, `set`, `hash` and `engine` instead.
 
 The four negative cases of foundation 5.1 are B17-boolean-count (a count given as `true`), B16-number-seq (a seq given as a JSON number; the profile stores no code, section 3.1, so a seq stands where the plan says "code"), B18-wrong-type (a set of records given as one string) and B19-empty-value (`""` for a client). A JSON number above 2^53 - 1 never reaches this check: CER's parser refuses it first.
 
-**Log rules** need the log and are not `check_profile`'s: `prev` names records of the same subject and lane; an event's `at` is its deterministic `at`; its read seq is below its own seq; and its period is the period of that seq's `received_at`. F2.2's `FactLog` gives what they need, and `pneuma-verify` checks them (section 11).
+**Log rules** need the log and are not `check_profile`'s: `prev` names records of the same subject and lane; an event's `at` is its deterministic `at`; its read seq is below its own seq; and its period is the period of that seq's `received_at`; and an `erasure-reapplied` event follows the tombstone it names in its write batch ([verify.md](verify.md), reading 21). F2.2's `FactLog` gives what they need, and `pneuma-verify` checks them (section 11).
 
 ### 5.2 Tests
 

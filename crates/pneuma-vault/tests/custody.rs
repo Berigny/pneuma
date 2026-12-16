@@ -20,7 +20,7 @@ use pneuma_vault::{
 };
 use tempfile::TempDir;
 
-use common::writes::RECOVERY;
+use common::writes::{store_seed, RECOVERY};
 
 /// Stops a change after one step, as a crash would.
 struct StopAt(Step);
@@ -48,7 +48,7 @@ fn vault(store: &mut dyn KeyStore) -> (TempDir, std::path::PathBuf, SeededEntrop
     let dir = root.path().join("vault");
     std::fs::create_dir(&dir).unwrap();
     let mut e = SeededEntropy::new(b"custody");
-    create_keys(&dir, store, &mut e, &SyncDurable, RECOVERY).unwrap();
+    create_keys(&dir, store, &mut e, &SyncDurable, RECOVERY, &store_seed()).unwrap();
     (root, dir, e)
 }
 
@@ -84,7 +84,15 @@ fn each_stopped_change(mut check: impl FnMut(Step, &Path, &mut dyn KeyStore, &mu
                 let _ = std::fs::remove_file(dir.join(name));
             }
             let mut e = SeededEntropy::new(b"custody");
-            create_keys(&dir, store.as_mut(), &mut e, &SyncDurable, RECOVERY).unwrap();
+            create_keys(
+                &dir,
+                store.as_mut(),
+                &mut e,
+                &SyncDurable,
+                RECOVERY,
+                &store_seed(),
+            )
+            .unwrap();
             let s = store.as_mut();
             rotate(
                 &dir,
@@ -247,7 +255,15 @@ fn a_recovery_seal_that_fails_stops_the_change_before_its_key_is_put() {
             let _ = std::fs::remove_file(dir.join(name));
         }
         let mut e = SeededEntropy::new(b"failing");
-        create_keys(&dir, store.as_mut(), &mut e, &SyncDurable, RECOVERY).unwrap();
+        create_keys(
+            &dir,
+            store.as_mut(),
+            &mut e,
+            &SyncDurable,
+            RECOVERY,
+            &store_seed(),
+        )
+        .unwrap();
         let s = store.as_mut();
         let got = rotate(
             &dir,
@@ -372,7 +388,15 @@ fn no_key_under_a_backup_path() {
             secrets.push(*k.as_bytes());
         }
     };
-    let kf = create_keys(&dir, &mut store, &mut e, &SyncDurable, RECOVERY).unwrap();
+    let kf = create_keys(
+        &dir,
+        &mut store,
+        &mut e,
+        &SyncDurable,
+        RECOVERY,
+        &store_seed(),
+    )
+    .unwrap();
     remember(&kf, &store, &mut secrets);
     for _ in 0..2 {
         let kf = rotate(
@@ -526,7 +550,7 @@ fn every_write_syncs_its_file_then_its_folder() {
     let rec = Recording::default();
     let mut store = MemKeyStore::new();
     let mut e = SeededEntropy::new(b"sync");
-    create_keys(&dir, &mut store, &mut e, &rec, RECOVERY).unwrap();
+    create_keys(&dir, &mut store, &mut e, &rec, RECOVERY, &store_seed()).unwrap();
     assert_eq!(
         rec.paths(),
         vec![
@@ -578,16 +602,39 @@ fn create_keys_refuses_where_keys_exist() {
     let mut e = SeededEntropy::new(b"exists");
     let mut held = MemKeyStore::new();
     held.put(1, Key::new(&[1; 32]).unwrap()).unwrap();
-    let got = create_keys(dir, &mut held, &mut e, &SyncDurable, RECOVERY).map(|_| ());
+    let got = create_keys(
+        dir,
+        &mut held,
+        &mut e,
+        &SyncDurable,
+        RECOVERY,
+        &store_seed(),
+    )
+    .map(|_| ());
     assert_eq!(got, Err(VaultError::Exists));
     for name in [KEYS, KEYS_NEXT] {
         std::fs::write(dir.join(name), b"x").unwrap();
-        let got =
-            create_keys(dir, &mut MemKeyStore::new(), &mut e, &SyncDurable, RECOVERY).map(|_| ());
+        let got = create_keys(
+            dir,
+            &mut MemKeyStore::new(),
+            &mut e,
+            &SyncDurable,
+            RECOVERY,
+            &store_seed(),
+        )
+        .map(|_| ());
         assert_eq!(got, Err(VaultError::Exists), "{name}");
         std::fs::remove_file(dir.join(name)).unwrap();
     }
-    create_keys(dir, &mut MemKeyStore::new(), &mut e, &SyncDurable, RECOVERY).unwrap();
+    create_keys(
+        dir,
+        &mut MemKeyStore::new(),
+        &mut e,
+        &SyncDurable,
+        RECOVERY,
+        &store_seed(),
+    )
+    .unwrap();
 }
 
 #[test]
@@ -604,7 +651,15 @@ fn open_keys_names_what_is_missing() {
 
     let mut other = MemKeyStore::new();
     let mut e = SeededEntropy::new(b"missing");
-    create_keys(dir, &mut other, &mut e, &SyncDurable, RECOVERY).unwrap();
+    create_keys(
+        dir,
+        &mut other,
+        &mut e,
+        &SyncDurable,
+        RECOVERY,
+        &store_seed(),
+    )
+    .unwrap();
     store.put(2, Key::new(&[2; 32]).unwrap()).unwrap();
     assert_eq!(
         open_keys(dir, &store).map(|_| ()),

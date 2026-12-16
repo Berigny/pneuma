@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use pneuma_profile::{
-    deterministic_at, parse_decimal, period_of, AtForm, FactLog, LogItem, MemFactLog, Seq,
-    Timestamp,
+    deterministic_at, parse_decimal, period_of, AtForm, FactLog, Kind, LogItem, MemFactLog,
+    RecordId, Seq, Timestamp,
 };
 
 use crate::finding::{Finding, Found};
@@ -14,7 +14,9 @@ use crate::finding::{Finding, Found};
 /// The first log rule each record breaks, as a `profile-invalid` finding
 /// naming its field: `prev` names no earlier record of its subject and
 /// kind; an event's `data.read` is no earlier seq; its `data.period` is not
-/// that seq's; or its `at` is not its deterministic `at`.
+/// that seq's; its `at` is not its deterministic `at`; or an
+/// `erasure-reapplied` event names no tombstone of its own write batch
+/// (reading 21).
 pub(crate) fn log_rules(facts: &MemFactLog, received: &BTreeMap<u64, Timestamp>) -> Vec<Found> {
     facts
         .items()
@@ -40,6 +42,9 @@ fn broken(
     let Some(prev_ats) = prev_times(facts, item) else {
         return Some("prev");
     };
+    if rec.kind == Kind::ErasureReapplied && !in_batch_of_tombstone(facts, received, item) {
+        return Some("subject");
+    }
     if rec.kind.at() != AtForm::Derived {
         return None;
     }
@@ -74,4 +79,24 @@ fn prev_times(facts: &MemFactLog, item: &LogItem) -> Option<Vec<Timestamp>> {
             pneuma_evidence::time::parse(&held.record.at).ok()
         })
         .collect()
+}
+
+/// Whether an `erasure-reapplied` event follows the tombstone it names in
+/// that tombstone's write batch: a run of items with one `received_at`
+/// (state contract, section 1.1), so the two share it, the tombstone first.
+fn in_batch_of_tombstone(
+    facts: &MemFactLog,
+    received: &BTreeMap<u64, Timestamp>,
+    item: &LogItem,
+) -> bool {
+    let Some(tombstone) = RecordId::parse(&item.record.subject.key)
+        .as_ref()
+        .and_then(|id| facts.by_id(id))
+    else {
+        return false;
+    };
+    tombstone.record.kind == Kind::Erasure
+        && tombstone.seq < item.seq
+        && received.get(&tombstone.seq.0).is_some()
+        && received.get(&tombstone.seq.0) == received.get(&item.seq.0)
 }

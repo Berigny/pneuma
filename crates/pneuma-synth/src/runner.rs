@@ -23,7 +23,7 @@ use pneuma_recall::{recall, terms, Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_state::State;
 use pneuma_store::{LogRead, ScriptClock, SeedSigner};
 use pneuma_vault::{
-    blob_folder, restore, AnchorFile, Durable, Entropy, ErasureReason, FileKeyStore, Ledger,
+    blob_folder, restore, AnchorFile, Durable, Entropy, ErasureReason, FileKeyStore, Key, Ledger,
     NoFaults, RecoverySecret, RestoreCheck, Seams, SeededEntropy, SyncDurable, Unchecked, Vault,
     VaultError, Written, X25519Seal, BLOBS,
 };
@@ -405,6 +405,8 @@ impl<L: Ledger> Runner<L> {
         let recovery: [u8; 32] = hex_bytes(&setup["recovery"], "recovery")?
             .try_into()
             .map_err(|_| ScenarioError::new("bad-member", "recovery"))?;
+        let store_seed = Key::new(&hex_bytes(&setup["signer_seed"], "signer_seed")?)
+            .map_err(|_| ScenarioError::new("bad-member", "signer_seed"))?;
         let seed = hex_bytes(&setup["vault_seed"], "vault_seed")?;
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         let mut vault = Vault::<Watched<L>>::init(
@@ -412,7 +414,7 @@ impl<L: Ledger> Runner<L> {
             seams(root, &seed, sync)?,
             Box::new(vault_clock.clone()),
             str_of(&setup, "name")?,
-            &signer,
+            &store_seed,
             recovery,
             &rules,
         )?;

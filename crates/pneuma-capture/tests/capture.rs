@@ -2307,3 +2307,190 @@ fn a_gap_met_after_an_off_says_capture_off() {
     assert_eq!(gaps.len(), 1);
     assert_eq!(gaps[0].1, "capture-off");
 }
+
+/// The ids of the records `w` wrote whose record, as the log holds it,
+/// names `erased` anywhere.
+fn naming<L: Ledger>(v: &Vault<L>, w: &Written, erased: &RecordId) -> Vec<&'static str> {
+    let wrote = ids(w);
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| wrote.contains(&i.id.as_str().to_string()))
+        .filter(|i| format!("{:?}", i.record).contains(erased.as_str()))
+        .map(|i| i.record.kind.name())
+        .collect()
+}
+
+/// The first record of kind `kind` that `w` wrote.
+fn first_of<L: Ledger>(v: &Vault<L>, w: &Written, kind: Kind) -> RecordId {
+    let wrote = ids(w);
+    v.facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == kind && wrote.contains(&i.id.as_str().to_string()))
+        .unwrap()
+        .id
+        .clone()
+}
+
+/// Erase `record` from a detached capturer's vault, by the person.
+fn erase_detached<L: Ledger>(v: Vault<L>, record: &RecordId) -> Vault<L> {
+    let reason = pneuma_vault::ErasureReason {
+        by: PERSON.to_string(),
+        kept: None,
+    };
+    let erased = v.erase(record, &reason, &AnySeal, &mut []);
+    erased.result.unwrap();
+    erased.vault.unwrap()
+}
+
+/// Capture reading 57: a capturer kept across an erasure forgets the
+/// erased records, so nothing it writes after names one: a paste of an
+/// erased reply's text joins nothing, the turn after it names no
+/// previous turn, and an erased card is no card's previous and takes no
+/// witness.
+fn kept_across_erasure<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = vault::<L>(&rig, &seconds(30));
+    let mut c = person(&mut v);
+    // Another session's two live versions, the second shown once.
+    c.on_event(prompt("s3", "t1", b"Name it.")).unwrap();
+    c.on_event(stop("s3", "t1", b"Aster.")).unwrap();
+    c.on_event(stop("s3", "t1", b"Birch.")).unwrap();
+    c.on_event(end("s3")).unwrap();
+    let turns: Vec<RecordId> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    let [aster, birch] = &turns[..] else {
+        panic!("two turns: {turns:?}");
+    };
+    let (aster, birch) = (aster.clone(), birch.clone());
+    let w = c.on_event(display("s3", "t1", b"Birch.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["witness"]);
+    c.on_event(prompt("s1", "t1", b"How should the notes be grouped?"))
+        .unwrap();
+    c.on_event(stop("s1", "t1", b"By area, then by change."))
+        .unwrap();
+    let w = c
+        .on_event(prompt("s1", "t2", b"And the old ones?"))
+        .unwrap();
+    let reply = first_of(c.vault(), &w, Kind::Turn);
+    c.on_event(HookEvent::CaptureMode(session("c1"))).unwrap();
+    let w = c.on_event(card("c1", b"One.")).unwrap();
+    let one = first_of(c.vault(), &w, Kind::Turn);
+    let memory = c.detach();
+    let mut v = erase_detached(erase_detached(v, &reply), &one);
+    let mut c = Capturer::resume(&mut v, memory).unwrap();
+    // The turn after the erased reply closes naming no erased record.
+    c.on_event(stop("s1", "t2", b"Archive them.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert!(!ids(&w).is_empty());
+    assert_eq!(naming(c.vault(), &w, &reply), Vec::<&str>::new());
+    // A paste of the erased reply's text joins nothing.
+    let w = c
+        .on_event(paste("p1", "x1", b"By area, then by change."))
+        .unwrap();
+    assert!(!kinds_of(c.vault(), &w).contains(&"witness"));
+    assert_eq!(naming(c.vault(), &w, &reply), Vec::<&str>::new());
+    // The erased card takes no witness, and the next card's previous
+    // names none.
+    let w = c.on_event(shown("c1", 1, b"One.")).unwrap();
+    assert!(ids(&w).is_empty());
+    let w = c.on_event(card("c1", b"Two.")).unwrap();
+    assert!(!ids(&w).is_empty());
+    assert_eq!(naming(c.vault(), &w, &one), Vec::<&str>::new());
+    // The live records are kept: the shown version is not witnessed
+    // again, the other version takes its display copy's witness, and a
+    // paste of its text joins it.
+    let w = c.on_event(display("s3", "t1", b"Birch.")).unwrap();
+    assert!(ids(&w).is_empty());
+    let w = c.on_event(display("s3", "t1", b"Aster.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["witness"]);
+    assert_eq!(naming(c.vault(), &w, &aster), ["witness"]);
+    let w = c.on_event(paste("p2", "x2", b"Aster.")).unwrap();
+    assert!(kinds_of(c.vault(), &w).contains(&"witness"));
+    assert!(naming(c.vault(), &w, &aster).contains(&"witness"));
+    assert_ne!(aster, birch);
+}
+
+#[test]
+fn a_capturer_kept_across_an_erasure_names_no_erased_record_in_memory() {
+    kept_across_erasure::<MemLog>();
+}
+
+#[test]
+fn a_capturer_kept_across_an_erasure_names_no_erased_record_on_disk() {
+    kept_across_erasure::<SqliteLog>();
+}
+
+/// Capture reading 58: a withdrawal lists its record's matching copies the
+/// fold still serves, a sibling version and a paste a witness joins, and
+/// withdraws none of them; once the copies are withdrawn, it lists none;
+/// any other act lists nothing.
+#[test]
+fn a_withdrawal_lists_its_matching_copies_and_withdraws_none() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(16));
+    let mut c = person(&mut v);
+    c.on_event(prompt("s1", "t1", b"Where are the notes kept?"))
+        .unwrap();
+    c.on_event(stop("s1", "t1", b"In the shared folder."))
+        .unwrap();
+    c.on_event(HookEvent::ReplyEdited(common::turn(
+        "s1",
+        "t1",
+        b"In the shared folder, by area.",
+    )))
+    .unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(paste("p1", "x1", b"In the shared folder."))
+        .unwrap();
+    let turns: Vec<RecordId> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    let [reply, edited, pasted] = &turns[..] else {
+        panic!("three turns: {turns:?}");
+    };
+    let before = head(c.vault());
+    let got = c
+        .on_act(Act {
+            session: session("v1"),
+            event: b"e1".to_vec(),
+            act: ActKind::Withdraw,
+            record: reply.clone(),
+            with: Vec::new(),
+        })
+        .unwrap();
+    let mut want = vec![edited.clone(), pasted.clone()];
+    want.sort();
+    assert_eq!(got.copies, Some(want));
+    assert_eq!(kinds_of(c.vault(), &got.written), ["act"]);
+    assert_eq!(head(c.vault()), before + 1, "one act, no cascade");
+    assert!(!c.view(edited).unwrap().withdrawn);
+    assert!(!c.view(pasted).unwrap().withdrawn);
+    let to_act = |event: &str, kind, record: &RecordId| Act {
+        session: session("v1"),
+        event: event.as_bytes().to_vec(),
+        act: kind,
+        record: record.clone(),
+        with: Vec::new(),
+    };
+    for (n, record) in [edited, pasted].into_iter().enumerate() {
+        let got = c
+            .on_act(to_act(&format!("e{}", n + 2), ActKind::Withdraw, record))
+            .unwrap();
+        assert_eq!(got.copies, Some(Vec::new()), "the reply is withdrawn");
+    }
+    let got = c.on_act(to_act("e4", ActKind::Restore, reply)).unwrap();
+    assert_eq!(got.copies, None);
+}

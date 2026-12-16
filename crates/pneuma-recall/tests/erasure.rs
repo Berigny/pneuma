@@ -16,10 +16,10 @@ use pneuma_profile::{
 use pneuma_recall::{
     answer, Answer, Candidate, ExactIndex, Query, RecallError, Scope, Search, TextSource, Verifier,
 };
-use pneuma_store::{MemLog, SeedSigner, SystemClock};
+use pneuma_store::{MemLog, SystemClock};
 use pneuma_vault::{
-    aead, BlobState, CaptureBatch, Entropy, ErasureReason, IdemKey, Key, MemKeyStore, NoFaults,
-    RecoverySeal, SeededEntropy, SyncDurable, Vault, VaultError,
+    BlobState, CaptureBatch, ErasureReason, IdemKey, MemKeyStore, NoFaults, SeededEntropy,
+    SyncDurable, Vault, X25519Seal,
 };
 
 /// The person who pastes and asks for the erasure: a made-up id.
@@ -115,34 +115,6 @@ fn witness(capture: &RecordId, copy: &RecordId) -> Record {
     }
 }
 
-/// A stand-in for the recovery seal of step F5.5: the key-encryption key
-/// sealed under the recovery public key itself. Its layout is not the
-/// vault's.
-struct Seal;
-
-impl RecoverySeal for Seal {
-    fn seal(
-        &self,
-        generation: u64,
-        kek: &Key,
-        public: &[u8; 32],
-        e: &mut dyn Entropy,
-    ) -> Result<Vec<u8>, VaultError> {
-        let head = generation.to_be_bytes();
-        let mut nonce = [0; 24];
-        e.fill(&mut nonce)?;
-        let mut out = head.to_vec();
-        out.extend(nonce);
-        out.extend(aead::seal(
-            &Key::new(public)?,
-            &nonce,
-            &head,
-            kek.as_bytes(),
-        )?);
-        Ok(out)
-    }
-}
-
 /// Each live blob's redacted bytes as one text part; none for a blob that
 /// is not live.
 struct VaultTexts<'a>(&'a Vault<MemLog>);
@@ -220,7 +192,7 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
         seams,
         Box::new(SystemClock),
         "recall-test",
-        &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+        &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
         [7; 32],
         &rules,
     )
@@ -248,7 +220,7 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
         by: PERSON.into(),
         kept: None,
     };
-    let erased = v.erase(&hooked, &why, &Seal, &mut []);
+    let erased = v.erase(&hooked, &why, &X25519Seal, &mut []);
     let e = erased.result.unwrap();
     assert_eq!(e.tombstone.copies, [pasted.clone()].into());
     let v = erased.vault.unwrap();

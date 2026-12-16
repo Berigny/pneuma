@@ -1,5 +1,5 @@
 """The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
-14 to 17): pneuma-blob/0, pneuma-keys/0, pneuma-anchor/1 and /0 and the
+14 to 17): pneuma-blob/0, pneuma-keys/1 and /0, pneuma-anchor/2, /1 and /0 and the
 recovery copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure
 appends and the event pneuma/erasure-reapplied@1 a restored vault writes
 when it re-applies one, the seeded entropy stream that the
@@ -22,7 +22,9 @@ crates/pneuma-vault and are not mirrored here.
                     recovery secret
     Anchor          an anchor file: anchor_of(log), to_bytes, parse_anchor,
                     signed_by, and check_anchor_file(log, anchor); the
-                    tombstones it lists, each checked by tombstone_holds
+                    tombstones it lists, each checked by tombstone_holds,
+                    and the person's withdrawals and restores, each
+                    checked by act_holds
     tombstone       the tombstone of an erasure: what remains and what was
                     removed, from what the erasure found
     reapplied_event the event naming a tombstone written again by a
@@ -39,7 +41,10 @@ import struct
 from . import cerlog, profile, x25519, xchacha
 
 BLOB_FORMAT = b"pneuma-blob/0"
-KEYS_FORMAT = b"pneuma-keys/0"
+KEYS_FORMAT = b"pneuma-keys/1"
+# The first key file format, without the store key's seed: still read, and
+# written for a key file that holds none (contract reading 80).
+KEYS_FORMAT_0 = b"pneuma-keys/0"
 KEY_LEN = 32
 BLOB_ID_LEN = 16
 SALT_LEN = 32
@@ -57,6 +62,8 @@ PLAIN_MIN = SALT_LEN + WITNESS_LEN + 4
 KEYS_HEADER = len(KEYS_FORMAT) + 1 + 8 + NONCE_LEN
 BODY_MIN = RECOVERY_LEN + len(ROLES) * WRAP_LEN + 4
 KEYS_MIN = KEYS_HEADER + BODY_MIN + TAG_LEN
+# A pneuma-keys/1 body adds the store key seed's wrap.
+KEYS_MIN_1 = KEYS_MIN + WRAP_LEN
 ENTRY_LEN = BLOB_ID_LEN + WRAP_LEN
 
 # VaultError's codes, in the order of the crate's VaultError::ALL
@@ -205,73 +212,91 @@ def open_blob(file, blob_id, record, data_key):
     return parse_blob_plain(plain), plain
 
 
-# -- pneuma-keys/0 -----------------------------------------------------------
+# -- pneuma-keys/1 and /0 ----------------------------------------------------
 
 class KeyFile:
     """A key file's contents: the generation, the four named keys, the
-    recovery public key and the data keys by blob id."""
+    recovery public key, the data keys by blob id and the store key's seed,
+    None for a pneuma-keys/0 file."""
 
-    def __init__(self, generation, named, recovery, data):
+    def __init__(self, generation, named, recovery, data, store=None):
         assert set(named) == set(ROLES)
         self.generation = generation
         self.named = dict(named)
         self.recovery = recovery
         self.data = dict(data)
+        self.store = store
+
+    def format(self):
+        return KEYS_FORMAT if self.store is not None else KEYS_FORMAT_0
 
 
-def keys_aad(generation):
-    return KEYS_FORMAT + b"\x00" + struct.pack(">Q", generation)
+def keys_aad(generation, fmt=KEYS_FORMAT_0):
+    return fmt + b"\x00" + struct.pack(">Q", generation)
 
 
-def wrap_aad(generation, role, blob_id=b""):
+def wrap_aad(generation, role, blob_id=b"", fmt=KEYS_FORMAT_0):
     """The AAD of one wrapped key: format || 0 || generation (8) || role ||
     0 || the blob id, for a data key only."""
-    return keys_aad(generation) + role.encode("ascii") + b"\x00" + blob_id
+    return keys_aad(generation, fmt) + role.encode("ascii") + b"\x00" + blob_id
 
 
 def keys_body(kf, kek, draw):
-    """The body: the recovery public key, the four named wraps, the count
-    and each (blob id, wrap) by ascending blob id. Each wrap is nonce (24)
-    || XChaCha20-Poly1305 of the key under the KEK; draw(24) gives the
-    nonces in body order."""
+    """The body: the recovery public key, the four named wraps, in a
+    pneuma-keys/1 file the store key seed's wrap, the count and each (blob
+    id, wrap) by ascending blob id. Each wrap is nonce (24) ||
+    XChaCha20-Poly1305 of the key under the KEK; draw(24) gives the nonces
+    in body order."""
+    fmt = kf.format()
     out = bytearray(kf.recovery)
     for role in ROLES:
         nonce = draw(NONCE_LEN)
-        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, role), kf.named[role])
+        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, role, fmt=fmt), kf.named[role])
+    if kf.store is not None:
+        nonce = draw(NONCE_LEN)
+        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "store", fmt=fmt), kf.store)
     out += struct.pack(">I", len(kf.data))
     for blob_id in sorted(kf.data):
         nonce = draw(NONCE_LEN)
-        out += blob_id + nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "data", blob_id), kf.data[blob_id])
+        out += blob_id + nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "data", blob_id, fmt),
+                                                kf.data[blob_id])
     return bytes(out)
 
 
-def seal_body(generation, kek, nonce, body):
+def seal_body(generation, kek, nonce, body, fmt=KEYS_FORMAT_0):
     """format || 0 || generation (8, big-endian) || nonce (24) ||
     XChaCha20-Poly1305 of the body under the KEK, with keys_aad."""
-    return keys_aad(generation) + nonce + xchacha.xseal(key(kek), nonce, keys_aad(generation), body)
+    return keys_aad(generation, fmt) + nonce + xchacha.xseal(key(kek), nonce, keys_aad(generation, fmt), body)
 
 
 def seal_keys(kf, kek, draw):
     """(body, file): the wrap nonces are drawn first, then the outer one."""
     body = keys_body(kf, key(kek), draw)
-    return body, seal_body(kf.generation, kek, draw(NONCE_LEN), body)
+    return body, seal_body(kf.generation, kek, draw(NONCE_LEN), body, kf.format())
+
+
+def _keys_header(file):
+    """(format, generation) of a key file's header, or bad-format or
+    bad-layout."""
+    for fmt, least in ((KEYS_FORMAT, KEYS_MIN_1), (KEYS_FORMAT_0, KEYS_MIN)):
+        prefix = fmt + b"\x00"
+        if file[:len(prefix)] == prefix:
+            if len(file) < least:
+                raise VaultError("bad-layout")
+            (generation,) = struct.unpack(">Q", file[len(prefix):len(prefix) + 8])
+            return fmt, generation
+    raise VaultError("bad-format")
 
 
 def keys_generation(file):
     """The generation a key file's header names, or bad-format or
     bad-layout."""
-    prefix = KEYS_FORMAT + b"\x00"
-    if file[:len(prefix)] != prefix:
-        raise VaultError("bad-format")
-    if len(file) < KEYS_MIN:
-        raise VaultError("bad-layout")
-    (generation,) = struct.unpack(">Q", file[len(prefix):len(prefix) + 8])
-    return generation
+    return _keys_header(file)[1]
 
 
-def _unwrap(kek, generation, role, wrap, blob_id=b""):
+def _unwrap(kek, generation, role, wrap, blob_id=b"", fmt=KEYS_FORMAT_0):
     try:
-        return xchacha.xopen(kek, wrap[:NONCE_LEN], wrap_aad(generation, role, blob_id), wrap[NONCE_LEN:])
+        return xchacha.xopen(kek, wrap[:NONCE_LEN], wrap_aad(generation, role, blob_id, fmt), wrap[NONCE_LEN:])
     except xchacha.OpenError:
         raise VaultError("open-failed") from None
 
@@ -281,27 +306,34 @@ def open_keys(file, generation, kek):
     format, the length, the generation, the outer tag, the body's layout,
     then each wrap's tag."""
     kek = key(kek)
-    found = keys_generation(file)
+    fmt, found = _keys_header(file)
     if found != generation:
         raise VaultError("wrong-generation")
     try:
-        body = xchacha.xopen(kek, file[KEYS_HEADER - NONCE_LEN:KEYS_HEADER], keys_aad(generation), file[KEYS_HEADER:])
+        body = xchacha.xopen(kek, file[KEYS_HEADER - NONCE_LEN:KEYS_HEADER], keys_aad(generation, fmt),
+                             file[KEYS_HEADER:])
     except xchacha.OpenError:
         raise VaultError("open-failed") from None
-    # The header's length check leaves the body at least BODY_MIN bytes.
-    (count,) = struct.unpack(">I", body[BODY_MIN - 4:BODY_MIN])
-    if len(body) != BODY_MIN + count * ENTRY_LEN:
+    # The header's length check leaves the body at least its format's
+    # least body.
+    least = BODY_MIN + (WRAP_LEN if fmt == KEYS_FORMAT else 0)
+    (count,) = struct.unpack(">I", body[least - 4:least])
+    if len(body) != least + count * ENTRY_LEN:
         raise VaultError("bad-layout")
-    entries = [body[BODY_MIN + i * ENTRY_LEN:BODY_MIN + (i + 1) * ENTRY_LEN] for i in range(count)]
+    entries = [body[least + i * ENTRY_LEN:least + (i + 1) * ENTRY_LEN] for i in range(count)]
     ids = [e[:BLOB_ID_LEN] for e in entries]
     if any(a >= b for a, b in zip(ids, ids[1:])):
         raise VaultError("bad-layout")
     named = {}
     for i, role in enumerate(ROLES):
         at = RECOVERY_LEN + i * WRAP_LEN
-        named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN])
-    data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN]) for e in entries}
-    return KeyFile(generation, named, body[:RECOVERY_LEN], data), body
+        named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN], fmt=fmt)
+    store = None
+    if fmt == KEYS_FORMAT:
+        at = RECOVERY_LEN + len(ROLES) * WRAP_LEN
+        store = _unwrap(kek, generation, "store", body[at:at + WRAP_LEN], fmt=fmt)
+    data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN], fmt) for e in entries}
+    return KeyFile(generation, named, body[:RECOVERY_LEN], data, store), body
 
 
 # -- pneuma-recovery/0 -------------------------------------------------------
@@ -372,14 +404,20 @@ def open_recovery(file, secret):
     return generation, kek
 
 
-# -- pneuma-anchor/1 and /0 --------------------------------------------------
+# -- pneuma-anchor/2, /1 and /0 ---------------------------------------------
 
-ANCHOR_FORMAT = "pneuma-anchor/1"
+ANCHOR_FORMAT = "pneuma-anchor/2"
+ANCHOR_FORMAT_1 = "pneuma-anchor/1"
 ANCHOR_FORMAT_0 = "pneuma-anchor/0"
-ANCHOR_MEMBERS = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "tombstones", "v")
+ANCHOR_MEMBERS = ("acts", "checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "tombstones",
+                  "v")
+ANCHOR_MEMBERS_1 = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "tombstones", "v")
 ANCHOR_MEMBERS_0 = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "v")
 TOMBSTONE_MEMBERS = ("entry", "id", "object", "proof", "seq")
 ERASURE_REF = "pneuma/erasure@1"
+ACT_REF = "pneuma/act@1"
+# The person's acts an anchor file lists (reading 81).
+LISTED_ACTS = ("restore", "withdraw")
 MAX_SIZE = 2 ** 53 - 1
 HASH = re.compile(r"sha256:[0-9a-f]{64}")
 STORE_KEY = re.compile(r"ed25519:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]")
@@ -391,60 +429,91 @@ MISMATCHES = ("log-id", "signature", "size", "root")
 class Anchor:
     """An anchor file's members: the log id, the store key, the checkpoint
     object's and the witness line's canonical texts, the checkpoint's size,
-    head and root, and the tombstones it lists: a list of dicts with seq
-    (an int), id, entry, object and proof (a list of hash texts) for
-    pneuma-anchor/1, None for pneuma-anchor/0."""
+    head and root, the tombstones it lists: a list of dicts with seq (an
+    int), id, entry, object and proof (a list of hash texts) for
+    pneuma-anchor/2 and /1, None for pneuma-anchor/0; and the person's
+    withdrawals and restores it lists, in the same layout, for
+    pneuma-anchor/2, None for /1 and /0."""
 
-    def __init__(self, log_id, store_key, checkpoint, signature, size, head, root, tombstones):
+    def __init__(self, log_id, store_key, checkpoint, signature, size, head, root, tombstones, acts=None):
         self.log_id, self.store_key = log_id, store_key
         self.checkpoint, self.signature = checkpoint, signature
         self.size, self.head, self.root = size, head, root
         self.tombstones = tombstones
+        self.acts = acts
+
+    def format(self):
+        if self.tombstones is None:
+            return ANCHOR_FORMAT_0
+        return ANCHOR_FORMAT if self.acts is not None else ANCHOR_FORMAT_1
 
     def to_bytes(self):
-        """Canonical JSON of the members: pneuma-anchor/1's nine with a
-        tombstone list, every other member a string; pneuma-anchor/0's eight
-        without one."""
-        value = {"v": ANCHOR_FORMAT if self.tombstones is not None else ANCHOR_FORMAT_0,
+        """Canonical JSON of the members: pneuma-anchor/2's ten with
+        tombstone and act lists, every other member a string;
+        pneuma-anchor/1's nine with a tombstone list; pneuma-anchor/0's
+        eight without one."""
+        value = {"v": self.format(),
                  "log_id": self.log_id, "store_key": self.store_key, "checkpoint": self.checkpoint,
                  "signature": self.signature, "size": str(self.size), "head": self.head, "root": self.root}
         if self.tombstones is not None:
             value["tombstones"] = [dict(t, seq=str(t["seq"])) for t in self.tombstones]
+            if self.acts is not None:
+                value["acts"] = [dict(t, seq=str(t["seq"])) for t in self.acts]
         return cerlog.canonical(value).encode("utf-8")
 
     def replace(self, **changes):
         out = Anchor(self.log_id, self.store_key, self.checkpoint, self.signature, self.size, self.head, self.root,
-                     None if self.tombstones is None else [dict(t) for t in self.tombstones])
+                     None if self.tombstones is None else [dict(t) for t in self.tombstones],
+                     None if self.acts is None else [dict(t) for t in self.acts])
         for name, value in changes.items():
             setattr(out, name, value)
         return out
 
 
+def is_listed_act(obj):
+    """Whether an object is a withdrawal or restore by the person: a record
+    of kind act the profile accepts, by a human, whose act is withdraw or
+    restore."""
+    if obj.get("schema", {}).get("ref") != ACT_REF or profile.check(obj):
+        return False
+    content = obj.get("content", {})
+    inline = content.get("inline") if isinstance(content, dict) else None
+    return obj.get("actor", {}).get("kind") == "human" and isinstance(inline, dict) \
+        and inline.get("act") in LISTED_ACTS
+
+
 def anchor_of(log):
     """The anchor file of a log's newest checkpoint, with every erasure
-    tombstone among the entries it covers, its entry's canonical text and
-    the inclusion proof of that entry; no-checkpoint when it has none."""
+    tombstone among the entries it covers, and every withdrawal and restore
+    by the person, each with its entry's canonical text and the inclusion
+    proof of that entry; no-checkpoint when it has none."""
     if not log.checkpoints:
         raise VaultError("no-checkpoint")
     cid, size, tree, head, _ = log.checkpoints[-1]
     witness = [line for line in log.attestations[cid]
                if json.loads(line)["purpose"] == "witness" and json.loads(line)["key"] == log.key][0]
     leaves = log.leaves(size)
-    tombstones = []
+    tombstones, acts = [], []
     for entry, text, _ in log.entries[:size]:
         if entry["kind"] != "object":
             continue
         obj = log.objects[entry["ref"]]
-        if json.loads(obj)["schema"]["ref"] != ERASURE_REF:
+        value = json.loads(obj)
+        if value["schema"]["ref"] == ERASURE_REF:
+            into = tombstones
+        elif is_listed_act(value):
+            into = acts
+        else:
             continue
         proof = cerlog.inclusion_proof(leaves, entry["seq"] - 1)
-        tombstones.append({"seq": entry["seq"], "id": entry["ref"], "entry": text, "object": obj,
-                           "proof": [cerlog.to_text(d) for d in proof]})
-    return Anchor(log.log_id, log.key, log.objects[cid], witness, size, head, tree, tombstones)
+        into.append({"seq": entry["seq"], "id": entry["ref"], "entry": text, "object": obj,
+                     "proof": [cerlog.to_text(d) for d in proof]})
+    return Anchor(log.log_id, log.key, log.objects[cid], witness, size, head, tree, tombstones, acts)
 
 
 def _tombstone_list(value, size):
-    """A pneuma-anchor/1 file's tombstones: a list of objects of exactly the
+    """A pneuma-anchor/2 or /1 file's tombstones, or a /2 file's acts: a
+    list of objects of exactly the
     five members, seq a decimal, id a hash, entry and object strings, proof
     a list of at most 64 hashes, seqs rising and at most the file's size;
     bad-layout otherwise."""
@@ -467,18 +536,19 @@ def _tombstone_list(value, size):
 
 def parse_anchor(data):
     """Read an anchor file: bad-format unless it is a JSON object whose v is
-    pneuma-anchor/1 or pneuma-anchor/0; bad-layout unless it is canonical
-    with exactly its format's members, each a string but tombstones, the
-    hashes and key in their forms, size a decimal from 1 to 2^53 - 1 with
-    no leading zero, and in pneuma-anchor/1 the tombstones in their
-    layout."""
+    pneuma-anchor/2, /1 or /0; bad-layout unless it is canonical with
+    exactly its format's members, each a string but tombstones and acts,
+    the hashes and key in their forms, size a decimal from 1 to 2^53 - 1
+    with no leading zero, the tombstones in /2 and /1 and the acts in /2
+    in their layout."""
     try:
         value = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise VaultError("bad-format") from None
-    if not isinstance(value, dict) or value.get("v") not in (ANCHOR_FORMAT, ANCHOR_FORMAT_0):
+    formats = {ANCHOR_FORMAT: ANCHOR_MEMBERS, ANCHOR_FORMAT_1: ANCHOR_MEMBERS_1, ANCHOR_FORMAT_0: ANCHOR_MEMBERS_0}
+    if not isinstance(value, dict) or value.get("v") not in formats:
         raise VaultError("bad-format")
-    members = ANCHOR_MEMBERS if value["v"] == ANCHOR_FORMAT else ANCHOR_MEMBERS_0
+    members = formats[value["v"]]
     if cerlog.canonical(value).encode("utf-8") != data or tuple(value) != members:
         raise VaultError("bad-layout")
     if not all(isinstance(value[m], str) for m in ANCHOR_MEMBERS_0):
@@ -489,8 +559,9 @@ def parse_anchor(data):
         raise VaultError("bad-layout")
     size = int(value["size"])
     tombstones = _tombstone_list(value["tombstones"], size) if "tombstones" in value else None
+    acts = _tombstone_list(value["acts"], size) if "acts" in value else None
     return Anchor(value["log_id"], value["store_key"], value["checkpoint"], value["signature"],
-                  size, value["head"], value["root"], tombstones)
+                  size, value["head"], value["root"], tombstones, acts)
 
 
 def tombstone_holds(t, log_id, size, root_text):
@@ -499,6 +570,22 @@ def tombstone_holds(t, log_id, size, root_text):
     object is canonical, sealed under that id and an erasure record the
     profile accepts; and its proof takes the entry's leaf hash to the root
     at leaf seq - 1 of a tree of `size` leaves."""
+    return _line_holds(t, log_id, size, root_text,
+                       lambda obj: obj.get("schema", {}).get("ref") == ERASURE_REF and not profile.check(obj))
+
+
+def act_holds(t, log_id, size, root_text):
+    """Whether a listed act holds with nothing but the file (reading 81):
+    as a tombstone does, its object a withdrawal or restore by the
+    person."""
+    return _line_holds(t, log_id, size, root_text, is_listed_act)
+
+
+def _line_holds(t, log_id, size, root_text, of_kind):
+    """Whether a listed line holds: its entry is a canonical object entry
+    of the log at its seq naming its id; its object is canonical, sealed
+    under that id and of its list's kind; and its proof takes the entry's
+    leaf hash to the root at leaf seq - 1 of a tree of `size` leaves."""
     try:
         entry = json.loads(t["entry"])
         obj = json.loads(t["object"])
@@ -511,7 +598,7 @@ def tombstone_holds(t, log_id, size, root_text):
         return False
     if cerlog.canonical(obj) != t["object"] or cerlog.seal(obj).get("id") != t["id"] or obj.get("id") != t["id"]:
         return False
-    if obj.get("schema", {}).get("ref") != ERASURE_REF or profile.check(obj):
+    if not of_kind(obj):
         return False
     proof = [bytes.fromhex(p[len("sha256:"):]) for p in t["proof"]]
     return cerlog.verify_inclusion(cerlog.leaf_hash(t["entry"]), t["seq"] - 1, size, proof,
@@ -554,6 +641,8 @@ def signed_by(anchor):
             (anchor.log_id, anchor.size, anchor.head, anchor.root):
         return None
     if not all(tombstone_holds(t, anchor.log_id, anchor.size, anchor.root) for t in anchor.tombstones or []):
+        return None
+    if not all(act_holds(t, anchor.log_id, anchor.size, anchor.root) for t in anchor.acts or []):
         return None
     return line["signer"]
 

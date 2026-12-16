@@ -164,3 +164,7 @@
 (claims agent:engineer
   :at "2026-12-16T09:52:59Z"
   (given completed-hostile-markdown))
+
+(claims agent:engineer
+  :at "2026-12-16T10:25:59Z"
+  (given completed-mcp-library-check))

@@ -306,7 +306,7 @@ Foundation 7.2's gate B: with erasures interleaved in every scripted session, re
 - each record erased keeps every item it counted before its erasure, and counts none from a fact after it (question 4's default; [state.md](state.md), reading 30);
 - the byte re-checks: one byte of a live blob changed is `blob-altered` for that record alone, its file gone `blob-missing` for it alone, the erased records still listed and never a finding; the file put back, no finding.
 
-The 61 sessions make 91 erasures: 12 of turns a verified use cites, 44 of other turns and 35 of prompts.
+The 61 sessions make 91 erasures: 12 of turns a verified use cites, 44 of other turns and 35 of prompts. The byte re-checks run in the 57 sessions that keep a live blob; the test names the four whose seeded erasures leave none (H23, H24, H43 and H50), so a session that stops re-checking fails it.
 
 **The scenarios.** Each scenario of `scenarios/` is played twice through the runner, each time with an `erase` step of a seeded live blob record before one or two seeded steps after its last capture or paste, or at its end (reading 34). The verifier then gives no finding and nothing deferred, lists exactly the erased records and gives the fold's grades.
 

@@ -13,6 +13,7 @@ mod common;
 use chacha20poly1305::aead::AeadInOut;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
 use common::rotation::TestSeal;
+use common::writes::store_seed;
 use common::*;
 use pneuma_profile::RecordId;
 use pneuma_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
@@ -174,6 +175,12 @@ fn assert_key_file(n: &str, kf: &KeyFile, expect: &Value) {
         "{n}"
     );
     assert_eq!(kf.recovery, array::<32>(&expect["recovery"]), "{n}");
+    // A pneuma-keys/1 file's store key seed; none in a /0 file (reading 80).
+    assert_eq!(
+        kf.store.as_ref().map(|k| *k.as_bytes()),
+        expect.get("store_seed").map(array::<32>),
+        "{n}"
+    );
     let data: Vec<(String, [u8; 32])> = kf
         .data
         .iter()
@@ -208,13 +215,21 @@ fn assert_opens(n: &str, expect: &Value) {
 
 #[test]
 fn new_key_files_reproduce_from_their_seed() {
-    for case in &cases("keys.json")[..2] {
+    let all = cases("keys.json");
+    let new = all.iter().filter(|c| {
+        ["V21-", "V22-", "V40-"]
+            .iter()
+            .any(|p| name(c).starts_with(p))
+    });
+    assert_eq!(new.clone().count(), 3);
+    for case in new {
         let n = name(case);
         let (input, expect) = (&case["input"], &case["expect"]);
         let mut e = SeededEntropy::new(&bytes(&input["seed"]));
         let kek = Key::draw(&mut e).unwrap();
         assert_eq!(kek.as_bytes(), &array::<32>(&expect["kek"]), "{n}");
         let mut kf = KeyFile::create(&mut e, array(&input["recovery"])).unwrap();
+        kf.store = input.get("store_seed").map(|s| key(s).unwrap());
         for d in input["data"].as_array().unwrap() {
             kf.data.insert(
                 BlobId::from_bytes(array(&d["blob_id"])),
@@ -231,10 +246,17 @@ fn new_key_files_reproduce_from_their_seed() {
     }
 }
 
+/// The case of `keys.json` whose name starts with `prefix`.
+fn keys_case(prefix: &str) -> Value {
+    cases("keys.json")
+        .into_iter()
+        .find(|c| name(c).starts_with(prefix))
+        .unwrap()
+}
+
 #[test]
-fn v21_is_what_create_keys_writes() {
-    let case = &cases("keys.json")[0];
-    assert!(name(case).starts_with("V21-"));
+fn v40_is_what_create_keys_writes() {
+    let case = &keys_case("V40-");
     let dir = tempfile::tempdir().unwrap();
     let mut store = MemKeyStore::new();
     let mut e = SeededEntropy::new(&bytes(&case["input"]["seed"]));
@@ -244,9 +266,10 @@ fn v21_is_what_create_keys_writes() {
         &mut e,
         &SyncDurable,
         array(&case["input"]["recovery"]),
+        &key(&case["input"]["store_seed"]).unwrap(),
     )
     .unwrap();
-    assert_key_file("V21", &kf, &case["expect"]);
+    assert_key_file("V40", &kf, &case["expect"]);
     assert_eq!(
         std::fs::read(dir.path().join(KEYS)).unwrap(),
         bytes(&case["expect"]["file"])
@@ -259,10 +282,15 @@ fn v21_is_what_create_keys_writes() {
 }
 
 #[test]
-fn v23_is_the_next_generation_and_what_rotate_writes() {
-    let case = &cases("keys.json")[2];
+fn v23_and_v41_are_the_next_generation_and_what_rotate_writes() {
+    next_generation(&keys_case("V23-"));
+    next_generation(&keys_case("V41-"));
+}
+
+/// A next-generation case: the old file opened, its next generation less
+/// the dropped key, sealed and written by `rotate`.
+fn next_generation(case: &Value) {
     let n = name(case);
-    assert!(n.starts_with("V23-"));
     let (input, expect) = (&case["input"], &case["expect"]);
     let old = KeyFile::open(
         &bytes(&input["file"]),
@@ -321,7 +349,7 @@ fn key_file_refusals_give_their_codes() {
             .and_then(|k| KeyFile::open(&bytes(&input["file"]), decimal(&input["generation"]), &k));
         assert_eq!(code(&got), want, "{}", name(&case));
     }
-    assert_eq!(seen, 15);
+    assert_eq!(seen, 18);
 }
 
 #[test]
@@ -469,6 +497,36 @@ fn anchor_files_reproduce_from_their_scripted_logs() {
         assert!(log.object(erased.as_str()).unwrap().is_some());
     }
     assert_eq!(AnchorFile::parse(&a.to_bytes()).unwrap(), a);
+
+    // A44: the person's withdrawals and restores a pneuma-anchor/2 file
+    // lists, and not their copy (reading 81).
+    let a44 = cases.iter().find(|c| name(c).starts_with("A44-")).unwrap();
+    let log = play(&a44["input"]["log"]);
+    let a = AnchorFile::of(&log).unwrap();
+    let expect = &a44["expect"];
+    assert_eq!(a.to_bytes(), file(&expect["file"]));
+    assert_eq!(a.signed_by().as_deref(), expect["signer"].as_str());
+    let listed: Vec<(String, &str)> = a
+        .acts
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|t| (t.seq.to_string(), t.id.as_str()))
+        .collect();
+    let want: Vec<(String, &str)> = expect["acts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["seq"].as_str().unwrap().to_string(),
+                t["id"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(listed, want);
+    assert!(a.acts.as_ref().unwrap().iter().all(|t| t.act().is_some()));
+    assert_eq!(AnchorFile::parse(&a.to_bytes()).unwrap(), a);
 }
 
 #[test]
@@ -512,7 +570,7 @@ fn anchor_file_checks_give_each_vector_s_verdict() {
             assert_eq!(decimal(&expect["size"]), size, "{n}");
         }
     }
-    assert_eq!(seen, 22);
+    assert_eq!(seen, 28);
 }
 
 #[test]
@@ -526,7 +584,7 @@ fn anchor_file_refusals_give_their_codes() {
         let want = error(&case).unwrap();
         assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
     }
-    assert_eq!(seen, 17);
+    assert_eq!(seen, 21);
 }
 
 /// A list of strings.
@@ -687,6 +745,7 @@ fn create_keys_writes_generation_1s_copy() {
         &mut SeededEntropy::new(b"copy at create"),
         &SyncDurable,
         secret.public(),
+        &store_seed(),
     )
     .unwrap();
     let copy = std::fs::read(dir.path().join(KEYS_RECOVERY)).unwrap();

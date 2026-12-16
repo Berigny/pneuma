@@ -36,7 +36,7 @@ use pneuma_profile::{
     PrevForm, Record, RecordId, RunStamp, Seq, Subject, SubjectType, Timestamp, SYSTEM,
 };
 use pneuma_state::State;
-use pneuma_store::{LogRead, ScriptClock, SeedSigner, SqliteLog};
+use pneuma_store::{LogRead, ScriptClock, SqliteLog};
 use pneuma_synth::{advance, NoSync, Runner, Scenario, Words};
 use pneuma_vault::{
     blob_folder, CaptureBatch, ErasureReason, FileKeyStore, NoFaults, Seams, SeededEntropy,
@@ -209,13 +209,13 @@ impl Writer {
             durable: Box::new(NoSync),
             faults: Box::new(NoFaults),
         };
-        let signer = SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+        let seed = pneuma_vault::Key::new(&[0x5e; 32]).unwrap();
         let vault = Vault::<SqliteLog>::init(
             &root.join("vault"),
             seams,
             Box::new(clock.clone()),
             "gate-b",
-            &signer,
+            &seed,
             [7; 32],
             &rules,
         )
@@ -637,11 +637,12 @@ fn findings(r: &Report) -> Vec<(Finding, String)> {
 
 /// Byte re-checks (gate B): a live blob with one byte changed is
 /// `blob-altered`, and one whose file is gone `blob-missing`, each for
-/// that record alone; the erased records stay listed as erased.
-fn byte_rechecks(w: &Writer, what: &str) {
+/// that record alone; the erased records stay listed as erased. Gives
+/// whether a live blob was left to re-check.
+fn byte_rechecks(w: &Writer, what: &str) -> bool {
     let live = w.live_blobs();
     let Some((target, _)) = live.last() else {
-        return;
+        return false;
     };
     let v = w.vault();
     let head = Seq(w.head());
@@ -667,11 +668,13 @@ fn byte_rechecks(w: &Writer, what: &str) {
     );
     fs::write(&path, &bytes).unwrap();
     assert!(verify_vault(v, head).unwrap().findings.is_empty(), "{what}");
+    true
 }
 
 /// Gate B over one session; gives each erasure's kind and whether a
-/// verified use cited it.
-fn gate_b_over(case: &Value, seed: u64) -> Vec<(Kind, bool)> {
+/// verified use cited it, and whether a live blob was left for the byte
+/// re-checks.
+fn gate_b_over(case: &Value, seed: u64) -> (Vec<(Kind, bool)>, bool) {
     let name = case["name"].as_str().unwrap();
     let what = format!("{name}, seed {seed}");
     let w = write_session(case, seed);
@@ -681,8 +684,11 @@ fn gate_b_over(case: &Value, seed: u64) -> Vec<(Kind, bool)> {
     replays(&r, &w, &what);
     written_grades_are_the_folds(&w, &what);
     erased_records_count_nothing_new(&w, &what);
-    byte_rechecks(&w, &what);
-    w.made.iter().map(|m| (m.kind, m.cited)).collect()
+    let rechecked = byte_rechecks(&w, &what);
+    (
+        w.made.iter().map(|m| (m.kind, m.cited)).collect(),
+        rechecked,
+    )
 }
 
 /// The seed of a session's erasures.
@@ -699,10 +705,26 @@ fn seeded_erasures_in_every_scripted_session_replay_to_the_written_grades() {
     let cases = sessions();
     assert!(cases.len() >= 25);
     let mut made = Vec::new();
+    let mut unchecked = Vec::new();
     for case in &cases {
         let name = case["name"].as_str().unwrap();
-        made.extend(gate_b_over(case, seed_of(name, 1)));
+        let (erasures, rechecked) = gate_b_over(case, seed_of(name, 1));
+        made.extend(erasures);
+        if !rechecked {
+            unchecked.push(name);
+        }
     }
+    // The byte re-checks run in every session that keeps a live blob: all
+    // but four, whose seeded erasures leave none (contract section 8).
+    assert_eq!(
+        unchecked,
+        [
+            "H23-refused-claims",
+            "H24-also",
+            "H43-card-chat-off",
+            "H50-card-erased-before-chat"
+        ]
+    );
     // The erasures reach cited turns, turns no use cites, and prompts,
     // and every one is made (contract section 8).
     let count = |f: &dyn Fn(&(Kind, bool)) -> bool| made.iter().filter(|m| f(m)).count();

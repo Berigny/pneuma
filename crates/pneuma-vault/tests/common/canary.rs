@@ -18,7 +18,7 @@ use pneuma_vault::{
 
 use super::erasure::{Ids, PERSON, ROLE};
 use super::writes::{
-    id, idem, lines, prompt, shipped, signer, turn, witness, Rig, Ticks, NAME, RECOVERY,
+    id, idem, lines, prompt, shipped, signer, store_seed, turn, witness, Rig, Ticks, NAME, RECOVERY,
 };
 use super::{contains, files_under};
 
@@ -169,9 +169,10 @@ pub fn key_body(file: &[u8], kek: &Key) -> Vec<u8> {
         .to_vec()
 }
 
-/// The wrap of one data key in a key file's body.
+/// The wrap of one data key in a `pneuma-keys/1` file's body, after the
+/// four named wraps and the store key seed's.
 fn wrap_of(body: &[u8], blob: &BlobId) -> Vec<u8> {
-    let named = pneuma_vault::RECOVERY_LEN + 4 * pneuma_vault::WRAP_LEN + 4;
+    let named = pneuma_vault::RECOVERY_LEN + 5 * pneuma_vault::WRAP_LEN + 4;
     body[named..]
         .chunks(pneuma_vault::ENTRY_LEN)
         .find(|e| &e[..pneuma_vault::BLOB_ID_LEN] == blob.as_bytes())
@@ -190,7 +191,7 @@ pub fn canary<L: Ledger>(rig: &Rig) -> (Vault<L>, Canary) {
         rig.seams(b"canary"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )

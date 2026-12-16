@@ -11,7 +11,7 @@ use pneuma_capture::{
 };
 use pneuma_match::Form;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, Seq, Subject, SubjectType, Timestamp};
-use pneuma_store::{Clock, SeedSigner};
+use pneuma_store::Clock;
 use pneuma_vault::{
     open_keys, FileKeyStore, KeyFile, KeyStore, Ledger, NoFaults, Seams, SeededEntropy,
     SyncDurable, Vault, Written,
@@ -73,7 +73,7 @@ impl Rig {
             seams,
             Box::new(clock),
             "capture-test",
-            &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+            &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
             [7; 32],
             &shipped,
         )

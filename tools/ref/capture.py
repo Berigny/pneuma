@@ -394,6 +394,10 @@ class Vault:
         self.witness_key, self.id_key = draw(32), draw(32)
         self.received = list(received)
         self.map, self.batches = {}, {}
+        # Each blob record's keyed witness hash, by its plaintext's content
+        # hash before it is written and by its id after (vault contract,
+        # section 15.2's map rows).
+        self.witness_of, self.witness = {}, {}
         self.items = []
         self.seq = GENESIS_LINES + SHIPPED_SETS
         self._log([setting], self.received[2])
@@ -450,11 +454,37 @@ class Vault:
         """keys: each blob record's idempotency key, by its content hash."""
         ids = self._log(records, self.reading())
         for rec, rid in zip(records, ids):
+            if rec["content"].get("hash") in self.witness_of:
+                self.witness[rid] = self.witness_of[rec["content"]["hash"]]
             key = keys.get(rec["content"].get("hash"))
             if key is not None and key not in self.map:
                 self.map[key] = rid
                 self.batches[key] = ids
         return ids
+
+    def matching_copies(self, rid):
+        """A record's matching copies (vault contract, section 15.2): the
+        turns of its client, session, turn key and prompt; the records a
+        witness event joins to it, either way; the versions a fold names
+        with it; and the records whose keyed witness hash is its own. Never
+        the record itself; this vault erases nothing."""
+        rec = next(i["record"] for i in self.items if i["id"] == rid)
+        out = {other for other, h in self.witness.items() if rid in self.witness and h == self.witness[rid]}
+        for item in self.items:
+            other, oid = item["record"], item["id"]
+            inline = other["content"].get("inline", {})
+            if other["kind"] == "turn" and all(rec["data"].get(f) == other["data"].get(f)
+                                               for f in ("client", "session", "turn", "prompt")):
+                out.add(oid)
+            elif other["kind"] == "witness":
+                copy = inline.get("copy")
+                if other["subject"]["key"] == rid and isinstance(copy, str):
+                    out.add(copy)
+                elif copy == rid:
+                    out.add(other["subject"]["key"])
+            elif other["kind"] == "fold" and rid in inline.get("versions", []):
+                out.update(inline["versions"])
+        return out - {rid}
 
 
 class Capturer:
@@ -1099,7 +1129,10 @@ class Capturer:
         erased record is `erased`, a withdrawal of a withdrawn record
         `already-withdrawn` and a restore of one not withdrawn
         `not-withdrawn`. The app's id for the act keeps a second delivery
-        from writing it again."""
+        from writing it again. A withdrawal, new or held, gives a third
+        member: its record's matching copies the fold still serves, neither
+        withdrawn nor erased, in byte order, for the app to offer to
+        withdraw each (reading 58); nothing withdraws them with it."""
         if self.person is None:
             raise CaptureError("record", "an act with no person")
         if e["act"] not in ACTS:
@@ -1111,7 +1144,7 @@ class Capturer:
         sref = (e.get("client", "claude-code"), e["session"])
         held = self.acts.get((sref, e["event_id"]))
         if held is not None:
-            return ("already", held)
+            return self._with_copies(e, ("already", held))
         self.fold()
         named = [e["record"]] + list(e.get("with", []))
         if any(self.st.record(rid) is None for rid in named):
@@ -1131,7 +1164,18 @@ class Capturer:
         # so it is written alone, with no lineage event after it.
         out = list(ids) if e["act"] in (WITHDRAW, RESTORE) else self.followed(ids, named)[1]
         self.acts[(sref, e["event_id"])] = out
-        return ("new", out)
+        return self._with_copies(e, ("new", out))
+
+    def _with_copies(self, e, got):
+        """A withdrawal's outcome with its record's matching copies the
+        fold still serves (reading 58); any other act's as it is."""
+        if e["act"] != WITHDRAW:
+            return got
+        self.fold()
+        served = [r for r in self.vault.matching_copies(e["record"])
+                  if self.st.record(r) is not None and not self.st.record(r)["withdrawn"]
+                  and not self.st.record(r)["erased"]]
+        return got + (sorted(served, key=lambda r: r.encode("utf-8")),)
 
     # 8.5 Copies and lineage
 
@@ -1214,9 +1258,11 @@ class Capturer:
         body = encode_body(parts)
         own = self.key()
         salt = self.draw(vault.SALT_LEN)
-        plain = vault.blob_plain(salt, self.vault.witness_hash(_bytes(t)), [bytes.fromhex(key)], body)
+        witness = self.vault.witness_hash(_bytes(t))
+        plain = vault.blob_plain(salt, witness, [bytes.fromhex(key)], body)
         h = vault.content_hash(plain)
         keys[h] = key
+        self.vault.witness_of[h] = witness
         if turn is None:
             turn = self.sessions[sref]["turns"][t["turn"]]
         if labels is None:

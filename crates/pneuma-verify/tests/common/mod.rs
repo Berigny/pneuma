@@ -18,7 +18,7 @@ use pneuma_profile::{
     SubjectType, Timestamp,
 };
 use pneuma_state::State;
-use pneuma_store::{Clock, SeedSigner};
+use pneuma_store::Clock;
 use pneuma_vault::{
     blob_folder, CaptureBatch, FileKeyStore, IdemKey, Ledger, NoFaults, RecordCodes, Seams,
     SeededEntropy, SyncDurable, Vault,
@@ -158,13 +158,13 @@ impl<L: Ledger> Session<L> {
     /// last batch, changed by `forge` before it is written.
     pub fn forged(forge: &dyn Fn(&mut Record)) -> Session<L> {
         let root = tempfile::tempdir().unwrap();
-        let signer = SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+        let seed = pneuma_vault::Key::new(&[0x5e; 32]).unwrap();
         let vault = Vault::init(
             &vault_dir(root.path()),
             seams(root.path()),
             Box::new(Ticks::default()),
             "verify-test",
-            &signer,
+            &seed,
             [7; 32],
             &shipped,
         )

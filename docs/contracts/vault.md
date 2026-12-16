@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. Part 3's step F5.1b is section 15: erasure in seven steps, each with its fault point, the matching copies, the tombstone `pneuma/erasure@1` and question 26's erased row; its cases are T1-T7. Part 3's step F5.2 is section 15.8: the erasure canary, the check of every hit against the tombstone's classes, and the previous generation; it adds no case and no code to the crate. Part 3's step F5.5 is section 16: the recovery key, the recovery copy `pneuma-recovery/0` written at init and at every change, and `restore` from the recovery secret alone; its cases are R1-R15. E08-T07 is section 17 and an amendment of section 14: the anchor file becomes `pneuma-anchor/1`, which lists every erasure tombstone its checkpoint covers with the inclusion proof of its entry, and a vault opened with it after a restore re-applies each erasure its log lacks before it reads anything else; its cases are A25-A42. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. Part 3's step F5.1b is section 15: erasure in seven steps, each with its fault point, the matching copies, the tombstone `pneuma/erasure@1` and question 26's erased row; its cases are T1-T7. Part 3's step F5.2 is section 15.8: the erasure canary, the check of every hit against the tombstone's classes, and the previous generation; it adds no case and no code to the crate. Part 3's step F5.5 is section 16: the recovery key, the recovery copy `pneuma-recovery/0` written at init and at every change, and `restore` from the recovery secret alone; its cases are R1-R15. E08-T07 is section 17 and an amendment of section 14: the anchor file becomes `pneuma-anchor/1`, which lists every erasure tombstone its checkpoint covers with the inclusion proof of its entry, and a vault opened with it after a restore re-applies each erasure its log lacks before it reads anything else; its cases are A25-A42. E08-T99 amends sections 4, 14 and 17 for the F5 milestone review: the key file becomes `pneuma-keys/1`, which seals the store key's seed (reading 80, cases V40-V44), and the anchor file `pneuma-anchor/2`, which lists the person's withdrawals and restores as it lists tombstones, so a restored vault writes each its log lacks again (reading 81, cases A43-A53). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -15,9 +15,9 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `spikes/vectors/vault/recovery.json` | R1-R15: recovery copies sealed from seeds, one to RFC 7748's published key pair, and the refusals of section 16.5. |
 | `spikes/vectors/vault/aead.json` | V1-V6: the published vectors, and refusals of an altered tag, an altered AAD and keys of 31 and 33 bytes. |
 | `spikes/vectors/vault/blob.json` | V7-V20 and V39: three blobs sealed from seeds, and the refusals of section 3.4. |
-| `spikes/vectors/vault/keys.json` | V21-V38: two key files created from seeds and the next generation of one, and the refusals of section 4.4. |
+| `spikes/vectors/vault/keys.json` | V21-V38 and V40-V44: key files created from seeds and the next generation of each, `pneuma-keys/0` and `/1`, and the refusals of section 4.4. |
 | `spikes/vectors/vault/tombstone.json` | T1-T7: tombstones from what an erasure found, sealed by `tools/ref/profile.py`, and the profile's refusals (section 15.3). |
-| `spikes/vectors/vault/anchor-file.json` | A1-A42: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14); from A25, the tombstones a `pneuma-anchor/1` file lists, each edit of one, and `pneuma-anchor/0` still read. |
+| `spikes/vectors/vault/anchor-file.json` | A1-A53: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14); from A25, the tombstones a `pneuma-anchor/1` file lists, each edit of one, and `pneuma-anchor/0` still read; from A43, the person's withdrawals and restores a `pneuma-anchor/2` file lists, each edit of one, and `pneuma-anchor/1` still read (reading 81). |
 | `tools/ref/ed25519.py`, `tools/ref/cerlog.py` | Ed25519 (RFC 8032) and a model of CER's `MemLog`, its objects, attestations, entries, trees, consistency proofs and inclusion proofs, standard library only, for the anchor file's vectors (reading 43). |
 | `crates/pneuma-vault/` | The crate: an impure crate, since it writes files and reads the system's randomness. |
 | `crates/pneuma-vault/tests/vectors.rs` | Every vector case through the crate. |
@@ -122,13 +122,13 @@ The AAD is the format id, a zero byte, the blob id and the record id's 71 ASCII 
 - **V10-V20, V39.** Another record id or data key, an altered byte, a file cut to 70 bytes: `open-failed`; another format id, or a file of the format id alone: `bad-format`; a file of 69 bytes, a count past the plaintext's end, a plaintext of 67 bytes: `bad-layout`; another blob id: `wrong-blob`; a data key or witness key of 31 bytes: `short-key`.
 - `props.rs`: any plaintext round-trips, and any plaintext sealed under any record opens only under its own blob id, record id and key.
 
-## 4. The key file `pneuma-keys/0`
+## 4. The key file `pneuma-keys/1`, and `/0`
 
 ### 4.1 The file and its body
 
 | Bytes | What |
 |---|---|
-| 13 | the format id, `pneuma-keys/0` |
+| 13 | the format id, `pneuma-keys/1`, or `pneuma-keys/0` for a file that seals no store key (reading 80) |
 | 1 | zero |
 | 8 | the generation, big-endian |
 | 24 | the outer nonce |
@@ -138,22 +138,24 @@ The AAD is the format id, a zero byte, the blob id and the record id's 71 ASCII 
 |---|---|
 | 32 | the recovery public key (foundation 3.3; section 16) |
 | 72 each | the witness, id, term and snapshot keys, each wrapped, in that order |
+| 72 | in a `/1` file only, the store key's seed, wrapped (reading 80) |
 | 4 | the count of data keys, big-endian |
 | 88 each | each data key: its blob id (16), then its wrap, by strictly ascending blob id |
 
-A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its AAD is the format id, a zero byte, the generation (8), the role (`witness`, `id`, `term`, `snapshot` or `data`), a zero byte, and for a data key its blob id. So each wrapped key names its format, generation, role and blob in its AAD, as foundation 3.3 asks, and the outer seal covers the recovery public key and which keys the file holds (reading 5).
+A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its AAD is the format id, a zero byte, the generation (8), the role (`witness`, `id`, `term`, `snapshot`, `store` or `data`), a zero byte, and for a data key its blob id. So each wrapped key names its format, generation, role and blob in its AAD, as foundation 3.3 asks, and the outer seal covers the recovery public key and which keys the file holds (reading 5).
 
 ### 4.2 Generations
 
-`KeyFile::create` gives generation 1, with no data keys. `KeyFile::next` gives the next generation, with the same keys but a fresh snapshot key, as foundation 3.3's erasure step 2 asks; after the largest generation, `generation-overflow`.
+`KeyFile::create` gives generation 1, with no data keys and no store key; `create_keys` and `Vault::init` give it the store key's seed, so the file they write is `/1`. `KeyFile::seal` writes `/1` when the file holds a store key and `/0` when it holds none. `KeyFile::next` gives the next generation, with the same keys, the store key's among them, but a fresh snapshot key, as foundation 3.3's erasure step 2 asks; after the largest generation, `generation-overflow`.
 
 ### 4.3 Opening
 
-`KeyFile::open(file, generation, KEK)` checks, in order: the format id and zero byte (`bad-format`); at least the least key file, 386 bytes (`bad-layout`); the header's generation (`wrong-generation`); the outer tag (`open-failed`); the body's length against its count, and its blob ids strictly ascending (`bad-layout`); then each wrap's tag, the named keys first (`open-failed`). `KeyFile::generation_of` reads the header alone, with the first two checks.
+`KeyFile::open(file, generation, KEK)` checks, in order: either format id and a zero byte (`bad-format`); at least the least key file of that format, 386 bytes for `/0` and 458 for `/1` (`bad-layout`); the header's generation (`wrong-generation`); the outer tag (`open-failed`); the body's length against its count, and its blob ids strictly ascending (`bad-layout`); then each wrap's tag, the named keys first (`open-failed`). `KeyFile::generation_of` reads the header alone, with the first two checks.
 
 ### 4.4 Tests
 
-- **V21-V23.** A new file with no data keys, which is what `create_keys` writes; a new file with three data keys, given out of order and written in order; and the next generation of that file with one data key dropped, which is what `rotate` writes. Each reproduced from its seed (the KEK, every key, the body and the file) and opened back.
+- **V21-V23.** `/0` files, still read: a new file with no data keys; a new file with three data keys, given out of order and written in order; and the next generation of that file with one data key dropped, which is what `rotate` writes. Each reproduced from its seed (the KEK, every key, the body and the file) and opened back.
+- **V40-V44** (reading 80). A new `/1` file sealing the store key's seed, with no data keys, which is what `create_keys` writes; the next generation of a `/1` file holding three data keys, with one dropped, which keeps the seed and is what `rotate` writes; a `/1` file of 457 bytes: `bad-layout`; an altered store key wrap: `open-failed`; a `/1` body sealed under a `/0` header: `bad-layout`, since its count is read where the `/0` body has it.
 - **V24-V38.** Another KEK, an altered body byte, an altered named wrap, wraps whose blob ids are exchanged, a body sealed for another generation: `open-failed`; a generation-2 file read as generation 1: `wrong-generation`; another format id: `bad-format`; files of 45 and 385 bytes, data keys out of order, a blob id twice, a trailing byte, a count one short: `bad-layout`; KEKs of 31 and 33 bytes: `short-key` and `long-key`.
 - `props.rs`: any key file round-trips under its KEK and generation.
 
@@ -217,12 +219,12 @@ Part 2 begins here, written for step F4.2a: the vault over a CER log, its rule-s
 
 The vault folder holds `keys` (section 6), `store/`, which holds CER's files only, and `blobs/`, which holds one folder per blob record, named by the 64 hex digits of its record id, holding that record's one blob file, named by its blob id (section 3.2; reading 9). `blob_folder(dir, record)` names the folder.
 
-`Vault::init(dir, seams, clock, name, signer, recovery, rules)`, in order:
+`Vault::init(dir, seams, clock, name, store_seed, recovery, rules)`, in order:
 
 1. `exists` unless `store/` is absent, empty, or holds only what a killed CER init leaves (`LOCK`, `log.db.init` and its `-journal`, `-wal` and `-shm`), which CER's init takes over; `exists` too when `blobs/` holds a record folder, since a blob is written only after the log exists, so an init cut short leaves none.
-2. The key file: the one an init cut short left, when the key store opens it, and `exists` when it holds a data key, which only a batch after init writes; when the key store holds no key, a new generation 1 and its recovery copy, written over any key file and copy there, which can seal nothing since the vault has no log (reading 15; section 16.3). A key store that holds a key with no key file is `missing`.
+2. The key file: the one an init cut short left, when the key store opens it, and `exists` when it holds a data key, which only a batch after init writes, or seals no store key or another (reading 80); when the key store holds no key, a new generation 1 and its recovery copy, written over any key file and copy there, which can seal nothing since the vault has no log (reading 15; section 16.3). A key store that holds a key with no key file is `missing`.
 3. `store/` and `blobs/`, each made if absent; the vault folder synced once if either was.
-4. The log, through `Ledger::create`: `SqliteLog::init` in `store/`, or `MemLog::init`, which leaves `store/` empty. CER reads the batch clock once for its genesis (section 8.3).
+4. The log, through `Ledger::create`, its genesis signed by the store key `store_seed` gives: `SqliteLog::init` in `store/`, or `MemLog::init`, which leaves `store/` empty. CER reads the batch clock once for its genesis (section 8.3).
 5. The start-up of section 7.2, which writes every rule set as its record.
 
 A cut at any step leaves a folder that `init` takes over, or, once the log exists, one that `open` finishes.
@@ -485,12 +487,13 @@ Part 3's step F5.3: a checkpoint written through the vault, the anchor file the 
 
 `Vault::checkpoint(signer)` writes CER's checkpoint over every entry so far through a `&dyn Signer`, which must hold the store key: another key is `store: S_STORE_KEY`, before the clock is read, with nothing written. The checkpoint is a batch of its own: the batch clock opens it past the last batch's `received_at` (section 8.3), CER writes its object and witness at one `received_at`, the vault reads the two lines, and the log is synced before `CheckpointInfo` is returned. The fault points `Committed` and `Synced` stop it as they stop an event batch (section 8.6); the checkpoint is then in the log, and the next open checks against it (section 11.1).
 
-### 14.2 The anchor file `pneuma-anchor/1`
+### 14.2 The anchor file `pneuma-anchor/2`
 
-`AnchorFile::of(log)` is the log's newest checkpoint and every erasure tombstone it covers: `no-checkpoint` when it has none, and `store: S_IO` when its object or a witness line by the store key is not held, or a line it covers does not parse. Since E08-T07 the file is `pneuma-anchor/1` (reading 72): canonical JSON of nine members, each a string but `tombstones`, with no final line feed. `pneuma-anchor/0`, F5.3's format, is the same file without `tombstones`; the vault writes only `pneuma-anchor/1` and reads both.
+`AnchorFile::of(log)` is the log's newest checkpoint, every erasure tombstone it covers, and every withdrawal and restore by the person it covers: `no-checkpoint` when it has none, and `store: S_IO` when its object or a witness line by the store key is not held, or a line it covers does not parse. Since E08-T99 the file is `pneuma-anchor/2` (reading 81): canonical JSON of ten members, each a string but `tombstones` and `acts`, with no final line feed. `pneuma-anchor/1`, E08-T07's format (reading 72), is the same file without `acts`; `pneuma-anchor/0`, F5.3's format, is the same file without `tombstones` or `acts`. The vault writes only `pneuma-anchor/2` and reads all three.
 
 | Member | What it holds |
 |---|---|
+| `acts` | A list, in rising seq order, of every entry from 1 to `size` whose object is a record of kind `act` by a person whose `act` is `withdraw` or `restore`, each in a listed tombstone's layout (below); `pneuma-anchor/2` only |
 | `checkpoint` | The checkpoint object's canonical text, as CER stores it |
 | `head` | The entry hash of the entry at `size` |
 | `log_id` | The log id, the genesis object's id |
@@ -498,10 +501,10 @@ Part 3's step F5.3: a checkpoint written through the vault, the anchor file the 
 | `signature` | The witness attestation line that signs the checkpoint, as CER stores it |
 | `size` | The entries the checkpoint covers, a decimal from 1 to 2^53 - 1 |
 | `store_key` | The genesis's store key, `ed25519:` and its base64url |
-| `tombstones` | A list, in rising seq order, of every entry from 1 to `size` whose object names the schema `pneuma/erasure@1`, each an object of five string members and a list (below); `pneuma-anchor/1` only |
-| `v` | `pneuma-anchor/1`, or `pneuma-anchor/0` for a file without `tombstones` |
+| `tombstones` | A list, in rising seq order, of every entry from 1 to `size` whose object names the schema `pneuma/erasure@1`, each an object of five string members and a list (below); `pneuma-anchor/2` and `/1` only |
+| `v` | `pneuma-anchor/2`; `pneuma-anchor/1` for a file without `acts`; `pneuma-anchor/0` for a file without `tombstones` or `acts` |
 
-Each listed tombstone:
+Each listed tombstone, and each listed act:
 
 | Member | What it holds |
 |---|---|
@@ -511,9 +514,9 @@ Each listed tombstone:
 | `proof` | The inclusion proof of the entry's leaf, index seq - 1, in the tree of `size` entries: at most 64 hashes, each `sha256:` and hex (CER's `prove::inclusion`) |
 | `seq` | The entry's seq, a decimal from 1 to `size` |
 
-`AnchorFile::parse` refuses with `bad-format` what is not JSON or has a `v` other than the two, and with `bad-layout` what is not canonical, has other members than its format's, a member that is not a string (but `tombstones`), a `log_id`, `head` or `root` that is not a hash, a `store_key` that is not a store key, or a `size` that is not a decimal from 1 to 2^53 - 1 with no leading zero (reading 38); in `pneuma-anchor/1`, `tombstones` that is not a list, a listed tombstone with other members, a member out of its form, or seqs that do not rise or pass `size`.
+`AnchorFile::parse` refuses with `bad-format` what is not JSON or has a `v` other than the three, and with `bad-layout` what is not canonical, has other members than its format's, a member that is not a string (but `tombstones` and `acts`), a `log_id`, `head` or `root` that is not a hash, a `store_key` that is not a store key, or a `size` that is not a decimal from 1 to 2^53 - 1 with no leading zero (reading 38); in `pneuma-anchor/2` and `/1`, `tombstones`, and in `/2`, `acts`, that is not a list, a listed line with other members, a member out of its form, or seqs that do not rise or pass `size`.
 
-`AnchorFile::signed_by()` checks the file offline, with nothing but its bytes, and gives the signer or nothing: the line is a witness attestation over the checkpoint object's id under the file's `store_key`, and its signature verifies; the object passes CER's object check, its canonical text is the file's, its actor is the line's signer, and CER reads it as a checkpoint of the file's `log_id`, `size`, `head` and `root` (reading 39); and each listed tombstone holds (reading 73): its `entry` is canonical, an object entry of the file's `log_id` at its `seq` whose `ref` is its `id`; its `object` passes CER's object check under that id, is canonical and is a record the profile accepts of kind `erasure`; and its `proof` takes the entry's leaf hash to the file's `root` (RFC 9162, section 2.1.3.2). So an edit of any listed tombstone fails the check as `signature`. A file that lists fewer tombstones than its log holds is not seen offline: only the log can show it (reading 73).
+`AnchorFile::signed_by()` checks the file offline, with nothing but its bytes, and gives the signer or nothing: the line is a witness attestation over the checkpoint object's id under the file's `store_key`, and its signature verifies; the object passes CER's object check, its canonical text is the file's, its actor is the line's signer, and CER reads it as a checkpoint of the file's `log_id`, `size`, `head` and `root` (reading 39); and each listed tombstone holds (reading 73): its `entry` is canonical, an object entry of the file's `log_id` at its `seq` whose `ref` is its `id`; its `object` passes CER's object check under that id, is canonical and is a record the profile accepts of kind `erasure`; and its `proof` takes the entry's leaf hash to the file's `root` (RFC 9162, section 2.1.3.2); and each listed act holds in the same way, its `object` a record the profile accepts of kind `act`, by a person, whose `act` is `withdraw` or `restore` (reading 81). So an edit of any listed tombstone or act fails the check as `signature`, and so does a copy, an act by a service, or a tombstone listed as an act. A file that lists fewer tombstones or acts than its log holds is not seen offline: only the log can show it (reading 73).
 
 ### 14.3 The check
 
@@ -553,7 +556,7 @@ A read of the checkpoints that fails, and a proof CER refuses as damage, are `Ro
 | `anchor_file::a_crash_at_each_step_of_an_anchor_file_write_leaves_a_sqlite_vault_that_opens_from_its_folder` | On `SqliteLog`, the same with the vault opened afresh from its folder. |
 | `anchor_file::retries_of_anchor_files_and_exports_succeed_only_on_identical_bytes` | An anchor written again: nothing written; a newer anchor over it, or a file cut short: `exists`, the file kept; a path with no file name: `io`. An export written again: the same `ExportInfo`, nothing written or synced; `pneuma.json` removed with a temporary file left: written alone; other codes, a segment changed or removed, a stray file, another `pneuma.json`, a file in place of the folder, and a log grown since: `store: S_EXISTS`. |
 
-`tests/vectors.rs` plays each case's script on CER's `MemLog` with `SeedSigner` and `ScriptClock`, and checks A1's and A26's files byte for byte, A26's listed tombstones by seq and id, every verdict and consistency proof, and every refusal's code. `tests/anchor_file.rs`'s `the_anchor_file_is_the_newest_checkpoint_with_its_signature_line` checks the empty list of a log with no erasure, and `an_anchor_file_s_size_is_a_decimal_from_1_to_2_to_the_53_less_1` a `pneuma-anchor/0` file read and refused with a list. [verify.md](verify.md) section 11 checks the export after a checkpoint in a fresh process, and `anchor-mismatch`.
+`tests/vectors.rs` plays each case's script on CER's `MemLog` with `SeedSigner` and `ScriptClock`, and checks A1's, A26's and A44's files byte for byte, A26's listed tombstones and A44's listed acts by seq and id, every verdict and consistency proof, and every refusal's code. `tests/anchor_file.rs`'s `the_anchor_file_is_the_newest_checkpoint_with_its_signature_line` checks the empty lists of a log with no erasure and no act, and `an_anchor_file_s_size_is_a_decimal_from_1_to_2_to_the_53_less_1` a `pneuma-anchor/1` file read and refused with an act list, a `pneuma-anchor/2` file refused without one, and a `pneuma-anchor/0` file read and refused with a tombstone list. [verify.md](verify.md) section 11 checks the export after a checkpoint in a fresh process, and `anchor-mismatch`.
 
 ## 15. Erasure
 
@@ -742,6 +745,7 @@ The secret reaches only the copies in the folder: each change replaces the previ
 |---|---|
 | `recovery::init_writes_generation_1s_copy` | After init, `keys.recovery` alone, which the secret opens to generation 1 and the held KEK; the tests' public key is their secret's. |
 | `recovery::a_restore_from_the_secret_alone_opens_every_surviving_blob_and_neither_erased_one` | Three captures, the blob files of two of their records kept aside, and two erasures, each changing generation, to 3. With the key store removed, `restore` into an empty file store gives generation 3 from `keys.recovery` and writes nothing in the vault folder. The vault opened with that store: the four other blobs live, opening to their words and verified, and `verify_store` clean; both erased records `Erased`; the restored key file holds neither erased blob id, and none of its data keys opens either blob kept aside. It writes on and changes generation again. |
+| `recovery::a_restored_vault_signs_its_checkpoints_with_the_sealed_store_key` | Reading 80: two captures and an erasure, the key store removed, `restore` into an empty file store; the key file opened with it seals the tests' store key seed; the vault opened with it gives `store_signer`, whose public key is the store key's, and signs a checkpoint, and again after a rotation; the store verifies. |
 | `recovery::a_rotation_runs_with_the_secret_absent` | A change and an erasure with `X25519Seal`, which holds nothing, and no secret made: each copy opens later under the secret to the held KEK, and a restore into a memory store puts it. |
 | `recovery::a_restore_at_each_step_of_a_change_opens_the_vault` | A change from generation 2 cut after each `Step`, the key store lost: `restore` takes the copy and generation of section 16.4's table, and the vault opens there with every blob live and verified. |
 | `recovery::a_restore_is_refused_and_changes_nothing` | A store holding a key: `exists`, the store unchanged. Another secret: `open-failed`. A copy beside another vault's key file: `open-failed`; with no key file: `wrong-generation`; with no copy: `missing`. Nothing put, and the folder unchanged. |
@@ -764,13 +768,13 @@ It reads the log's lines and objects alone: no blob, no map file, no open-time c
 
 | Step | Found | `RestoreCheck` |
 |---|---|---|
-| `check_anchor_file` gives `log-id` or `signature`: another log's file, or one whose signature, checkpoint or a listed tombstone does not hold | Nothing in the file is used | `Unchecked(Foreign(mismatch))` |
+| `check_anchor_file` gives `log-id` or `signature`: another log's file, or one whose signature, checkpoint, a listed tombstone or a listed act does not hold | Nothing in the file is used | `Unchecked(Foreign(mismatch))` |
 | The file is `pneuma-anchor/0` | It lists no tombstones | `Unchecked(Unlisted(verdict))` |
-| The log's head ends before the file's `size`, or the log holds no object of a listed tombstone's id | The log is behind (reading 74): each erasure it lacks is re-applied (section 17.3) | `Behind { verdict, reapplied }`, the verdict read after |
+| The log's head ends before the file's `size`, or the log holds no object of a listed tombstone's or act's id | The log is behind (reading 74): each erasure it lacks is re-applied, then each act it lacks written again (section 17.3) | `Behind { verdict, reapplied, acts }`, the verdict read after |
 | The verdict holds, and the log's last tombstone lies past the file's `size` | The file is older than the log's last erasure, so it cannot show that one undone | `Unchecked(Older { verdict, erasure })` |
 | Otherwise | | `Checked(verdict)` |
 
-A listed tombstone is re-applied when the log lacks it, and the log holds its record, the tombstone's subject, as a blob record that no tombstone in the log names, nor one re-applied before it; one whose record the restored log never held has nothing to remove and is not written (reading 75).
+A listed tombstone is re-applied when the log lacks it, and the log holds its record, the tombstone's subject, as a blob record that no tombstone in the log names, nor one re-applied before it; one whose record the restored log never held has nothing to remove and is not written (reading 75). A listed act is written again when the log lacks it, and the log holds its record, the act's subject, and no tombstone in the log, nor one re-applied, names that record: an act on a record the restored log never held, or on one erased, changes nothing (reading 81).
 
 ### 17.3 Re-applying an erasure
 
@@ -793,17 +797,19 @@ The event is a record of the kind `erasure-reapplied` ([profile.md](profile.md),
 | `prev` | None |
 | `content.inline` | `seq`, the tombstone's seq in the anchored log, and `size`, the file's, as decimal strings |
 
+After the erasures, the acts the log lacks are written again (reading 81): one batch, opened past the last batch's `received_at`, of each act sealed again from the record its object holds, which must give the listed id (`record` otherwise), so its bytes are the anchored ones, in the anchored log's seq order; then the log is synced, with a batch's fault points `Committed` and `Synced`. No event is written with them: an act is the person's own, and its bytes say so. A file that lists no acts writes none.
+
 The map in memory is empty while this runs, since the log is not yet read: step 4 finds no row of the record in it, step 5 seals it empty at seq 0, and the read that follows rebuilds every row from the log, the kept key's erased row from the tombstone, as after any erasure's restart (section 9.3). So a re-application passes the erasure no kept key. A derived snapshot in the restored folder that the caller does not give keeps its sealing under the old snapshot key, which no longer opens; its owner rebuilds it from the log, as after any loss of its file.
 
 ### 17.4 What it says
 
-`RestoreCheck` is `Checked(AnchorVerdict)`, `Behind { verdict, reapplied }` or `Unchecked(Unchecked)`, and `checked()` is false only for the last. `Unchecked` is `NoAnchor`, `Foreign(AnchorMismatch)`, `Unlisted(AnchorVerdict)` or `Older { verdict, erasure }` (reading 79). Each `Reapplied` names the tombstone, the record it erases, the tombstone's seq in the anchored log (`anchored`) and in this one (`seq`), and the event's id.
+`RestoreCheck` is `Checked(AnchorVerdict)`, `Behind { verdict, reapplied, acts }` or `Unchecked(Unchecked)`, and `checked()` is false only for the last. `acts` is `ActsAgain::Written(ids)`, the acts written again, in order, or `ActsAgain::Unlisted` for a `pneuma-anchor/1` file, which lists no acts: a withdrawal or restore the person made after the backup cannot be restored from it, and the person makes it again (reading 81). `Unchecked` is `NoAnchor`, `Foreign(AnchorMismatch)`, `Unlisted(AnchorVerdict)` or `Older { verdict, erasure }` (reading 79). Each `Reapplied` names the tombstone, the record it erases, the tombstone's seq in the anchored log (`anchored`) and in this one (`seq`), and the event's id.
 
 Re-applying an erasure does not make the file hold: the restored log is not the anchored one, so the verdict after is a mismatch, `size` while the log's newest checkpoint is older than the file's and `root` after; that mismatch is the notice that the log was rolled back, and it stays. A later start-up with the same file finds the log behind again while its head is before the file's `size`, re-applying nothing, and after that `Checked` with the same mismatch.
 
 ### 17.5 A crash
 
-A stop at any step makes `open_with_anchor_file` give the error and no vault, so nothing is read. Opened again with the file, the log still lacks the tombstone and the erasure is re-applied from step 1: the data key and the folder are gone already, and the key file changes generation once more. A stop after the batch's commit leaves the tombstone and its event in the log, and nothing is re-applied again. Opened with no file after a stop before step 7, the record is not erased, but its data key went at step 1, so its blob is `Missing` and never read.
+A stop at any step makes `open_with_anchor_file` give the error and no vault, so nothing is read. Opened again with the file, the log still lacks the tombstone and the erasure is re-applied from step 1: the data key and the folder are gone already, and the key file changes generation once more. A stop after the batch's commit leaves the tombstone and its event in the log, and nothing is re-applied again. A stop in the acts' batch leaves them all or none: opened again with the file, those the log lacks are written again. Opened with no file after a stop before step 7, the record is not erased, but its data key went at step 1, so its blob is `Missing` and never read.
 
 ### 17.6 Tests
 
@@ -819,6 +825,7 @@ A stop at any step makes `open_with_anchor_file` give the error and no vault, so
 | `restore::a_reapplication_stopped_at_each_step_finishes_when_opened_again_with_the_anchor_file` | A stop after each `ErasureStep`: no vault; opened again with the file, one tombstone and one event in the log, the capture `Erased`, the canary search clean and `verify_store` clean; after a stop at `Tombstoned`, nothing re-applied and `Checked` with the `size` mismatch. |
 | `restore::a_restored_log_holding_every_listed_tombstone_is_behind_only_while_it_ends_before_the_file_s_size` | A backup made after an erasure, the file checkpointed at its head: opened with that file, `Checked` with a `size` mismatch and no step run; with a later file, after another capture, `Behind` with nothing re-applied and no event, the other record live. |
 | `restore::only_erasures_whose_record_the_restored_log_holds_are_reapplied_in_seq_order` | Three erasures after a backup of two captures, one of a record of a third capture the backup lacks: the file lists all three; the restored vault re-applies the other two in the anchored order, two generations on, with two events, and the third is not written. |
+| `restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists` | After a backup, the person withdraws the paste, withdraws and restores the prompt, and withdraws the capture, which is then erased: the `pneuma-anchor/2` file lists the four acts by id, in seq order, and reads back as itself. Restored and opened with it: the erasure re-applied, then the first three acts written again byte for byte, in order, in one batch after the event, and `Behind` with `ActsAgain::Written` naming them; the capture's withdrawal is not written, as its record is erased; `verify_store` clean. Opened again with the file: nothing more written. Restored again and opened with the file as `pneuma-anchor/1`: the erasure re-applied, `ActsAgain::Unlisted`, and no act written (reading 81). |
 | `anchor_file::*`, `canary::*` | As sections 14.6 and 15.8, on both logs, with the anchor file listing the tombstones. |
 
 [synth.md](synth.md)'s `restore-after-erase` scenario plays the same through the runner (section 6.4).
@@ -868,6 +875,11 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | V37 | A body with a named wrap altered | `open-failed` |
 | V38 | V22's body sealed as generation 2 | `open-failed` |
 | V39 | V7's file cut to 70 bytes, the least a blob file holds | `open-failed`, since its tag no longer matches |
+| V40 | A new `pneuma-keys/1` file sealing the store key's seed, no data keys | Its KEK, keys, store seed, body and file at generation 1 |
+| V41 | The next generation of a `/1` file holding three data keys, one dropped | Its new KEK and snapshot key, the store seed and the rest kept, at generation 2 |
+| V42 | V40's file cut one byte below the least `/1` body | `bad-layout` |
+| V43 | V40's body with the store seed's wrap altered, sealed again | `open-failed` |
+| V44 | V40's `/1` body sealed under the format id `pneuma-keys/0` | `bad-layout` |
 | A1 | A log of two notes and a checkpoint, from a seed and a script of clock readings | Its anchor file's bytes, log id, store key, size, head, root and signer |
 | A2 | A log of two notes and no checkpoint | `no-checkpoint` |
 | A3 | A1's anchor against A1's log | `equal`, size 4 |
@@ -910,6 +922,17 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A40 | A listed tombstone's id in capitals | `bad-layout` |
 | A41 | A26's anchor with the first tombstone's object replaced by the second's, a canonical tombstone under another id | `signature` |
 | A42 | A listed tombstone twice | `bad-layout` |
+| A43 | A44's anchor as `pneuma-anchor/1`, against A44's log | `equal` |
+| A44 | A log of notes, a withdrawal, a copy and a restore by the person, an erasure tombstone and a checkpoint | Its anchor file's bytes and signer, and the withdrawal and restore at seqs 5 and 7, not the copy |
+| A45 | A44's anchor against its log | `equal` |
+| A46 | A44's anchor with an act's object edited | `signature` |
+| A47 | A44's anchor with a hash of an act's proof replaced | `signature` |
+| A48 | A44's anchor listing the copy as an act, with its own valid proof | `signature` |
+| A49 | A44's anchor listing the tombstone as an act, with its own valid proof | `signature` |
+| A50 | `acts` a string | `bad-layout` |
+| A51 | The acts out of seq order | `bad-layout` |
+| A52 | A listed act with a sixth member | `bad-layout` |
+| A53 | A44's file with `v` `pneuma-anchor/1`, keeping `acts` | `bad-layout` |
 | T1 | A tombstone of an erasure that found nothing, at generation 2 | `remains` `entry`, `exports` and `object`; its canonical bytes and id |
 | T2 | Attestations, checkpoints and events found, three copies out of order with one twice, and a kept key | Every class remains; the copies once each in byte order; the key in `kept` |
 | T3 | Events found and two copies | `copies` and `events` remain beside the three |
@@ -970,7 +993,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | The old key-file generation no longer opens, and `verify_store` passes after an erasure (F5.2) | `canary::the_erasure_canary_leaves_only_listed_traces_on_disk` | Confirmed |
 | A vault restored from a backup made before an erasure and opened with a later anchor file holds the canary text, the data key and its wrap in no file, and writes one `erasure-reapplied` event per listed tombstone before any read (E08-T07) | `restore::an_erasure_undone_by_a_restore_is_reapplied_before_any_read`, `restore::only_erasures_whose_record_the_restored_log_holds_are_reapplied_in_seq_order`, and at each step `restore::a_reapplication_stopped_at_each_step_finishes_when_opened_again_with_the_anchor_file`, on `SqliteLog`; synth's `restore_after_erase_on_sqlite_log` | Confirmed |
 | A vault opened with no anchor file, or one older than its last erasure, reads and says its restore cannot be checked (E08-T07) | `restore::a_restore_opened_without_an_anchor_file_reads_and_says_it_cannot_be_checked`, `restore::an_anchor_file_older_than_the_last_erasure_or_of_the_first_format_says_unchecked` and `restore::a_foreign_or_edited_anchor_file_is_not_used` | Confirmed |
-| The canary and anchor checks still pass on `MemLog` and `SqliteLog` with the anchor file listing tombstones (E08-T07) | `canary::*` and `anchor_file::*`, each on both logs, and A1-A42 on CER's `MemLog` | Confirmed |
+| The canary and anchor checks still pass on `MemLog` and `SqliteLog` with the anchor file listing tombstones (E08-T07) | `canary::*` and `anchor_file::*`, each on both logs, and A1-A53 on CER's `MemLog` | Confirmed |
 | An object row edited in a copy of `log.db` fails that record's hits and leaves every other hit verified | `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` on `SqliteLog`, and the same through `Edited` on both logs | Confirmed |
 | An edited entry fails the open-time root check for the records its checkpoint covers; with no checkpoint, entries are checked along the chain from the first | `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check`, `reads::an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_check` and `reads::with_no_checkpoint_entries_are_checked_along_the_chain_from_the_first` | Confirmed |
 
@@ -1006,13 +1029,14 @@ Part 1 has no rule-like part: its formats are layouts, which the vectors fix byt
 
 ### Hand list
 
-Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause; part 3's change the order of a change's steps and how the start-up finishes one, drop an erasure step from every erasure, drop the kept key from a rebuilt map, make a restore read the current copy before the next one, drop the recovery public key from the wrap key's salt, and, at E08-T07, re-apply a restored log's missing erasures after the log is read rather than before.
+Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause; part 3's change the order of a change's steps and how the start-up finishes one, drop an erasure step from every erasure, drop the kept key from a rebuilt map, make a restore read the current copy before the next one, drop the recovery public key from the wrap key's salt, and, at E08-T07, re-apply a restored log's missing erasures after the log is read rather than before; at E08-T99, write a restored log's missing act on an erased record again.
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
 | `crates/pneuma-vault/src/blob.rs` | the record id in the blob's AAD | dropped | `vectors::blob_vectors_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the blob id in a data wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the role's name in a wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
+| `crates/pneuma-vault/src/keyfile.rs` | the file's own format id in its AAD (reading 80) | `pneuma-keys/0` whatever the file holds | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/gate.rs` | a reading cut to the millisecond before it is compared with the last batch's | compared whole | `clock::no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little` |
 | `crates/pneuma-vault/src/gate.rs` | the pause of `CLOCK_PAUSE` after a reading that is not past the last batch's | no pause | `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` |
 | `crates/pneuma-vault/src/custody.rs` | the recovery copy written, then the new KEK put | the KEK put first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
@@ -1024,6 +1048,7 @@ Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD,
 | `crates/pneuma-vault/src/recovery.rs` | `restore` reads `keys.recovery.next`, then `keys.recovery` | `keys.recovery` first | `recovery::a_restore_at_each_step_of_a_change_opens_the_vault` |
 | `crates/pneuma-vault/src/recovery.rs` | the recovery public key in the wrap key's salt | dropped | `vectors::recovery_copies_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/vault.rs` | the erasures a restored log lacks re-applied before the log is read | after it is read | `restore::an_erasure_undone_by_a_restore_is_reapplied_before_any_read` |
+| `crates/pneuma-vault/src/reapply.rs` | an act on a record an erasure names is not written again (reading 81) | written again | `restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists` |
 
 ### cargo-mutants
 
@@ -1126,7 +1151,7 @@ The hand list's restore mutant, the re-application run after the log is read, wa
 - `cargo test --locked -p pneuma-vault --test canary` runs section 15.8's canary on `SqliteLog` and `MemLog`, in a temporary folder, with a synthetic canary text and synthetic keys only.
 - `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, and the erasure's one, of the record's blob folder, in `erasure.rs`, each with `DELETE-OK` and its reason; the reads remove nothing; a change removes nothing itself, the key store's `delete` being the one removal it calls.
 - `cargo test --locked -p pneuma-vault --test recovery --test vectors` runs section 16.6's tests on `SqliteLog`, in temporary folders, with synthetic keys and secrets only, and reproduces R1-R15; `test_x25519.py` checks the Python X25519 against RFC 7748, and `test_vault.py` the copy's layout.
-- `cargo test --locked -p pneuma-vault --test restore --test anchor_file --test canary --test vectors` runs section 17.6's tests on `SqliteLog`, the anchor and canary tests on both logs, and A1-A42 on CER's `MemLog`, in temporary folders, with synthetic records, keys and a synthetic recovery secret only; `test_anchor_file.py` checks the Python inclusion proofs on every leaf of trees of 1 to 9 leaves, and A25-A42 are built in Python first (E08-T07, 2026-12-16).
+- `cargo test --locked -p pneuma-vault --test restore --test anchor_file --test canary --test vectors` runs section 17.6's tests on `SqliteLog`, the anchor and canary tests on both logs, and A1-A53 on CER's `MemLog`, in temporary folders, with synthetic records, keys and a synthetic recovery secret only; `test_anchor_file.py` checks the Python inclusion proofs on every leaf of trees of 1 to 9 leaves, and A25-A42 are built in Python first (E08-T07, 2026-12-16).
 - `cargo +1.89.0 check --workspace --all-targets --locked` and `cargo +1.89.0 deny --locked check`, the `msrv` and `deny` jobs' commands, take `x25519-dalek` 3.0.0 and `curve25519-dalek` 5.1.0, whose `rust-version` is 1.85 and licence BSD-3-Clause.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
@@ -1215,6 +1240,9 @@ The hand list's restore mutant, the re-application run after the log is read, wa
 77. **The `erasure-reapplied` event.** The ticket names it. Reading: a 24th profile kind, after `session` ([profile.md](profile.md), reading 1), subject the tombstone's id as a record, actor the ingester, `at` the batch's time, and inline `seq`, the tombstone's seq in the anchored log, and `size`, the file's; it follows the tombstone in one batch, so a reader sees both or neither. No other kind changes, and the profile is not yet frozen. Added at E08-T07.
 78. **"Before any read".** Reading: the comparison and the re-application run in the start-up after the key file is opened and before the log is read into memory: before the map's file is opened, the open-time check, the fact log and any blob; only the log's lines and objects are read. `open_with_anchor_file` gives no vault until the batch is synced, so a stop gives nothing to read from, and the vault given back reads the log with the tombstone in it. Added at E08-T07.
 79. **What a vault that cannot check says.** Reading: `RestoreCheck::Unchecked`, naming why: no file (`Vault::open`, `reopen` and `init` too), a file not of this log or that fails offline (`Foreign`), a `/0` file (`Unlisted`), or a file that holds against the log but is older than its last tombstone (`Older`). The vault still opens and reads in each case; telling the person is the app's. A file that does not hold against a log that holds every tombstone it lists is `Checked` with the mismatch, the rolled-back notice. Added at E08-T07.
+80. **The store key across a restore** (E08-T99, the F5 milestone review's L02, decided by the owner on 2026-12-16). Section 16 restored a vault's KEK from the recovery secret alone, but the store key, which signs the log's genesis and every checkpoint, lived only with the caller, so a restored vault could read and write but not sign a checkpoint, and so not make the anchor file section 17 needs. Reading: the key file seals the store key's seed beside the named keys, as format `pneuma-keys/1`; `Vault::init` and `create_keys` take the seed and write it, `KeyFile::next` keeps it, and `Vault::store_signer` gives CER's signer from it, so a vault restored from the secret signs its checkpoints. A `/0` file, which a vault made before this reading holds, is still read, with no store key, and is written again as `/0` at its next generation, since the vault has no seed to seal; its caller still signs with the key it kept. The seed is a key like the others: the key file's outer seal and the wrap's AAD cover it, and no other file holds it. `recovery::a_restored_vault_signs_its_checkpoints_with_the_sealed_store_key` and V40-V44 check it.
+
+81. **The person's acts across a restore** (E08-T99, the F5 milestone review's L01, decided by the owner on 2026-12-16). Section 17 re-applied each erasure a restored log lacked, but a withdrawal or a restore the person made after the backup was lost with it, and nothing said so: a withdrawn record came back to recall unseen. Reading: the anchor file becomes `pneuma-anchor/2`, which lists every withdrawal and restore by the person among the entries its checkpoint covers, as it lists tombstones, each with its entry and the inclusion proof of that entry, so the file alone shows each is in the anchored log; a restored vault opened with it writes each act its log lacks again, byte for byte, in the anchored order, as one batch after the erasures, unless an erasure names the act's record or the log never held it. Only withdrawals and restores are listed, since they alone change what is served without a grade, and only the person's, since no service makes them. No event is written with them, as an act is the person's own and its id is the anchored one. A `pneuma-anchor/1` file, which lists no acts, still re-applies its erasures, and `RestoreCheck::Behind` says with `ActsAgain::Unlisted` that the acts after the backup cannot be restored from it. A44-A53 and `restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists` check it.
 
 ## Done when
 

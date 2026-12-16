@@ -107,7 +107,10 @@ fn restore_after_erase_on_sqlite_log() {
     let restored = base.join("restore-1");
     assert_eq!(runner.root(), restored.as_path());
     let vault = runner.vault().unwrap();
-    let RestoreCheck::Behind { verdict, reapplied } = vault.restore_check() else {
+    let RestoreCheck::Behind {
+        verdict, reapplied, ..
+    } = vault.restore_check()
+    else {
         panic!("{:?}", vault.restore_check());
     };
     // The file's verdict stays a mismatch: the notice that the log was

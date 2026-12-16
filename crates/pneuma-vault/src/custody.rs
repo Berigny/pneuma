@@ -142,8 +142,9 @@ impl FaultPoint for NoFaults {
 }
 
 /// Create generation 1: draw its key-encryption key, then the key file's
-/// keys, write `keys` and the key's recovery copy `keys.recovery`, then put
-/// the key-encryption key in the store.
+/// keys, write `keys`, sealing the store key's seed `seed` as
+/// `pneuma-keys/1` (reading 80), and the key's recovery copy
+/// `keys.recovery`, then put the key-encryption key in the store.
 /// `exists` when the store holds a generation or the folder a key file.
 pub fn create_keys(
     dir: &Path,
@@ -151,6 +152,7 @@ pub fn create_keys(
     e: &mut dyn Entropy,
     d: &dyn Durable,
     recovery: [u8; RECOVERY_LEN],
+    seed: &Key,
 ) -> Result<KeyFile, VaultError> {
     if !store.generations()?.is_empty()
         || read_if_any(&dir.join(KEYS))?.is_some()
@@ -158,24 +160,27 @@ pub fn create_keys(
     {
         return Err(VaultError::Exists);
     }
-    write_new_keys(dir, store, e, d, recovery)
+    write_new_keys(dir, store, e, d, recovery, seed.clone())
 }
 
 /// Draw generation 1's KEK and keys, seal `keys` and the KEK's recovery
 /// copy with the vault's own seal, then write `keys` and `keys.recovery`
 /// over whatever is there and put the KEK: [`create_keys`] once it has
 /// checked, and `init` over a key file whose KEK an init cut short never
-/// put (contract sections 7 and 16.3). A recovery key of small order is
-/// refused (`low-order-key`) before any file is written.
+/// put (contract sections 7 and 16.3), with the store key's seed it seals
+/// (reading 80). A recovery key of small order is refused
+/// (`low-order-key`) before any file is written.
 pub(crate) fn write_new_keys(
     dir: &Path,
     store: &mut dyn KeyStore,
     e: &mut dyn Entropy,
     d: &dyn Durable,
     recovery: [u8; RECOVERY_LEN],
+    seed: Key,
 ) -> Result<KeyFile, VaultError> {
     let kek = Key::draw(e)?;
-    let keys = KeyFile::create(e, recovery)?;
+    let mut keys = KeyFile::create(e, recovery)?;
+    keys.store = Some(seed);
     let file = keys.seal(&kek, e)?;
     let copy = X25519Seal.seal(keys.generation, &kek, &keys.recovery, e)?;
     write_file(dir, KEYS, &file, d)?;

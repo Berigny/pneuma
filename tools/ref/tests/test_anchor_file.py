@@ -7,7 +7,7 @@ import hashlib
 import json
 import unittest
 
-from ref import cerlog, ed25519, vault
+from ref import cerlog, ed25519, profile, vault
 from ref.vault import VaultError
 
 # RFC 8032, section 7.1, TEST 1.
@@ -140,7 +140,7 @@ class Anchor(unittest.TestCase):
 
         self.assertEqual(code(lambda: vault.parse_anchor(b"\xff")), "bad-format")
         self.assertEqual(code(lambda: vault.parse_anchor(b"[]")), "bad-format")
-        self.assertEqual(code(lambda: vault.parse_anchor(layout(v="pneuma-anchor/2"))), "bad-format")
+        self.assertEqual(code(lambda: vault.parse_anchor(layout(v="pneuma-anchor/3"))), "bad-format")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(size=4))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(size="04"))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(log_id="sha256:" + "A" * 64))), "bad-layout")
@@ -190,6 +190,53 @@ class Listed(unittest.TestCase):
                 "proof": [cerlog.to_text(d) for d in cerlog.inclusion_proof(log.leaves(a.size), 2)]}
         self.assertFalse(vault.tombstone_holds(fake, a.log_id, a.size, a.root))
         self.assertEqual(vault.signed_by(a.replace(tombstones=[fake])), None)
+
+
+def act(name, n, kind="human", who="human:" + "5e" * 16):
+    """The canonical text of an act `name` on note n by `who`."""
+    rec = {"kind": "act", "subject": {"type": "record", "key": json.loads(note(n))["id"]},
+           "actor": {"kind": kind, "id": who}, "at": "2026-12-14T00:00:00.000Z", "prev": [],
+           "content": {"inline": {"act": name, "with": []}}, "data": {}}
+    return profile.seal(rec)[1]
+
+
+class Acts(unittest.TestCase):
+    """The person's withdrawals and restores a pneuma-anchor/2 file lists
+    (vault contract, reading 81)."""
+
+    def test_only_the_person_s_withdrawals_and_restores_are_listed(self):
+        steps = [1, 2, act("withdraw", 1), act("copy", 2), act("restore", 1),
+                 act("withdraw", 2, "service", profile.SERVICE), "c"]
+        clock = [f"2026-12-14T00:00:{i:02d}Z" for i in range(len(steps) + 1)]
+        log = cerlog.play({"name": "test-log", "seed": SEED.hex(), "clock": clock,
+                           "steps": [{"checkpoint": "1"} if s == "c" else
+                                     {"append": note(s) if isinstance(s, int) else s} for s in steps]})
+        a = vault.anchor_of(log)
+        names = [json.loads(t["object"])["content"]["inline"]["act"] for t in a.acts]
+        self.assertEqual(names, ["withdraw", "restore"])
+        data = a.to_bytes()
+        self.assertTrue(data.startswith(b'{"acts":[{'))
+        self.assertIn(b'"v":"pneuma-anchor/2"', data)
+        self.assertEqual(vault.parse_anchor(data).to_bytes(), data)
+        self.assertEqual(vault.signed_by(a), log.signer)
+        # The copy and the service's act, listed with valid proofs, do not
+        # hold; neither does a withdrawal listed as a tombstone.
+        leaves = log.leaves(a.size)
+        for seq in (6, 8):
+            entry, text, _ = log.entries[seq - 1]
+            line = {"seq": seq, "id": entry["ref"], "entry": text, "object": log.objects[entry["ref"]],
+                    "proof": [cerlog.to_text(d) for d in cerlog.inclusion_proof(leaves, seq - 1)]}
+            self.assertFalse(vault.act_holds(line, a.log_id, a.size, a.root), seq)
+            self.assertEqual(vault.signed_by(a.replace(acts=a.acts + [line])), None)
+        self.assertTrue(vault.act_holds(a.acts[0], a.log_id, a.size, a.root))
+        self.assertFalse(vault.tombstone_holds(a.acts[0], a.log_id, a.size, a.root))
+        self.assertEqual(vault.signed_by(a.replace(tombstones=[a.acts[0]])), None)
+        # Without the act list the file is pneuma-anchor/1, still read.
+        one = a.replace(acts=None)
+        self.assertIn(b'"v":"pneuma-anchor/1"', one.to_bytes())
+        self.assertNotIn(b'"acts"', one.to_bytes())
+        self.assertEqual(vault.parse_anchor(one.to_bytes()).acts, None)
+        self.assertEqual(vault.check_anchor_file(log, one), ("equal", a.size))
 
 
 if __name__ == "__main__":

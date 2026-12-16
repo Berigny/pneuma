@@ -21,7 +21,7 @@ use pneuma_recall::{
     answer, terms, Candidate, ExactIndex, Filter, Query, RecallError, Refusal, Scope, Search,
     TermId, TextSource, Verifier,
 };
-use pneuma_store::{MemLog, SeedSigner, SystemClock};
+use pneuma_store::{MemLog, SystemClock};
 use pneuma_vault::{
     blob_folder, BlobState, CaptureBatch, IdemKey, MemKeyStore, NoFaults, SeededEntropy,
     SyncDurable, Vault, VaultError,
@@ -357,7 +357,7 @@ fn the_vault_checks_each_hit_and_gives_the_term_key_and_texts() {
         seams,
         Box::new(SystemClock),
         "recall-test",
-        &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+        &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
         [7; 32],
         &rules,
     )

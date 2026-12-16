@@ -63,7 +63,9 @@ pub use batch::{
     NotGiven, PromptRef, Ref, Reply,
 };
 pub use body::{decode_body, encode_body, StoredPart, PART_HEADER};
-pub use capturer::{same_text, CaptureRule, Capturer, CloseCause, Memory, Settings, KEY_BYTES};
+pub use capturer::{
+    same_text, Acted, CaptureRule, Capturer, CloseCause, Memory, Settings, KEY_BYTES,
+};
 pub use error::CaptureError;
 pub use event::{
     Act, ActKind, Applies, Card, Client, Flag, HookEvent, How, Label, Origin, Parent, Paste, Prior,
