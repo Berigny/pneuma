@@ -21,7 +21,7 @@
 - [ ] RULE-43-03. Every test of the workspace and of `spikes/mcp-thin` passes unchanged in debug and release with `--locked`, the vector generators and the Python reference pass, and no vector or scenario differs from main.
 - [ ] RULE-43-04. The scans, cargo-deny and the build at Rust 1.89 pass, and each place the copied code breaks a rule is fixed with its bytes kept or recorded in finding 01.
 - [ ] RULE-43-05. No manifest, lock file or `deny.toml` names CER's repository, and the Node cross-check and its CI job run on the kept reference without fetching CER.
-- [ ] RULE-43-06. The four crates have no unexplained mutant: each mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in `.cargo/mutants.toml` with its reason because it cannot change behaviour, and the pull request's `mutants` run passes.
+- [ ] RULE-43-06. The four crates have no unexplained mutant: each mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in `.cargo/mutants.toml` with its reason because it cannot change behaviour, or, if it changes only what the store does for root, is caught by their tests run as root in the `mutants` workflow; and the pull request's `mutants` run passes.
 
 ## Verification
 
@@ -64,6 +64,8 @@ Built on 2026-12-16 on the owner's Mac, from `72335f9`. No CI run has passed yet
 **The rules.** The four crates stay off the pure list, since they use `f64` for JSON numbers and `pneuma-evidence` reads the clock; their roots deny float arithmetic, which they meet. Their manifests take the workspace lints but `unwrap_used`, and `pneuma-store` also leaves out `unsafe_code` for `libc::geteuid`, each with its reason. Nine removals in `pneuma-store` carry `DELETE-OK`; one moved into a `let` to keep its mark on its line. The dependency rules name the four crates and allow `pneuma-store`'s `rusqlite` at `=0.43` with `bundled`. Twenty-three allow entries cover the store's `epoch` field, CER's `kernel/2` profile and its milestone ids, and a new list, `scan/kept.toml`, pins the 20 vectors that are not UTF-8, not JSON or named for `epoch`. The scan contract records the kept list (section 4.4, readings 52 and 53) with tests S60 and S61.
 
 **Moved from E43-T02.** `tests/js/profile.mjs` runs the reference under `evidence/` after checking its four files against `SHA256SUMS`; `tests/node.rs` plants a changed or missing file in a copy of it; the `node` job runs the script with no fetch. The lattice test reads the dictionary vectors from `evidence/`.
+
+**Mutants (task 7, 2026-12-17).** The pull request's first two `mutants` runs (49794719867, 49832528928) lost four shards each to a runner shut down by mutants that fill memory, and timed out five that cannot finish; the next (49908019824) had no shard stopped. Each shard now limits its processes to 8 GiB, every test binary of the three pure crates and the store's unit tests start a 120-second bound, and the dev profile builds the two Ed25519 crates and SQLite optimised (ci contract, readings 53 and 54). Every mutant those runs missed is killed by a new test (three in `pneuma-evidence`, four in `pneuma-coordinate`, six in `pneuma-log`, 25 and the timeout in `pneuma-store`, one in `pneuma-scan`), excluded as equivalent with its reason (two more in `pneuma-log`, 22 in `pneuma-store`, after 18 in the three pure crates in the first round), or, for three of the store's that change only what it does for root, run as root by a step of the workflow (reading 55). The store gains three test hook points, and `import`'s fold names both its options, since cargo-mutants 27.1.0 cannot exclude the struct-field mutant it made; no byte the crates write changed. [Finding 01](../findings/01-copy-and-rules.md) gives the counts and every exclusion.
 
 | Check | Outcome |
 |---|---|
@@ -151,7 +153,7 @@ captured = []
 
 [[claim]]
 id = "rule-43-06-mutants"
-says = "No mutant in the four crates is missed or timed out: each is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour."
+says = "No mutant in the four crates is missed or timed out: each is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour, or changes only what the store does for root and is caught by their tests run as root in the mutants workflow."
 artifacts = [{ path = "crates/pneuma-coordinate/src/big.rs" },
              { path = "crates/pneuma-coordinate/src/dictionary.rs" },
              { path = "crates/pneuma-coordinate/src/error.rs" },

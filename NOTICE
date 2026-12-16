@@ -16,7 +16,10 @@ These came from CER at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5 on
 2026-12-16 and have been changed since: each crate is renamed, its use paths
 and its tests' paths to the vectors follow, its manifest takes this
 workspace's licence and lints, and each file says where it came from in its
-first line. The record formats they write, and their bytes, are unchanged.
+first line. Since then each has new tests, and pneuma-store three test hook
+points that do nothing outside its tests and one fold whose options it names
+in full (Epic 43, E43-T01). The record formats they write, and their bytes,
+are unchanged.
 
   crates/pneuma-evidence     from crates/evidence-core
   crates/pneuma-coordinate   from crates/evidence-coordinate
