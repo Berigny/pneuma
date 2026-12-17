@@ -179,3 +179,7 @@
 (claims agent:reviewer
   :at "2026-12-16T15:25:58Z"
   (given epic-08-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-17T13:55:55Z"
+  (given completed-batch-vault-syncs))

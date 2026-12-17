@@ -9,67 +9,68 @@ trace = "ticket-walk/0"
 subject = "task:batch-vault-syncs"
 context = "epic-09"
 goal = "A capture batch flushes the vault's own files once per batch rather than once per record, with no receipt before its bytes are durable, and the batch is measured again on the owner's Mac against gate C's 250 ms. Origin: E20-T01's Result, where the vault's own syncs were about 150 ms of a 300 ms batch at p95, and the owner's choice of 2026-12-17, 'Batch the vault's syncs'."
+commit = "bc295c3d57ceaa7b8ca0244d84c2d073b56e51db"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-08-once-per-batch"
 says = "A capture batch hands each blob file, each blob record's folder and blobs/ to the drive once, and flushes the vault's own files in full twice, the key file's temporary file and the vault folder, whatever its number of blobs, where it flushed each blob three times; when no data key is new, blobs/ takes the one full flush."
-artifacts = [{ path = "crates/pneuma-vault/src/vault.rs" },
-             { path = "crates/pneuma-vault/src/durable.rs" },
-             { path = "crates/pneuma-vault/Cargo.toml" },
-             { path = "crates/pneuma-vault/tests/writes.rs" },
-             { path = "crates/pneuma-vault/tests/common/writes.rs" },
-             { path = "docs/contracts/vault.md", section = "8.4 Durable after commit" }]
+artifacts = [{ path = "crates/pneuma-vault/src/vault.rs", sha256 = "e0f15bba93d99e16a537bad0dce3cdc8af773902d912f0cfbac38a4c0ac2c431" },
+             { path = "crates/pneuma-vault/src/durable.rs", sha256 = "19ce5681cebc10249071ebd31b9017b7411e6b95834a6284bee4922c5ba289d6" },
+             { path = "crates/pneuma-vault/Cargo.toml", sha256 = "bf9ba5ef8b7662d1e57612a8d19d5f445e5d8c470f27f89135a53acaaba0521d" },
+             { path = "crates/pneuma-vault/tests/writes.rs", sha256 = "dfcfa7974f0ff4d4cc89beba7e809de541534727caef010486949b9f8ea1b00f" },
+             { path = "crates/pneuma-vault/tests/common/writes.rs", sha256 = "75247f8f63180a4cd6060ac93bbf3399958d7435f09e21c2c85ca68574f905d8" },
+             { path = "docs/contracts/vault.md", section = "8.4 Durable after commit", sha256 = "663eb40a5c0fd65a83c9806cd169b626bea04a3b00958c5be13f5297ae0abe5b" }]
 checks = [{ command = "cargo test --locked -p pneuma-vault --test writes", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }, { run = "50061043531", job = "macos" }]
 
 [[claim]]
 id = "rule-09-08-no-early-receipt"
 says = "No receipt goes out before the batch's bytes are durable: through the counting seam, every write-out and full flush of the batch's blobs, folders and key file comes before its commit, the last of them a full flush, and on SqliteLog the write-ahead log's sync comes after the commit and last; a write-out or a full flush the system refuses gives no receipt and no entry."
-artifacts = [{ path = "crates/pneuma-vault/src/vault.rs" },
-             { path = "crates/pneuma-vault/tests/writes.rs" },
-             { path = "crates/pneuma-vault/tests/custody.rs" },
-             { path = "docs/contracts/vault.md", section = "8.7 Tests" }]
+artifacts = [{ path = "crates/pneuma-vault/src/vault.rs", sha256 = "e0f15bba93d99e16a537bad0dce3cdc8af773902d912f0cfbac38a4c0ac2c431" },
+             { path = "crates/pneuma-vault/tests/writes.rs", sha256 = "dfcfa7974f0ff4d4cc89beba7e809de541534727caef010486949b9f8ea1b00f" },
+             { path = "crates/pneuma-vault/tests/custody.rs", sha256 = "65fa33d80debee67ad787e44505322d00a6dfc63ac14be4716781c7477a8c0b9" },
+             { path = "docs/contracts/vault.md", section = "8.7 Tests", sha256 = "8389b623e8690910eafc9938c225b4eee9b442443d8efb68a307e7b2f4054419" }]
 checks = [{ command = "cargo test --locked -p pneuma-vault --test writes --test custody", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }, { run = "50061043531", job = "macos" }]
 
 [[claim]]
 id = "rule-09-08-crash-and-custody"
 says = "The vault's crash, fault-point, retry, sweep and custody tests pass on MemLog and SqliteLog with the batched syncs, and vault.md gives the rule and its reading."
-artifacts = [{ path = "docs/contracts/vault.md", section = "Readings" },
-             { path = "docs/contracts/vault.md", section = "5.2 Durable writes" },
-             { path = "crates/pneuma-vault/src/custody.rs" }]
+artifacts = [{ path = "docs/contracts/vault.md", section = "Readings", sha256 = "923daddb57ab901cfb3d9395ff50991ac110b1112a5633e085b52b311c204e24" },
+             { path = "docs/contracts/vault.md", section = "5.2 Durable writes", sha256 = "c1f099ea8ee74ea8b98c0b9c09d6614e95313d97c2828737b6f01820a2b64897" },
+             { path = "crates/pneuma-vault/src/custody.rs", sha256 = "0c3d697cb1e129d127e5c5c099759517ccf5bd852eee33d321e65e3a187773fe" }]
 checks = [{ command = "cargo test --locked -p pneuma-vault", by = "local" },
           { command = "cargo test --locked --release -p pneuma-vault", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }, { run = "50061043531", job = "macos" }, { run = "50061043531", job = "no-network" }]
 
 [[claim]]
 id = "rule-09-08-store-unchanged"
 says = "No file of the four store crates or evidence/ changes, and pneuma-evidence's provenance test passes."
-artifacts = [{ path = "crates/pneuma-evidence/tests/provenance.rs" },
-             { path = "evidence/SHA256SUMS" }]
+artifacts = [{ path = "crates/pneuma-evidence/tests/provenance.rs", sha256 = "ec2cb0224fe82db9598e2a96b9f172fbbf6dd95097a8f6f90e8850922c7a1946" },
+             { path = "evidence/SHA256SUMS", sha256 = "4eed0e65c76af6156205e2824c609ebb40d9d667b4bccbe2d09f427ac6f8d638" }]
 checks = [{ command = "git diff --exit-code origin/main -- crates/pneuma-evidence crates/pneuma-coordinate crates/pneuma-log crates/pneuma-store evidence", by = "local" },
           { command = "cargo test --locked -p pneuma-evidence --test provenance", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }]
 
 [[claim]]
 id = "rule-09-08-mac-timings"
 says = "The capture batch is measured again on the owner's Mac with pneuma-flush-cost in release builds, flush on and off, three runs each under E20-T01's quiet-machine rule, and its median and p95 are recorded against gate C's 250 ms beside the same runs before the change, with the machine, the loads, the macOS version and the revisions."
-artifacts = [{ path = "crates/pneuma-synth/src/flush.rs" },
-             { path = "crates/pneuma-synth/tests/flush.rs" },
-             { path = "docs/contracts/synth.md", section = "9. The flush cost" },
-             { path = "development/epics/epic-09-scale-and-gate-c/tickets/E09-T05-batch-vault-syncs.md", section = "Result" }]
+artifacts = [{ path = "crates/pneuma-synth/src/flush.rs", sha256 = "09ac443d38f752cd64b67aaa5723fabdc6a93aab23f00497965577b63537c85c" },
+             { path = "crates/pneuma-synth/tests/flush.rs", sha256 = "727ef7e1558b3c83d56ebcaac19952acc9d8ee0cd114b522eb731ebece46da52" },
+             { path = "docs/contracts/synth.md", section = "9. The flush cost", sha256 = "493e89ca52bffda7df1be6278a409f390e687935fad521f61ea3941a114359c4" },
+             { path = "development/epics/epic-09-scale-and-gate-c/tickets/E09-T05-batch-vault-syncs.md", section = "Result", sha256 = "ba00aad7b7d707ac6fed8e2d55ce4cc70e73976e2b70d4e1abb48972b4ca232f" }]
 checks = [{ command = "cargo test --locked -p pneuma-synth --test flush", by = "local" },
           { command = "target/release/pneuma-flush-cost --root <new folder> --flush off, then --flush on, three times each, before and after", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }]
 
 [[claim]]
 id = "rule-09-01-ci-mutants-readings"
 says = "CI is green, cargo mutants over the change finds no unexplained mutant, and the readings are recorded in docs/decisions.md."
-artifacts = [{ path = "docs/decisions.md", section = "Readings of the batched syncs" },
-             { path = ".cargo/mutants.toml" }]
+artifacts = [{ path = "docs/decisions.md", section = "Readings of the batched syncs", sha256 = "ede8553187b5d89e593222d4952d2e49bc639ee4545c8f32845e24aabdbff19e" },
+             { path = ".cargo/mutants.toml", sha256 = "8b5221a0ec720c03cc861a0619b6d72591a91f48a60a26e054230344f8490ef0" }]
 checks = [{ command = "cargo mutants --in-diff <diff of the change>", by = "local" }]
-captured = []
+captured = [{ run = "50061043531", job = "rust" }, { run = "50061043531", job = "macos" }, { run = "50061043531", job = "scan" }, { run = "50061043531", job = "deny" }, { run = "50061043531", job = "msrv" }, { run = "50061043531", job = "purity" }, { run = "50061043531", job = "vectors" }, { run = "50061043531", job = "no-network" }, { run = "50061043531", job = "node" }]
 ```
 
 ## Summary
@@ -88,12 +89,12 @@ captured = []
 
 ## Acceptance criteria
 
-- [ ] RULE-09-08. A capture batch flushes the vault's own files once per batch, not once per record: each blob file and touched folder is handed to the drive once, and the key file is flushed when it changes.
-- [ ] RULE-09-08. No receipt goes out before the batch's bytes are durable, as the counting seam shows: the syncs per batch, and the order of each against the commit and the receipt.
-- [ ] RULE-09-08. The vault's crash, retry and custody tests pass on `MemLog` and `SqliteLog`, and vault.md gives the new rule and its reading.
-- [ ] RULE-09-08. No file of the four store crates or `evidence/` changes, and `pneuma-evidence`'s `provenance` test passes.
-- [ ] RULE-09-08. The batch's median and p95 on the owner's Mac, flush on and off, three runs each, are recorded against gate C's 250 ms, from release builds, with the machine, the loads, the macOS version and the revision.
-- [ ] RULE-09-01. CI is green, there are zero unexplained mutants in the change, and its readings are in `docs/decisions.md`.
+- [x] RULE-09-08. A capture batch flushes the vault's own files once per batch, not once per record: each blob file and touched folder is handed to the drive once, and the key file is flushed when it changes.
+- [x] RULE-09-08. No receipt goes out before the batch's bytes are durable, as the counting seam shows: the syncs per batch, and the order of each against the commit and the receipt.
+- [x] RULE-09-08. The vault's crash, retry and custody tests pass on `MemLog` and `SqliteLog`, and vault.md gives the new rule and its reading.
+- [x] RULE-09-08. No file of the four store crates or `evidence/` changes, and `pneuma-evidence`'s `provenance` test passes.
+- [x] RULE-09-08. The batch's median and p95 on the owner's Mac, flush on and off, three runs each, are recorded against gate C's 250 ms, from release builds, with the machine, the loads, the macOS version and the revision.
+- [x] RULE-09-01. CI is green, there are zero unexplained mutants in the change, and its readings are in `docs/decisions.md`.
 
 ## Verification
 
@@ -175,3 +176,7 @@ Per batch, before: 9 full flushes at the median and 12 at p95 and at most (3,291
 Not run here: the `msrv` and `deny` jobs' advisories, the Linux jobs and the `macos` job, which CI runs; `write_out`'s Linux branch is std's `fsync` and is compiled only there.
 
 Only the runs on this Mac support the timings (claim `rule-09-08-mac-timings`). The vault's tests, the flush tests and `provenance` run in CI's `rust` and `macos` jobs, which the close can cite.
+
+## Closed
+
+**Closed on 2026-12-18.** Put on main as `7a8e592` with no pull request, as the owner asked. Main's CI run on it failed the `deny` and `macos` jobs because the thin MCP spike's and the keychain probe's lock files lacked the vault's new `rustix` edge; `bc295c3` added that one line to each, and CI run 50061043531 passed 10 of 10 jobs. The record is pinned at `bc295c3`. The timings rest on the owner's Mac run recorded in the Result, and the mutants on the local `cargo mutants --in-diff` run, which no CI job repeats. The owner has yet to confirm the `rustix` dependency. The plan's task `batch-vault-syncs` is complete.
