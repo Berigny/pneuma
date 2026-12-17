@@ -1,4 +1,4 @@
-//! Brute-force similarity (contract section 9.3): seeded entries of 384
+//! Brute-force similarity (contract section 10.3): seeded entries of 384
 //! numbers each, searched by `pneuma-similar`'s brute-force search,
 //! independent of the test model, which stays the correctness model.
 //!

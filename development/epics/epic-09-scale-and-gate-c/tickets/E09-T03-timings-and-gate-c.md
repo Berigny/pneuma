@@ -51,7 +51,7 @@ Built; gate C does not hold. Not closed: the reviewer records the outcome and th
 
 - **The timing binaries.** In `crates/pneuma-synth/src/timing/`, `pneuma-time-write`, `-index`, `-recall`, `-verify`, `-memory`, `-checkpoint`, `-capture-wait`, `-recount`, `-erase`, `-similarity` and `-fate` cover every measure of foundation 5.11 but the quote check, with gate A's reading 54 kept as `-fate`.
 - **How each measure is taken.** The recount is a `pneuma-state` fold from scratch that writes its due events in batches of 200. The capture wait is timed against a writer of idle batches of up to 200 events.
-- **The driver.** `pneuma-time-scale` runs each measure in a process of its own at 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside one deadline. It writes `timings.json` with each measure's median, p95, limit and verdict, and exits 3 when a limit does not hold ([synth.md](../../../../docs/contracts/synth.md), section 9, readings 36 to 42).
+- **The driver.** `pneuma-time-scale` runs each measure in a process of its own at 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside one deadline. It writes `timings.json` with each measure's median, p95, limit and verdict, and exits 3 when a limit does not hold ([synth.md](../../../../docs/contracts/synth.md), section 10, readings 38 to 44).
 - **The `scale` job.** It is in `ci.yml`, nightly and by hand with `scale` set, pinned like the other Rust jobs: `scale` joins `PINNED`, and J33 checks it. It uploads `timings.json` as the artefact `timings` ([ci.md](../../../../docs/contracts/ci.md), section 13). A push or pull request skips it.
 - **Tests.** `tests/timing.rs` runs every binary over 40- and 80-record vaults and checks the job's trigger. J51 now counts only test reports, since the job uploads another artefact.
 
@@ -102,7 +102,7 @@ captured = []
 id = "rule-09-05-timings"
 says = "timings.json gives the median and p95 of each measure, at each size up to 50,000 records that the deadline reaches, in release builds on the Linux runner."
 artifacts = [{ path = ".github/workflows/ci.yml" },
-             { path = "docs/contracts/synth.md", section = "9. Timings" },
+             { path = "docs/contracts/synth.md", section = "10. Timings" },
              { path = "docs/contracts/ci.md", section = "13. The scale job" },
              { path = "crates/pneuma-synth/src/timing/scale.rs" },
              { path = "crates/pneuma-synth/src/timing/measures.rs" },

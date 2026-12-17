@@ -178,6 +178,7 @@ A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its A
 
 - Each custody rule of a store, on both stores; a file store under a backup path, at it, through a symbolic link, and beside it; a store's KEK files and their mode; a store reopened sees its generations.
 - The durability seam records the temporary file's sync before the folder's, for the key file and a KEK. With a memory store, `create_keys` makes four syncs, two for `keys` and two for `keys.recovery`, and `rotate` six (section 13.1); a file store's `put` adds two.
+- `custody::sync_durable_is_a_full_flush_on_apple_and_fsync_on_linux` reads which call `sync_durable` makes from the error the system gives for files no drive holds (E20-T01). On Apple targets `fcntl(F_FULLFSYNC)` refuses `/dev/null` with ENODEV and a pipe with EBADF, where `fsync` takes `/dev/null` and refuses a pipe with EINVAL; on Linux `fsync` refuses both with EINVAL. The `macos` job runs it on each push. Its cost per batch on a Mac is measured by `pneuma-synth`'s `pneuma-flush-cost` ([synth.md](synth.md), section 9).
 
 ## 6. Custody
 

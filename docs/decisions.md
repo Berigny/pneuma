@@ -8,7 +8,7 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 Foundation 7.2's gate C, recorded at F6.3 ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). **It does not hold.** Three measures are beyond 3 times their limits at 8,000 records: verification, the full recount and the capture wait. The 50,000-record vault could not be built inside the job. By foundation 7.2 and risk 5, wider work stops until the owner picks the amendment. This records the facts and the options. It is not an owner's decision.
 
-**The run.** The `scale` job ([ci.md](contracts/ci.md), section 13), started by hand as CI run 49943964682 at commit `639e3e4`. It ran on GitHub's `ubuntu-latest` runner, `linux` on `x86_64` with 4 CPUs, from release builds of the pinned toolchain. It used seed 193 and the sizes 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside the driver's deadline of 18,000 s. The artefact `timings` holds `timings.json`, sha256 `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`, and each measure's line. Every number below is read from that file ([synth.md](contracts/synth.md), section 9). The run step failed with exit 3, as foundation 4.5 asks of the job outside gate C's limits. The table and the artefact were kept.
+**The run.** The `scale` job ([ci.md](contracts/ci.md), section 13), started by hand as CI run 49943964682 at commit `639e3e4`. It ran on GitHub's `ubuntu-latest` runner, `linux` on `x86_64` with 4 CPUs, from release builds of the pinned toolchain. It used seed 193 and the sizes 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside the driver's deadline of 18,000 s. The artefact `timings` holds `timings.json`, sha256 `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`, and each measure's line. Every number below is read from that file ([synth.md](contracts/synth.md), section 10). The run step failed with exit 3, as foundation 4.5 asks of the job outside gate C's limits. The table and the artefact were kept.
 
 | Measure | Limit | 2,000 | 4,000 | 8,000 | 16,000 |
 |---|---|---|---|---|---|
@@ -32,11 +32,12 @@ At 16,000 records the vault took 3952 s to write, and verification was killed at
   - 8,000 supersessions with 8,000 contradictions: 8.18 s.
 - **Not measured.** The index load from a snapshot (limit 2 s): no snapshot is written yet. The quote check is F7.1's.
 
-**What the numbers show.** Each smaller plan is a prefix of the 50,000-record plan, so each vault is the start of the 50,000-record vault ([synth.md](contracts/synth.md), reading 36). A measure whose work grows with the log takes at least as long at 50,000 records as at 8,000. Three measures are therefore beyond 3 times at 50,000 too:
+**What the numbers show.** Each smaller plan is a prefix of the 50,000-record plan, so each vault is the start of the 50,000-record vault ([synth.md](contracts/synth.md), reading 38). A measure whose work grows with the log takes at least as long at 50,000 records as at 8,000. Three measures are therefore beyond 3 times at 50,000 too:
 
 - **Verify** grew 6.6 times from 2,000 to 4,000 records and 9.9 times from 4,000 to 8,000, faster than the square of the records. At 8,000 it is 13.6 times its limit.
 - **The full recount** is `pneuma-state`'s fold item by item: 6.5 times, then 7.6 times, and 19.2 times its limit at 8,000. This is state reading 52's cost, which the incremental fold was to remove.
 - **The capture wait.** At 8,000 records its p95 is the capturer's fold of what the log gained after the idle batch: a fold p95 of 34.32 s, against an idle batch p95 of 54.5 ms and a capture p95 of 1.40 s.
+- **The capture wait on a Mac.** These are Linux timings, where a sync is `fsync`. E20-T01 found that on the owner's Mac, where each sync is a full flush (`F_FULLFSYNC`), one capture batch of the 2,000-record vault takes about 300 ms at p95 with the flush on: 300.7, 301.4 and 304.4 ms in three runs, against 61.4 to 64.1 ms with it stubbed out ([E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md), Result). That is past the capture wait's 250 ms on its own, before any wait for an idle batch or a fold, so an incremental fold alone would not bring the capture wait within its limit on a Mac. Question 25's amendment stays the owner's, as E20-T01 left it, and is not chosen here.
 
 The same fold makes the vault slow to write: 425 s at 8,000 records and 3952 s at 16,000. So the 50,000-record vault cannot be built inside the job's six hours until the fold is incremental. The index rebuild, recall, erasure, memory and similarity are within their limits at every size reached. They stay unproven at 50,000 records.
 
@@ -53,6 +54,13 @@ Options 1 and 2 together cover each measure that fails. Until the owner picks, t
 
 - **Question 11, index storage.** Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file only if gate C fails. The plan's reading is that the default stands. Gate C fails on the fold and on verification, not on the index: its rebuild, recall and memory are within their limits at every size reached. Whether the failure takes the SQLite file is among the owner's options above. The snapshot and its 2 s load are not built yet, so they are not measured.
 - **Question 23, the 50,000-record run.** Taken at its default. The `scale` job runs nightly and on demand, never on a push or pull request. Each push runs only the 2,000-record determinism check ([ci.md](contracts/ci.md), section 13; [synth.md](contracts/synth.md), section 7).
+
+### Readings of the flush cost
+
+Found at [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md): readings of the plan where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change either. Question 25 itself stays the owner's: the ticket's Result puts it with the Mac's numbers.
+
+- **Where the flush is timed.** E09-T03's `scale` job and timing binaries do not exist yet. The flush is timed on the generated vault of [synth.md](contracts/synth.md) section 7, 2,000 records from seed 193 on `SqliteLog`, written through the runner's capturer with a durability seam that counts every sync and either flushes and times it with `sync_durable` or stubs it out (section 9, reading 36). A batch's time is the capturer's write alone, from the event to its receipts.
+- **Which call `sync_durable` makes.** A test in `pneuma-vault` reads the call from the error the system gives for `/dev/null` and a pipe, which on a Mac differs between `fcntl(F_FULLFSYNC)` and `fsync`, and the `macos` job runs it on each push; the `fcntl` command, `F_FULLFSYNC` (51), is read from the release binary's disassembly at the pinned Rust (synth reading 37; [vault.md](contracts/vault.md), section 5.3).
 
 ### Owner's decisions on the review of Epic 43
 

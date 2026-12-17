@@ -713,3 +713,26 @@ fn a_sync_the_system_refuses_is_an_error() {
     assert!(pneuma_vault::sync_durable(&pipe).is_err());
     assert!(SyncDurable.sync(&pipe, Path::new("pipe")).is_err());
 }
+
+/// Which call `sync_durable` makes, read from the error the system gives
+/// for a file no drive holds (E20-T01). On Apple targets
+/// `fcntl(F_FULLFSYNC)` refuses `/dev/null` with ENODEV (19) and a pipe
+/// with EBADF (9), where a plain `fsync` takes `/dev/null` and refuses a
+/// pipe with EINVAL (22); on Linux `fsync` refuses both with EINVAL.
+#[cfg(unix)]
+#[test]
+fn sync_durable_is_a_full_flush_on_apple_and_fsync_on_linux() {
+    let null = std::fs::File::open("/dev/null").unwrap();
+    let (_read, write) = std::io::pipe().unwrap();
+    let pipe = std::fs::File::from(std::os::fd::OwnedFd::from(write));
+    let code = |f: &std::fs::File| {
+        pneuma_vault::sync_durable(f)
+            .err()
+            .and_then(|e| e.raw_os_error())
+    };
+    if cfg!(target_vendor = "apple") {
+        assert_eq!((code(&null), code(&pipe)), (Some(19), Some(9)));
+    } else if cfg!(target_os = "linux") {
+        assert_eq!((code(&null), code(&pipe)), (Some(22), Some(22)));
+    }
+}

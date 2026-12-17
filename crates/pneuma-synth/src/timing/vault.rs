@@ -1,5 +1,5 @@
 //! The vault a `write` run built, opened again by a measure that reads or
-//! writes it (contract section 9.2).
+//! writes it (contract section 10.2).
 
 use std::path::Path;
 
@@ -47,7 +47,7 @@ impl Bench {
         let clock = ScriptClock::from_timestamps([]);
         let vault = Vault::<SqliteLog>::open(
             &root.join(VAULT),
-            seams(root, &seed, true)?,
+            seams(root, &seed, &crate::runner::Syncs::On)?,
             Box::new(clock.clone()),
             &rules,
         )?;

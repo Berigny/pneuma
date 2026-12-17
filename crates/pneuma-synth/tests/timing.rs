@@ -1,4 +1,4 @@
-//! The timing binaries and the `scale` job's driver (contract section 9):
+//! The timing binaries and the `scale` job's driver (contract section 10):
 //! the summaries, the arguments, the limits and verdicts, the fate cases'
 //! facts, the seeded similarity entries, and every measure run end to end
 //! over a small generated vault, in processes of their own.

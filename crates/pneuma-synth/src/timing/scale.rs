@@ -1,4 +1,4 @@
-//! The `scale` job's driver, `pneuma-time-scale` (contract section 9.5):
+//! The `scale` job's driver, `pneuma-time-scale` (contract section 10.5):
 //! every measure, each in a process of its own, at each size in turn,
 //! inside one deadline, then `timings.json` with each measure's limit from
 //! foundation 5.11 and its verdict.

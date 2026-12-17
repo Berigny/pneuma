@@ -1,4 +1,4 @@
-//! The measures over the generated vault (contract section 9.2). Each
+//! The measures over the generated vault (contract section 10.2). Each
 //! opens the vault a `write` run built under its root, does what is not
 //! the measure, then times the measure alone.
 
@@ -40,7 +40,7 @@ fn open(a: &Args) -> Result<Bench, RunError> {
 
 /// Write: the plan's vault built under the root through the real write
 /// path, each batch timed from its event's delivery to its receipt
-/// (section 9.2). With a budget, it stops at the first event past it.
+/// (section 10.2). With a budget, it stops at the first event past it.
 pub fn write(a: &Args) -> Result<Value, RunError> {
     let plan = plan(a)?;
     // A scenario needs a step; the runner is only delivered events here.
@@ -103,7 +103,7 @@ fn whole_words(text: &[u8]) -> Vec<String> {
 /// `n` queries of one to three words of the plan's replies, in turn with
 /// no filter, under the place `b1`, including mode `b1`, and citing at
 /// least 1: query k has k mod 3 + 1 words, each the middle word of a reply
-/// drawn with seed 1 (section 9.2).
+/// drawn with seed 1 (section 10.2).
 pub fn queries(plan: &Plan, n: u64) -> Result<Vec<Query>, RunError> {
     let mut pool = Vec::new();
     for t in plan.turns().filter(|t| t.reply) {
@@ -350,7 +350,7 @@ struct Waits {
 /// the events the capturer's fold lists as due, written by the writer an
 /// idle pass would be. A capture that arrives as that batch starts waits
 /// for it, then for its own fold of what the log gained, then for its own
-/// batch; each sample is the three together (section 9.2). When fewer than
+/// batch; each sample is the three together (section 10.2). When fewer than
 /// 200 events are due, the batch is what is due, and the sample is less
 /// than a full batch's wait would be.
 pub fn capture_wait(a: &Args) -> Result<Value, RunError> {

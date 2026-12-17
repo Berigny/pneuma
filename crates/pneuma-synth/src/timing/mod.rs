@@ -1,5 +1,5 @@
 //! Foundation 5.11's measures but the quote check (step F6.3; contract
-//! section 9). Each measure is a release binary, `pneuma-time-<name>`,
+//! section 10). Each measure is a release binary, `pneuma-time-<name>`,
 //! that times one thing over the generated vault a `write` run built under
 //! `--root`, or over data of its own, and writes one line of JSON to
 //! standard output: the measure, the records, the samples' median, p95,
