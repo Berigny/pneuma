@@ -467,8 +467,10 @@ fn a_deadline_already_past_runs_nothing() {
         ])
         .status()
         .unwrap();
-    assert_eq!(status.code(), Some(0));
+    // Nothing ran, so no limit is shown to hold.
+    assert_eq!(status.code(), Some(3));
     let t: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    assert!(!scale::holds(&t));
     let lines = t["measures"].as_array().unwrap();
     assert_eq!(lines.len(), 3 + 2 * 9);
     for l in lines {
@@ -510,8 +512,10 @@ fn the_driver_runs_every_measure_at_each_size() {
         ])
         .status()
         .unwrap();
-    assert_eq!(status.code(), Some(0));
     let t: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    // Every measure ran; whether each limit held depends on the machine.
+    let held = scale::holds(&t);
+    assert_eq!(status.code(), Some(if held { 0 } else { 3 }));
     assert_eq!(t["format"], scale::FORMAT);
     assert_eq!(t["format"], "pneuma-timings/0");
     assert_eq!(t["seed"], "193");
@@ -733,4 +737,59 @@ fn erasures_spread_across_the_turns() {
     assert_eq!(measures::spread(2, 5), 1);
     assert_eq!(measures::spread(0, 5), 1);
     assert_eq!(measures::IDLE_BATCH, 200);
+}
+
+fn within(m: &str, records: &str) -> Value {
+    json!({"measure": m, "records": records, "verdict": "within"})
+}
+
+/// The scale job fails outside gate C's limits (foundation 4.5).
+#[test]
+fn the_limits_hold_only_when_each_is_shown_within_at_the_largest_size() {
+    let mut lines = vec![
+        within("fate", "8"),
+        json!({"measure": "fate", "records": "8", "verdict": "report-only"}),
+        within("similarity", "30"),
+        within("write", "80"),
+    ];
+    for m in [
+        "index",
+        "recall",
+        "verify",
+        "memory",
+        "capture-wait",
+        "recount",
+        "erase",
+    ] {
+        lines.push(within(m, "40"));
+        lines.push(within(m, "80"));
+    }
+    let t = |lines: &[Value]| json!({"sizes": ["40", "80"], "measures": lines});
+    assert!(scale::holds(&t(&lines)));
+    // Each limited measure is needed at the largest size, similarity anywhere.
+    for k in 0..lines.len() {
+        let mut fewer = lines.clone();
+        let gone = fewer.remove(k);
+        let needed = gone["verdict"] == "within"
+            && gone["measure"] != "fate"
+            && gone["measure"] != "write"
+            && (gone["records"] == "80" || gone["measure"] == "similarity");
+        assert_eq!(scale::holds(&t(&fewer)), !needed, "{gone}");
+    }
+    for v in ["within-3-times", "beyond-3-times", "lists-differ"] {
+        let mut worse = lines.clone();
+        worse.push(json!({"measure": "recall", "records": "40", "verdict": v}));
+        assert!(!scale::holds(&t(&worse)), "{v}");
+    }
+    for v in ["not-measured", "report-only"] {
+        let mut more = lines.clone();
+        more.push(json!({"measure": "recall", "records": "40", "verdict": v}));
+        assert!(scale::holds(&t(&more)), "{v}");
+    }
+    let mut not = lines.clone();
+    not[7]["verdict"] = json!("not-measured");
+    assert_eq!(not[7]["records"], "80");
+    assert!(!scale::holds(&t(&not)));
+    assert!(!scale::holds(&json!({})));
+    assert!(!scale::holds(&json!({"sizes": [], "measures": lines})));
 }

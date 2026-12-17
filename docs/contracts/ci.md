@@ -387,7 +387,7 @@ The job is pinned (section 7), with a `timeout-minutes` of 350, under GitHub's s
 
 1. checkout, the pin's install, Python 3.13, and `rustc -V` with the toolchain check;
 2. `cargo build --locked --release -p pneuma-synth`, which builds every timing binary;
-3. `target/release/pneuma-time-scale` with the sizes, a deadline of 18,000 seconds, `timings.json` in `target/` and a table in Markdown beside it;
+3. `target/release/pneuma-time-scale` with the sizes, a deadline of 18,000 seconds, `timings.json` in `target/` and a table in Markdown beside it. The step fails, and so the job, when a measure failed or a limit of foundation 5.11 did not hold ([synth.md](synth.md), section 9.5), as foundation 4.5 asks: the job "fails outside gate C's limits";
 4. with `if: always()`, the table appended to the job's summary, and `actions/upload-artifact`, pinned by its full commit (v7.0.2), keeping `target/timings.json` and each measure's line as the artifact `timings`, with `if-no-files-found: error` and `retention-days: 90`.
 
 The job writes no test report (section 12): it runs no test, and no claim cites it by a test. A ticket's record cites the run by its id and the job `scale`, and reads its numbers from the artifact.

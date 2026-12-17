@@ -274,9 +274,46 @@ fn s(v: u64) -> String {
     v.to_string()
 }
 
-/// Run every measure and write `timings.json`; whether every measure that
-/// ran exited 0.
-pub fn drive(a: &Args) -> Result<bool, RunError> {
+/// How a drive ended: whether every measure that ran exited 0, and
+/// whether `timings.json` shows every limit held ([`holds`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Driven {
+    /// No measure failed.
+    pub ran: bool,
+    /// Every limit held.
+    pub held: bool,
+}
+
+/// Whether `timings.json` shows every limit of foundation 5.11 held, as
+/// the `scale` job must to pass (foundation 4.5): no line is outside its
+/// limit or has lists that differ, and at the largest size each measure
+/// with a limit ran and is within it; similarity, which has no size,
+/// wherever it ran.
+pub fn holds(t: &Value) -> bool {
+    let empty = Vec::new();
+    let lines = t["measures"].as_array().unwrap_or(&empty);
+    let largest = t["sizes"].as_array().and_then(|s| s.last());
+    let outside = lines.iter().any(|l| {
+        matches!(
+            l["verdict"].as_str(),
+            Some("within-3-times" | "beyond-3-times" | "lists-differ")
+        )
+    });
+    let shown = Measure::ALL
+        .into_iter()
+        .filter(|&m| limit(m).is_some())
+        .all(|m| {
+            lines.iter().any(|l| {
+                l["measure"] == m.name()
+                    && (!m.at_size() || Some(&l["records"]) == largest)
+                    && l["verdict"] == "within"
+            })
+        });
+    !outside && shown
+}
+
+/// Run every measure and write `timings.json`.
+pub fn drive(a: &Args) -> Result<Driven, RunError> {
     let exe = std::env::current_exe()?;
     let bin = exe
         .parent()
@@ -345,7 +382,10 @@ pub fn drive(a: &Args) -> Result<bool, RunError> {
     if let Some(path) = &a.summary {
         std::fs::write(path, table(&out))?;
     }
-    Ok(!d.failed)
+    Ok(Driven {
+        ran: !d.failed,
+        held: holds(&out),
+    })
 }
 
 /// A Markdown table of `timings.json`'s lines: each measure, its records,
@@ -386,9 +426,10 @@ pub fn table(t: &Value) -> String {
     out
 }
 
-/// `pneuma-time-scale`'s `main`: 0 when `timings.json` is written and every
-/// measure that ran exited 0, 1 when one failed, 2 on arguments it does not
-/// take or a run that could not go on.
+/// `pneuma-time-scale`'s `main`, once `timings.json` is written: 0 when
+/// every measure that ran exited 0 and every limit held, 1 when a measure
+/// failed, 3 when a limit did not hold; 2 on arguments it does not take or
+/// a run that could not go on.
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(a) = parse(&args) else {
@@ -396,8 +437,9 @@ pub fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     match drive(&a) {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::from(1),
+        Ok(Driven { ran: false, .. }) => ExitCode::from(1),
+        Ok(Driven { held: false, .. }) => ExitCode::from(3),
+        Ok(_) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("pneuma-time-scale: {e}");
             ExitCode::from(2)

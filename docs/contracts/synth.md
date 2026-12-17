@@ -381,7 +381,7 @@ The line's `cases` give each case's `n`, `facts`, `held`, `undecided` and `run_u
 - `lists-differ` for similarity whose two runs differ, `identical` set on both lines;
 - `report-only` for a measure with no limit.
 
-`--summary` writes the same as a Markdown table. The driver exits 0, 1 when a measure failed, and 2 on an argument it does not take or a run that failed.
+`--summary` writes the same as a Markdown table. Once `timings.json` is written, the driver exits 0 when every limit held, 1 when a measure failed, and 3 when a limit did not hold, as foundation 4.5's `scale` job "fails outside gate C's limits"; it exits 2 on an argument it does not take or a run that failed. A limit holds when no line is `within-3-times`, `beyond-3-times` or `lists-differ`, and at the largest size each measure with a limit ran and is `within`, similarity wherever it ran (`holds`). A measure not reached at the largest size, or whose load is not timed, so does not show the limit held; `index`'s limit is its rebuild's.
 
 ### 9.6 Tests
 
@@ -396,6 +396,7 @@ The line's `cases` give each case's `n`, `facts`, `held`, `undecided` and `run_u
 | `a_process_past_its_time_is_killed`, `a_write_past_its_budget_stops_before_its_first_event`, `a_deadline_already_past_runs_nothing` | The deadline and the budget |
 | `the_driver_runs_every_measure_at_each_size` | Every measure over 40- and 80-record vaults in processes of their own: each ran, no finding, the same lists, `timings.json` and its table |
 | `a_size_whose_vault_was_not_written_whole_ends_the_sizes` | The table's rows for a line not run |
+| `the_limits_hold_only_when_each_is_shown_within_at_the_largest_size` | `holds`: each limited measure needed at the largest size, each verdict outside a limit failing it |
 | `recall_s_queries_come_from_the_plan_s_replies`, `erasures_spread_across_the_turns` | The 40-record plan's first five queries, word for word with their filters; the step between erasures |
 | `the_scale_job_runs_only_nightly_and_by_hand` | [ci.md](ci.md), section 13.3 |
 
