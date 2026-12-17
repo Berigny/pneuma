@@ -1,6 +1,6 @@
 # Epic 43 · The app's own evidence store
 
-**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) is built and waits for its CI run. E43-T02 needs it.
+**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) is merged (`3166247`). [E43-T02](tickets/E43-T02-retire-cer.md) is built and waits for its CI run.
 
 Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER. The owner decided this on 2026-12-16 ([design section 1](../../../docs/design.md#1-what-this-is)).
 

@@ -164,7 +164,7 @@
     ],
     "deliverables": "docs/contracts/profile.md (object shape, content, profile data, 22 kinds, negative-type rules, empty values, run stamp, deterministic at for events only, the random salt of captures, the idempotency key's layout with its delivery part, file format ids, periods, fact log); schemas/pneuma/<kind>@1.json; tools/ref/profile.py; tools/make_profile_vectors.py; spikes/vectors/profile/{objects,bad,at,periods,lanes,idem}.json.",
     "tests": "Generator asserts every profile rule, the idempotency key's layout (with and without a client event id, prompt keys, two stops with different bytes) and the four negative cases (a boolean count, a JSON-number code, a field of the wrong type, an empty value where one is required) before writing; --cer DIR recomputes ids with the CER checkout; periods.json covers 345,599 / 345,600 / -1 seconds and day boundaries.",
-    "acceptance": "The generator asserts every profile rule, the idempotency key's layout and the four negative cases; --check passes; ids from Python equal CER's compute_id when run with --cer."
+    "acceptance": "The generator asserts every profile rule, the idempotency key's layout and the four negative cases; --check passes; ids from Python equal the evidence store's compute_id (until Epic 43 through --cer and CER's own command; now in pneuma-profile's tests)."
   },
   {
     "id": "F2.2",
@@ -189,7 +189,7 @@
     "depends_on": [
       "F2.2"
     ],
-    "deliverables": "tests/js/profile.mjs importing CER tools/reference/evidence.mjs (objectId :154, seal :159) and log.mjs (serviceAt :185, formatMillis :190) from a CER checkout at the pinned commit; node CI job checks CER out read-only into a temporary folder; Rust test locating CER through cargo metadata as crates/pneuma-lattice/tests/dictionaries.rs:27-81 does.",
+    "deliverables": "tests/js/profile.mjs importing the evidence store's JavaScript reference, evidence/tools/reference/evidence.mjs (objectId :154, seal :159) and log.mjs (serviceAt :185, formatMillis :190), kept byte for byte from CER at commit 015d60cd; the node CI job runs it. Until Epic 43 the script imported them from a CER checkout at the pinned commit, which the node job checked out read-only, and a Rust test located CER through cargo metadata.",
     "tests": "Every profile vector through Node; every at vector through serviceAt and formatMillis.",
     "acceptance": "Every id and at agree in Python, Rust and Node; the job asserts the pinned commit."
   },

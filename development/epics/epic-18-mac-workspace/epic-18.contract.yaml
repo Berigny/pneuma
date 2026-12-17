@@ -12,9 +12,10 @@ governed_by:
   - "../../INITIATION.md"
   - "../../backfill.md"
 entry_requirements:
-  - "The owner's Mac is ready, with read access to CER's private repository at the pinned commit through a credential helper. No token enters the repository."
+  - "The owner's Mac is ready. No token enters the repository. When this epic ran, the build fetched the evidence store from CER's private repository at a pinned commit, through a credential helper; since Epic 43 the store is the app's own, copied from CER at 015d60cd, and the Mac needs no access to CER."
   - "E18-T01 is the root task inside this plan, so it gives no-deps-mac-checkout. No handoff comes in."
-  - "CER stays at the pinned commit and is not changed."
+# The rules and open items are as the epic ran, when the build fetched CER at
+# a pinned commit. Since Epic 43, CER is only where the evidence store came from.
 rules:
   - RULE-18-01: "Use the pinned toolchain from rust-toolchain.toml through rustup, and CER at the pinned commit. Never modify CER."
   - RULE-18-02: "Keep credentials out of the repository and out of ticket Results. Record only that access worked."

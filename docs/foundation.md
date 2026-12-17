@@ -4,7 +4,7 @@ This plan builds the Rust libraries that the first slice (design 10) stands on, 
 
 **Status.** A plan. The spike's four crates exist: `pneuma-lattice`, `pneuma-walks`, `pneuma-codes` and `pneuma-depth`, with 2,264 lines of source and 2,773 of tests. Release tests pass (55), and `tools/make_codes_walks_vectors.py --check` reports 11 vector files matching a fresh run.
 
-**Sources.** Design sections 2 to 12 ("design 5" means design section 5); `docs/decisions.md`; `docs/spikes/codes-and-walks.md`; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`. Paths are marked CER, DSS or Ayva when they are not in this repository. DSS and Ayva are sources of ideas and test shapes, never of code (design 9, "Lesson from DSS").
+**Sources.** Design sections 2 to 12 ("design 5" means design section 5); `docs/decisions.md`; `docs/spikes/codes-and-walks.md`; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`. Paths are marked CER, DSS or Ayva when they are not in this repository. A path marked CER is CER's at that commit: since Epic 43 the evidence store is the app's own, copied from there, and CER's `crates/evidence-core/`, `evidence-coordinate/`, `evidence-log/` and `evidence-store/` are this repository's `crates/pneuma-evidence/`, `pneuma-coordinate/`, `pneuma-log/` and `pneuma-store/`, with CER's `test-vectors/`, two schemas and its JavaScript reference under `evidence/` (design 1; `NOTICE`). Nothing reads CER's repository. DSS and Ayva are sources of ideas and test shapes, never of code (design 9, "Lesson from DSS").
 
 **What the foundation is.** Everything below the app binary that Linux CI can build and test with synthetic data:
 
@@ -117,7 +117,7 @@ A reading the design leaves open is written as "Reading N" with a default. Defau
 **The Python reference.**
 
 - `tools/ref/` is a package, standard library only. `canon` is the spike's writer, lifted; `envelope` checks the shape above; one module per contract.
-- Each `tools/make_<name>_vectors.py` is a thin script over the package, with the spike's three modes: write, `--check`, and `--cer DIR` for checks against a CER checkout at the pinned commit (`tools/make_codes_walks_vectors.py:1457-1478`).
+- Each `tools/make_<name>_vectors.py` is a thin script over the package, with the spike's two modes: write and `--check` (`tools/ref/run.py`). Until Epic 43 a third, `--cer DIR`, ran checks against a checkout of CER; the store is now the app's own, so those checks run in the store's and the profile's own tests, and the codes generator checks its dictionaries against the store's coordinate/0 vectors under `evidence/` in both modes.
 - Each generator asserts the design's numbers and every rule before it writes anything.
 - Each generator's `--check` also reads the case ids listed in its contract's tables (X1, T1, P1 and so on, through one shared function in `tools/ref/`) and fails when an id names no vector case, so "every case is in the vectors" is a check a run can fail.
 - Where Rust and Python disagree, the contract decides, and the losing side gets the vector that caught it.
@@ -143,13 +143,15 @@ A reading the design leaves open is written as "Reading N" with a default. Defau
 
 The reference comes to about 2,800-4,200 lines of Python.
 
-### 2.3 Cross-checks against CER
+### 2.3 Cross-checks against the evidence store
 
-- **Ids and canonical bytes**: Python `tools/ref/canon`; CER `evidence_core::object::compute_id` (CER `crates/evidence-core/src/object.rs:30`) and `seal` (`:35`); CER's JavaScript `objectId` and `seal` (CER `tools/reference/evidence.mjs:154`, `:159`), run by Node.
-- **Deterministic event time**: CER `service_at` and `format_millis` (CER `crates/evidence-log/src/clock.rs:88`, `:99`) against `serviceAt` and `formatMillis` (CER `tools/reference/log.mjs:185`, `:190`).
-- **Digests**: CER `canon::digest` (CER `crates/evidence-core/src/canon.rs:19`) gives `"sha256:" + hex`; pneuma's own digests use the same text form.
-- **Store checks**: CER `verify_log`, `verify_store` and `verify_export_dir` (CER `crates/evidence-store/src/verify.rs:48`, `:144`, `:174`).
-- **Locating CER**: Rust tests find the CER checkout through `cargo metadata` and assert the pinned commit, as `crates/pneuma-lattice/tests/dictionaries.rs:27-81` does. The Node job checks CER out at the pinned commit into a temporary folder, read-only.
+The evidence store is the app's own, copied from CER at commit `015d60cd` with its tests, its vectors and its JavaScript reference (design 1; Epic 43; `NOTICE`). The cross-checks run against that copy:
+
+- **Ids and canonical bytes**: Python `tools/ref/canon`; `pneuma_evidence::object::compute_id` (`crates/pneuma-evidence/src/object.rs:31`) and `seal` (`:36`); the reference's JavaScript `objectId` and `seal` (`evidence/tools/reference/evidence.mjs:154`, `:159`), run by Node.
+- **Deterministic event time**: `service_at` and `format_millis` (`crates/pneuma-log/src/clock.rs:89`, `:100`) against `serviceAt` and `formatMillis` (`evidence/tools/reference/log.mjs:185`, `:190`).
+- **Digests**: `canon::digest` (`crates/pneuma-evidence/src/canon.rs:20`) gives `"sha256:" + hex`; pneuma's own digests use the same text form.
+- **Store checks**: `verify_log`, `verify_store` and `verify_export_dir` (`crates/pneuma-store/src/verify.rs:49`, `:145`, `:175`).
+- **Locating the store's files**: Rust tests read the store's vectors from `evidence/test-vectors/`, as `crates/pneuma-lattice/tests/dictionaries.rs` does, and `pneuma-evidence`'s `provenance` test checks every file under `evidence/` against `evidence/SHA256SUMS`. The `node` job runs the reference kept under `evidence/tools/reference/`. Until Epic 43, tests found CER through Cargo's checkout and the `node` job checked CER out at the pinned commit; nothing reads CER's repository now.
 
 ### 2.4 The fact log, time and purity
 
@@ -160,15 +162,15 @@ Every derived value (codes, places, grades, recall answers, idle-pass events, ve
 3. the hashes of the rule sets in force;
 4. a period.
 
-`pneuma-profile` defines the `FactLog` trait (`upto(seq)`, `by_id(id)`) and `MemFactLog` for tests. Only `pneuma-vault` reads CER. So vectors are pairs of (fact log, query) and answer; a replay needs only the log prefix an event names; and the verifier is the same code run again as of the event's seq.
+`pneuma-profile` defines the `FactLog` trait (`upto(seq)`, `by_id(id)`) and `MemFactLog` for tests. Only `pneuma-vault` reads the evidence store's log. So vectors are pairs of (fact log, query) and answer; a replay needs only the log prefix an event names; and the verifier is the same code run again as of the event's seq.
 
 **Time.**
 
-- `received_at` is CER's `Timestamp` (CER `crates/evidence-core/src/time.rs:7`).
+- `received_at` is the store's `Timestamp` (`crates/pneuma-evidence/src/time.rs:8`).
 - `period = secs.div_euclid(345_600)` and `day = secs.div_euclid(86_400)`, in UTC, with no date crate and no host time zone.
 - A record's age is the current period minus its write period. A negative age is the verifier finding `negative-age`, never clamped to 0.
 - Events use the period of their read seq. Live recall uses the period of the clock the caller passes. A client's turn time is a claim, never a period.
-- Tests script `received_at` with CER's `ScriptClock` (CER `crates/evidence-store/src/clock.rs:83`) over `MemLog` (CER `crates/evidence-store/src/mem.rs:34`).
+- Tests script `received_at` with the store's `ScriptClock` (`crates/pneuma-store/src/clock.rs:84`) over `MemLog` (`crates/pneuma-store/src/mem.rs:35`).
 
 ### 2.5 Removal, shuffle, properties and mutants
 
@@ -201,7 +203,7 @@ The four spike crates stay as they are. Sixteen crates are added: fourteen ship 
 | `pneuma-decide` | The five first-slice rule sets plus the decay parameters, their fact inputs and the `Decision` API | 5, 7, 9 | pure | F3 |
 | `pneuma-state` | The log folded as of a seq: counts, grades, ticks, standing, places, links, due events, replay | 5, 7, 9 | pure | F3 |
 | `pneuma-screen` | The secret screen: redaction to a fixed point, per-class counts, leftovers | 6 | pure | F4 |
-| `pneuma-vault` | The one ingester over CER store/0: batches, the idempotency map, sealed blobs, key file, recovery, erasure, tombstones, checkpoints, anchor file, export, hit verification | 6, 10, 12 | I/O | F4 |
+| `pneuma-vault` | The one ingester over the evidence store's store/0 log: batches, the idempotency map, sealed blobs, key file, recovery, erasure, tombstones, checkpoints, anchor file, export, hit verification | 6, 10, 12 | I/O | F4 |
 | `pneuma-capture` | Client-neutral capture: turn close, siblings, late deliveries, pastes, cards, acts, taint sources, verified use at turn close, unused counts | 5, 6 | I/O | F4 thin, F8 |
 | `pneuma-similar` | The similarity half's seam: model trait, integer test model, whole hundredths, rebuild beside and swap | 7 | pure except its adapter | F6 |
 | `pneuma-recall` | The exact half and the query: term ids, index, sealed snapshot, filters, order, skip and abstain reasons, `get`, brief, use facts, the `lineage`, `history`, `places` and `session` views | 7 | I/O | F4 thin, F9 |
@@ -573,13 +575,13 @@ pub fn scan_without(b: &[u8], p: Pattern) -> Vec<Hit>;    // Pattern::ALL
 
 #### `pneuma-vault` (F4; erasure F5)
 
-**Purpose.** The glue over CER store/0 (design 6, "Writing"). The only crate that writes the log, blobs and key file. Linux CI covers it through `MemLog`, `SqliteLog` in temporary folders, `ScriptClock` and `SeedSigner`.
+**Purpose.** The glue over the evidence store's store/0 log (design 6, "Writing"). The only crate that writes the log, blobs and key file. Linux CI covers it through `MemLog`, `SqliteLog` in temporary folders, `ScriptClock` and `SeedSigner`.
 
 - **Layout.** `store/` holds CER's files only (`log.db`, its `-wal` and `-shm`, `LOCK`); `init` needs it empty. Beside it: `blobs/<random id>`, `keys`, `keys.recovery`, the sealed index snapshot, the sealed idempotency map, and `similarity/<model hash>/` with a `current` pointer file.
 - **Init and open.** `init` creates the store and writes every shipped rule set as a `rules` record; each open writes, in one batch, any shipped set whose hash the log does not yet hold (`pneuma-decide`, "Rule-set records").
 - **Idempotency.** Inside CER's lease and before it seals a blob, the ingester looks up the batch's idempotency keys (`pneuma-profile`) in the idempotency map. A hit returns the receipts of the batch that wrote that record, read back from the log, and writes no blob and no entry. The prompt's key is how "the prompt if new" is decided. The map is derived: kept in memory, sealed beside the index snapshot under the snapshot key, and rebuilt past its header's seq from the keys inside each live record's blob. A crash between the blob's sync and `commit` therefore leaves an orphan blob (swept at start-up) and no row; a crash after `commit` leaves a record whose row the rebuild finds. The map also holds each live record's keyed witness hash, which erasure uses to find matching copies.
 - **One batch per capture.** Write and sync the blob, then `commit` (CER `crates/evidence-store/src/api.rs:506`) the prompt if new, the turn, any witness, the place claim, the grade record and verified uses: all or nothing, one `received_at`, past the last batch's: CER truncates its clock's reading to the millisecond and gives a batch the last one's time when its clock repeats, steps back or its next reading falls in the same millisecond as the last batch's (CER `crates/evidence-log/src/clock.rs:74-79`), and `pneuma-state` reads a run of equal times as one write batch, so the vault waits for its clock past the last batch's time, or refuses the write (`docs/contracts/state.md`, reading 1; section 12, question 28). Events in a lane use `append_if_heads` (`:521`), so a race gives `S_STALE_HEADS`, never a fork. One ingester holds CER's lease (CER `crates/evidence-store/src/sqlite/lease.rs:1-43`); CER's writer opens in WAL mode with full sync (CER `crates/evidence-store/src/sqlite/mod.rs:139-140`).
-- **Durable on macOS.** On Apple targets a plain `fsync` leaves data in the drive's cache, and CER's writer sets neither of SQLite's `fullfsync` pragmas, which pneuma cannot reach without changing CER. So after each `commit`, and before any receipt is returned, the vault calls `sync_durable` on `store/log.db-wal`, opened read-only; `F_FULLFSYNC` flushes the whole drive cache, including the pages SQLite has already handed to the system. Writes of blobs, the key file, the snapshot, the map and the anchor file go through the same seam. `sync_durable` is `File::sync_all`, which is expected to issue `F_FULLFSYNC` on Apple targets; that, and its cost per batch, are confirmed on a Mac (question 25). On Linux it is `fsync`. The macOS CI job compiles the Apple path (section 4.5).
+- **Durable on macOS.** On Apple targets a plain `fsync` leaves data in the drive's cache, and the store's writer, as it came from CER, sets neither of SQLite's `fullfsync` pragmas, which pneuma did not reach without changing the store's code. So after each `commit`, and before any receipt is returned, the vault calls `sync_durable` on `store/log.db-wal`, opened read-only; `F_FULLFSYNC` flushes the whole drive cache, including the pages SQLite has already handed to the system. Writes of blobs, the key file, the snapshot, the map and the anchor file go through the same seam. `sync_durable` is `File::sync_all`, which is expected to issue `F_FULLFSYNC` on Apple targets; that, and its cost per batch, are confirmed on a Mac (question 25). On Linux it is `fsync`. The macOS CI job compiles the Apple path (section 4.5).
 - **Blob `pneuma-blob/0`.** XChaCha20-Poly1305 with a 24-byte nonce under a random data key per record. AAD is the format id, the blob id and the record id. Plaintext: a 32-byte random salt, a keyed hash (witness key) of the witness bytes before redaction, the record's idempotency keys, then the redacted captured bytes. `content.hash` is the SHA-256 of that plaintext, so a guess cannot be confirmed, even after erasure. Blob ids are random and one blob belongs to one record, never shared between matching copies, so erasing one record never orphans another.
 - **Key file `pneuma-keys/0`.** Generation; data keys by blob id; witness key; id key; term key; snapshot key; the recovery public key. Sealed under that generation's key-encryption key, with format and generation (and each wrapped key's blob id) in the AAD. Written to a temporary file, synced, renamed, folder synced. Keys shorter than 32 bytes are refused.
 - **Recovery** (F5.5; question 7). `keys.recovery` holds the current generation's key-encryption key sealed to the recovery public key (X25519 key agreement, then XChaCha20-Poly1305), written at every rotation before the previous one is deleted. A rotation never needs the recovery secret, and the recovery secret alone opens the newest generation, so it restores every record that has not been erased and no record that has. Showing the secret once and storing the vault key in the keychain wait for the app.
@@ -816,7 +818,7 @@ Changes to the root `Cargo.toml`:
 - `rust-version = "1.89"` stays (`Cargo.toml:13`). It is forced by `rusqlite` 0.43, which `pneuma-store` uses. The whole dependency set below passes `cargo +1.89.0 check --workspace --all-targets --locked`.
 - `edition = "2021"` and `publish = false` stay (`Cargo.toml:12`, `:14`).
 - `license = "Apache-2.0"` in `[workspace.package]`, and `license.workspace = true` in every crate: the owner's answer to section 12, question 1, on 2026-12-07. The repository's `LICENSE` holds the text, and `pneuma-scan deps` fails a crate whose licence is anything else (`docs/contracts/scan.md`, section 9.2).
-- The dev-profile `opt-level = 3` for CER's arithmetic and SHA-256 stays (`Cargo.toml:35-42`); `chacha20poly1305` joins it if vault tests are slow in debug.
+- The dev-profile `opt-level = 3` for the evidence store's arithmetic and SHA-256 stays (`Cargo.toml:35-42`); `chacha20poly1305` joins it if vault tests are slow in debug.
 - `Cargo.lock` stays committed, and every cargo step in CI uses `--locked`.
 
 ### 4.2 Lints
@@ -874,7 +876,7 @@ All resolve together and compile on 1.89. `x25519-dalek` 3.0.0 and `curve25519-d
 - `unicode-normalization`: its 0.1.26 carries Unicode 18.0.0 (its `src/tables.rs:18`), and nothing in pneuma normalises to NFC or NFD.
 - `regex`: the screen uses a declared grammar that Python matches exactly.
 - `rand`: entropy comes from `getrandom` behind a seam; tests use seeded streams.
-- Date and time crates: periods are integer arithmetic on CER timestamps.
+- Date and time crates: periods are integer arithmetic on the store's timestamps.
 - `rusqlite` directly, outside the store and one test: only `pneuma-store` owns a SQLite file. Its dependency, the one dev-dependency and any later use must be exactly `0.43` with `bundled`, because `libsqlite3-sys` declares `links = "sqlite3"` and two versions cannot coexist.
 - A logging crate: run reports and error events are the record. Logging arrives with the app binary, with its content canary.
 
@@ -928,7 +930,7 @@ The existing jobs stay (`.github/workflows/ci.yml:13-54`), with `permissions: co
 | `rust` (existing) | push, PR | fmt; clippy `-D warnings`; debug and release tests; the 2,000-record determinism scenario; on the pinned toolchain |
 | `stable` | push, PR; may fail | the `rust` job's steps on the newest stable release |
 | `macos` | push, PR; slower, required before a release | on `macos-latest`: `cargo check --workspace --all-targets --locked`, then `cargo test --locked -p pneuma-vault` and the spine, so the Apple paths (`sync_durable`, file locks, renames and syncs) compile and run; no network namespace |
-| `node` (extended) | push, PR | `tests/js/roundtrip.mjs`; `tests/js/profile.mjs`, which recomputes profile ids and event times through CER's JavaScript reference, checked out at the pinned commit |
+| `node` (extended) | push, PR | `tests/js/roundtrip.mjs`; `tests/js/profile.mjs`, which recomputes profile ids and event times through the evidence store's JavaScript reference, kept under `evidence/tools/reference/` |
 | `vectors` (extended) | push, PR | every generator in `tools/vectors.toml` with `--check`, Python 3.13 |
 | `msrv` | push, PR | `cargo +1.89.0 check --workspace --all-targets --locked` |
 | `deny` | push, PR | `cargo deny check` |
@@ -1255,9 +1257,9 @@ Every step ends with CI green, its generator's `--check` passing, cargo-mutants 
 
 | Step | Delivers | Acceptance |
 |---|---|---|
-| F2.1 | `docs/contracts/profile.md`; `schemas/pneuma/*.json`; `tools/ref/profile.py`; `spikes/vectors/profile/` | The generator asserts every profile rule, the idempotency key's layout and the four negative cases; ids from Python equal CER's `compute_id` when run with `--cer` |
+| F2.1 | `docs/contracts/profile.md`; `schemas/pneuma/*.json`; `tools/ref/profile.py`; `spikes/vectors/profile/` | The generator asserts every profile rule, the idempotency key's layout and the four negative cases; ids from Python equal the evidence store's `compute_id` (until Epic 43 through `--cer` and CER's own command; now in `pneuma-profile`'s tests) |
 | F2.2 | `pneuma-profile` | Every vector's bytes and id match; every bad case gives its code, a boolean count, a JSON-number code and a field of the wrong type included; `"10"` stays a string; `ProfileRule` removal passes; the properties hold |
-| F2.3 | `tests/js/profile.mjs`; the `node` job checks out CER | Every id and `at` agree in Python, Rust and Node |
+| F2.3 | `tests/js/profile.mjs`; the `node` job runs the store's JavaScript reference under `evidence/` (until Epic 43, a checkout of CER) | Every id and `at` agree in Python, Rust and Node |
 | F2.4 | `docs/contracts/grades.md`; `tools/ref/grades.py`; `spikes/vectors/grades/` | The generator asserts 37/19/7/1, 11 products and 24 scores; the spec records the comparison with DSS's truth table, its missing Disputed rows and the DSS case not imported |
 | F2.5 | `pneuma-grade` | T1-T22 and the claims pass; readings 1 to 8 recorded; no floats; zero unexplained mutants |
 
@@ -1273,7 +1275,7 @@ Every step ends with CI green, its generator's `--check` passing, cargo-mutants 
 | F3.3d | Final `rules/recall.toml`, the abstain order as outranking data; `decide/recall.json` | L1-L8 hold in Python and Rust; removal and shuffle pass |
 | F3.3e | Final `rules/links.toml`, the shared-kind rule dormant; `decide/links.json` | N1-N7 hold in Python and Rust; removal and shuffle pass |
 | F3.3f | `rules/decay.toml` (parameters only); the six sets together | Every part of every set changes some case; `pneuma-scan rules` passes; the hand mutants for rule text fail their cases |
-| F3.4 | `pneuma-decide`: fact inputs, `Decision`, `shipped()` | Rust agrees on every named case; each shipped hash equals CER's `canon::digest`; a changed rule file refuses to load; `pneuma-scan rules` runs in CI; hand mutants fail |
+| F3.4 | `pneuma-decide`: fact inputs, `Decision`, `shipped()` | Rust agrees on every named case; each shipped hash equals the store's `canon::digest`; a changed rule file refuses to load; `pneuma-scan rules` runs in CI; hand mutants fail |
 | F3.5a | `tools/ref/state.py`; `tools/make_state_vectors.py`; `spikes/vectors/state/` | The generator asserts per-seq counts, grades, places, standing and due events over 25 or more scripted sessions and seeded random logs before writing; `--check` passes |
 | F3.5b | `pneuma-state` fold | Per-seq counts, grades, places, standing and due events equal Python's for every vector log |
 | F3.6 | `pneuma-state` replay and properties | Incremental equals scratch at every seq; a second `due_events` is empty; events are byte-identical across processes; shuffle passes; `verify_written` finds exactly the planted errors |
@@ -1568,12 +1570,12 @@ Each has a recommended default, taken unless the owner says otherwise before the
 17. **Clearing taint** (design 12, item 7). *Default:* not in the foundation. If allowed later, the person's act is an overturn condition on the taint. *Answered* 2026-12-12: the person may clear it, and a model may flag its own session's turns ([decisions](decisions.md), 2026-12-12).
 18. **A `cites` parameter** (F4.5). Design 7 names "cites at least k" as an exact-half test, but its query lists no parameter for it. *Default:* add `cites?`, a decimal string, refused above 16 with `why_not: cites-above-16`, as decided for the spike (`docs/decisions.md`, 2026-12-06, "Codes-and-walks readings").
 19. **Relinking in the first slice** (F10.2). *Default:* a move or place correction retires the links its old path supported and adds those its new path supports, with both records recounted in one batch. The shared-kind rule ships dormant until kinds exist.
-20. **Rebuilding the write-ahead log at erasure** (F5.1b). Design 6 says erasure rebuilds "the write-ahead log". *Default:* with readers closed, drop and reopen CER's writer so SQLite folds `log.db-wal` into `log.db`, with CER unchanged; the canary proves no stale page survives in any vault file.
+20. **Rebuilding the write-ahead log at erasure** (F5.1b). Design 6 says erasure rebuilds "the write-ahead log". *Default:* with readers closed, drop and reopen the store's writer so SQLite folds `log.db-wal` into `log.db`, with the store's code unchanged; the canary proves no stale page survives in any vault file.
 21. **Default place for several modes** (F3.1). *Default:* the smallest open pair or trio covering every mode of the turn, then the lowest block; else the first mode in block order with the rest in "also".
 22. **Mutation policy** (F0.5). *Default:* cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`; nightly over the workspace and `--in-diff` on PRs; a hand list for rule text. *The owner's decision, 2026-12-09: the workspace run is started by hand at the end of each milestone, not nightly; the rest as the default.*
 23. **The 50,000-record run** (F6.3). *Default:* nightly and on demand; each push runs only the 2,000-record determinism check.
 24. **Signing between checkpoints** (F4.6). Entries since the newest checkpoint are hash-chained but unsigned until the next checkpoint. *Default:* accept that window; the verifier reports its length, never as a finding, and each finished idle-pass run writes a checkpoint (F10.1). The alternative signs each capture batch, at one signature per turn.
-25. **Durable writes on macOS** (F4.2a). CER's writer sets no full-flush pragma. *Default:* `sync_durable` on `store/log.db-wal` after each `commit` and before the receipt, with CER unchanged; its cost per batch is measured on a Mac. The alternative is an option in CER to set the pragma, which needs a CER change and a new pinned commit.
+25. **Durable writes on macOS** (F4.2a). The store's writer, as it came from CER, sets no full-flush pragma. *Default:* `sync_durable` on `store/log.db-wal` after each `commit` and before the receipt, with the store's code unchanged; its cost per batch is measured on a Mac. The alternative is an option in the store to set the pragma, which needed a CER change and a new pinned commit until Epic 43 and now needs a ticket that changes `pneuma-store`.
 26. **A re-delivery after erasure** (F5.1b). Erasure removes the record's idempotency rows, so the same delivery arriving later would write the turn again. *Default:* when the key was built from the client's own event id, which holds no content, the tombstone keeps that key, the map keeps it as an erased row, and a re-delivery returns the original receipt marked erased and writes nothing. A key built from the witness hash is dropped, since keeping it would let anyone holding the id key confirm the erased text; such a re-delivery writes a new record.
 27. **What `history` returns** (F9.3). Design 7 names the tool but not its result. *Default:* the record's grade, place and links at each seq where one of them changed, each with the event that changed it; ids, codes and `why` tokens only, no text.
 28. **Distinct batch times** (F4.2a). `pneuma-state` reads a run of log items with one `received_at` as one write batch (`docs/contracts/state.md`, reading 1), and CER gives a batch the last one's time when its clock repeats, steps back or its next reading falls in the same millisecond as the last batch's (CER `crates/evidence-log/src/clock.rs:74-79`), so two batches could fold as one. *Default:* the vault opens each batch past the last batch's `received_at`, waiting for its clock or refusing the write; F4.2a's and F4.4's rows test it under a `ScriptClock`. The alternative is a batch marker in the profile, a field or kind fixed at gate D (F11.1), which would remove the criteria added to F4.2a and F4.4; the owner may still choose it before the profile freezes.

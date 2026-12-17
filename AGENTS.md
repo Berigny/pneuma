@@ -14,10 +14,12 @@ These rules apply to people and agents alike. The design is [docs/design.md](doc
 
 - Internal terms appear only in section 2 of the design. Code, docs, UI text and commit messages use the plain aliases: the rule engine, default rule, fixed rule, overturn condition, outranks, stages. Code spans that name DSS or CER files and ids are exempt.
 
-## CER
+## The evidence store
 
-- CER is a dependency at a pinned commit. Never modify it, and never add pneuma files, fixtures or CI to it. CER stays free of this app's terms.
-- The lattice, its positions and its rules are this app's own and are tested here against the pinned CER commit.
+- The evidence store, `pneuma-evidence`, `pneuma-coordinate`, `pneuma-log` and `pneuma-store`, is this app's own. It was copied from CER at commit `015d60cd` (design section 1; [NOTICE](NOTICE)) and changes only through this app's tickets. Keep CER's notice and each file's note of where it came from.
+- Every record format keeps its id and its bytes: `evidence/0`, `store/0` and `coordinate/0`. A change to the store that would alter what it writes needs an owner's decision first.
+- Nothing in the build, the tests, CI or the docs reads CER's repository or needs a token for it. CER is named only as where the store came from.
+- The lattice, its positions and its rules are this app's own and are tested here against the store's own vectors under `evidence/`.
 
 ## Data
 
