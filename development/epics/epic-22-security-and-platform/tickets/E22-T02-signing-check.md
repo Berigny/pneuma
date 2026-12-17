@@ -88,7 +88,7 @@ The keychain follows E22-T03's: a folder that is not an absolute path is refused
 - A run killed outright (`SIGKILL`) cannot delete its keychain; it stays in the temporary folder until the system clears it.
 - Found while building this: Keychain Services refuses a new keychain at the path of one the same process deleted (`errSecDuplicateKeychain`, -25296). E22-T03's `the_keychain_is_a_throwaway_file_gone_pass_or_fail` makes its failed-run keychain at such a path, so on this Mac that `create` fails, its `unwrap` panics, and the test passes without holding a key. The test here uses a new folder for its failed run and checks that it got as far as holding both keys. E22-T03's files are pinned and were not changed.
 
-In CI, the `macos` job runs these tests in the keychain probe's step (CI contract, reading 57); the probe's `ci` tests check the step is there. At close, the claims cite the tests by id in `test-report-macos`.
+In CI, the `macos` job runs these tests in the keychain probe's step (CI contract, reading 59); the probe's `ci` tests check the step is there. At close, the claims cite the tests by id in `test-report-macos`.
 
 ## Record
 
