@@ -13,14 +13,15 @@
 //! the one application its access list trusts, and its partition list is
 //! set to Apple's tools, so `codesign` could use it with no dialog.
 //!
-//! The certificate is trusted by no one: nothing is added to any trust
+//! Here the certificate is trusted by no one: nothing is added to any trust
 //! settings. `codesign` finds no identity in this keychain then, though the
 //! keychain holds one: a search for trusted identities alone finds none
 //! ([`identities`] counts both kinds), which is what `codesign` appears to
-//! ask for. Signing with it waits on the owner's choice of how the
-//! certificate is trusted (the ticket's Result). The same
-//! binary signed ad hoc ([`sign_ad_hoc`]), which needs no identity, is the
-//! control that `codesign --verify --strict` passes on the Mac.
+//! ask for. The owner chose to trust it for code signing for one run of
+//! their own, approving the system's dialog themselves ([`crate::trust`]).
+//! The same binary signed ad hoc ([`sign_ad_hoc`]), which needs no
+//! identity, is the control that `codesign --verify --strict` passes on
+//! the Mac.
 //!
 //! `/usr/bin/security` takes the keychain's password only as an argument,
 //! so for `set-key-partition-list` it is on that command line while the
@@ -91,6 +92,16 @@ pub struct Ran {
 /// [`WAIT`] for it. A tool still running then is killed, and `what` is
 /// reported as failed.
 pub fn run(command: &mut Command, input: &[u8], what: &str) -> Result<Ran, ProbeError> {
+    run_within(command, input, what, WAIT)
+}
+
+/// Run `command` as [`run`] does, waiting at most `wait` for it.
+pub fn run_within(
+    command: &mut Command,
+    input: &[u8],
+    what: &str,
+    wait: Duration,
+) -> Result<Ran, ProbeError> {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -122,12 +133,12 @@ pub fn run(command: &mut Command, input: &[u8], what: &str) -> Result<Ran, Probe
         let read = stdout.read_to_end(&mut out).map(|_| out);
         let _ = sent.send(read);
     });
-    let Ok(out) = got.recv_timeout(WAIT) else {
+    let Ok(out) = got.recv_timeout(wait) else {
         let _ = child.kill();
         let _ = child.wait();
         return Err(ProbeError::Tool(format!(
             "{what} (did not finish in {} s; a dialog may have been waiting)",
-            WAIT.as_secs()
+            wait.as_secs()
         )));
     };
     let status = child.wait()?;
@@ -153,8 +164,9 @@ fn must(command: &mut Command, input: &[u8], what: &str) -> Result<Ran, ProbeErr
 
 /// Make the self-signed code-signing identity [`IDENTITY`] in `keychain`,
 /// writing only the configuration and the certificate to `folder`, an
-/// absolute path, and deleting both before returning, pass or fail.
-pub fn make_identity(keychain: &SigningKeychain, folder: &Path) -> Result<(), ProbeError> {
+/// absolute path, and deleting both before returning, pass or fail. It
+/// returns the certificate in PEM, which is public: no key is in it.
+pub fn make_identity(keychain: &SigningKeychain, folder: &Path) -> Result<Vec<u8>, ProbeError> {
     if !folder.is_absolute() {
         return Err(ProbeError::Relative(folder.to_path_buf()));
     }
@@ -171,14 +183,14 @@ pub fn make_identity(keychain: &SigningKeychain, folder: &Path) -> Result<(), Pr
             }
         }
     }
-    made.and(gone)
+    made.and_then(|pem| gone.map(|()| pem))
 }
 
 fn make_identity_with(
     keychain: &SigningKeychain,
     config: &Path,
     cert: &Path,
-) -> Result<(), ProbeError> {
+) -> Result<Vec<u8>, ProbeError> {
     fs::write(config, CONFIG)?;
     let key = must(
         Command::new(OPENSSL).args(["genrsa", "2048"]),
@@ -228,7 +240,18 @@ fn make_identity_with(
         b"",
         "set-key-partition-list",
     )?;
-    Ok(())
+    let pem = fs::read(cert)?;
+    if !pem.starts_with(b"-----BEGIN CERTIFICATE-----") || holds(&pem, b"PRIVATE KEY") {
+        return Err(ProbeError::Unexpected(
+            "openssl's certificate is not one certificate in PEM".into(),
+        ));
+    }
+    Ok(pem)
+}
+
+/// Whether `piece` occurs in `bytes`.
+fn holds(bytes: &[u8], piece: &[u8]) -> bool {
+    bytes.windows(piece.len()).any(|w| w == piece)
 }
 
 /// Sign `binary` in place with [`IDENTITY`] from `keychain` alone, with no

@@ -14,7 +14,8 @@
 //! It is also the probe for E22-T02: a test store key held in a throwaway
 //! keychain of its own, signing a synthetic checkpoint through the store's
 //! `Signer` trait ([`signing`]), and a self-signed code-signing identity in
-//! that keychain signing a release build of the MCP probe ([`codesign`]).
+//! that keychain signing a release build of the MCP probe ([`codesign`]),
+//! which `codesign` uses once the owner trusts it for one run ([`trust`]).
 
 pub mod codesign;
 pub mod keychain;
@@ -23,6 +24,7 @@ pub mod screen;
 pub mod search;
 pub mod signing;
 pub mod synthetic;
+pub mod trust;
 
 use std::fmt;
 use std::io;
