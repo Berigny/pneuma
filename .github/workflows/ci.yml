@@ -221,6 +221,11 @@ jobs:
       # record can cite them.
       - name: The design-system evidence pilot's tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_design_system_evidence.py -v
+      # E19-T01: the client probe's compare script, the probe hook and the
+      # chat driver, on synthetic payloads only; the scripted chats need the
+      # owner's Claude Code login and never run here (spikes/clients).
+      - name: The client probe's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.
