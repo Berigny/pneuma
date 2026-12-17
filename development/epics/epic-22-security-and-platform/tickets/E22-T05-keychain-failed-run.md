@@ -35,7 +35,7 @@ Then a push whose CI run passes, cited under `captured`, and `HENCE_AGENT=engine
 
 ## Notes
 
-E22-T03's record is as of its pin at `2554a6c`: once this ticket changes `tests/restore.rs`, `plan_walk.py` reads its claim `rule-22-04-restore-alone`, which pins that file, as changed now. That is a notice, not a failure, and is expected. The snapshot keeps its statuses, and this ticket's record pins the file at its own close.
+E22-T03's record is as of its pin at `2554a6c`: once this ticket changes `tests/restore.rs`, `plan_walk.py` reads its three claims, each of which pins that file, as changed now. That is a notice, not a failure, and is expected. The snapshot keeps its statuses, and this ticket's record pins the file at its own close.
 
 ## Result
 
@@ -45,7 +45,7 @@ Open. Built on 2026-12-17 on the owner's Mac, macOS 26.5.2 (25F84) on x86_64, ru
 
 **The fix (tasks 1 to 3).** In `the_keychain_is_a_throwaway_file_gone_pass_or_fail`, the failed run makes its keychain in `failed-run`, a new folder under the run's folder. Inside the run it holds a new recovery key, marks it shown (`mark_shown` must return true), checks that the keychain holds both items, sets `held`, and panics. After `catch_unwind` the test requires `held`, then that the failed run's keychain file is gone, that nothing is left in the run's folder or in `failed-run` (the keychain file and the lock file Keychain Services keeps beside it), and that the person's search list and default keychain are as they were. The items live in the keychain file, so its deletion is theirs; `ProbeKeychain`'s `Drop` deletes them first, as before. No other test and no source file changed.
 
-**E22-T03's pinned files.** Of the files E22-T03's record pins at `2554a6c`, only `spikes/keychain-probe/tests/restore.rs` changes. `src/keychain.rs`, `src/synthetic.rs`, `src/screen.rs`, `src/search.rs`, `src/log.rs`, `Cargo.toml`, `Cargo.lock`, `crates/pneuma-vault/src/recovery.rs` and E22-T03's Result are as they were. `plan_walk.py` reads E22-T03's claim `rule-22-04-restore-alone` as changed now, a notice; its snapshot keeps its statuses.
+**E22-T03's pinned files.** Of the files E22-T03's record pins at `2554a6c`, only `spikes/keychain-probe/tests/restore.rs` changes. `src/keychain.rs`, `src/synthetic.rs`, `src/screen.rs`, `src/search.rs`, `src/log.rs`, `Cargo.toml`, `Cargo.lock`, `crates/pneuma-vault/src/recovery.rs` and E22-T03's Result are as they were. `plan_walk.py` reads E22-T03's three claims, which each pin that file, as changed since `2554a6c`, a notice; its snapshot keeps its statuses.
 
 | Check | Command | Outcome |
 |---|---|---|
