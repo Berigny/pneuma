@@ -44,7 +44,7 @@ If an overturn condition is shown, its claim clears only after the fix is rechec
 
 ## Result
 
-Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4dfc`, E43-T02's close on main. It found 12: one "must", three "should" and eight nits. Two nits are fixed on the E43-T99 branch; the "must" and the "should" findings wait for the owner. The ticket is not done until CI passes on this branch and the Hence step has run.
+Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4dfc`, E43-T02's close on main. It found 12: one "must", three "should" and eight nits. Two nits are fixed on the E43-T99 branch; the "must" and the "should" findings went to the owner, who took every recommendation (item 5). The ticket is not done until CI passes on this branch and the Hence step has run.
 
 1. Each RULE-43 condition against the evidence, each checked by the reviewer (finding 02, "What was checked"):
    - RULE-43-01. Every file of the four crates, against CER's at `015d60cd` with the names renamed and both formatted, differs outside tests only by the paths to `evidence/`, the float lint in each root, the removal marks, three hook calls that do nothing outside the crate's own unit tests, and `import`'s fold naming the value it took before. No assertion of CER's tests changed; the store's bench example is the one file left out. It holds, under RULE-43-06's wording, which R02 leaves to the owner.
@@ -63,7 +63,15 @@ Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4
    - Whether `scan/kept.toml` is how the scan passes CER's 20 vectors (finding 01, R08): accept it, with an entry in `docs/decisions.md`.
    - The secrets (R03): delete `PAT11`, `PAT1` and `CER_PAT`, and revoke their tokens, once sure `CER_PAT` serves nothing outside this repository.
    - The plans that still name CER, E20-T01's Notes among them (R01): reword them before Epic 43 closes, on this branch or in a ticket of its own.
-5. The Hence step waits for CI on this branch and the owner's answer to R01. If R01 is fixed, the review supports asserting `contract-rules-hold`, `review-evidence-recorded`, `claim-43-01-reviewed` and `claim-43-02-reviewed`, and neither `store-bytes-differ` nor `cer-still-read`.
+5. The owner decided on 2026-12-17: "Please merge and push latest then do all recommended fixes" (`docs/decisions.md`, "Owner's decisions on the review of Epic 43"). The review's branch merged to main as `d4c43fa`, and the fixes are on the E43-T99 fixes branch past it (finding 02, "The owner's decisions and the fixes"):
+   - R01 is fixed: every plan that is not done names CER only as where the store came from. Sixteen contracts' entry lines and Epic 20's, RULE-20-02, RULE-23-05 and RULE-39-03, Epic 20's and 23's plans' acceptance text, and E20-T01 (its second criterion, Verification and Notes, now linking `AGENTS.md#the-evidence-store`), E20-T99, E22-T02, E23-T04, E25-T01, E29-T01 and E39-T01, with the findings and READMEs that named CER's `Signer`, `rusqlite` or log.
+   - R02 and R06: RULE-43-06 stands, its time bound worded as ci reading 54 has it; the contract's rule says so.
+   - R03: `PAT11`, `PAT1` and `CER_PAT` were deleted on 2026-12-17; revoking their tokens is the owner's step.
+   - R04 and finding 01: the four crates stay off the pure list with `unwrap_used` off. `pneuma-store`'s narrower `unsafe_code` is not made here: its manifest and the four source files with the five blocks are pinned by E43-T01's record, so the change waits for a ticket of its own.
+   - R08: `scan/kept.toml` is accepted.
+
+   On the branch, run by an agent and supporting nothing until CI runs them: `pneuma-scan leak` and the commit scan, `spl_lint.py`, `plan_walk.py --no-hence --offline --strict` over every plan, `plan_walk.py --offline` on every plan against `d4c43fa` with no claim newly defeated, `hence plan validate --strict` on Epics 20, 23 and 43, and the workspace's fmt, clippy and tests.
+6. The Hence step waits for CI on main past these fixes. With R01 fixed, the review supports asserting `contract-rules-hold`, `review-evidence-recorded`, `claim-43-01-reviewed` and `claim-43-02-reviewed`, and neither `store-bytes-differ` nor `cer-still-read`.
 
 Checked revision: `48d4dfcdb1a8ba1cb54b0adf1f0e20cdaf9e2a6e`.
 

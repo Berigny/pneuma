@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E37-T01 is the root task inside this plan, with its no-deps fact."
   - "A reviewer asserts relay-design-approved only after the owner's decision on hosting is recorded in docs/decisions.md and, if the relay is hosted, after E35-T99 is accepted."
   - "Every test uses scripted synthetic chats. No real conversation is committed."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-37-01: "Bring accounts with the relay if it is hosted (auth.md, Short answer)."
   - RULE-37-02: "Count a relayed card only once its witness arrives, as design 6 counts a local card."

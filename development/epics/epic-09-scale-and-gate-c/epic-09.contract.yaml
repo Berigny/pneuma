@@ -25,7 +25,7 @@ rules:
   - RULE-09-07: "Keep the model comparison spike outside CI and the workspace. Record it in a spike note and docs/decisions.md, leaving the floor and the 0.01 step open."
 open_items:
   - owner: "owner"
-    decision: "Question 11, index storage. Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file with CER's exact rusqlite only if gate C fails."
+    decision: "Question 11, index storage. Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file with the store's exact rusqlite only if gate C fails."
     ticket: E09-T03
   - owner: "owner"
     decision: "Question 23, the 50,000-record run. Default: nightly and on demand; each push runs only the 2,000-record determinism check."

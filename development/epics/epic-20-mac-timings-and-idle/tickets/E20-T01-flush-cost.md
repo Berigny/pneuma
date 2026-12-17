@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** engineer. **Target** the cost per batch of `sync_durable` on the Mac, for CER's database and pneuma's own files, recorded in the Result. **Depends on** [E18-T99](../../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E07-T99](../../epic-07-vault-and-spine/tickets/E07-T99-finalise.md); inside this plan it is a root task (`no-deps-flush-cost`).
+**Role** engineer. **Target** the cost per batch of `sync_durable` on the Mac, for the store's database and pneuma's own files, recorded in the Result. **Depends on** [E18-T99](../../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E07-T99](../../epic-07-vault-and-spine/tickets/E07-T99-finalise.md); inside this plan it is a root task (`no-deps-flush-cost`).
 
 ## Tasks
 
@@ -15,7 +15,7 @@
 ## Acceptance criteria
 
 - [ ] RULE-20-02. Flush cost per batch recorded on the Mac.
-- [ ] RULE-20-02. CER is unchanged: the pin appears three times in `Cargo.lock` and no CER file is edited.
+- [ ] RULE-20-02. No file of the four store crates or `evidence/` changes, and `pneuma-evidence`'s `provenance` test passes.
 - [ ] RULE-20-01. Medians and p95 come from release builds, with the macOS version and the revision.
 
 ## Verification
@@ -24,7 +24,8 @@ On the owner's Mac, from the repository root:
 
 ```sh
 sw_vers -productVersion
-grep -c 015d60cd31265d56bf155ece4e653e0afcad8ed5 Cargo.lock
+git diff --exit-code "$(git merge-base origin/main HEAD)" -- crates/pneuma-evidence crates/pneuma-coordinate crates/pneuma-log crates/pneuma-store evidence
+cargo test --locked -p pneuma-evidence --test provenance
 cargo test --locked --release -p pneuma-vault
 cargo build --locked --release -p pneuma-synth
 ```
@@ -39,7 +40,7 @@ F4.2a builds `sync_durable` behind a counting seam ([E07-T02](../../epic-07-vaul
 
 How to confirm `F_FULLFSYNC` on the Mac is not set in the docs. One way is to count the flush calls the seam sees and compare the timing with and without them; record the way used ([finding 01](../findings/01-mac-timings.md)).
 
-[AGENTS.md](../../../../AGENTS.md#cer): CER is never modified. A CER option would need a change in CER and a new pin, which is the owner's choice.
+[AGENTS.md](../../../../AGENTS.md#the-evidence-store): the evidence store is the app's own and changes only through its tickets. A full-flush option in `pneuma-store` would be such a change, keeping every byte the store writes, and is the owner's choice.
 
 ## Result
 

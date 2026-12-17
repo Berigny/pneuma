@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E35-T99 and records epic-35-handoff-accepted. E38-T01 and E38-T04 are root tasks inside this plan, each with its no-deps fact."
   - "The owner refines the scope, states the merge rule before E38-T01 ends, and records the scope of sharing and remote MCP in docs/decisions.md."
   - "Every test uses synthetic vaults and test accounts. No real record or token is committed."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-38-01: "Merge claims made on different machines by a stated rule set, so no fork is silent."
   - RULE-38-02: "Sync and share only through the account service, with AGENTS.md's account rules."

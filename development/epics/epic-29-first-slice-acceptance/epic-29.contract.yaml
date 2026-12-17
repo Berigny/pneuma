@@ -12,7 +12,7 @@ governed_by:
 entry_requirements:
   - "A reviewer accepts E23-T99, E24-T99, E25-T99, E26-T99, E27-T99 and E28-T99 and records each handoff fact. E29-T01 to E29-T04 are root tasks inside this plan, each with its no-deps fact."
   - "Every check runs on the owner's Mac on scripted synthetic chats in throwaway projects."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-29-01: "Record a result for every MVP check (a) to (y) on the real app: pass, fail or not run."
   - RULE-29-02: "Use scripted synthetic chats in throwaway projects for every check."

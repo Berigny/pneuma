@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E32-T01 and E32-T02 are root tasks inside this plan, each with its no-deps fact."
   - "The owner refines the scope before either ticket starts: the key stores on Windows and Linux, and the mirror's layout."
   - "Tests use synthetic records only."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-32-01: "Keep codes as decimal strings and every guard on each platform."
   - RULE-32-02: "Measure durable writes and the key store on each platform before relying on them."

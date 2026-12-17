@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E30-T01 is the root task inside this plan, with its no-deps fact."
   - "The owner refines the scope before E30-T01 starts: which of design 8's steps ship first."
   - "Tests use synthetic records only. E30-T04 reads real overlaps only as the owner agrees, and commits counts and the new rule version, never records or text."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-30-01: "Let models and the record tree propose, the app check, and the person pick every outcome but the one RULE-30-04 opens on probation, never by name; the person's act outranks every rule (design 8)."
   - RULE-30-02: "Write category decisions as rule sets that pass the checker, removal and shuffle, like the first five."

@@ -26,7 +26,7 @@ Send a record with hostile markdown to the rendering prototype: no script runs a
 | [The codes-and-walks spike](../../../docs/spikes/codes-and-walks.md) | The 194-bit code in `spikes/vectors/round-trip.json`, and the double it must never become. |
 | [E08-T06](../epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md) | `keys.recovery` and `restore` from the recovery secret alone, with question 7's default. |
 | [E08-T01](../epic-08-erasure-and-recovery/tickets/E08-T01-key-file-rotation.md) and [E08-T02](../epic-08-erasure-and-recovery/tickets/E08-T02-erasure-steps.md) | Key-file rotation and erasure, which the restore test runs twice. |
-| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through CER's `Signer`, which the keychain signer probe signs. |
+| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through the store's `Signer`, which the keychain signer probe signs. |
 
 ## Planning artifacts
 

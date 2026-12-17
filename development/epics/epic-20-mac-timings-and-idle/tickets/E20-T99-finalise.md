@@ -8,7 +8,7 @@
 
 1. Check each RULE-20 condition against the Results of E20-T01 to E20-T04 and the owner's entry in `docs/decisions.md`.
 2. Re-run one measure of each kind on the Mac at the checked revision, and compare.
-3. Check that CER is unchanged and every vault was synthetic.
+3. Check that no file of the four store crates or `evidence/` changed and every vault was synthetic.
 4. Review CLAIM-20-01 and CLAIM-20-02 against the findings and the Results, and record each disposition.
 5. Record the facts with Hence and validate the plan.
 

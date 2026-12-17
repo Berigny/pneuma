@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E33-T01 and E33-T02 are root tasks inside this plan, each with its no-deps fact."
   - "E33-T02 needs chats collected under a rule version with the longest candidate setting. The owner decides how they are collected and kept, and nothing from them is committed."
   - "E33-T03 is a stretch task. It runs after E33-T99 only once the owner selects it, and it is not part of the closure."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-33-01: "Let similarity propose links and the rule engine confirm them. Similarity is never evidence."
   - RULE-33-02: "Recalibrate decay and counting only by replay, as a new rule version."

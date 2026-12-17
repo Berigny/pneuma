@@ -8,8 +8,8 @@
 
 1. Add `security-framework` 3.7 to the app crate for macOS, and check it with the deny and msrv jobs.
 2. Implement `KeyStore` over the macOS Keychain, holding the vault key and each generation's key-encryption key.
-3. Implement CER's `Signer` with a key held in the keychain, as E22-T02 probed it, and sign checkpoints with it.
-4. Keep `MemKeyStore` and CER's `SeedSigner` for tests, and run the vault tests against both stores on the Mac.
+3. Implement the store's `Signer` (`pneuma-store`) with a key held in the keychain, as E22-T02 probed it, and sign checkpoints with it.
+4. Keep `MemKeyStore` and the store's `SeedSigner` for tests, and run the vault tests against both stores on the Mac.
 5. Record the macOS version and the keychain item attributes used, with no key material.
 
 ## Acceptance criteria

@@ -13,7 +13,7 @@ governed_by:
   - "../../../AGENTS.md"
 entry_requirements:
   - "E41-T01 and E41-T02 are root tasks with their no-deps facts. E41-T05 needs epic-40-handoff-accepted."
-  - "Modules, mapping sets and reports in tests are synthetic, with fictional IRIs. CER stays at the pinned commit and is not changed."
+  - "Modules, mapping sets and reports in tests are synthetic, with fictional IRIs. The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-41-01: "The app runs no outside tool and opens no network connection. Reasoners, validators and extraction run outside it; it admits their pinned reports."
   - RULE-41-02: "Traversal across a mapping is fixed only for an exact or local-to-broader mapping that is curated and reviewed, default while unreviewed, and absent for a reverse, related or similarity-justified mapping. Confidence values never enter a rule."
