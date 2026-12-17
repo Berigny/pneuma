@@ -357,7 +357,7 @@ Each measure that reads a vault opens it as `pneuma-synth-vault` left it, with t
 
 `pneuma-time-fate [--most <n>]` keeps the case of gate A's reading 54: many candidates under one key, where the fate step's comparisons grow with their square ([decisions](../decisions.md), "Gate A"). Each case builds its facts, runs the shipped set through `pneuma_rules::run`, and times the run; `most` is 8,000 unless given:
 
-| Case | Set | Facts | n |
+| Fate case | Set | Facts | n |
 |---|---|---|---|
 | `two-candidates` | place | n records, each with a default place and one model claim | `most` |
 | `heads` | place | one record with n model claims at distinct addresses, none ranked | `most`/8, /4, /2, `most` |
