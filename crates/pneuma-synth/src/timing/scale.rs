@@ -148,6 +148,10 @@ pub fn parse(args: &[String]) -> Option<Args> {
     (!a.sizes.is_empty() && !a.sizes.contains(&0)).then_some(a)
 }
 
+/// How often [`run_for`] looks at its process: a process the deadline
+/// reaches is stopped at most this late.
+const POLL: Duration = Duration::from_millis(10);
+
 /// How a measure's process ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ended {
@@ -189,7 +193,7 @@ pub fn run_for(
             child.wait()?;
             return Ok(Ended::Killed(micros(gone)));
         }
-        std::thread::sleep((within - gone).min(Duration::from_millis(50)));
+        std::thread::sleep(POLL);
     }
 }
 

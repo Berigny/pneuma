@@ -278,7 +278,7 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 
 `build::<L>(plan, root, syncs)` builds the vault under `root` on log `L`, with the vault's syncs or none (reading 24), reads its shape, and answers the fixed query set through recall at the caller's clock, each answered recall writing its use fact one millisecond after the last. The fixed query set, from the plan: a word from the middle of the last reply holding three whole words, alone and under the place `b1`; the first two words of the last tool input; such a word of the first reply; that word with the last reply's; `unseen`, whose letters are not all in the syllable table, so no plan writes it; and the last reply's word citing 17 times, refused. The output is one JSON object, naming no folder: the plan's name, seed and records; the batches and records written; the plan's shape and the vault's; the log's head, its seq and entry hash, which chains every line; the query steps; and each answer as a scenario's recall outcome (section 4.4). It holds when the vault's shape is the plan's and a plan of 50,000 records or more keeps the stated shape.
 
-`pneuma-synth-vault --root <folder> [--seed <n>] [--records <n>] [--log sqlite|mem] [--syncs on|off]` builds the plan's vault through `build` and writes the output as one line to standard output; the seed is 193, the records 50,000, the log `SqliteLog` and the syncs on unless given. It exits 0 when the output holds, 1 when it does not, the output written still, and 2 on an argument it does not take or a run that failed, with the reason on standard error. Foundation 5.11's vault is its run with no option but `--root`; the `scale` job, with the timing binaries, is E09-T03's (reading 23).
+`pneuma-synth-vault --root <folder> [--seed <n>] [--records <n>] [--log sqlite|mem] [--syncs on|off]` builds the plan's vault through `build` and writes the output as one line to standard output; the seed is 193, the records 50,000, the log `SqliteLog` and the syncs on unless given. It exits 0 when the output holds, 1 when it does not, the output written still, and 2 on an argument it does not take or a run that failed, with the reason on standard error. Foundation 5.11's vault is its run with no option but `--root`; the `scale` job and the timing binaries are section 9's (reading 23).
 
 ### 7.7 Tests
 
@@ -316,6 +316,90 @@ The 61 sessions make 91 erasures: 12 of turns a verified use cites, 44 of other 
 | `erasures::seeded_erasures_in_every_scenario_replay_to_the_written_grades` | `three-turns`, `pastes-and-siblings` and `erase-one`, two seeds each |
 
 Gate B found one gap, closed in the same change: the vault erases a prompt, as the person may ask, but the fold refused an erasure whose subject was not a graded record, so a vault holding one could not be folded or verified at all. The fold now takes an erasure of a prompt ([state.md](state.md), reading 56).
+
+## 9. Timings
+
+Foundation 5.11's measures but the quote check, which F7.1 times, each a release binary of this crate, and the `scale` job's driver, which runs them and writes `timings.json` (F6.3; [ci.md](ci.md), section 13). Gate C reads the file ([decisions](../decisions.md), "Gate C").
+
+### 9.1 The binaries
+
+`pneuma-time-<measure> [--root <folder>] [--records <n>] [--seed <n>] [--runs <n>] [--budget-secs <n>] [--entries <n>] [--most <n>]` runs one measure and writes one line of JSON to standard output: `measure`, `records`, the sample count `samples`, and `median_us`, `p95_us`, `max_us` and `total_us` of the samples in microseconds, then the measure's own members. Every number is a decimal string. The median and p95 are nearest ranks: the sample at rank ⌈p·n/100⌉ of the n sorted, at least the first. The seed is 193 and the records 50,000 unless given, the plan of section 7; `--runs` gives the samples, each measure's own count unless given. A measure over a vault needs `--root`, the folder `write` built the vault in. A binary exits 0 with its line, and 2 on an argument it does not take or a run that failed, with the reason on standard error.
+
+Each measure that reads a vault opens it as `pneuma-synth-vault` left it, with the vault's syncs on and its clock read on from the log's last reading. The process holds nothing else.
+
+### 9.2 The measures over a vault
+
+| Measure | What one sample times | Samples | Limit (foundation 5.11) |
+|---|---|---|---|
+| `write` | One batch of the plan's capture, from its closing event's delivery to the capturer's receipt, the capturer's fold of the batch included, through `Runner::deliver_timed`; the vault is built under the root, with syncs | each batch | report only |
+| `index` | The exact index rebuilt from the whole log, its texts read from the blobs | 5 | rebuild ≤ 60 s |
+| `recall` | One query answered by `pneuma_recall::recall` in the vault's scope, each hit's verification included, over a fold and an index built first | 200 | p95 ≤ 50 ms |
+| `verify` | `verify_vault` at the head: the store's check and pneuma's replay | 1 | ≤ 60 s |
+| `memory` | The resident memory the exact and similarity indexes add to a process holding the open vault | 1 | ≤ 300 MB |
+| `checkpoint` | A checkpoint over every entry, signed by the store key | 5 | report only |
+| `capture-wait` | A capture that arrives as an idle batch starts: the batch, the capturer's fold of what the log gained, and its own batch | 200 | p95 ≤ 250 ms |
+| `recount` | A fold of the whole log from scratch, item by item, then the events due at the head written in batches of 200 | 1 | ≤ 60 s in all |
+| `erase` | One turn record erased through the vault's steps, then the exact index and the similarity index rebuilt | 5 | ≤ 5 s |
+
+- **Queries.** `recall`'s queries come from the plan: query k has k mod 3 + 1 words, each the middle whole word of a reply drawn with seed 1, and its filter is in turn none, the place `b1`, mode `includes` under `b1`, and citing at least 1. The line gives `answered`, `hits`, and `fold_us`, the fold's time, which is not a sample.
+- **Index load.** No index snapshot is written yet, so `index` gives `load` as `not-timed`, and the limit of 2 s is not measured.
+- **Memory.** Read from `VmRSS` in `/proc/self/status` on Linux, elsewhere from `ps`; the line gives both readings, `indexes_bytes`, their difference, and the size of each index's file.
+- **Capture wait.** Further sessions of the 50,000-record plan's seed, past the plan's own, are captured into the vault, with a capture seed of their own so their salts are new. Before each batch they write, the events the capturer's fold lists as due, up to 200, are written as one batch at the next millisecond, as the idle pass's writer would. When fewer than 200 are due, the batch is what is due; the line gives `idle_events` and `full_batches`, and the parts' medians and p95s, `idle`, `fold` and `capture`.
+- **Recount.** The fold is `pneuma-state`'s `State::apply` over each item from a new state; the due events are those of `due_events` at the head's period. The line gives `items`, `fold_us`, `due` and `batches`.
+- **Erase.** Each run erases another turn record, a reply or its display copy, n / runs apart among the log's n, by the person `human:7e57ab1e7e57ab1e7e57ab1e7e57ab1e`, at the vault clock's next reading.
+- **A budget.** `write` and `recount` take `--budget-secs`. Past it, `write` stops before its next event and `recount` before its next item, writing nothing; the line says `complete: false`, and its times are lower bounds.
+
+### 9.3 Similarity
+
+`pneuma-time-similarity [--entries <n>] [--runs <n>]`: `pneuma-similar`'s brute-force search over `--entries` seeded entries, 50,000 unless given, each of 384 whole counts below 2^14 drawn from the pseudo-word generator's stream with the entry's number as its seed, under the model version `pneuma-time-seeded/384`. A sample is one search for a seeded query, at floor 0 with the crate's limit. The line gives `entries`, `dims` and `lists_sha256`, the sha256 of every query's list, so two runs' lists can be compared. Limit: p95 ≤ 50 ms, and the same lists in two runs.
+
+### 9.4 Gate A's fate cases
+
+`pneuma-time-fate [--most <n>]` keeps the case of gate A's reading 54: many candidates under one key, where the fate step's comparisons grow with their square ([decisions](../decisions.md), "Gate A"). Each case builds its facts, runs the shipped set through `pneuma_rules::run`, and times the run; `most` is 8,000 unless given:
+
+| Case | Set | Facts | n |
+|---|---|---|---|
+| `two-candidates` | place | n records, each with a default place and one model claim | `most` |
+| `heads` | place | one record with n model claims at distinct addresses, none ranked | `most`/8, /4, /2, `most` |
+| `supersessions` | standing | one target with n standing supersessions, each maker established | `most`, 2×, 4× |
+| `supersessions-and-contradictions` | standing | one Thin target with n supersessions and n contradictions | `most` |
+
+The line's `cases` give each case's `n`, `facts`, `held`, `undecided` and `run_us`. Foundation 5.11 sets no limit; gate C reads the growth.
+
+### 9.5 The driver
+
+`pneuma-time-scale --root <folder> --out <file> [--summary <file>] [--sizes <n,...>] [--deadline-secs <n>] [--seed <n>] [--entries <n>] [--most <n>] [--runs <n>]` runs each binary from its own folder, in a process of its own: the fate cases, similarity twice, then at each size `write` into `<root>/<records>`, then `index`, `recall`, `verify`, `memory`, `checkpoint`, `capture-wait`, `recount` and `erase`, those that write to the vault last. The sizes are 2,000, 4,000, 8,000, 16,000 and 50,000 records unless given: smaller plans are prefixes of the 50,000-record plan (section 7.4), so each size shows the growth up to the next, and a size that is not reached still has the smaller ones. The deadline is five hours unless given.
+
+- A process still running at the deadline is killed, and its line is `killed` with its time so far. `write` and `recount` are given what is left as their budget, so they stop themselves first. Once the deadline has passed, every measure left is `not-run`.
+- A `write` that was not complete leaves the other measures at its size `not-run`, and every later size, since each is larger.
+- Each line is kept as `<root>/lines/<nn>-<measure>-<records>.json`.
+
+`timings.json` is one JSON object: `format` `pneuma-timings/0`, `seed`, `sizes`, `deadline_secs`, `elapsed_us`, `os`, `arch`, `cpus`, and `measures`, each measure's line in the order run with `outcome` (`ran`, `failed` with its exit status, `killed` or `not-run` with `why`), and for a line that ran, `limit`, its member and most, and `verdict`:
+
+- `within`, `within-3-times` or `beyond-3-times` the limit, the member read as named in section 9.2's table: `p95_us`, but `total_us` for `recount` and `indexes_bytes` for `memory`;
+- for a line that is not complete, `beyond-3-times` when its lower bound already is, else `not-measured`;
+- `lists-differ` for similarity whose two runs differ, `identical` set on both lines;
+- `report-only` for a measure with no limit.
+
+`--summary` writes the same as a Markdown table. The driver exits 0, 1 when a measure failed, and 2 on an argument it does not take or a run that failed.
+
+### 9.6 Tests
+
+| Test (`tests/timing.rs`) | What it checks |
+|---|---|
+| `a_summary_takes_nearest_ranks`, `a_line_names_its_measure_and_records` | The ranks, the total and the line's members |
+| `each_measure_has_a_name_its_binary_takes`, `the_arguments_are_decimals_and_a_root`, `a_binary_refuses_arguments_it_does_not_take` | Each measure's binary, name, order and sample count; the arguments and their refusals, exit 2 |
+| `each_limit_is_foundation_5_11_s`, `a_verdict_reads_the_limit_and_three_times_it` | Every limit, and each verdict at and one past its bounds |
+| `the_driver_s_arguments` | The driver's defaults and refusals |
+| `the_fate_cases_put_their_candidates_under_one_key`, `the_fate_binary_times_each_case` | The addresses, the facts and each case's held and undecided counts |
+| `similarity_entries_are_seeded`, `the_similarity_binary_gives_the_same_lists_twice` | The entries and the model's version, and the lists the same in two processes, their sha256 pinned for 40 entries and six queries |
+| `a_process_past_its_time_is_killed`, `a_write_past_its_budget_stops_before_its_first_event`, `a_deadline_already_past_runs_nothing` | The deadline and the budget |
+| `the_driver_runs_every_measure_at_each_size` | Every measure over 40- and 80-record vaults in processes of their own: each ran, no finding, the same lists, `timings.json` and its table |
+| `a_size_whose_vault_was_not_written_whole_ends_the_sizes` | The table's rows for a line not run |
+| `recall_s_queries_come_from_the_plan_s_replies`, `erasures_spread_across_the_turns` | The 40-record plan's first five queries, word for word with their filters; the step between erasures |
+| `the_scale_job_runs_only_nightly_and_by_hand` | [ci.md](ci.md), section 13.3 |
+
+The binaries time; the tests check only what each measure does and writes, never a time.
 
 ## Cases
 
@@ -438,6 +522,10 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 
 `cargo mutants --in-diff` over E08-T07's change, with `-j 2`, on 2026-12-16, in one run with the vault's ([vault.md](vault.md), "cargo-mutants"): 28 mutants in `runner.rs` and `scenario.rs`, 24 caught, 4 unviable, none missed or timed out.
 
+#### Section 9, timings
+
+`cargo mutants --in-diff` over E09-T03's change: the pull request's `mutants` run, which [the ticket](../../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) cites.
+
 ## How this was checked
 
 - `cargo test --locked -p pneuma-synth`, in debug and release: the spine and `pastes-and-siblings` on both logs in temporary folders, and every vector case.
@@ -445,6 +533,7 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 - Section 6.3 and 8, on 2026-12-16: `cargo test --locked -p pneuma-synth --test erase_one --test erasures`, in debug and release; `cargo test --locked -p pneuma-state -p pneuma-verify`; `python3 -B tools/make_synth_vectors.py --check` with F11-F13 and `erase-one.json`.
 - Sections 4.10 and 6.4, on 2026-12-16: `cargo test --locked -p pneuma-synth --test restore_after_erase --test vectors`, in debug and release; `python3 -B tools/make_synth_vectors.py --check` with F14-F17 and `restore-after-erase.json`.
 - `cargo run -p pneuma-scan -- deps` allows rusqlite only as this crate's dev-dependency, at `=0.43` with `bundled`.
+- Section 9, on 2026-12-17: `cargo test --locked -p pneuma-synth --test timing`, which runs every binary over small vaults; `pneuma-time-scale` by hand at 300 and 600 records and at 1,000, 2,000 and 4,000 on a Mac, to see each measure run; and the `scale` job on GitHub's Linux runner, whose run gate C cites.
 - Section 7, on 2026-12-14: `cargo test --locked -p pneuma-synth --test generated`, in debug and release, the release build running the 2,000-record vault in two processes; `python3 -B tools/make_synth_vectors.py --check` with P1-P10; and `pneuma-synth-vault` run by hand at 2,000 records and more (E09-T02's Result gives the times).
 
 ## Readings
@@ -484,6 +573,14 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 33. **Scripted sessions through a vault.** The state contract's sessions are fold-level logs: their blob records carry made-up content hashes, and their grade events were written by the reference. Reading: gate B writes each through a real vault, so the verifier can re-check its bytes. Each blob record gets a blob of its own, of synthetic text, and so a new id, which replaces the old in every later record, a pair's halves put back in byte order; a stamp's `read` becomes the vault's head before the batch when the session read its own head there, and otherwise the vault seq of the record the session read; `period` and a derived `at` follow from that seq's time; a kind that replaces its `prev` takes its subject's heads in the vault. The fold's own events, grade events and link events whose stamp names a rule set, are not copied: the fold lists them as due after each batch and they are written then, as the app's writer would. A session's second erasure of a record is left out, since the vault refuses it as `already-erased` (H53).
 34. **Erasures in a scenario.** The capturer reads the scenario's own capture clock and an erasure the vault's, so an erasure between two captures could take a vault reading past the next capture's, which the capturer would then wait past until its clock ran out. Reading: a scenario's seeded erasures fall after its last capture or paste, with three hours of vault readings added, a minute apart, past the scenario's last; the interleaving of erasures between capture batches is the scripted sessions'.
 35. **Backup and restore steps.** The ticket's scenario backs up, erases, writes a fresh anchor file, restores the backup and opens it with the file, then opens the same backup with none. Reading, at E08-T07: a backup is the vault folder copied with the vault closed, outside it, and the vault opened again; a restore copies the last backup to a folder of its own, beside the first vault rather than over it, so nothing is removed, and puts the key back from the recovery secret, which the step carries since the vault never holds it; the setup's recovery key is that secret's public key. The reference models the restored vault as the backup's, its clock read on from the run's; a re-applied erasure as one batch of the tombstone and its event at the clock's next reading, one generation on; and the verdict an anchor file gives as holding when the restored log covers the file's entries as they were and holds its checkpoint. The scenario's restores are `behind` and `unchecked`, which need no tree; `checked` and `older` are the vault's own tests' ([vault.md](vault.md), section 17.6). Gate B's seeded erasures do not play it, since it erases t1 itself and its later steps name t1.
+
+36. **The timings' vault.** Foundation 5.11 times the measures over the generated 50,000-record vault. Capture folds after each batch, and `pneuma-state`'s fold derives every graded record again at each item (state contract, reading 52), so a build's time grows at least as the square of the records: E09-T02 measured 108 s for 2,000 records and 385 s for 4,000 on a loaded Mac, in release without syncs, and 50,000 at that rate would not fit in a job's six hours. Reading, at E09-T03: the driver runs every measure at 2,000, 4,000, 8,000, 16,000 and 50,000 records in turn, inside a deadline that leaves the job time to upload what it has. Each smaller plan is a prefix of the 50,000-record plan, so each size's vault is the start of foundation 5.11's, and its times are lower bounds on that vault's wherever the cost grows with the log. `write` and `recount` given what is left stop themselves and say how far they got; gate C reads a measure not reached at 50,000 from the sizes below it.
+37. **A process for each measure.** Reading: each measure runs in a process of its own, so that no measure's memory, caches or open files are another's, `memory` reads a process that holds only the open vault, and a measure the deadline reaches can be stopped. The measures that write to the vault, `checkpoint`, `capture-wait`, `recount` and `erase`, run after those that only read it, and `recount` after `capture-wait`, since it writes every event due.
+38. **What a sample is.** Foundation 5.11 asks for the median and p95 of each measure. Reading: a measure taken once per run, such as `verify` or `recount`, has one sample per run, and its median and p95 are that one time; the limits of a whole run, recount's "in all", verify's and the index rebuild's, are read against it. Recall, similarity and the capture wait take 200 samples, `index`, `checkpoint` and `erase` 5, as long runs allow.
+39. **Similarity in whole counts.** Foundation 5.11 searches "seeded 384-float vectors". `pneuma-similar` compares whole counts exactly, and its float form waits for the real model's runtime (Epics 21 and 28). Reading: entries of 384 whole counts below 2^14, through the crate's own brute-force search; the time is that search's, and its lists are compared across two processes by their sha256.
+40. **The idle batch.** Foundation 5.11 times capture "during an idle batch of 200 events". The idle pass's own writer arrives with F10. Reading: before each of the extra sessions' batches, the events the capturer's fold lists as due are written as one batch of up to 200 by the vault's one writer, and the capture waits for it, then folds what the log gained, then writes its own batch; when fewer are due, the batch is smaller, and the line says how many were full.
+41. **No index snapshot.** Question 11's default seals the index to a snapshot, and foundation 5.11 limits its load to 2 s. No snapshot is written yet. Reading: `index` times the rebuild from the log and names the load `not-timed`; gate C records the load as not measured.
+42. **Erase.** Foundation 5.11 limits "erase one, including both index rebuilds" to 5 s. Reading: one run erases one turn record, a reply or its display copy, through `Vault::erase`, then rebuilds the exact index from the log and the similarity index over the records it holds, all timed as one, and the limit is read against the p95 of five such runs, each of another record.
 
 ## Done when
 

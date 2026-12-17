@@ -7,8 +7,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use pneuma_similar::SimilarityModel;
+use pneuma_synth::generate::Plan;
 use pneuma_synth::timing::scale::{self, judged, limit, verdict, Ended};
-use pneuma_synth::timing::{decimal, fate, line, parse, similar, usage, Measure, Summary};
+use pneuma_synth::timing::{
+    decimal, fate, line, measures, parse, similar, usage, Measure, Summary,
+};
 use serde_json::{json, Value};
 
 fn strings(args: &[&str]) -> Vec<String> {
@@ -17,7 +21,10 @@ fn strings(args: &[&str]) -> Vec<String> {
 
 fn bin(name: &str) -> PathBuf {
     let scale = PathBuf::from(env!("CARGO_BIN_EXE_pneuma-time-scale"));
-    scale.parent().expect("a folder").join(format!("pneuma-time-{name}"))
+    scale
+        .parent()
+        .expect("a folder")
+        .join(format!("pneuma-time-{name}"))
 }
 
 fn run(name: &str, args: &[&str]) -> (Option<i32>, Value, String) {
@@ -370,6 +377,8 @@ fn similarity_entries_are_seeded() {
     assert_eq!(ix.len(), 5);
     assert_eq!(ix.get(&similar::entry_id(3)), similar::entry(3).as_ref());
     assert_eq!(similar::ENTRIES, 50_000);
+    assert_eq!(similar::Seeded.version().as_str(), "pneuma-time-seeded/384");
+    assert_eq!(similar::QUERY_SEED, 1 << 40);
 }
 
 #[test]
@@ -382,6 +391,10 @@ fn the_similarity_binary_gives_the_same_lists_twice() {
     assert_eq!(x["samples"], "6");
     assert_eq!(x["dims"], "384");
     assert_eq!(x["lists_sha256"], y["lists_sha256"]);
+    assert_eq!(
+        x["lists_sha256"],
+        "sha256:ec415239c45d70cded009246090102bc394bfb977671b0644dac98acb544b427"
+    );
     let (_, z, _) = run("similarity", &["--entries", "4", "--runs", "6"]);
     assert_ne!(x["lists_sha256"], z["lists_sha256"]);
 }
@@ -537,6 +550,8 @@ fn the_driver_runs_every_measure_at_each_size() {
     };
     assert_eq!(lines[1]["identical"], true);
     assert_eq!(lines[2]["identical"], true);
+    assert_eq!(lines[1]["verdict"], "within");
+    assert_eq!(lines[2]["verdict"], "within");
     for n in ["40", "80"] {
         let w = at("write", n);
         assert_eq!(w["complete"], true);
@@ -557,6 +572,7 @@ fn the_driver_runs_every_measure_at_each_size() {
         let mem = at("memory", n);
         assert!(number(&mem["similarity_entries"]) > 0);
         assert!(number(&mem["exact_file_bytes"]) > 0);
+        assert!(number(&mem["resident_before_bytes"]) >= 1 << 20, "{mem}");
         assert_eq!(
             number(&mem["indexes_bytes"]),
             number(&mem["resident_after_bytes"])
@@ -569,14 +585,32 @@ fn the_driver_runs_every_measure_at_each_size() {
         assert_eq!(cw["samples"], "3");
         assert_eq!(cw["complete"], true);
         assert!(number(&cw["idle_events"]) > 0, "{cw}");
+        let full = number(&cw["full_batches"]);
+        assert!(full * 200 <= number(&cw["idle_events"]), "{cw}");
+        if number(&cw["idle_events"]) < 200 {
+            assert_eq!(full, 0, "{cw}");
+        }
         let rc = at("recount", n);
         assert_eq!(rc["complete"], true);
         assert_eq!(rc["folded"], rc["items"]);
         assert_eq!(rc["samples"], "1");
         assert!(number(&rc["total_us"]) >= number(&rc["fold_us"]));
+        assert!(number(&rc["due"]) > 0, "{rc}");
+        assert_eq!(
+            number(&rc["batches"]),
+            number(&rc["due"]).div_ceil(200),
+            "{rc}"
+        );
         let e = at("erase", n);
         assert_eq!(e["samples"], "3");
-        assert!(number(&e["replies"]) >= 3);
+        let plan = Plan::new(193, decimal(n).expect("a size")).expect("a plan");
+        // Each reply's record, and at most one more for its display copy.
+        let replies = plan.turns().filter(|t| t.reply).count() as u64;
+        let copies = plan.turns().filter(|t| t.reply && t.display).count() as u64;
+        assert!(
+            (replies..=replies + copies).contains(&number(&e["turns"])),
+            "{e}"
+        );
         assert!(number(&e["similarity_entries"]) > 0);
     }
     let md = std::fs::read_to_string(&table).unwrap();
@@ -664,4 +698,39 @@ fn the_scale_job_runs_only_nightly_and_by_hand() {
     // No other job runs a timing binary.
     let outside = text.replace(&body, "");
     assert!(!outside.contains("pneuma-time-"));
+}
+
+/// The queries of a plan: k mod 3 + 1 middle words of replies drawn with
+/// seed 1, the filters in turn.
+#[test]
+fn recall_s_queries_come_from_the_plan_s_replies() {
+    let plan = Plan::new(193, 40).expect("a plan");
+    type Filters = (Option<String>, Option<String>, Option<String>);
+    let got: Vec<(String, Filters, u32)> = measures::queries(&plan, 5)
+        .expect("queries")
+        .into_iter()
+        .map(|q| (q.text, (q.place, q.includes, q.cites), q.limit))
+        .collect();
+    let b1 = || Some("b1".to_string());
+    assert_eq!(
+        got,
+        [
+            ("mona".into(), (None, None, None), 20),
+            ("logo viroliva".into(), (b1(), None, None), 20),
+            ("vurogu vami zuvulira".into(), (None, b1(), None), 20),
+            ("vurogu".into(), (None, None, Some("1".into())), 20),
+            ("viroliva logo".into(), (None, None, None), 20),
+        ]
+    );
+    assert!(measures::queries(&plan, 0).expect("none").is_empty());
+}
+
+#[test]
+fn erasures_spread_across_the_turns() {
+    assert_eq!(measures::spread(10, 3), 3);
+    assert_eq!(measures::spread(9, 3), 3);
+    assert_eq!(measures::spread(11, 5), 2);
+    assert_eq!(measures::spread(2, 5), 1);
+    assert_eq!(measures::spread(0, 5), 1);
+    assert_eq!(measures::IDLE_BATCH, 200);
 }

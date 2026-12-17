@@ -15,7 +15,7 @@
 //! crates under test and time them.
 
 pub mod fate;
-mod measures;
+pub mod measures;
 pub mod scale;
 pub mod similar;
 mod vault;

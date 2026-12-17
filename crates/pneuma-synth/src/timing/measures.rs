@@ -341,8 +341,8 @@ struct Waits {
     idle: Vec<u64>,
     fold: Vec<u64>,
     capture: Vec<u64>,
-    events: u64,
-    full: u64,
+    /// The events each idle batch wrote.
+    batches: Vec<usize>,
 }
 
 /// Capture wait: further sessions of the same seed's plan captured into
@@ -355,7 +355,9 @@ struct Waits {
 /// than a full batch's wait would be.
 pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
     let mut b = open(a)?;
-    let more = Plan::new(a.seed, a.records.max(crate::generate::RECORDS) + a.records)?;
+    // The same seed's plan, 50,000 records longer: the sessions past the
+    // vault's own are its next ones.
+    let more = Plan::new(a.seed, a.records.saturating_add(crate::generate::RECORDS))?;
     let setup = b.plan.setup();
     let mut seed = crate::scenario::hex_bytes(&setup["capture_seed"], "capture_seed")?;
     // Salts not drawn when the vault was built.
@@ -394,13 +396,14 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
             memory = c.detach();
             let batch: Vec<_> = due.into_iter().take(IDLE_BATCH).collect();
             let started = Instant::now();
+            let mut written = 0;
             if !batch.is_empty() {
                 let idle_at = advance(b.vault.last_received(), 1);
                 if idle_at >= at {
                     return Err(RunError::run("no-room-for-idle-batch"));
                 }
                 b.clock.push(idle_at);
-                b.vault.append_events(&batch)?;
+                written = b.vault.append_events(&batch)?.len();
             }
             let idle = started.elapsed();
             let c = Capturer::resume(&mut b.vault, memory)?;
@@ -415,8 +418,7 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
             w.idle.push(micros(idle));
             w.fold.push(micros(folded.saturating_sub(idle)));
             w.capture.push(micros(all.saturating_sub(folded)));
-            w.events += batch.len() as u64;
-            w.full += u64::from(batch.len() == IDLE_BATCH);
+            w.batches.push(written);
         }
     }
     let samples = w.total.len();
@@ -430,8 +432,8 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
         &Summary::of(w.total),
         json!({
             "setup_us": setup_us.to_string(),
-            "idle_events": w.events.to_string(),
-            "full_batches": w.full.to_string(),
+            "idle_events": w.batches.iter().sum::<usize>().to_string(),
+            "full_batches": w.batches.iter().filter(|&&n| n == IDLE_BATCH).count().to_string(),
             "idle": parts(w.idle),
             "fold": parts(w.fold),
             "capture": parts(w.capture),
@@ -440,8 +442,9 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
     ))
 }
 
-/// The reply records of a vault's log, in log order.
-fn replies<L: Ledger>(v: &Vault<L>) -> Vec<RecordId> {
+/// The turn records of a vault's log, in log order: each reply, and each
+/// display copy of one.
+fn turns<L: Ledger>(v: &Vault<L>) -> Vec<RecordId> {
     FactLog::upto(v.facts(), Seq(u64::MAX))
         .iter()
         .filter(|i| i.record.kind == Kind::Turn)
@@ -449,15 +452,21 @@ fn replies<L: Ledger>(v: &Vault<L>) -> Vec<RecordId> {
         .collect()
 }
 
-/// Erase: one reply record erased through the vault's seven steps, then
+/// The step between the turn records `runs` erasures take from `n`, so that
+/// they spread across the log: n / runs, at least 1.
+pub fn spread(n: usize, runs: u64) -> usize {
+    (n / usize::try_from(runs).unwrap_or(usize::MAX)).max(1)
+}
+
+/// Erase: one turn record erased through the vault's seven steps, then
 /// the exact index and the similarity index rebuilt from the log, all
-/// timed as one; each run erases another reply, spread across the log.
+/// timed as one; each run erases another, spread across the log.
 pub fn erase(a: &Args) -> Result<Value, RunError> {
     let Bench {
         mut vault, clock, ..
     } = open(a)?;
-    let all = replies(&vault);
-    let step = (all.len() / usize::try_from(a.runs).unwrap_or(usize::MAX)).max(1);
+    let all = turns(&vault);
+    let step = spread(all.len(), a.runs);
     let why = ErasureReason {
         by: PERSON.into(),
         kept: None,
@@ -492,7 +501,7 @@ pub fn erase(a: &Args) -> Result<Value, RunError> {
         a.records,
         &Summary::of(samples),
         json!({
-            "replies": all.len().to_string(),
+            "turns": all.len().to_string(),
             "exact_index_bytes": sizes.0.to_string(),
             "similarity_entries": sizes.1.to_string(),
         }),
