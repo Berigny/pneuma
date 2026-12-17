@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-22-04. Restore from the keychain-held key alone.
-- [ ] RULE-22-04. Every surviving blob opens after two erasures, and the erased ones stay unreadable.
-- [ ] RULE-22-04. The prototype shows the key once, and no log or file holds it.
+- [x] RULE-22-04. Restore from the keychain-held key alone.
+- [x] RULE-22-04. Every surviving blob opens after two erasures, and the erased ones stay unreadable.
+- [x] RULE-22-04. The prototype shows the key once, and no log or file holds it.
 
 ## Verification
 
@@ -83,6 +83,10 @@ A control restores with another secret: it fails and leaves the key store empty,
 
 In CI, the `macos` job runs the probe's tests through the test report's prefix, after the MCP probe's, and the `deny` job checks its graph under `deny.toml` with `chrono` refused last ([CI contract](../../../../docs/contracts/ci.md), reading 56). The probe's `ci` tests check that both steps are there. At close, the claims cite the tests by id in `test-report-macos`.
 
+## Closed
+
+**Closed on 2026-12-17.** Pull request 40 passed 29 of 29 checks at `2d0b29a`. Merged to main as `2554a6c`, whose CI run 49948382486 passed 10 of 10 jobs; the record is pinned at that commit. Each claim cites the probe's tests by name from that run's `macos` test report, which ran on CI's macOS runner. The plan's task `keychain-restore` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -92,38 +96,39 @@ trace = "ticket-walk/0"
 subject = "task:keychain-restore"
 context = "epic-22"
 goal = "A recovery key held in the keychain restores every surviving blob after two erasures, and a show-once screen prototype shows it once."
+commit = "2554a6c9bb547f9715800f0e677ffd901f2d79fc"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-22-04-restore-alone"
 says = "Restore from the keychain-held key alone."
-artifacts = [{ path = "spikes/keychain-probe/src/keychain.rs" },
-             { path = "spikes/keychain-probe/tests/restore.rs" },
-             { path = "spikes/keychain-probe/Cargo.toml" },
-             { path = "spikes/keychain-probe/Cargo.lock" },
-             { path = "crates/pneuma-vault/src/recovery.rs" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result" }]
+artifacts = [{ path = "spikes/keychain-probe/src/keychain.rs", sha256 = "d9ccea77c610b7245984b28f5838e257362428c13eac162de885f702c37eceec" },
+             { path = "spikes/keychain-probe/tests/restore.rs", sha256 = "f390917a8af9efa1e1f495eac05c93eacc5063383203e9245b99421468777ee7" },
+             { path = "spikes/keychain-probe/Cargo.toml", sha256 = "8bb33dc8062b5a90f1c314e74817d74f7abb48ae961aba5799d6dc9030f57a59" },
+             { path = "spikes/keychain-probe/Cargo.lock", sha256 = "73534938d25500f887ec611914b75ba6e4b42499f20c528d99161d75d583cacf" },
+             { path = "crates/pneuma-vault/src/recovery.rs", sha256 = "ac2bca3f2a96298202ca5b028ba29d958df2786b032c2c2bacfbf180d61ba3ed" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result", sha256 = "98a9e5623285b61b411b99b11f333cf4e2df16df6cc3c01958d5e335b942d895" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked", by = "local" },
           { command = "cargo test --locked -p pneuma-vault", by = "local" }]
-captured = []
+captured = [{ run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_run_restores_from_the_keychain_alone_and_leaves_the_key_nowhere", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }, { run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_held_key_is_the_one_the_vault_carries_and_no_other_restores", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }, { run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_keychain_is_a_throwaway_file_gone_pass_or_fail", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }]
 
 [[claim]]
 id = "rule-22-04-two-erasures"
 says = "Every surviving blob opens after two erasures, and the erased ones stay unreadable."
-artifacts = [{ path = "spikes/keychain-probe/src/synthetic.rs" },
-             { path = "spikes/keychain-probe/tests/restore.rs" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result" }]
+artifacts = [{ path = "spikes/keychain-probe/src/synthetic.rs", sha256 = "1cd1c4089677f5a1d8cdae57b57505e03f855aeb73c82308ec67838592dbfa71" },
+             { path = "spikes/keychain-probe/tests/restore.rs", sha256 = "f390917a8af9efa1e1f495eac05c93eacc5063383203e9245b99421468777ee7" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result", sha256 = "98a9e5623285b61b411b99b11f333cf4e2df16df6cc3c01958d5e335b942d895" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked", by = "local" }]
-captured = []
+captured = [{ run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_run_restores_from_the_keychain_alone_and_leaves_the_key_nowhere", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }]
 
 [[claim]]
 id = "rule-22-04-shown-once"
 says = "The prototype shows the key once, and no log or file holds it."
-artifacts = [{ path = "spikes/keychain-probe/src/screen.rs" },
-             { path = "spikes/keychain-probe/src/search.rs" },
-             { path = "spikes/keychain-probe/src/log.rs" },
-             { path = "spikes/keychain-probe/tests/restore.rs" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result" }]
+artifacts = [{ path = "spikes/keychain-probe/src/screen.rs", sha256 = "9dfc6f72bc61278aab13b91f5b883f59b872c0a640e609f36fb8809dad864fa8" },
+             { path = "spikes/keychain-probe/src/search.rs", sha256 = "a7e9fb6d09ffc1eb5a58b592716af200ebbba1968313f093b8590ecc6176b97b" },
+             { path = "spikes/keychain-probe/src/log.rs", sha256 = "b155549f43bb4a887a79e7f28932ca5981271103842409a83eff4b209a3a7007" },
+             { path = "spikes/keychain-probe/tests/restore.rs", sha256 = "f390917a8af9efa1e1f495eac05c93eacc5063383203e9245b99421468777ee7" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md", section = "Result", sha256 = "98a9e5623285b61b411b99b11f333cf4e2df16df6cc3c01958d5e335b942d895" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked", by = "local" }]
-captured = []
+captured = [{ run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_screen_shows_the_key_once", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }, { run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::a_screen_cut_short_after_the_mark_never_shows_the_key", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }, { run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_search_finds_the_key_in_each_form", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }, { run = "49948382486", job = "macos", test = "pneuma-keychain-probe::restore::the_run_restores_from_the_keychain_alone_and_leaves_the_key_nowhere", report = "ae320431815215e43ae9f3d3087cd9b2aa45f20f4e658567fc1051e2631f0b47" }]
 ```

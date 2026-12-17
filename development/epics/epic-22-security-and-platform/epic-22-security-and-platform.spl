@@ -172,3 +172,7 @@
 (claims agent:reviewer
   :at "2026-12-16T15:25:58Z"
   (given epic-08-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-17T02:09:09Z"
+  (given completed-keychain-restore))
