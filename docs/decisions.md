@@ -4,6 +4,13 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-17
 
+### Readings of the flush cost
+
+Found at [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md): readings of the plan where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change either. Question 25 itself stays the owner's: the ticket's Result puts it with the Mac's numbers.
+
+- **Where the flush is timed.** E09-T03's `scale` job and timing binaries do not exist yet. The flush is timed on the generated vault of [synth.md](contracts/synth.md) section 7, 2,000 records from seed 193 on `SqliteLog`, written through the runner's capturer with a durability seam that counts every sync and either flushes and times it with `sync_durable` or stubs it out (section 9, reading 36). A batch's time is the capturer's write alone, from the event to its receipts.
+- **Which call `sync_durable` makes.** A test in `pneuma-vault` reads the call from the error the system gives for `/dev/null` and a pipe, which on a Mac differs between `fcntl(F_FULLFSYNC)` and `fsync`, and the `macos` job runs it on each push; the `fcntl` command, `F_FULLFSYNC` (51), is read from the release binary's disassembly at the pinned Rust (synth reading 37; [vault.md](contracts/vault.md), section 5.3).
+
 ### Owner's decisions on the review of Epic 43
 
 The review of Epic 43 ([finding 02](../development/epics/epic-43-own-evidence-store/findings/02-review.md), at E43-T99) left its "must" and "should" findings for the owner, each with a recommended choice. The owner's words: "Please merge and push latest then do all recommended fixes". So each takes the recommended choice:

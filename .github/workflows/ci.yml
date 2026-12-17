@@ -129,6 +129,8 @@ jobs:
       - name: The spike's tests (debug, Node round trip included)
         run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
       # F4.1: the vault's syncs, renames and key files on Apple's path.
+      # E20-T01: custody's sync_durable test shows the call is
+      # fcntl(F_FULLFSYNC) here, read from the errors it gives.
       - name: The vault's tests
         run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-vault
       # F4.7: the three-turns spine on MemLog and SqliteLog, its export
