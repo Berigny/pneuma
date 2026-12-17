@@ -39,7 +39,22 @@ E22-T03's record is as of its pin at `2554a6c`: once this ticket changes `tests/
 
 ## Result
 
-Not started.
+Open. Built on 2026-12-17 on the owner's Mac, macOS 26.5.2 (25F84) on x86_64, rustc 1.100.1, from `main` at `e3f8ee7` with this change on top. No CI run has passed yet; the close cites one.
+
+**The finding, seen again.** A scratch run of the old test, not kept, that caught the `create` error instead of unwrapping it: the failed run's `ProbeKeychain::create` at the path of the keychain the test had just deleted failed with keychain status -25296 (`errSecDuplicateKeychain`), and the run never held a key. The old test passed all the same, since `catch_unwind` caught the `unwrap`'s panic.
+
+**The fix (tasks 1 to 3).** In `the_keychain_is_a_throwaway_file_gone_pass_or_fail`, the failed run makes its keychain in `failed-run`, a new folder under the run's folder. Inside the run it holds a new recovery key, marks it shown (`mark_shown` must return true), checks that the keychain holds both items, sets `held`, and panics. After `catch_unwind` the test requires `held`, then that the failed run's keychain file is gone, that nothing is left in the run's folder or in `failed-run` (the keychain file and the lock file Keychain Services keeps beside it), and that the person's search list and default keychain are as they were. The items live in the keychain file, so its deletion is theirs; `ProbeKeychain`'s `Drop` deletes them first, as before. No other test and no source file changed.
+
+**E22-T03's pinned files.** Of the files E22-T03's record pins at `2554a6c`, only `spikes/keychain-probe/tests/restore.rs` changes. `src/keychain.rs`, `src/synthetic.rs`, `src/screen.rs`, `src/search.rs`, `src/log.rs`, `Cargo.toml`, `Cargo.lock`, `crates/pneuma-vault/src/recovery.rs` and E22-T03's Result are as they were. `plan_walk.py` reads E22-T03's claim `rule-22-04-restore-alone` as changed now, a notice; its snapshot keeps its statuses.
+
+| Check | Command | Outcome |
+|---|---|---|
+| The test | `cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail` | pass |
+| The probe | `cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked` | pass |
+| Probe lint | `cargo fmt --manifest-path spikes/keychain-probe/Cargo.toml --check`, `cargo clippy --manifest-path spikes/keychain-probe/Cargo.toml --all-targets --locked -- -D warnings` | pass |
+| Pinned files | `git diff --stat 2554a6c --` E22-T03's pinned files | only `tests/restore.rs` |
+
+No dialog appeared, and the login keychain, the default keychain and the search list were never named. In CI the `macos` job runs the test in the keychain probe's step (CI contract, reading 56); at close the claims cite it by id in `test-report-macos`, `pneuma-keychain-probe::restore::the_keychain_is_a_throwaway_file_gone_pass_or_fail`.
 
 ## Record
 

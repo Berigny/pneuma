@@ -26,7 +26,7 @@ open_items:
 handoff: "Provide a recorded result on the Mac for the MCP library and protocol probe, signing, keychain restore and hostile markdown, the probes in `spikes/`, the owner's choice of signing identity, and the ticket Results at the checked revision to Epics 24, 25 and 27."
 implementation_status:
   scope: draft
-  ticket_acceptance: "E22-T01, E22-T03 and E22-T04 closed on CI. E22-T02 built; its signed binary waits on the owner's one run. E22-T05, the failed run of E22-T03's throwaway-keychain test, planned."
+  ticket_acceptance: "E22-T01, E22-T03 and E22-T04 closed on CI. E22-T02 built; its signed binary waits on the owner's one run. E22-T05, the failed run of E22-T03's throwaway-keychain test, built, waiting for CI."
   ci_on_github: not run
   milestone_review: pending
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
