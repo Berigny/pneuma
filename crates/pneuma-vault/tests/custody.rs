@@ -736,3 +736,30 @@ fn sync_durable_is_a_full_flush_on_apple_and_fsync_on_linux() {
         assert_eq!((code(&null), code(&pipe)), (Some(22), Some(22)));
     }
 }
+
+/// `write_out` is plain `fsync` on every target (contract section 8.4,
+/// E09-T05): on Apple targets `fsync` takes `/dev/null`, where the full
+/// flush refuses it with ENODEV, and refuses a pipe with EINVAL (22); on
+/// Linux it refuses both with EINVAL. The real seam's `write_out` is the
+/// same call.
+#[cfg(unix)]
+#[test]
+fn write_out_is_fsync_without_the_full_flush() {
+    use pneuma_vault::Durable;
+    let null = std::fs::File::open("/dev/null").unwrap();
+    let (_read, write) = std::io::pipe().unwrap();
+    let pipe = std::fs::File::from(std::os::fd::OwnedFd::from(write));
+    let code = |r: std::io::Result<()>| r.err().and_then(|e| e.raw_os_error());
+    let path = Path::new("pipe");
+    let seen = (
+        code(pneuma_vault::write_out(&null)),
+        code(pneuma_vault::write_out(&pipe)),
+        code(SyncDurable.write_out(&null, path)),
+        code(SyncDurable.write_out(&pipe, path)),
+    );
+    if cfg!(target_vendor = "apple") {
+        assert_eq!(seen, (None, Some(22), None, Some(22)));
+    } else if cfg!(target_os = "linux") {
+        assert_eq!(seen, (Some(22), Some(22), Some(22), Some(22)));
+    }
+}

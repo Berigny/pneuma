@@ -29,6 +29,13 @@ thiserror.workspace = true
 x25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize", "static_secrets"] }
 zeroize = { version = "1.9", features = ["derive"] }
 
+# Plain `fsync` on Apple targets, where std's `sync_all` is always a full
+# flush: a batch hands each blob file and folder to the drive and flushes the
+# drive's cache once (contract section 8.4). Its safe call needs no unsafe
+# code here; Linux keeps std's `fsync`.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+rustix = { version = "1.1.6", default-features = false, features = ["std", "fs"] }
+
 # The tests write the shipped rule sets, and one with a changed hash, as
 # their records; the vault takes the records from its caller.
 [dev-dependencies]

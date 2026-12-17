@@ -84,10 +84,11 @@ pub trait RecoverySeal {
 /// point stops after any of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BatchStep {
-    /// One of the batch's blobs is written and synced, in its record's
-    /// folder; called after each.
+    /// One of the batch's blobs is written in its record's folder and
+    /// handed to the drive; called after each.
     BlobWritten,
-    /// The key file holds the batch's data keys.
+    /// The batch's blobs, their folders and `blobs/` are handed to the
+    /// drive, and the key file holds the batch's data keys, all durable.
     KeysWritten,
     /// CER has committed the batch.
     Committed,

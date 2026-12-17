@@ -104,8 +104,10 @@ impl Clock for Ticks {
 /// write-ahead log, the log's head seq as a fresh reader sees it then.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Synced {
-    /// A file or folder synced.
+    /// A file or folder synced with a full flush.
     File(PathBuf),
+    /// A file or folder handed to the drive, for a full flush later.
+    Out(PathBuf),
     /// `store/log.db-wal` synced, with the head seq then.
     Wal(u64),
 }
@@ -136,6 +138,37 @@ impl Durable for Syncs {
         self.0.borrow_mut().push(seen);
         pneuma_vault::sync_durable(f)
     }
+
+    fn write_out(&self, f: &File, path: &Path) -> io::Result<()> {
+        self.0.borrow_mut().push(Synced::Out(path.to_path_buf()));
+        pneuma_vault::write_out(f)
+    }
+}
+
+/// A capture batch's syncs when every blob and data key in it is new
+/// (contract section 8.4): each blob's temporary file handed to the drive,
+/// then each blob record's folder and `blobs/` handed on once, then the
+/// key file's temporary file and the vault folder each flushed in full,
+/// and on disk the write-ahead log last, at the batch's last seq.
+pub fn capture_syncs(dir: &Path, batch: &CaptureBatch, wal: Option<u64>) -> Vec<Synced> {
+    let mut want: Vec<Synced> = batch
+        .blobs
+        .iter()
+        .map(|(r, b)| {
+            Synced::Out(pneuma_vault::blob_folder(dir, r).join(format!(".{}.tmp", b.id.to_hex())))
+        })
+        .collect();
+    want.extend(
+        batch
+            .blobs
+            .iter()
+            .map(|(r, _)| Synced::Out(pneuma_vault::blob_folder(dir, r))),
+    );
+    want.push(Synced::Out(dir.join(pneuma_vault::BLOBS)));
+    want.push(Synced::File(dir.join(".keys.tmp")));
+    want.push(Synced::File(dir.to_path_buf()));
+    want.extend(wal.map(Synced::Wal));
+    want
 }
 
 /// A fault point a test sets: the batch step to stop at once.

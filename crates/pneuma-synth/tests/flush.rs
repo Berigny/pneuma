@@ -1,5 +1,5 @@
-//! The flush cost (contract section 9, E20-T01): the meter counts every
-//! sync and flushes only when asked, the ranks are nearest-rank, a small
+//! The flush cost (contract section 9, E20-T01 and E09-T05): the meter
+//! counts every full flush and write-out and makes them only when asked, the ranks are nearest-rank, a small
 //! generated vault's batches each sync the write-ahead log once, and the
 //! binary takes only its own arguments.
 
@@ -58,22 +58,28 @@ fn a_tally_since_another_is_the_difference() {
     let before = Tally {
         wal: 1,
         files: 2,
+        outs: 3,
         wal_ns: 30,
         files_ns: 40,
+        outs_ns: 50,
     };
     let after = Tally {
         wal: 2,
         files: 10,
+        outs: 7,
         wal_ns: 35,
         files_ns: 100,
+        outs_ns: 51,
     };
     assert_eq!(
         after.since(&before),
         Tally {
             wal: 1,
             files: 8,
+            outs: 4,
             wal_ns: 5,
             files_ns: 60,
+            outs_ns: 1,
         }
     );
 }
@@ -99,22 +105,30 @@ fn the_meter_flushes_and_times_only_when_asked() {
     shared.sync(&file, other).unwrap();
     shared.sync(&file, dir.path()).unwrap();
     assert!(on.sync(&pipe(), other).is_err());
+    // A write-out is `write_out`'s, timed, and counted apart, whatever the
+    // path; a refusal is passed on.
+    shared.write_out(&file, other).unwrap();
+    shared.write_out(&file, dir.path()).unwrap();
+    assert!(on.write_out(&pipe(), wal).is_err());
     let t = on.tally();
-    assert_eq!((t.wal, t.files), (1, 3));
-    assert!(t.wal_ns > 0 && t.files_ns > 0, "{t:?}");
+    assert_eq!((t.wal, t.files, t.outs), (1, 3, 3));
+    assert!(t.wal_ns > 0 && t.files_ns > 0 && t.outs_ns > 0, "{t:?}");
 
     // Stubbed out: counted, never flushed, so a pipe is no error, and no
     // time is spent.
     let off = FlushMeter::new(false);
     off.sync(&pipe(), wal).unwrap();
     off.sync(&pipe(), other).unwrap();
+    off.write_out(&pipe(), other).unwrap();
     assert_eq!(
         off.tally(),
         Tally {
             wal: 1,
             files: 1,
+            outs: 1,
             wal_ns: 0,
             files_ns: 0,
+            outs_ns: 0,
         }
     );
     assert_eq!(FlushMeter::default().tally(), Tally::default());
@@ -142,12 +156,18 @@ fn each_batch_of_a_small_vault_syncs_the_write_ahead_log_once() {
         let batches = num(&out["written"]["batches"]);
         assert!(batches > 0);
         assert_eq!(num(&out["syncs"]["wal"]), batches, "{out}");
-        // A batch syncs each blob three times and the key file twice
-        // before the log: at least six syncs, nine for two blobs.
-        let syncs = &out["per_batch"]["syncs"];
-        assert_eq!(num(&syncs["median"]), 9, "{out}");
-        assert!(num(&out["syncs"]["files"]) >= 5 * batches);
+        // A batch flushes the key file twice and the log once, whatever
+        // its blobs, and hands each blob file and folder and blobs/ to the
+        // drive: five write-outs for two blobs (contract section 8.4).
         let p = &out["per_batch"];
+        assert_eq!(
+            p["syncs"],
+            json!({"median": "3", "p95": "3", "max": "3"}),
+            "{out}"
+        );
+        assert_eq!(num(&p["outs"]["median"]), 5, "{out}");
+        assert_eq!(num(&out["syncs"]["files"]), 2 * batches, "{out}");
+        assert!(num(&out["syncs"]["outs"]) >= 3 * batches, "{out}");
         if flush {
             // Each flush is inside its batch's write.
             assert!(
@@ -162,8 +182,12 @@ fn each_batch_of_a_small_vault_syncs_the_write_ahead_log_once() {
                 num(&p["files_us"]["max"]) <= num(&p["flush_us"]["max"]),
                 "{out}"
             );
+            assert!(
+                num(&p["outs_us"]["max"]) <= num(&p["flush_us"]["max"]),
+                "{out}"
+            );
         } else {
-            for part in ["flush_us", "wal_us", "files_us"] {
+            for part in ["flush_us", "wal_us", "files_us", "outs_us"] {
                 assert_eq!(p[part], json!({"median": "0", "p95": "0", "max": "0"}));
             }
         }

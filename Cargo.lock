@@ -684,6 +684,7 @@ dependencies = [
  "pneuma-rules",
  "pneuma-store",
  "proptest",
+ "rustix",
  "serde_json",
  "sha2",
  "tempfile",

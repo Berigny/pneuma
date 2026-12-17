@@ -11,8 +11,10 @@ claims:
     overturn_conditions:
       - text: "A measure exceeds its limit, and beyond 3 times wider work stops until the owner picks the amendment."
         mitigating_ticket: E09-T03
+      - text: "On the owner's Mac a capture batch with full flushes takes longer than the capture wait's 250 ms at p95 (E20-T01)."
+        mitigating_ticket: E09-T05
     spl_overturn_rule: d-scale-limit-unproven
-    tickets: [E09-T03, E09-T99]
+    tickets: [E09-T03, E09-T05, E09-T99]
   - id: CLAIM-09-02
     epic: PNEUMA-EPIC-09
     kind: default

@@ -166,7 +166,7 @@ pub use custody::{
     create_keys, open_keys, resume, rotate, BatchStep, FaultPoint, NoFaults, RecoverySeal, Step,
     KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT,
 };
-pub use durable::{sync_durable, Durable, SyncDurable};
+pub use durable::{sync_durable, write_out, Durable, SyncDurable};
 pub use entropy::{Entropy, OsEntropy, SeededEntropy};
 pub use erasure::{
     Derived, Erased, Erasure, ErasureReason, ErasureStep, Found, Remains, Removed, Tombstone,

@@ -2,11 +2,11 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E09-T03](E09-T03-timings-and-gate-c.md) and [E09-T04](E09-T04-model-comparison-spike.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E09-T03](E09-T03-timings-and-gate-c.md), [E09-T04](E09-T04-model-comparison-spike.md) and [E09-T05](E09-T05-batch-vault-syncs.md).
 
 ## Tasks
 
-1. Check each RULE-09 condition against the similar crate contract, `timings.json`, the spike note and the ticket Results.
+1. Check each RULE-09 condition against the similar crate contract, `timings.json`, the spike note and the ticket Results, E09-T05's Mac timings among them.
 2. Re-run the `pneuma-similar` tests, the `deps` guard and the 2,000-record check on a fresh checkout at the checked revision, and read the latest `scale` run.
 3. Check gate C's entry in `docs/decisions.md`, and the entries for questions 11 and 23 and the spike.
 4. Review CLAIM-09-01 and CLAIM-09-02 against the findings and the Results, and record each disposition.
@@ -14,7 +14,7 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-09-01 to RULE-09-07. Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded.
+- [ ] RULE-09-01 to RULE-09-08. Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 - [ ] RULE-09-06. Gate C's result, holds or amended, is recorded.

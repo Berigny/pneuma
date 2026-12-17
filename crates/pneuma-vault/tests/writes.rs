@@ -8,17 +8,21 @@
 
 mod common;
 
-use std::fs;
+use std::cell::{Cell, RefCell};
+use std::fs::{self, File};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use common::writes::*;
 use pneuma_log::VerifyOptions;
 use pneuma_profile::{Record, Seq, Timestamp};
 use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
-use pneuma_vault::KeyStore;
 use pneuma_vault::{
     blob_folder, open_blob, BatchStep, BlobId, CaptureBatch, Ledger, Vault, VaultError, Written,
     BLOBS, INIT_LEFTOVERS, KEYS, STORE,
 };
+use pneuma_vault::{Durable, KeyStore};
 
 /// The genesis, its author attestation and the six rule-set records.
 const AFTER_INIT: u64 = 8;
@@ -749,13 +753,15 @@ fn retries_on<L: Ledger>() {
     rig.stop.at(BatchStep::BlobWritten);
     assert!(v.write_capture(&batch).is_err());
     rig.syncs.take();
-    v.write_capture(&batch).unwrap().into_receipts();
-    // The first blob was there already: only the second is written (its
-    // folder in blobs/, the file, its folder), the key file (two), and the
-    // log's write-ahead log on disk.
-    let syncs = rig.syncs.take();
-    let wal = usize::from(v.log().wal().is_some());
-    assert_eq!(syncs.len(), 3 + 2 + wal, "{syncs:?}");
+    let receipts = v.write_capture(&batch).unwrap().into_receipts();
+    // The first blob was there already: only the second's file is written
+    // and handed to the drive; both folders and blobs/ are handed on, since
+    // the first try's were not yet; then the key file (two full flushes),
+    // and the log's write-ahead log on disk.
+    let wal = v.log().wal().map(|_| receipts[2].seq);
+    let mut want = capture_syncs(&rig.dir(), &batch, wal);
+    want.remove(0);
+    assert_eq!(rig.syncs.take(), want);
     assert_eq!(blob_files(&rig.dir()).len(), 2);
 
     // A blob sealed again for the same record, after a fault before
@@ -877,9 +883,12 @@ fn sync_durable_runs_after_every_commit_and_before_any_receipt() {
     let batch = capture(&mut v, 1);
     let receipts = v.write_capture(&batch).unwrap().into_receipts();
     let syncs = rig.syncs.take();
-    // Two blobs (three each), the key file (two), the log (one), last.
-    assert_eq!(syncs.len(), 9, "{syncs:?}");
-    assert_eq!(syncs.last(), Some(&Synced::Wal(receipts[2].seq)));
+    // Two blobs and their folders handed to the drive, the key file's two
+    // full flushes, then the log, last.
+    assert_eq!(
+        syncs,
+        capture_syncs(&rig.dir(), &batch, Some(receipts[2].seq))
+    );
     assert_eq!(
         syncs.iter().filter(|s| matches!(s, Synced::Wal(_))).count(),
         1
@@ -914,8 +923,7 @@ fn a_memory_log_syncs_its_blobs_and_key_file_only() {
     let batch = capture(&mut v, 1);
     v.write_capture(&batch).unwrap().into_receipts();
     let syncs = rig.syncs.take();
-    assert_eq!(syncs.len(), 8, "{syncs:?}");
-    assert!(syncs.iter().all(|s| matches!(s, Synced::File(_))));
+    assert_eq!(syncs, capture_syncs(&rig.dir(), &batch, None));
     assert_eq!(syncs.last(), Some(&Synced::File(rig.dir())));
     // Init into a folder whose store/ and blobs/ exist makes no folder.
     let rig = Rig::new();
@@ -923,6 +931,212 @@ fn a_memory_log_syncs_its_blobs_and_key_file_only() {
     fs::create_dir_all(rig.dir().join(BLOBS)).unwrap();
     let _v = rig.init::<MemLog>(Ticks::default());
     assert_eq!(rig.syncs.take().len(), 4);
+}
+
+/// A batch of `blobs` blobs, 1, 2 or 4, from `capture`'s records: the
+/// prompt alone, one capture, or the captures `n` and `n + 1`.
+fn batch_of<L: Ledger>(v: &mut Vault<L>, n: u64, blobs: usize) -> CaptureBatch {
+    let mut batch = capture(v, n);
+    match blobs {
+        1 => {
+            batch.blobs.truncate(1);
+            batch.records.truncate(1);
+        }
+        2 => {}
+        _ => {
+            let more = capture(v, n + 1);
+            batch.blobs.extend(more.blobs);
+            batch.records.extend(more.records);
+        }
+    }
+    batch
+}
+
+fn once_per_batch_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<L>(Ticks::default());
+    for (n, blobs) in [(1, 1), (2, 2), (4, 4)] {
+        let batch = batch_of(&mut v, n, blobs);
+        rig.syncs.take();
+        let receipts = v.write_capture(&batch).unwrap().into_receipts();
+        let syncs = rig.syncs.take();
+        let wal = v.log().wal().map(|_| receipts.last().unwrap().seq);
+        assert_eq!(syncs, capture_syncs(&rig.dir(), &batch, wal), "{blobs}");
+        // Each blob file, each blob record's folder and blobs/ handed to
+        // the drive once; two full flushes for the vault's own files,
+        // whatever the number of blobs.
+        let outs = syncs.iter().filter(|s| matches!(s, Synced::Out(_))).count();
+        let full = syncs
+            .iter()
+            .filter(|s| matches!(s, Synced::File(_)))
+            .count();
+        assert_eq!((outs, full), (2 * blobs + 1, 2), "{blobs}");
+    }
+    // A stop after the key file: the same batch again finds every blob and
+    // data key written, hands its folders and blobs/ on once more, and
+    // flushes blobs/ in full, since no key file follows.
+    let batch = capture(&mut v, 7);
+    rig.stop.at(BatchStep::KeysWritten);
+    assert!(v.write_capture(&batch).is_err());
+    rig.syncs.take();
+    let receipts = v.write_capture(&batch).unwrap().into_receipts();
+    let mut want: Vec<Synced> = batch
+        .blobs
+        .iter()
+        .map(|(r, _)| Synced::Out(blob_folder(&rig.dir(), r)))
+        .collect();
+    want.push(Synced::File(rig.dir().join(BLOBS)));
+    want.extend(v.log().wal().map(|_| Synced::Wal(receipts[2].seq)));
+    assert_eq!(rig.syncs.take(), want);
+}
+
+#[test]
+fn a_capture_hands_each_blob_and_folder_to_the_drive_once_and_flushes_twice() {
+    once_per_batch_on::<MemLog>();
+    once_per_batch_on::<SqliteLog>();
+}
+
+/// A durability seam that records each call with the head a fresh reader
+/// of `store/` sees then (0 before the log exists, and for a log in
+/// memory), and refuses a full flush or a write-out when told to.
+#[derive(Clone)]
+struct Watch {
+    store: PathBuf,
+    seen: Rc<RefCell<Vec<(Synced, u64)>>>,
+    refuse_sync: Rc<Cell<bool>>,
+    refuse_out: Rc<Cell<bool>>,
+}
+
+impl Watch {
+    fn new(store: PathBuf) -> Watch {
+        Watch {
+            store,
+            seen: Rc::default(),
+            refuse_sync: Rc::default(),
+            refuse_out: Rc::default(),
+        }
+    }
+
+    fn head(&self) -> u64 {
+        if self.store.join("log.db").exists() {
+            let reader = pneuma_store::SqliteReader::open(&self.store).unwrap();
+            pneuma_store::LogRead::head(&reader).unwrap().seq
+        } else {
+            0
+        }
+    }
+
+    fn take(&self) -> Vec<(Synced, u64)> {
+        self.seen.borrow_mut().drain(..).collect()
+    }
+
+    fn record(&self, refuse: &Cell<bool>, seen: Synced) -> io::Result<()> {
+        if refuse.get() {
+            return Err(io::Error::other("refused"));
+        }
+        let head = self.head();
+        self.seen.borrow_mut().push((seen, head));
+        Ok(())
+    }
+}
+
+impl Durable for Watch {
+    fn sync(&self, f: &File, path: &Path) -> io::Result<()> {
+        let seen = if path.ends_with("log.db-wal") {
+            Synced::Wal(0)
+        } else {
+            Synced::File(path.to_path_buf())
+        };
+        self.record(&self.refuse_sync, seen)?;
+        pneuma_vault::sync_durable(f)
+    }
+
+    fn write_out(&self, f: &File, path: &Path) -> io::Result<()> {
+        self.record(&self.refuse_out, Synced::Out(path.to_path_buf()))?;
+        pneuma_vault::write_out(f)
+    }
+}
+
+fn init_with<L: Ledger>(rig: &Rig, durable: Box<dyn Durable>) -> Vault<L> {
+    let mut seams = rig.seams(b"writes");
+    seams.durable = durable;
+    Vault::init(
+        &rig.dir(),
+        seams,
+        Box::new(Ticks::default()),
+        NAME,
+        &store_seed(),
+        RECOVERY,
+        &shipped,
+    )
+    .unwrap()
+}
+
+fn no_receipt_before_on<L: Ledger>() {
+    let rig = Rig::new();
+    let watch = Watch::new(rig.dir().join(STORE));
+    let mut v = init_with::<L>(&rig, Box::new(watch.clone()));
+    let before = watch.head();
+    watch.take();
+    let batch = capture(&mut v, 1);
+    let receipts = v.write_capture(&batch).unwrap().into_receipts();
+    let seen = watch.take();
+    let (own, wal): (Vec<_>, Vec<_>) = seen.iter().partition(|(s, _)| !matches!(s, Synced::Wal(_)));
+    // Every sync of the batch's blobs, folders and key file comes before
+    // its commit, which a fresh reader does not see yet, and the last of
+    // them is a full flush.
+    assert_eq!(own.len(), 7, "{seen:?}");
+    assert!(own.iter().all(|(_, h)| *h == before), "{seen:?}");
+    assert!(matches!(own.last(), Some((Synced::File(_), _))), "{seen:?}");
+    // On disk the write-ahead log is synced once, after the commit, and
+    // last: only then are the receipts returned.
+    if v.log().wal().is_some() {
+        assert_eq!(wal, [&(Synced::Wal(0), receipts[2].seq)]);
+        assert_eq!(seen.last(), Some(&(Synced::Wal(0), receipts[2].seq)));
+    } else {
+        assert!(wal.is_empty());
+    }
+    // A write-out or a full flush the system refuses: an error, no receipt
+    // and nothing committed; the same batch then succeeds.
+    for (n, refuse) in [(2, &watch.refuse_out), (3, &watch.refuse_sync)] {
+        let batch = capture(&mut v, n);
+        let at = head(v.log());
+        refuse.set(true);
+        assert_eq!(
+            v.write_capture(&batch).err(),
+            Some(VaultError::Io(io::ErrorKind::Other))
+        );
+        refuse.set(false);
+        assert_eq!(head(v.log()), at);
+        assert_eq!(v.write_capture(&batch).unwrap().receipts().len(), 3);
+        assert_eq!(head(v.log()), at + 3);
+    }
+}
+
+#[test]
+fn no_receipt_before_the_batch_s_blobs_folders_and_keys_are_flushed() {
+    no_receipt_before_on::<MemLog>();
+    no_receipt_before_on::<SqliteLog>();
+}
+
+/// A seam that does not tell a write-out from a full flush, as
+/// `common::Recording`, syncs each write-out.
+#[test]
+fn a_seam_that_does_not_tell_the_two_apart_syncs_each_write_out() {
+    let rig = Rig::new();
+    let rec = common::Recording::default();
+    let mut v = init_with::<MemLog>(&rig, Box::new(rec.clone()));
+    let before = rec.count();
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    let want: Vec<PathBuf> = capture_syncs(&rig.dir(), &batch, None)
+        .into_iter()
+        .map(|s| match s {
+            Synced::Out(p) | Synced::File(p) => p,
+            Synced::Wal(_) => unreachable!(),
+        })
+        .collect();
+    assert_eq!(rec.paths()[before..], want[..]);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Epic 09 · Scale and gate C
 
-**Status** In progress. [E09-T01](tickets/E09-T01-similar-test-model.md) (F6.1), [E09-T02](tickets/E09-T02-record-generator.md) (F6.2) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) (F6.4) are done. It took the epic-08 handoff on 2026-12-17, so F6.3 is ready.
+**Status** In progress. [E09-T01](tickets/E09-T01-similar-test-model.md) (F6.1), [E09-T02](tickets/E09-T02-record-generator.md) (F6.2) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) (F6.4) are done. It took the epic-08 handoff on 2026-12-17, so F6.3 is ready. [E09-T03](tickets/E09-T03-timings-and-gate-c.md) is built and records that gate C does not hold. [E09-T05](tickets/E09-T05-batch-vault-syncs.md), the owner's choice after [E20-T01](../epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md) to batch the vault's syncs, is built and measured on the owner's Mac, and waits for a CI run.
 
 Build pneuma-similar with the integer test model, the 50,000-record generator and the timing binaries, record gate C, and run the model comparison spike. F6.1 can start beside F5.
 
@@ -47,6 +47,7 @@ Run the scale job and compare timings.json with foundation 5.11's limits.
 | [E09-T02 · F6.2 50,000-record generator with the stated shape and per-push determinism](tickets/E09-T02-record-generator.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) and [E09-T01](tickets/E09-T01-similar-test-model.md) | Done |
 | [E09-T03 · F6.3 Timing binaries, scale job and gate C](tickets/E09-T03-timings-and-gate-c.md) | engineer | [E09-T02](tickets/E09-T02-record-generator.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Planned |
 | [E09-T04 · F6.4 Similarity model comparison spike](tickets/E09-T04-model-comparison-spike.md) | engineer | [E09-T01](tickets/E09-T01-similar-test-model.md) | Done |
-| [E09-T99 · Finalise and hand off](tickets/E09-T99-finalise.md) | reviewer | [E09-T03](tickets/E09-T03-timings-and-gate-c.md) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) | Planned |
+| [E09-T05 · Batch the vault's syncs](tickets/E09-T05-batch-vault-syncs.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md); from [E20-T01](../epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md) | Planned |
+| [E09-T99 · Finalise and hand off](tickets/E09-T99-finalise.md) | reviewer | [E09-T03](tickets/E09-T03-timings-and-gate-c.md), [E09-T04](tickets/E09-T04-model-comparison-spike.md) and [E09-T05](tickets/E09-T05-batch-vault-syncs.md) | Planned |
 
-Handoffs are whole-epic. F6.1 needs only F3.2 ([E04-T03](../epic-04-place-and-match/tickets/E04-T03-match-part-one.md)) and can run beside F5. F6.2 needs F4.7 and F6.1, and F6.3 needs F6.2 and F5.4. The plan waits for E04-T99, E07-T99 and E08-T99 ([finding 02](findings/02-early-start.md)).
+Handoffs are whole-epic. F6.1 needs only F3.2 ([E04-T03](../epic-04-place-and-match/tickets/E04-T03-match-part-one.md)) and can run beside F5. F6.2 needs F4.7 and F6.1, and F6.3 needs F6.2 and F5.4. E09-T05 is a root task that needs only the vault of Epics 07 and 08; the owner chose it on 2026-12-17 after E20-T01 measured the full flush on the Mac. The plan waits for E04-T99, E07-T99 and E08-T99 ([finding 02](findings/02-early-start.md)).

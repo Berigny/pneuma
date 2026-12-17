@@ -1,9 +1,10 @@
 //! `pneuma-flush-cost --root <folder> [--seed <n>] [--records <n>] [--flush
 //! on|off]`: build the generated vault of contract section 7 under a new
 //! folder on `SqliteLog` through the real write path, with a durability
-//! seam that counts every sync and flushes and times it with
-//! `sync_durable`, or stubs it out, and write each capture batch's cost as
-//! one line of JSON to standard output (contract section 9, E20-T01).
+//! seam that counts every full flush and write-out and makes and times it
+//! with `sync_durable` or `write_out`, or stubs it out, and write each
+//! capture batch's cost as one line of JSON to standard output (contract
+//! section 9, E20-T01 and E09-T05).
 //!
 //! The seed is 193, the records 2,000 and the flush on unless given. It
 //! exits 0 when every batch synced the write-ahead log once, 1 when one

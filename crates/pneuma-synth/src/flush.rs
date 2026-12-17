@@ -1,7 +1,8 @@
-//! The flush cost (contract section 9, E20-T01): a generated vault's
-//! capture batches written through a durability seam that counts every
-//! sync, and either flushes and times it with `sync_durable` or stubs it
-//! out, so the cost of the flush alone is the difference.
+//! The flush cost (contract section 9, E20-T01 and E09-T05): a generated
+//! vault's capture batches written through a durability seam that counts
+//! every full flush and every write-out, and either makes and times each
+//! with `sync_durable` or `write_out` or stubs it out, so the cost of the
+//! flush alone is the difference.
 
 use std::cell::Cell;
 use std::fs::File;
@@ -10,31 +11,37 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use pneuma_vault::{sync_durable, Durable, Ledger};
+use pneuma_vault::{sync_durable, write_out, Durable, Ledger};
 use serde_json::{json, Value};
 
 use crate::generate::{queries, Plan};
 use crate::RunError;
 
 /// The output's format name.
-pub const FLUSH_COST: &str = "pneuma-flush-cost/0";
+pub const FLUSH_COST: &str = "pneuma-flush-cost/1";
 
 /// The name of the file the vault syncs after each `commit`.
 const WAL: &str = "log.db-wal";
 
-/// What a meter has seen: the syncs of the log's write-ahead log and of
-/// every other file and folder, and the time `sync_durable` took on each,
-/// in nanoseconds; none when the flush is stubbed out.
+/// What a meter has seen: the full flushes of the log's write-ahead log
+/// and of every other file and folder, the write-outs, and the time
+/// `sync_durable` or `write_out` took on each, in nanoseconds; none when
+/// the flush is stubbed out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tally {
-    /// Syncs of `store/log.db-wal`.
+    /// Full flushes of `store/log.db-wal`.
     pub wal: u64,
-    /// Syncs of any other file or folder.
+    /// Full flushes of any other file or folder.
     pub files: u64,
+    /// Write-outs of any file or folder, handed to the drive for a later
+    /// full flush.
+    pub outs: u64,
     /// Nanoseconds in `sync_durable` on the write-ahead log.
     pub wal_ns: u128,
     /// Nanoseconds in `sync_durable` on the other files and folders.
     pub files_ns: u128,
+    /// Nanoseconds in `write_out`.
+    pub outs_ns: u128,
 }
 
 impl Tally {
@@ -43,14 +50,17 @@ impl Tally {
         Tally {
             wal: self.wal - before.wal,
             files: self.files - before.files,
+            outs: self.outs - before.outs,
             wal_ns: self.wal_ns - before.wal_ns,
             files_ns: self.files_ns - before.files_ns,
+            outs_ns: self.outs_ns - before.outs_ns,
         }
     }
 }
 
-/// A durability seam that counts each sync, and when `flush` is set calls
-/// `sync_durable` and times it. Clones share one tally.
+/// A durability seam that counts each full flush and write-out, and when
+/// `flush` is set calls `sync_durable` or `write_out` and times it. Clones
+/// share one tally.
 #[derive(Clone, Debug, Default)]
 pub struct FlushMeter {
     flush: bool,
@@ -93,6 +103,21 @@ impl Durable for FlushMeter {
         self.tally.set(t);
         result
     }
+
+    fn write_out(&self, f: &File, _path: &Path) -> io::Result<()> {
+        let (result, took) = if self.flush {
+            let start = Instant::now();
+            let result = write_out(f);
+            (result, start.elapsed().as_nanos())
+        } else {
+            (Ok(()), 0)
+        };
+        let mut t = self.tally.get();
+        t.outs += 1;
+        t.outs_ns += took;
+        self.tally.set(t);
+        result
+    }
 }
 
 /// The value at rank `pct` percent of `sorted`, by nearest rank: the
@@ -128,10 +153,10 @@ pub fn micros(ns: u128) -> u64 {
 /// capturer, with a [`FlushMeter`] that flushes or not as its seam, and
 /// give each capture batch's cost: the time the capturer took to write it,
 /// the time in `sync_durable` on the write-ahead log and on the other
-/// files, and its syncs, each as median, 95th percentile and largest in
-/// whole microseconds or a count. Init's syncs are not a batch's. The
-/// output holds when every batch on `SqliteLog` synced the write-ahead log
-/// exactly once.
+/// files and in `write_out`, its full flushes and its write-outs, each as
+/// median, 95th percentile and largest in whole microseconds or a count.
+/// Init's syncs are not a batch's. The output holds when every batch on
+/// `SqliteLog` synced the write-ahead log exactly once.
 pub fn measure<L: Ledger>(plan: &Plan, root: &Path, flush: bool) -> Result<Value, RunError> {
     let meter = FlushMeter::new(flush);
     let mut runner = crate::Runner::<L>::with_meter(&plan.scenario(queries(plan)?)?, root, &meter)?;
@@ -148,6 +173,7 @@ pub fn measure<L: Ledger>(plan: &Plan, root: &Path, flush: bool) -> Result<Value
     })?;
     let wal: u64 = seen.iter().map(|(_, t)| t.wal).sum();
     let files: u64 = seen.iter().map(|(_, t)| t.files).sum();
+    let outs: u64 = seen.iter().map(|(_, t)| t.outs).sum();
     let of = |f: &dyn Fn(&(Duration, Tally)) -> u64| spread(seen.iter().map(f).collect());
     Ok(json!({
         "format": FLUSH_COST,
@@ -155,14 +181,16 @@ pub fn measure<L: Ledger>(plan: &Plan, root: &Path, flush: bool) -> Result<Value
         "records": plan.target.to_string(),
         "flush": if flush { "on" } else { "off" },
         "written": {"batches": batches.to_string(), "records": records.to_string()},
-        "syncs": {"wal": wal.to_string(), "files": files.to_string()},
+        "syncs": {"wal": wal.to_string(), "files": files.to_string(), "outs": outs.to_string()},
         "each_wal_once": seen.iter().all(|(_, t)| t.wal == 1),
         "per_batch": {
             "write_us": of(&|(d, _)| micros(d.as_nanos())),
-            "flush_us": of(&|(_, t)| micros(t.wal_ns + t.files_ns)),
+            "flush_us": of(&|(_, t)| micros(t.wal_ns + t.files_ns + t.outs_ns)),
             "wal_us": of(&|(_, t)| micros(t.wal_ns)),
             "files_us": of(&|(_, t)| micros(t.files_ns)),
+            "outs_us": of(&|(_, t)| micros(t.outs_ns)),
             "syncs": of(&|(_, t)| t.wal + t.files),
+            "outs": of(&|(_, t)| t.outs),
         },
     }))
 }

@@ -4,6 +4,15 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-17
 
+### Readings of the batched syncs
+
+Found at [E09-T05](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T05-batch-vault-syncs.md), which carries out the owner's choice below to batch the vault's syncs. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Gate C's amendment stays the owner's: the ticket's Result gives the Mac's numbers and chooses none.
+
+- **What "once per batch" means.** On a Mac every `File::sync_all` is a full flush of about 19 ms, whatever it flushes, and a blob file, its folder and `blobs/` were each synced once per blob already, so fewer syncs of the same kind could not make a batch much cheaper. Reading: a capture batch hands each blob file, each blob record's folder and `blobs/` to the drive once with plain `fsync`, which on a Mac does not flush the drive's cache, and flushes the cache once with the key file, since `F_FULLFSYNC` is `fsync` and then a flush of everything the drive holds ([vault.md](contracts/vault.md), section 8.4 and reading 82).
+- **Why the key file keeps two full flushes.** A drive may write what it holds in any order. Reading: the key file's temporary file is flushed in full before its rename, so `keys` is never renamed over before its bytes are on the disk, and the vault folder after it, so the commit never reaches the disk before the rename that holds the batch's data keys. With the log's own flush after the commit, which the owner kept, a capture batch makes three full flushes, whatever its blobs, where it made 3n + 3; the vault's own files take two.
+- **Plain `fsync` on a Mac.** std exposes no plain `fsync` on Apple targets, where both `sync_all` and `sync_data` issue `F_FULLFSYNC`, and the workspace forbids unsafe code. Reading: `pneuma-vault` takes `rustix`'s safe `fsync` on Apple targets only, already in the lock through `tempfile` and allowed by the `deny` job's licences; Linux keeps std's `fsync` (foundation 3.2 and 4.3).
+- **Where the batch is measured.** As E20-T01 measured it: `pneuma-flush-cost` on the 2,000-record vault from seed 193 on `SqliteLog`, flush on and off, three runs each, on the owner's Mac under E20-T01's quiet-machine rule. Reading: the runs before the change are taken again beside the runs after it, on the same day and machine, from release builds of `origin/main` and of the branch, so the two compare under the same load; the meter counts write-outs apart from full flushes (`pneuma-flush-cost/1`, [synth.md](contracts/synth.md), section 9).
+
 ### Owner's decisions: the Mac flush cost and the signing check
 
 Asked after [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md) and [E22-T02](../development/epics/epic-22-security-and-platform/tickets/E22-T02-signing-check.md), the owner answered "Batch the vault's syncs (Recommended)" and "Trust it once, by you (Recommended)".

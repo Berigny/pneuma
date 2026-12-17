@@ -3,6 +3,9 @@
 ; Assert epic-04-handoff-accepted after accepting E04-T99. similar-test-model is the
 ; root task, with no-deps-similar-test-model. Assert epic-07-handoff-accepted and
 ; epic-08-handoff-accepted as E07-T99 and E08-T99 are accepted.
+; batch-vault-syncs (E09-T05) is a root task with no-deps-batch-vault-syncs: it comes
+; from E20-T01's Mac numbers and the owner's choice of 2026-12-17 to batch the vault's
+; syncs, and needs only the vault of epics 07 and 08.
 ; Handoffs are whole-epic: F6.1 needs only F3.2 of epic 04 and can run beside F5.
 ; Gate C: after timings-and-gate-c, the reviewer asserts gate-c-recorded once the
 ; result is in docs/decisions.md. If a measure is outside its limit, assert
@@ -24,13 +27,14 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-17")
   (author "pneuma maintainers")
   (spec "development/epics/epic-09-scale-and-gate-c/epic-09.contract.yaml"))
 
 (given agent-engineer-available)
 (given agent-reviewer-available)
 (given no-deps-similar-test-model)
+(given no-deps-batch-vault-syncs)
 
 ; Pending facts. A reviewer records each with
 ;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
@@ -93,19 +97,30 @@
   (and ready-model-comparison-spike agent-engineer-available)
   assign-to-model-comparison-spike-engineer)
 
+(given task-batch-vault-syncs)
+(meta task-batch-vault-syncs
+  (description "E09-T05 Batch the vault's syncs")
+  (acceptance "A capture batch hands each blob file and folder to the drive once and flushes the vault's own files once per batch, not once per record, and no receipt goes out before its bytes are durable, as the counting seam shows. The vault's crash, retry and custody tests pass on MemLog and SqliteLog. The batch is measured again on the Mac with the flush on and off, against gate C's 250 ms, with no store crate or evidence/ changed."))
+(normally r-ready-batch-vault-syncs
+  (and task-batch-vault-syncs epic-07-handoff-accepted epic-08-handoff-accepted no-deps-batch-vault-syncs)
+  ready-batch-vault-syncs)
+(normally r-assign-batch-vault-syncs-engineer
+  (and ready-batch-vault-syncs agent-engineer-available)
+  assign-to-batch-vault-syncs-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E09-T99 Finalise and hand off")
   (acceptance "Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's result at F6.3 is recorded in docs/decisions.md."))
 (normally r-ready-finalise
-  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike)
+  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
+  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
   epic-09-closure-ready)
 (meta r-closure
   (description "Epic 09 closes when every F6 task, gate C, the review facts and the two claims hold")

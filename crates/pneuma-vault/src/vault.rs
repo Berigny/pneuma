@@ -23,7 +23,7 @@ use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
 use crate::custody::{
     open_keys, resume, rewrite_keys, write_new_keys, BatchStep, FaultPoint, RecoverySeal,
 };
-use crate::durable::{read_if_any, write_file, Durable};
+use crate::durable::{read_if_any, write_temp_out, Durable};
 use crate::entropy::Entropy;
 use crate::erasure::Derived;
 use crate::error::VaultError;
@@ -349,21 +349,17 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// The rest of a write batch, once its clock has opened it past the
-    /// last batch's `received_at`: its blobs, its data keys, one `commit`,
-    /// the new lines read, then the log synced, with a fault point after
-    /// each step.
+    /// last batch's `received_at`: its blobs and their folders, its data
+    /// keys, made durable together, then one `commit`, the new lines read,
+    /// then the log synced, with a fault point after each step.
     pub(crate) fn commit_opened(
         &mut self,
         blobs: &[(RecordId, SealedBlob)],
         sealed: &[Sealed],
         plains: &[(RecordId, BlobPlain)],
     ) -> Result<Written, VaultError> {
-        for (record, blob) in blobs {
-            write_blob(&self.dir, record, blob, self.seams.durable.as_ref())?;
-            self.seams.faults.batch(BatchStep::BlobWritten)?;
-        }
         if !blobs.is_empty() {
-            self.add_data_keys(blobs)?;
+            self.write_blobs(blobs)?;
             self.seams.faults.batch(BatchStep::KeysWritten)?;
         }
         let items: Vec<Item<'_>> = sealed
@@ -493,9 +489,43 @@ impl<L: Ledger> Vault<L> {
         Ok(receipts)
     }
 
-    /// Put each blob's data key in the key file, written again only when
-    /// one is new; `blob-differs` when a blob id already holds another key.
-    fn add_data_keys(&mut self, blobs: &[(RecordId, SealedBlob)]) -> Result<(), VaultError> {
+    /// A capture's blobs and data keys, durable before its `commit`
+    /// (contract section 8.4): each new blob file handed to the drive and
+    /// renamed into its record's folder, a fault point after each; then
+    /// each blob record's folder and `blobs/` handed to the drive once for
+    /// the batch, whether its blob is new or an earlier try's; then the key
+    /// file, when a data key is new, written with a full flush of its
+    /// temporary file and of the vault folder, which makes everything
+    /// handed to the drive before it durable. When no data key is new,
+    /// `blobs/` gets that full flush instead. `blob-differs` when a blob id
+    /// already holds another key, before any folder is handed on.
+    fn write_blobs(&mut self, blobs: &[(RecordId, SealedBlob)]) -> Result<(), VaultError> {
+        let mut folders = Vec::with_capacity(blobs.len() + 1);
+        for (record, blob) in blobs {
+            folders.push(write_blob(
+                &self.dir,
+                record,
+                blob,
+                self.seams.durable.as_ref(),
+            )?);
+            self.seams.faults.batch(BatchStep::BlobWritten)?;
+        }
+        folders.push(self.dir.join(BLOBS));
+        let keys = self.with_data_keys(blobs)?;
+        write_out_folders(&folders, self.seams.durable.as_ref(), keys.is_none())?;
+        if let Some(keys) = keys {
+            self.rewrite(keys)?;
+        }
+        Ok(())
+    }
+
+    /// The key file with each blob's data key, when one is new; `None` when
+    /// it holds them all, and `blob-differs` when a blob id already holds
+    /// another key.
+    fn with_data_keys(
+        &self,
+        blobs: &[(RecordId, SealedBlob)],
+    ) -> Result<Option<KeyFile>, VaultError> {
         let mut next = self.keys.clone();
         let mut added = false;
         for (_, blob) in blobs {
@@ -508,10 +538,7 @@ impl<L: Ledger> Vault<L> {
                 }
             }
         }
-        if added {
-            self.rewrite(next)?;
-        }
-        Ok(())
+        Ok(added.then_some(next))
     }
 
     /// Write the key file with these keys, then hold them.
@@ -739,22 +766,23 @@ fn check_blobs(
     Ok(plains)
 }
 
-/// Write a blob in its record's folder, the folder first if need be. A
-/// retry that finds the blob already written succeeds only if its bytes
-/// are identical, writing nothing; another blob in the folder, or other
-/// bytes, give `blob-differs`.
+/// Write a blob in its record's folder, the folder first if need be: to a
+/// temporary name, handed to the drive, then renamed. Returns the folder,
+/// which the batch hands to the drive later with the others. A retry that
+/// finds the blob already written succeeds only if its bytes are
+/// identical, writing nothing; another blob in the folder, or other bytes,
+/// give `blob-differs`.
 fn write_blob(
     dir: &Path,
     record: &RecordId,
     blob: &SealedBlob,
     d: &dyn Durable,
-) -> Result<(), VaultError> {
-    let blobs = dir.join(BLOBS);
+) -> Result<PathBuf, VaultError> {
     let folder = blob_folder(dir, record);
     let name = blob.id.to_hex();
     if let Some(found) = read_if_any(&folder.join(&name))? {
         return if found == blob.file {
-            Ok(())
+            Ok(folder)
         } else {
             Err(VaultError::BlobDiffers)
         };
@@ -772,13 +800,34 @@ fn write_blob(
                 }
             }
         }
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            fs::create_dir(&folder)?;
-            d.sync(&File::open(&blobs)?, &blobs)?;
-        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => fs::create_dir(&folder)?,
         Err(err) => return Err(err.into()),
     }
-    write_file(&folder, &name, &blob.file, d)
+    let tmp = write_temp_out(&folder, &name, &blob.file, d)?;
+    fs::rename(&tmp, folder.join(&name))?;
+    Ok(folder)
+}
+
+/// Hand each folder to the drive, in order, the last with a full flush
+/// when `flush_last` is set (contract section 8.4).
+fn write_out_folders(
+    folders: &[PathBuf],
+    d: &dyn Durable,
+    flush_last: bool,
+) -> Result<(), VaultError> {
+    let Some((last, rest)) = folders.split_last() else {
+        return Ok(());
+    };
+    for folder in rest {
+        d.write_out(&File::open(folder)?, folder)?;
+    }
+    let f = File::open(last)?;
+    if flush_last {
+        d.sync(&f, last)?;
+    } else {
+        d.write_out(&f, last)?;
+    }
+    Ok(())
 }
 
 /// CER's signer for a store key's seed.
