@@ -24,10 +24,15 @@ libc = "0.2"
 proptest = "1"
 tempfile = "3"
 
-# The workspace's lint floor (foundation 4.2), but for unsafe_code and
-# unwrap_used: the code as it came from CER calls libc's geteuid in two
-# unsafe blocks, and its tests make FIFOs through libc and unwrap in helpers
-# outside #[test] functions (Epic 43, finding 01).
+# The workspace's lint floor (foundation 4.2), but for unwrap_used, and with
+# unsafe_code denied rather than forbidden: the code as it came from CER
+# calls libc's geteuid in two unsafe blocks, and its tests make FIFOs through
+# libc in three and unwrap in helpers outside #[test] functions (Epic 43,
+# finding 01). Each of the five blocks allows unsafe_code with its reason,
+# and nothing else in the crate does (E43-T03).
+[lints.rust]
+unsafe_code = "deny"
+
 [lints.clippy]
 print_stdout = "deny"
 dbg_macro = "deny"

@@ -380,7 +380,9 @@ mod tests {
         let fifo = tmp.path().join("fifo");
         let c_path = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
         // SAFETY: a valid C string; mkfifo only creates a file.
-        assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
+        #[allow(unsafe_code, reason = "a test makes a FIFO through libc")]
+        let made = unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) };
+        assert_eq!(made, 0);
         let (tx, rx) = std::sync::mpsc::channel();
         let path = file.clone();
         std::thread::spawn(move || {

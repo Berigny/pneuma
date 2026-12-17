@@ -2,7 +2,8 @@
 ; The app's own evidence store. CER's four store crates move into the workspace
 ; as the app's own, copied from CER at commit 015d60cd, and every build, test,
 ; CI step and document that reads CER is retired.
-; copy-crates is a root task with its no-deps fact; retire-cer needs it.
+; copy-crates is a root task with its no-deps fact; retire-cer needs it, and
+; store-unsafe, the review's R04, needs retire-cer.
 ; No handoff to wait for: the owner's decision of 2026-12-16 is the entry.
 ; Complete a task with hence task complete only after its checks have evidence.
 ; Never write the claims blocks by hand.
@@ -62,22 +63,33 @@
   (and ready-retire-cer agent-engineer-available)
   assign-to-retire-cer-engineer)
 
+(given task-store-unsafe)
+(meta task-store-unsafe
+  (description "E43-T03 Allow unsafe code in pneuma-store only on its five libc blocks")
+  (acceptance "pneuma-store's manifest denies unsafe_code, each of the five blocks that call libc allows it with its reason and nothing else in the crate does, a test checks it, no byte the store writes changes, and the workspace's tests, clippy, fmt, the scans and the build at Rust 1.89 pass."))
+(normally r-ready-store-unsafe
+  (and task-store-unsafe completed-retire-cer)
+  ready-store-unsafe)
+(normally r-assign-store-unsafe-engineer
+  (and ready-store-unsafe agent-engineer-available)
+  assign-to-store-unsafe-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E43-T99 Finalise and hand off")
   (acceptance "The store is the app's own, its formats keep their bytes, and nothing reads CER's repository. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise completed-copy-crates completed-retire-cer)
+  (and task-finalise completed-copy-crates completed-retire-cer completed-store-unsafe)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-copy-crates completed-retire-cer completed-finalise contract-rules-hold review-evidence-recorded claim-43-01-cleared claim-43-02-cleared)
+  (and completed-copy-crates completed-retire-cer completed-store-unsafe completed-finalise contract-rules-hold review-evidence-recorded claim-43-01-cleared claim-43-02-cleared)
   epic-43-closure-ready)
 (meta r-closure
-  (description "Epic 43 closes when both tickets, the review facts and the two claims hold")
+  (description "Epic 43 closes when its tickets, the review facts and the two claims hold")
   (justification "design section 1, the owner's decision of 2026-12-16, and the epic contract's goal"))
 
 (normally r-claim-43-01-reviewed

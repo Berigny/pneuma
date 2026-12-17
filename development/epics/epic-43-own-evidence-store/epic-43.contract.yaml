@@ -23,7 +23,7 @@ rules:
   - RULE-43-06: "The four crates meet the workspace's mutants bar, as the owner decided on 2026-12-17: every mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour, or, if it changes only what the store does for root, is caught by their tests run as root in the mutants workflow; and the pull request's mutants run passes. New tests add cases, and a time bound in each test binary of pneuma-evidence, pneuma-coordinate and pneuma-log and in pneuma-store's unit tests, and change no copied logic. A change to copied code is allowed only to let a test reach a mutant (a test hook point that does nothing outside the crate's tests) or to drop an equivalent mutant that cargo-mutants cannot exclude, and it keeps every byte the code writes, which the tests show."
 open_items:
   - owner: "owner"
-    decision: "Whether the copied crates stay off the pure list, with the workspace lints they do not meet listed in their manifests, or are brought up to the app's rules in a later ticket that changes their code (finding 01). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): they stay off it, unwrap_used stays off, and pneuma-store's unsafe_code is to be allowed only on its five blocks (finding 02, R04)."
+    decision: "Whether the copied crates stay off the pure list, with the workspace lints they do not meet listed in their manifests, or are brought up to the app's rules in a later ticket that changes their code (finding 01). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): they stay off it, unwrap_used stays off, and pneuma-store's unsafe_code is to be allowed only on its five blocks (finding 02, R04), which E43-T03 makes."
     ticket: E43-T01
   - owner: "owner"
     decision: "Whether scan/kept.toml, a list that pins files kept byte for byte, is how the scan passes CER's vectors that are not UTF-8, not JSON or named for the store's epoch field (finding 01; scan contract, reading 52). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): it is."
@@ -40,7 +40,7 @@ open_items:
 handoff: "Provide the four crates in the workspace with their tests and vectors, the evidence/ folder and its SHA256SUMS, NOTICE, the scan's store rules and kept list, CI and docs that no longer read CER, the decision on the secret, and the ticket Results at the checked revision."
 implementation_status:
   scope: active
-  ticket_acceptance: "E43-T01 closed on CI run 49935615425 and mutants run 49927101990; E43-T02 closed on CI run 49955859371. E43-T99 in review."
+  ticket_acceptance: "E43-T01 closed on CI run 49935615425 and mutants run 49927101990; E43-T02 closed on CI run 49955859371. E43-T03 (R04) built, waiting for CI. E43-T99 in review."
   ci_on_github: "passes: run 49955859371 at 33f4d28, 10 of 10 jobs"
   owner_decisions: "2026-12-17: the copied crates meet the mutants bar, with new tests rather than exclusions (RULE-43-06; docs/decisions.md); 2026-12-17: the review's recommended choices, R01 to R04 and R06 (docs/decisions.md, Owner's decisions on the review of Epic 43)"
   milestone_review: "recorded in finding 02 at 48d4dfc: one must (R01), three should (R02 to R04) and eight nits"

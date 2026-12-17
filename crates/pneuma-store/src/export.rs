@@ -824,7 +824,10 @@ mod tests {
         let mkfifo = |path: &Path| {
             let c_path = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
             // SAFETY: a valid C string; mkfifo only creates a file.
-            unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) == 0 }
+            #[allow(unsafe_code, reason = "a test makes a FIFO through libc")]
+            unsafe {
+                libc::mkfifo(c_path.as_ptr(), 0o600) == 0
+            }
         };
 
         fs::remove_file(out.join("000002.jsonl")).unwrap();

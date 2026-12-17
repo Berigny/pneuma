@@ -212,6 +212,7 @@ fn has_other_links(_status: &std::fs::Metadata) -> bool {
 fn give_to_store_owner(file: &File, dir: &Path) {
     use std::os::unix::fs::MetadataExt;
     // SAFETY: geteuid has no preconditions and cannot fail.
+    #[allow(unsafe_code, reason = "geteuid has no preconditions and cannot fail")]
     if unsafe { libc::geteuid() } != 0 {
         return;
     }

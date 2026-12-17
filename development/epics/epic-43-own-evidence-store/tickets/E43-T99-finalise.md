@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E43-T01](E43-T01-copy-crates.md) and [E43-T02](E43-T02-retire-cer.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E43-T01](E43-T01-copy-crates.md), [E43-T02](E43-T02-retire-cer.md) and [E43-T03](E43-T03-store-unsafe.md).
 
 ## Tasks
 
@@ -67,7 +67,7 @@ Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4
    - R01 is fixed: every plan that is not done names CER only as where the store came from. Sixteen contracts' entry lines and Epic 20's, RULE-20-02, RULE-23-05 and RULE-39-03, Epic 20's and 23's plans' acceptance text, and E20-T01 (its second criterion, Verification and Notes, now linking `AGENTS.md#the-evidence-store`), E20-T99, E22-T02, E23-T04, E25-T01, E29-T01 and E39-T01, with the findings and READMEs that named CER's `Signer`, `rusqlite` or log.
    - R02 and R06: RULE-43-06 stands, its time bound worded as ci reading 54 has it; the contract's rule says so.
    - R03: `PAT11`, `PAT1` and `CER_PAT` were deleted on 2026-12-17; revoking their tokens is the owner's step.
-   - R04 and finding 01: the four crates stay off the pure list with `unwrap_used` off. `pneuma-store`'s narrower `unsafe_code` is not made here: its manifest and the four source files with the five blocks are pinned by E43-T01's record, so the change waits for a ticket of its own.
+   - R04 and finding 01: the four crates stay off the pure list with `unwrap_used` off. `pneuma-store`'s narrower `unsafe_code` is not made here: its manifest and the four source files with the five blocks are pinned by E43-T01's record, so the change is a ticket of its own, [E43-T03](E43-T03-store-unsafe.md), which `finalise` now needs.
    - R08: `scan/kept.toml` is accepted.
 
    On the branch, run by an agent and supporting nothing until CI runs them: `pneuma-scan leak` and the commit scan, `spl_lint.py`, `plan_walk.py --no-hence --offline --strict` over every plan, `plan_walk.py --offline` on every plan against `d4c43fa` with no claim newly defeated, `hence plan validate --strict` on Epics 20, 23 and 43, and the workspace's fmt, clippy and tests.

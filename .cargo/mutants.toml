@@ -194,7 +194,7 @@ exclude_re = [
     # The bundled SQLite is built with SQLITE_USE_URI, so the immutable URI
     # is read as a URI without the flag, and NO_MUTEX only spares locks in a
     # connection one thread uses.
-    'pneuma-store/src/sqlite/mod\.rs:851:9: replace \| with & in frozen$',
+    'pneuma-store/src/sqlite/mod\.rs:852:9: replace \| with & in frozen$',
     # Equivalent for any file a test can make: `&` binds before `|`, so with
     # the second `|` changed LOCK opens without O_NONBLOCK and O_NOCTTY. It opens read and write, which
     # never waits on a FIFO (Linux and macOS), and only root can make the
@@ -202,7 +202,7 @@ exclude_re = [
     'pneuma-store/src/sqlite/lease\.rs:\d+:66: replace \| with & in open_lock$',
     # Equivalent: the versions for systems other than Unix, which no Unix
     # build compiles.
-    'pneuma-store/src/sqlite/lease\.rs:(204|242):5: replace (has_other_links -> bool with true|still_named -> bool with false)$',
+    'pneuma-store/src/sqlite/lease\.rs:(204|243):5: replace (has_other_links -> bool with true|still_named -> bool with false)$',
     # Equivalent: a path whose status cannot be read for a reason other
     # than its absence cannot be created either, and create_dir_all's error
     # names the same path and the same cause.

@@ -759,6 +759,7 @@ fn check_wal_files(db: &Path) -> Result<(), StoreError> {
 /// Off Unix there are no owners to tell apart, so it does.
 fn owns(m: &fs::Metadata) -> bool {
     #[cfg(unix)]
+    #[allow(unsafe_code, reason = "geteuid has no preconditions and cannot fail")]
     {
         use std::os::unix::fs::MetadataExt;
         // SAFETY: geteuid has no preconditions and cannot fail.
@@ -1629,7 +1630,9 @@ mod tests {
         let mkfifo = |path: &Path| {
             let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
             // SAFETY: a valid NUL-terminated path.
-            assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o644) }, 0);
+            #[allow(unsafe_code, reason = "a test makes a FIFO through libc")]
+            let made = unsafe { libc::mkfifo(c_path.as_ptr(), 0o644) };
+            assert_eq!(made, 0);
         };
         // Each open on a thread of its own, given 30 seconds: one that
         // blocks fails the test instead of hanging it.
