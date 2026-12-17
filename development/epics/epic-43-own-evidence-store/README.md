@@ -1,6 +1,6 @@
 # Epic 43 · The app's own evidence store
 
-**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) and [E43-T02](tickets/E43-T02-retire-cer.md) are done: the four crates are the app's own, closed on CI run 49935615425 and mutants run 49927101990, and nothing in CI, the tools or the docs reads CER, closed on CI run 49955859371. E43-T99's review is [finding 02](findings/02-review.md): its one "must", that the plans of other epics still named CER as a live dependency, is fixed, and the owner took every recommendation on 2026-12-17 (`docs/decisions.md`). `pneuma-store`'s narrower `unsafe_code` (R04) is [E43-T03](tickets/E43-T03-store-unsafe.md), a ticket of its own since E43-T01's record pins its files: built, waiting for CI.
+**Status** Done. Epic 43 closed on 2026-12-17: the four crates are the app's own, their formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar. E43-T01 closed on CI run 49935615425 and mutants run 49927101990, E43-T02 on CI run 49955859371, E43-T03 and E43-T99 on CI run 49978953330.
 
 Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER. The owner decided this on 2026-12-16 ([design section 1](../../../docs/design.md#1-what-this-is)).
 
@@ -41,7 +41,7 @@ Build and test the whole workspace on a machine that has never fetched CER.
 |---|---|---|---|
 | [E43-T01 · Copy CER's evidence store into the workspace](tickets/E43-T01-copy-crates.md) | engineer | None | Done |
 | [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Done |
-| [E43-T03 · Allow unsafe code in pneuma-store only on its five libc blocks](tickets/E43-T03-store-unsafe.md) | engineer | [E43-T02](tickets/E43-T02-retire-cer.md) | In progress |
-| [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md), [E43-T02](tickets/E43-T02-retire-cer.md) and [E43-T03](tickets/E43-T03-store-unsafe.md) | In progress |
+| [E43-T03 · Allow unsafe code in pneuma-store only on its five libc blocks](tickets/E43-T03-store-unsafe.md) | engineer | [E43-T02](tickets/E43-T02-retire-cer.md) | Done |
+| [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md), [E43-T02](tickets/E43-T02-retire-cer.md) and [E43-T03](tickets/E43-T03-store-unsafe.md) | Done |
 
 The Node cross-check, its test and the `node` job's fetch of CER moved from E43-T02 into E43-T01: once Cargo no longer fetches CER, the test that found CER through Cargo's checkout fails, so the copy and the switch could not land without them. E43-T02 keeps the rest.

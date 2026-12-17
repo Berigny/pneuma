@@ -16,9 +16,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-43-04. `pneuma-store`'s manifest sets `unsafe_code = "deny"` under `[lints.rust]`, each of the five blocks carries `#[allow(unsafe_code, reason = "...")]`, nothing else in the crate allows unsafe code, and `tests/unsafe_code.rs` checks it.
-- [ ] RULE-43-03. No byte the store writes changes: `evidence/` is unchanged, `evidence/SHA256SUMS` and the `provenance` test pass, and no vector or scenario changes.
-- [ ] RULE-43-04. The workspace's tests, clippy with `-D warnings`, fmt, the scans and the build at Rust 1.89 pass.
+- [x] RULE-43-04. `pneuma-store`'s manifest sets `unsafe_code = "deny"` under `[lints.rust]`, each of the five blocks carries `#[allow(unsafe_code, reason = "...")]`, nothing else in the crate allows unsafe code, and `tests/unsafe_code.rs` checks it.
+- [x] RULE-43-03. No byte the store writes changes: `evidence/` is unchanged, `evidence/SHA256SUMS` and the `provenance` test pass, and no vector or scenario changes.
+- [x] RULE-43-04. The workspace's tests, clippy with `-D warnings`, fmt, the scans and the build at Rust 1.89 pass.
 
 ## Verification
 
@@ -87,6 +87,10 @@ Outside the two unit tests' `let`, no line of code changed. With one attribute t
 
 Not run here: the release tests, deny and the mutants run, which CI runs.
 
+## Closed
+
+**Closed on 2026-12-17.** Put on main as `2f28048` with no pull request, as the owner asked; main's CI run 49978953330 passed 10 of 10 jobs, and the record is pinned at that commit. The plan's task `store-unsafe` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -96,46 +100,47 @@ trace = "ticket-walk/0"
 subject = "task:store-unsafe"
 context = "epic-43"
 goal = "pneuma-store denies unsafe code and allows it, with its reason, only on the five blocks that call libc, with every byte the store writes kept."
+commit = "2f28048e1c9ef7b600a43d201d83ffeac490c68e"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-43-04-unsafe-on-five-blocks"
 says = "pneuma-store's manifest sets unsafe_code = \"deny\" under [lints.rust], each of the five blocks carries #[allow(unsafe_code, reason = \"...\")], nothing else in the crate allows unsafe code, and tests/unsafe_code.rs checks it."
-artifacts = [{ path = "crates/pneuma-store/Cargo.toml" },
-             { path = "crates/pneuma-store/src/sqlite/lease.rs" },
-             { path = "crates/pneuma-store/src/sqlite/mod.rs" },
-             { path = "crates/pneuma-store/src/export.rs" },
-             { path = "crates/pneuma-store/src/files.rs" },
-             { path = "crates/pneuma-store/tests/unsafe_code.rs" },
-             { path = ".cargo/mutants.toml" }]
+artifacts = [{ path = "crates/pneuma-store/Cargo.toml", sha256 = "b293fb8093e05bea7b994a290524c7a2d7ddb96d2b4a0338a731671954648ec4" },
+             { path = "crates/pneuma-store/src/sqlite/lease.rs", sha256 = "6c3942e0d35b585c8803fb815d980cff287ca0b56d68db337b5da5918fcef151" },
+             { path = "crates/pneuma-store/src/sqlite/mod.rs", sha256 = "7788fbf7f9339dfc091fc2aee17ff5a29334436ee093bdfc214dd452aa3e1a69" },
+             { path = "crates/pneuma-store/src/export.rs", sha256 = "7bf97cda2a55ff33fd620091ba88355242bc4ccb2020ee59cbdb0a3c28687215" },
+             { path = "crates/pneuma-store/src/files.rs", sha256 = "23c600552ac15a0a37dd2a361b0a481870606d972da23f431fb4a757c233a4ed" },
+             { path = "crates/pneuma-store/tests/unsafe_code.rs", sha256 = "c3bf2d8064475c2e4c9484d1f560d0bac7ed070fab0860201d07e96090295dbe" },
+             { path = ".cargo/mutants.toml", sha256 = "8b5221a0ec720c03cc861a0619b6d72591a91f48a60a26e054230344f8490ef0" }]
 checks = [{ command = "cargo test -p pneuma-store --test unsafe_code --locked", by = "local" },
           { command = "cargo check -p pneuma-store --all-targets --locked", by = "local" },
           { command = "cargo mutants --list -p pneuma-store", by = "local" },
           { command = "cargo mutants --list -p pneuma-store --no-config", by = "local" }]
-captured = []
+captured = [{ run = "49978953330", job = "rust" }]
 
 [[claim]]
 id = "rule-43-03-bytes-kept"
 says = "No byte the store writes changes: evidence/ is unchanged, evidence/SHA256SUMS and the provenance test pass, and no vector or scenario changes."
-artifacts = [{ path = "evidence/SHA256SUMS" },
-             { path = "crates/pneuma-evidence/tests/provenance.rs" },
-             { path = "tools/vectors.toml" }]
+artifacts = [{ path = "evidence/SHA256SUMS", sha256 = "4eed0e65c76af6156205e2824c609ebb40d9d667b4bccbe2d09f427ac6f8d638" },
+             { path = "crates/pneuma-evidence/tests/provenance.rs", sha256 = "ec2cb0224fe82db9598e2a96b9f172fbbf6dd95097a8f6f90e8850922c7a1946" },
+             { path = "tools/vectors.toml", sha256 = "ac2a36bdee9bfe37c7655840207cd40913127c1d6dbf7bdea5efa65ffdbdfe4b" }]
 checks = [{ command = "cargo test -p pneuma-evidence --test provenance --locked", by = "local" },
           { command = "cd evidence && shasum -a 256 -c SHA256SUMS", by = "local" },
           { command = "git diff --stat 8fcb5ed HEAD -- evidence spikes/vectors 'crates/*/scenarios' schemas tools/vectors.toml", by = "local" },
           { command = "python3 -B tools/check_vectors.py", by = "local" }]
-captured = []
+captured = [{ run = "49978953330", job = "rust" }, { run = "49978953330", job = "vectors" }]
 
 [[claim]]
 id = "rule-43-04-checks-pass"
 says = "The workspace's tests, clippy with -D warnings, fmt, the scans and the build at Rust 1.89 pass."
-artifacts = [{ path = "crates/pneuma-store/Cargo.toml" },
-             { path = "crates/pneuma-store/README.md" },
-             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T03-store-unsafe.md", section = "Result" }]
+artifacts = [{ path = "crates/pneuma-store/Cargo.toml", sha256 = "b293fb8093e05bea7b994a290524c7a2d7ddb96d2b4a0338a731671954648ec4" },
+             { path = "crates/pneuma-store/README.md", sha256 = "b1ba738b1ea073b16f30aa8a561433114aa3bb69c6c16b4ac6170e7bbf8ae50b" },
+             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T03-store-unsafe.md", section = "Result", sha256 = "46786bf242448d6b01a861bcc9c117b6c2e178efbee32c6b270c4fc9deef2016" }]
 checks = [{ command = "cargo fmt --all --check", by = "local" },
           { command = "cargo clippy --workspace --all-targets --locked -- -D warnings", by = "local" },
           { command = "cargo test --workspace --locked", by = "local" },
           { command = "cargo +1.89.0 check --workspace --all-targets --locked", by = "local" },
           { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }]
-captured = []
+captured = [{ run = "49978953330", job = "rust" }, { run = "49978953330", job = "scan" }, { run = "49978953330", job = "purity" }, { run = "49978953330", job = "msrv" }]
 ```

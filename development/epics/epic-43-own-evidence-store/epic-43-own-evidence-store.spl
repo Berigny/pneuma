@@ -129,3 +129,27 @@
 (claims agent:engineer
   :at "2026-12-17T02:21:23Z"
   (given completed-retire-cer))
+
+(claims agent:engineer
+  :at "2026-12-17T05:13:35Z"
+  (given completed-store-unsafe))
+
+(claims agent:reviewer
+  :at "2026-12-17T05:13:35Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-17T05:13:35Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-17T05:13:35Z"
+  (given claim-43-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-17T05:13:35Z"
+  (given claim-43-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-17T05:13:35Z"
+  (given completed-finalise))

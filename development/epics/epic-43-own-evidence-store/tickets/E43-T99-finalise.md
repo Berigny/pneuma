@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-43-01 to RULE-43-06. The store is the app's own, its formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar.
-- [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
-- [ ] The handoff is reproducible from pinned revisions and retained evidence.
+- [x] RULE-43-01 to RULE-43-06. The store is the app's own, its formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar.
+- [x] The reviewer records the evidence supporting the contract and the disposition of each claim.
+- [x] The handoff is reproducible from pinned revisions and retained evidence.
 
 ## Verification
 
@@ -75,6 +75,10 @@ Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4
 
 Checked revision: `48d4dfcdb1a8ba1cb54b0adf1f0e20cdaf9e2a6e`.
 
+## Closed
+
+**Closed on 2026-12-17.** The review merged to main as `d4c43fa`, and its fixes went on main as `8fcb5ed` (CI run 49975604675, 10 of 10 jobs) and E43-T03's `2f28048` (CI run 49978953330, 10 of 10 jobs); the record is pinned at `2f28048`. The record's checksum check is run from `evidence/`, since `SHA256SUMS` lists paths relative to it. The reviewer asserted `contract-rules-hold`, `review-evidence-recorded`, `claim-43-01-reviewed` and `claim-43-02-reviewed`, and neither `store-bytes-differ` nor `cer-still-read`; `finalise` is complete and `epic-43-closure-ready` derives. Left to the owner: revoking the tokens behind the deleted secrets PAT11, PAT1 and CER_PAT.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -84,35 +88,36 @@ trace = "ticket-walk/0"
 subject = "task:finalise"
 context = "epic-43"
 goal = "Epic 43 closes with the store the app's own, its formats' bytes kept and nothing reading CER's repository, reviewed against the contract and the claims."
+commit = "2f28048e1c9ef7b600a43d201d83ffeac490c68e"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-43-01-to-06"
 says = "The store is the app's own, its formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar."
-artifacts = [{ path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result" },
-             { path = "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml" },
-             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" },
-             { path = "NOTICE" },
-             { path = "evidence/SHA256SUMS" },
-             { path = "crates/pneuma-evidence/tests/provenance.rs" },
-             { path = "Cargo.lock" },
-             { path = ".cargo/mutants.toml" },
-             { path = ".github/workflows/ci.yml" },
-             { path = ".github/workflows/mutants.yml" }]
+artifacts = [{ path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result", sha256 = "cbd6d9c4528f113f9f51cdf935c2c781adfff88b3dfa8f2955e66ee84c6fc45a" },
+             { path = "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml", sha256 = "416333215dafa19d7426091dfbf1854739429c2bd1675bf34c6bccd1c1cf025b" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md", sha256 = "b4f165836014a21239e749a6631ed4c6a0a2e465bee858d3a27d996bc02d186b" },
+             { path = "NOTICE", sha256 = "04d43b3a39628501d151d275446c627665c7ae82833138c17f40d2b2918dfefc" },
+             { path = "evidence/SHA256SUMS", sha256 = "4eed0e65c76af6156205e2824c609ebb40d9d667b4bccbe2d09f427ac6f8d638" },
+             { path = "crates/pneuma-evidence/tests/provenance.rs", sha256 = "ec2cb0224fe82db9598e2a96b9f172fbbf6dd95097a8f6f90e8850922c7a1946" },
+             { path = "Cargo.lock", sha256 = "b3133bf36897a7dd5fe8f2329d0f5558132168004790f8c55fc70f1454a688dc" },
+             { path = ".cargo/mutants.toml", sha256 = "8b5221a0ec720c03cc861a0619b6d72591a91f48a60a26e054230344f8490ef0" },
+             { path = ".github/workflows/ci.yml", sha256 = "41157379ff3f2d88f86fb71be0f0a081d836251c60005c9803017c3e27037d4a" },
+             { path = ".github/workflows/mutants.yml", sha256 = "60f3c7217ba921b3ee9d295a9d745a5da6725482ccf905d709ebc9c5e335fcd3" }]
 checks = [{ command = "cargo test -p pneuma-evidence -p pneuma-coordinate -p pneuma-log -p pneuma-store --locked", by = "local" },
-          { command = "shasum -a 256 -c evidence/SHA256SUMS", by = "local" },
+          { command = "cd evidence && shasum -a 256 -c SHA256SUMS", by = "local" },
           { command = "git diff --stat 337321c HEAD -- spikes/vectors 'crates/*/scenarios' schemas tools/vectors.toml", by = "local" },
           { command = "cargo mutants --list -p pneuma-store --no-config", by = "local" },
           { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
           { command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" }]
-captured = []
+captured = [{ run = "49978953330", job = "rust" }, { run = "49978953330", job = "macos" }, { run = "49978953330", job = "vectors" }, { run = "49978953330", job = "no-network" }, { run = "49978953330", job = "node" }, { run = "49978953330", job = "scan" }, { run = "49978953330", job = "purity" }, { run = "49978953330", job = "deny" }, { run = "49978953330", job = "msrv" }]
 
 [[claim]]
 id = "review-evidence"
 says = "The reviewer records the evidence supporting the contract and the disposition of each claim."
-artifacts = [{ path = "development/epics/epic-43-own-evidence-store/claim-register.yaml" },
-             { path = "development/epics/epic-43-own-evidence-store/findings/SYNTHESIS.md" },
-             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" }]
+artifacts = [{ path = "development/epics/epic-43-own-evidence-store/claim-register.yaml", sha256 = "6e38f6a6e6c3cd958427f3468e6ace20c6ad78c34a447b02dd7fae50d51ca313" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/SYNTHESIS.md", sha256 = "b14b5006d236f1cf55d8843f0fbbcf392aa99e3b298bf713afc51ad1b96c5dbe" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md", sha256 = "b4f165836014a21239e749a6631ed4c6a0a2e465bee858d3a27d996bc02d186b" }]
 checks = [{ command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", by = "local" },
           { command = "hence query explain epic-43-closure-ready development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", by = "local" }]
 captured = []
@@ -120,9 +125,9 @@ captured = []
 [[claim]]
 id = "handoff-reproducible"
 says = "The handoff is reproducible from pinned revisions and retained evidence."
-artifacts = [{ path = "development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl" },
-             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result" },
-             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" }]
+artifacts = [{ path = "development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", sha256 = "477b62e7d35794b65f466eddc78c7fb2042b0c36822a12b075fe2984b42570a0" },
+             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result", sha256 = "cbd6d9c4528f113f9f51cdf935c2c781adfff88b3dfa8f2955e66ee84c6fc45a" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md", sha256 = "b4f165836014a21239e749a6631ed4c6a0a2e465bee858d3a27d996bc02d186b" }]
 checks = [{ command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" },
           { command = "python3 -I development/tools/plan_walk.py --no-hence --offline --strict development/epics/*/*.spl", by = "local" }]
 captured = []
