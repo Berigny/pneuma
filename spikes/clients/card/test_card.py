@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import check_workflow  # noqa: E402
 
 # CI's macos job runs these tests by this command, through the test
-# report's prefix (docs/contracts/ci.md, reading 57).
+# report's prefix (docs/contracts/ci.md, reading 58).
 STEP = "python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v"
 
 UI_CAPS = {"extensions": {probe.UI_EXTENSION: {"mimeTypes": [probe.UI_MIME]}}}

@@ -97,4 +97,4 @@ claude.ai and ChatGPT reach only remote MCP servers over HTTPS, so this local st
 python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v
 ```
 
-They drive the server over stdio and in process, check that the log holds hashes and names but no text, run the view's script in Node against a stand-in host that relays its `card_shown` call to the server, compare the view's SHA-256 with Python's, count a synthetic eval with every failure reason, and check that CI's `macos` job runs them ([CI contract](../../../docs/contracts/ci.md), reading 57). The stand-in host shows that the view's code calls back; only a real host shows that the host relays it.
+They drive the server over stdio and in process, check that the log holds hashes and names but no text, run the view's script in Node against a stand-in host that relays its `card_shown` call to the server, compare the view's SHA-256 with Python's, count a synthetic eval with every failure reason, and check that CI's `macos` job runs them ([CI contract](../../../docs/contracts/ci.md), reading 58). The stand-in host shows that the view's code calls back; only a real host shows that the host relays it.

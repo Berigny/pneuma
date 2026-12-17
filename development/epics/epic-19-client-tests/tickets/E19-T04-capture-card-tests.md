@@ -39,7 +39,7 @@ Card logic is already in the foundation: numbering, Collapsed at write and Thin 
 
 ## Result
 
-Run on 2026-12-17 on the owner's Mac, macOS 26.5.2 (25F84) on x86_64, Python 3.13.3 and the Mac's own Python 3.9.6, Node 22.23.2, from `main` at `bcbb624` with this change on top. The live eval is not run: no host turn reached a model. No CI run has passed yet.
+Run on 2026-12-17 on the owner's Mac, macOS 26.5.2 (25F84) on x86_64, Python 3.13.3 and the Mac's own Python 3.9.6, Node 22.23.2, from `main` at `bcbb624` with this change on top, then merged with `main` at `5f899d0`. The live eval is not run: no host turn reached a model. No CI run has passed yet.
 
 Built `spikes/clients/card/` ([README](../../../../spikes/clients/card/README.md)): `probe.py`, a stdio MCP server in Python's standard library with the `capture-mode` prompt, `capture_answer` and the app-only `card_shown`; `card.html`, its MCP Apps view (revision 2026-01-26), which renders the tool input's text as text, hashes it and calls `card_shown` through the host; `turns.json`, 60 synthetic prompts in 10 chats of 6; `drive.py`, which runs them in headless Claude Code; and `compare.py`, which prints counts, names and versions per host, never text. The probe's log holds field names, the host's name and version, the session ids it mints and each capture's sha256 and byte count, never text or a `_meta` or environment value.
 
@@ -74,7 +74,7 @@ Headless invocations used: 8, each refused at authentication before a model turn
 
 **Not run.** The single-write rate in every host; what a tool call carries and whether chat or message ids come with it, in every host; Claude Desktop in full (it needs the owner's account and its settings, so nothing was installed there; the README's "Claude Desktop, by hand" gives the steps); claude.ai and ChatGPT. Every claim below rests on the local run only until CI's `macos` job runs the tests.
 
-In CI, the `macos` job runs the probe's tests through the test report's prefix, after the keychain probe's ([CI contract](../../../../docs/contracts/ci.md), reading 57). The probe's own test checks the step is there.
+In CI, the `macos` job runs the probe's tests through the test report's prefix, after the keychain probe's ([CI contract](../../../../docs/contracts/ci.md), reading 58). The probe's own test checks the step is there.
 
 ## Record
 
