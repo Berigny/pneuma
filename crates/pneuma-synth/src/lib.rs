@@ -15,11 +15,15 @@
 //! - [`generate`] is the generated vault's plan, `pneuma-generated/0`, from
 //!   one seed and a count of records, and [`shape`] its statistics, read
 //!   from a plan or from the vault built from it (section 7).
+//! - [`flush`] is the flush cost: a generated vault's capture batches
+//!   through a durability seam that counts each sync and flushes and times
+//!   it, or stubs it out (section 9, E20-T01).
 //!
 //! Nothing depends on this crate, not even as a dev-dependency (foundation
 //! 3.2). The spine of foundation 6.1 is `tests/spine.rs`.
 
 mod error;
+pub mod flush;
 pub mod generate;
 mod runner;
 pub mod scenario;

@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use pneuma_capture::{
     Capturer, Client, HookEvent, Label, Memory, Origin, Paste, Prior, SessionRef, Settings,
@@ -31,6 +32,7 @@ use pneuma_verify::{codes_as_of, verify_export, verify_vault, Report};
 use serde_json::{json, Map, Value};
 
 use crate::error::{RunError, ScenarioError};
+use crate::flush::FlushMeter;
 use crate::generate::Delivery;
 use crate::scenario::{decimal_u64, hex_bytes, text, Scenario};
 use crate::texts::VaultTexts;
@@ -91,7 +93,7 @@ pub struct Runner<L: Ledger> {
     forge: Option<Forge>,
     traces: Vec<Trace>,
     capturer: Option<Memory>,
-    sync: bool,
+    sync: Syncs,
     signer: SeedSigner,
     /// The run's first folder, under which backups, anchor files and
     /// restored vaults are kept.
@@ -123,11 +125,23 @@ fn clock_of(v: &Value) -> Result<ScriptClock, RunError> {
     Ok(ScriptClock::from_timestamps(times))
 }
 
-fn seams(root: &Path, seed: &[u8], sync: bool) -> Result<Seams, RunError> {
-    let durable: Box<dyn Durable> = if sync {
-        Box::new(SyncDurable)
-    } else {
-        Box::new(NoSync)
+/// The durability seam a run gives its vault each time it opens it.
+#[derive(Clone)]
+enum Syncs {
+    /// The vault's own, [`SyncDurable`].
+    On,
+    /// None, [`NoSync`].
+    Off,
+    /// A meter that counts each sync, and flushes and times it or not
+    /// (contract section 9).
+    Meter(FlushMeter),
+}
+
+fn seams(root: &Path, seed: &[u8], sync: &Syncs) -> Result<Seams, RunError> {
+    let durable: Box<dyn Durable> = match sync {
+        Syncs::On => Box::new(SyncDurable),
+        Syncs::Off => Box::new(NoSync),
+        Syncs::Meter(m) => Box::new(m.clone()),
     };
     Ok(Seams {
         keys: Box::new(FileKeyStore::open(&root.join(KEK), &[], SyncDurable)?),
@@ -397,6 +411,21 @@ impl<L: Ledger> Runner<L> {
     /// [`Runner::new`], with the vault's durability seam syncing as the
     /// vault does, or never ([`NoSync`]) when `sync` is false.
     pub fn with_syncs(scenario: &Scenario, root: &Path, sync: bool) -> Result<Runner<L>, RunError> {
+        let sync = if sync { Syncs::On } else { Syncs::Off };
+        Runner::with_seam(scenario, root, sync)
+    }
+
+    /// [`Runner::new`], with `meter` as the vault's durability seam each
+    /// time the run opens it (contract section 9).
+    pub fn with_meter(
+        scenario: &Scenario,
+        root: &Path,
+        meter: &FlushMeter,
+    ) -> Result<Runner<L>, RunError> {
+        Runner::with_seam(scenario, root, Syncs::Meter(meter.clone()))
+    }
+
+    fn with_seam(scenario: &Scenario, root: &Path, sync: Syncs) -> Result<Runner<L>, RunError> {
         let setup = scenario.setup().clone();
         let shipped = pneuma_decide::shipped()?;
         let vault_clock = clock_of(&setup["vault_clock"])?;
@@ -411,7 +440,7 @@ impl<L: Ledger> Runner<L> {
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         let mut vault = Vault::<Watched<L>>::init(
             &root.join(VAULT),
-            seams(root, &seed, sync)?,
+            seams(root, &seed, &sync)?,
             Box::new(vault_clock.clone()),
             str_of(&setup, "name")?,
             &store_seed,
@@ -539,7 +568,7 @@ impl<L: Ledger> Runner<L> {
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         let vault = Vault::<Watched<L>>::open(
             &root.join(VAULT),
-            seams(root, &seed, self.sync)?,
+            seams(root, &seed, &self.sync)?,
             Box::new(self.vault_clock.clone()),
             &rules,
         )?;
@@ -736,6 +765,17 @@ impl<L: Ledger> Runner<L> {
     where
         I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
     {
+        self.deliver_with(events, |_| {})
+    }
+
+    /// [`Runner::deliver`], calling `each` after each batch written with
+    /// the time the capturer took to write it, from the event's delivery
+    /// to its receipts (contract section 9).
+    pub fn deliver_with<I, F>(&mut self, events: I, mut each: F) -> Result<(u64, u64), RunError>
+    where
+        I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
+        F: FnMut(Duration),
+    {
         let scope = str_of(&self.setup, "scope")?.to_string();
         let entropy = Box::new(self.entropy.clone());
         let clock = self.capture_clock.clone();
@@ -757,12 +797,17 @@ impl<L: Ledger> Runner<L> {
                 vault_clock.push(t);
                 clock.push(t);
             }
+            let start = Instant::now();
             let wrote = match c.on_event(d.event)? {
                 Written::New(r) => r.len(),
                 Written::Already(_) | Written::Erased(_) => 0,
             };
+            let took = start.elapsed();
             if writes != (wrote > 0) {
                 return Err(RunError::run("plan-mismatch"));
+            }
+            if writes {
+                each(took);
             }
             batches += u64::from(writes);
             records += u64::try_from(wrote).unwrap_or(u64::MAX);
@@ -1020,7 +1065,7 @@ impl<L: Ledger> Runner<L> {
         let seed = hex_bytes(&self.setup["vault_seed"], "vault_seed")?;
         let shipped = self.shipped;
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
-        let seams = seams(&root, &seed, self.sync)?;
+        let seams = seams(&root, &seed, &self.sync)?;
         let clock = Box::new(self.vault_clock.clone());
         let vault = match &anchor {
             Some(a) => Vault::<Watched<L>>::open_with_anchor_file(
