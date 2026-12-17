@@ -76,6 +76,27 @@ pub struct Trace {
     pub index_same: Option<bool>,
 }
 
+/// What [`Runner::deliver_timed`] delivered.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Delivered {
+    /// The batches written.
+    pub batches: u64,
+    /// The records written.
+    pub records: u64,
+    /// Each batch's time, from its event's delivery to its receipt, in
+    /// microseconds.
+    pub micros: Vec<u64>,
+    /// The time of every delivery, in microseconds.
+    pub total: u64,
+    /// Whether every event was delivered before the budget ran out.
+    pub complete: bool,
+}
+
+/// A duration in whole microseconds.
+pub fn micros(d: Duration) -> u64 {
+    u64::try_from(d.as_micros()).unwrap_or(u64::MAX)
+}
+
 /// A scenario's run on log `L`.
 pub struct Runner<L: Ledger> {
     root: PathBuf,
@@ -127,7 +148,7 @@ fn clock_of(v: &Value) -> Result<ScriptClock, RunError> {
 
 /// The durability seam a run gives its vault each time it opens it.
 #[derive(Clone)]
-enum Syncs {
+pub(crate) enum Syncs {
     /// The vault's own, [`SyncDurable`].
     On,
     /// None, [`NoSync`].
@@ -137,7 +158,7 @@ enum Syncs {
     Meter(FlushMeter),
 }
 
-fn seams(root: &Path, seed: &[u8], sync: &Syncs) -> Result<Seams, RunError> {
+pub(crate) fn seams(root: &Path, seed: &[u8], sync: &Syncs) -> Result<Seams, RunError> {
     let durable: Box<dyn Durable> = match sync {
         Syncs::On => Box::new(SyncDurable),
         Syncs::Off => Box::new(NoSync),
@@ -771,7 +792,42 @@ impl<L: Ledger> Runner<L> {
     /// [`Runner::deliver`], calling `each` after each batch written with
     /// the time the capturer took to write it, from the event's delivery
     /// to its receipts (contract section 9).
-    pub fn deliver_with<I, F>(&mut self, events: I, mut each: F) -> Result<(u64, u64), RunError>
+    pub fn deliver_with<I, F>(&mut self, events: I, each: F) -> Result<(u64, u64), RunError>
+    where
+        I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
+        F: FnMut(Duration),
+    {
+        let d = self.deliver_each(events, None, each)?;
+        self.catch_up()?;
+        Ok((d.batches, d.records))
+    }
+
+    /// [`Runner::deliver`] with each event that writes a batch timed, from
+    /// the event's delivery to the capturer's receipt, its sealing, commit
+    /// and fold included, and without the runner's own fold and index
+    /// catching up after: the write measure of foundation 5.11 (contract
+    /// section 10). With a `budget`, no event is delivered once that much
+    /// time has passed since the first, so the vault holds every batch
+    /// before the budget ran out.
+    pub fn deliver_timed<I>(
+        &mut self,
+        events: I,
+        budget: Option<Duration>,
+    ) -> Result<Delivered, RunError>
+    where
+        I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
+    {
+        self.deliver_each(events, budget, |_| {})
+    }
+
+    /// The events delivered through one capturer, `each` called after each
+    /// batch written with its time, until the budget, if any, runs out.
+    fn deliver_each<I, F>(
+        &mut self,
+        events: I,
+        budget: Option<Duration>,
+        mut each: F,
+    ) -> Result<Delivered, RunError>
     where
         I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
         F: FnMut(Duration),
@@ -789,8 +845,16 @@ impl<L: Ledger> Runner<L> {
             entropy,
             Box::new(clock.clone()),
         )?;
-        let (mut batches, mut records) = (0, 0);
+        let mut out = Delivered {
+            complete: true,
+            ..Delivered::default()
+        };
+        let first = Instant::now();
         for d in events {
+            if budget.is_some_and(|b| first.elapsed() >= b) {
+                out.complete = false;
+                break;
+            }
             let d = d?;
             let writes = d.reading.is_some();
             if let Some(t) = d.reading {
@@ -807,17 +871,18 @@ impl<L: Ledger> Runner<L> {
                 return Err(RunError::run("plan-mismatch"));
             }
             if writes {
+                out.micros.push(micros(took));
                 each(took);
             }
-            batches += u64::from(writes);
-            records += u64::try_from(wrote).unwrap_or(u64::MAX);
+            out.batches += u64::from(writes);
+            out.records += u64::try_from(wrote).unwrap_or(u64::MAX);
         }
+        out.total = micros(first.elapsed());
         drop(c);
         if clock.remaining().max(vault_clock.remaining()) > 0 {
             return Err(RunError::run("clock-unread"));
         }
-        self.catch_up()?;
-        Ok((batches, records))
+        Ok(out)
     }
 
     /// One step other than a capture: its outcome, and for a recall that

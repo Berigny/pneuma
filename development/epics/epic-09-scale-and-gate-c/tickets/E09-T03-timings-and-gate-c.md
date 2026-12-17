@@ -45,4 +45,88 @@ The same binaries run on a Mac in [E20-T02](../../epic-20-mac-timings-and-idle/t
 
 ## Result
 
-Pending. Ticket verification not run.
+Built; gate C does not hold. Not closed: the reviewer records the outcome and the owner picks the amendment.
+
+**What was built.**
+
+- **The timing binaries.** In `crates/pneuma-synth/src/timing/`, `pneuma-time-write`, `-index`, `-recall`, `-verify`, `-memory`, `-checkpoint`, `-capture-wait`, `-recount`, `-erase`, `-similarity` and `-fate` cover every measure of foundation 5.11 but the quote check, with gate A's reading 54 kept as `-fate`.
+- **How each measure is taken.** The recount is a `pneuma-state` fold from scratch that writes its due events in batches of 200. The capture wait is timed against a writer of idle batches of up to 200 events.
+- **The driver.** `pneuma-time-scale` runs each measure in a process of its own at 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside one deadline. It writes `timings.json` with each measure's median, p95, limit and verdict, and exits 3 when a limit does not hold ([synth.md](../../../../docs/contracts/synth.md), section 10, readings 38 to 44).
+- **The `scale` job.** It is in `ci.yml`, nightly and by hand with `scale` set, pinned like the other Rust jobs: `scale` joins `PINNED`, and J33 checks it. It uploads `timings.json` as the artefact `timings` ([ci.md](../../../../docs/contracts/ci.md), section 13). A push or pull request skips it.
+- **Tests.** `tests/timing.rs` runs every binary over 40- and 80-record vaults and checks the job's trigger. J51 now counts only test reports, since the job uploads another artefact.
+
+**The run.** CI run 49943964682 at `639e3e4`, started by hand, ran on `ubuntu-latest` (`linux`, `x86_64`, 4 CPUs) for the driver's full 18,000 s. `timings.json`'s sha256 is `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`. Its numbers are in gate C's entry ([decisions](../../../../docs/decisions.md), 2026-12-17, "Gate C").
+
+| Measure, at 8,000 records | Value | Limit | Verdict |
+|---|---|---|---|
+| verify | 817.51 s | 60 s | beyond 3 times |
+| full recount | 1150.24 s | 60 s | beyond 3 times |
+| capture wait, p95 | 35.09 s | 250 ms | beyond 3 times |
+| recall, p95 | 5.3 ms | 50 ms | within |
+| index rebuild, p95 | 346.6 ms | 60 s | within |
+| erase, p95 | 637.5 ms | 5 s | within |
+| memory of the indexes | 85.5 MB | 300 MB | within |
+
+- **Similarity**, over 50,000 entries: p95 32.5 ms and 33.4 ms, with identical lists in the two runs.
+- **16,000 records.** Writing the vault took 3952 s, and verification was killed at the deadline after 5515 s.
+- **The fate cases.** Many heads under one key took 63.62 s at 8,000 heads, about four times per doubling.
+- **Gate C.** Three measures are beyond 3 times their limits. By RULE-09-06, wider work stops until the owner picks the amendment. Gate C's entry lists the options: the incremental fold of state reading 52, incremental verification, question 11's SQLite index, or a smaller scope. It records question 11's default as standing and question 23's as taken.
+
+**Not checked.**
+
+- **Nothing at 50,000 records.** Except similarity, no measure ran at 50,000 records, so `timings.json` does not give the median and p95 of each measure at 50,000 records. The vault could not be built inside the job, so RULE-09-05's second criterion holds only at 2,000 to 16,000 records.
+- **The index load from a snapshot.** It is not timed: no snapshot is written yet.
+- **The nightly runs.** The cited run was started by hand, and no nightly run has run yet.
+- **Workflow and rust-job tests on macOS.** The tools' tests `test_hand_mutants` J22 and `test_no_network` J1 fail on this Mac for reasons of the Mac's own: a `/private` path prefix, and no `unshare`. They pass in CI's `rust` job.
+- **The cited run's commit.** `639e3e4` is earlier than the pull request's head. Between the two, only the driver's arguments to each measure, J51 and a table header changed; no measure's code changed.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:timings-and-gate-c"
+context = "epic-09"
+goal = "Time every measure of foundation 5.11 but the quote check in release builds on the Linux runner, in a nightly and manual scale job that writes timings.json, and record gate C with the defaults of questions 11 and 23."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-09-05-06-gate-c-recorded"
+says = "Gate C is recorded in docs/decisions.md, from the scale run it cites."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" }]
+checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-05-timings"
+says = "timings.json gives the median and p95 of each measure, at each size up to 50,000 records that the deadline reaches, in release builds on the Linux runner."
+artifacts = [{ path = ".github/workflows/ci.yml" },
+             { path = "docs/contracts/synth.md", section = "10. Timings" },
+             { path = "docs/contracts/ci.md", section = "13. The scale job" },
+             { path = "crates/pneuma-synth/src/timing/scale.rs" },
+             { path = "crates/pneuma-synth/src/timing/measures.rs" },
+             { path = "crates/pneuma-synth/tests/timing.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-synth --test timing", by = "local" },
+          { command = "gh workflow run ci.yml --ref e09-t03-timings-gate-c -f scale=true", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-06-limits"
+says = "Each measure is within its limit, or within 3 times with the amendment recorded; a measure beyond 3 times is recorded with the amendment options, and wider work stops until the owner picks one."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
+             { path = "crates/pneuma-synth/src/timing/fate.rs" }]
+checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-01-ci-and-defaults"
+says = "CI is green, and the defaults of questions 11 and 23 are recorded in docs/decisions.md."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
+             { path = "tools/toolchain.py" },
+             { path = ".cargo/mutants.toml" }]
+checks = [{ command = "python3 -B tools/toolchain.py jobs", by = "local" },
+          { command = "python3 -I tools/check_workflow.py", by = "local" },
+          { command = "cargo test --workspace --locked", by = "local" }]
+captured = []
+```

@@ -242,7 +242,7 @@ It passes, exit 0, when the release is the pinned `channel` and the program prin
 
 ### 7.1 Which jobs, and their first two commands
 
-A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `purity` and `scan` in `ci.yml` and `mutants` and `hand-mutants` in `mutants.yml`, and any other job in either workflow that runs Rust (a step that runs `cargo`, `rustc`, `rustup`, `rustfmt` or `rustdoc`, or that uses a toolchain action), except `msrv`, `deny` and `stable` (sections 7.2 and 8). F6.3's `scale` job is pinned that way when it lands. In a pinned job:
+A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `purity`, `scan` and `scale` in `ci.yml` and `mutants` and `hand-mutants` in `mutants.yml`, and any other job in either workflow that runs Rust (a step that runs `cargo`, `rustc`, `rustup`, `rustfmt` or `rustdoc`, or that uses a toolchain action), except `msrv`, `deny` and `stable` (sections 7.2 and 8). `scale` is F6.3's (section 13). In a pinned job:
 
 1. the first step that runs a command runs exactly `rustup toolchain install --no-self-update`, which installs the release, profile and components that `rust-toolchain.toml` names, and nothing else;
 2. the second runs exactly `rustc -V` and then `python3 -B tools/toolchain.py check`: the job prints `rustc -V` and compares it, and the Unicode version, with the pin before it runs anything else;
@@ -258,7 +258,7 @@ Actions, such as checkout and setup-python, may come before or between the two c
 
 ### 7.3 Tests
 
-- **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the eight above.
+- **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the nine above.
 - **J34.** The `rust` job taking `dtolnay/rust-toolchain@stable` instead of the install fails, naming both. The install removed from any pinned job, or the check removed, fails, naming the job. An install of a named toolchain, a check without `rustc -V`, the check after a Cargo step, `if` or `continue-on-error` on either step, and `continue-on-error` on the job each fail. `RUSTUP_TOOLCHAIN` in the workflow's, a job's or a step's `env` fails, and so does the variable in a step's commands, for one command, exported, through `env` or written to `$GITHUB_ENV`, and each way of choosing another toolchain in a run. A pinned job removed fails; a new job that runs Cargo, or that uses a toolchain action, without the pin fails; a new job that runs no Rust passes.
 - **J35.** `deny` running a bare `cargo`, `msrv` naming `+1.90.0`, and `msrv` installing `stable` each fail; `cargo-deny`, a command of its own, is not taken for Cargo.
 
@@ -369,6 +369,29 @@ After the tests, `python3 -I tools/test_report.py write`, with `--vectors` in `r
 - **J49.** `run` passes output and errors through on one stream, keeps a copy, and exits 0, 3, 143 for a command ended by SIGTERM and 127 for one that cannot start, each kept in `commands.jsonl`; `main` without a command, or with an unknown one, exits 2 with the usage line.
 - **J50.** `write` gives every key of 12.3, the vectors only with `--vectors`, each command's exit status, kind and count, and each test with its command; `--job` names the job; no job key, or an unknown or incomplete argument, exits 2; a job that kept no command writes empty lists.
 - **J51.** In `ci.yml`, each job of `REPORTING` runs every `cargo test` and `unittest` command with the prefix, writes the report after its last test with `if: always()`, and uploads it after that as `test-report-<job>`, with the action pinned by a full commit and the settings of 12.4; no other job uploads one.
+
+## 13. The scale job
+
+Foundation 5.11's timings, F6.3's ([synth.md](synth.md), section 10). Question 23's default runs the 50,000-record run nightly and on demand, and each push only the 2,000-record check ([decisions](../decisions.md), "Gate C").
+
+### 13.1 When it runs
+
+`ci.yml` runs on a schedule, `17 2 * * *`, at 02:17 UTC each night, as well as on each push and pull request and by hand. The `scale` job's `if` is `github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scale)`: nightly, and when started by hand with the input `scale` set, as `gh workflow run ci.yml --ref <branch> -f scale=true`. A push or pull request skips it, which GitHub counts as passing. The other jobs have no `if` and run nightly too, on the default branch; their checks are the same as on a push. The input `sizes`, records at each size, comma-separated, defaults to `2000,4000,8000,16000,50000`; a scheduled run has no inputs and takes that default.
+
+### 13.2 Its steps
+
+The job is pinned (section 7), with a `timeout-minutes` of 350, under GitHub's six hours:
+
+1. checkout, the pin's install, Python 3.13, and `rustc -V` with the toolchain check;
+2. `cargo build --locked --release -p pneuma-synth`, which builds every timing binary;
+3. `target/release/pneuma-time-scale` with the sizes, a deadline of 18,000 seconds, `timings.json` in `target/` and a table in Markdown beside it. The step fails, and so the job, when a measure failed or a limit of foundation 5.11 did not hold ([synth.md](synth.md), section 10.5), as foundation 4.5 asks: the job "fails outside gate C's limits";
+4. with `if: always()`, the table appended to the job's summary, and `actions/upload-artifact`, pinned by its full commit (v7.0.2), keeping `target/timings.json` and each measure's line as the artifact `timings`, with `if-no-files-found: error` and `retention-days: 90`.
+
+The job writes no test report (section 12): it runs no test, and no claim cites it by a test. A ticket's record cites the run by its id and the job `scale`, and reads its numbers from the artifact.
+
+### 13.3 Tests
+
+`pneuma-synth`'s `timing::the_scale_job_runs_only_nightly_and_by_hand` reads `ci.yml`: the job's one `if` is the one above, the workflow has a schedule and the input `scale`, the job builds the release binaries, runs the driver and uploads `timings.json` as `timings`, and no other job runs a timing binary. `generated::each_push_runs_only_the_2000_record_check` still holds: no job a push starts runs `pneuma-synth-vault`. J33 holds `scale` among the pinned jobs.
 
 ## Cases
 
@@ -537,7 +560,7 @@ F0.6 takes no default of foundation section 12; these are its own readings.
 25. **Where the Unicode version is recorded.** The plan says "beside the pin". Reading: in `rust-toolchain.toml` itself, in a `[recorded]` table beside rustup's `[toolchain]`, so the two values live in one file and change in one commit; rustup reads only its own table. A comment would hold the value as well but could not be read as data.
 26. **How the check learns the Unicode version.** rustc reports none. Reading: the check builds and runs a three-line program with the rustc the job uses, in the repository's folder so that rustup chooses that rustc, and compares what it prints.
 27. **How a pinned job installs the pin.** Reading: `rustup toolchain install --no-self-update` with no toolchain named, which installs what the file names (rustup 1.28 and later), rather than an action given the release, so the release is written once; `--no-self-update` keeps rustup as the runner has it.
-28. **Which jobs are pinned.** The plan names `rust`, `vectors`, `no-network` and `scale`. Since the file chooses the toolchain for every `cargo` and `rustc` run in the checkout, a job that installs another release with an action runs the pin all the same, or installs it on first use. Reading: every job that runs Rust installs and checks the pin, so `purity`, `scan`, `mutants`, `hand-mutants` and `macos` join the plan's; `scale` is caught as any job that runs Cargo when F6.3 adds it; `msrv` and `deny` keep 1.89.0 and `stable` the newest release, each naming its own.
+28. **Which jobs are pinned.** The plan names `rust`, `vectors`, `no-network` and `scale`. Since the file chooses the toolchain for every `cargo` and `rustc` run in the checkout, a job that installs another release with an action runs the pin all the same, or installs it on first use. Reading: every job that runs Rust installs and checks the pin, so `purity`, `scan`, `mutants`, `hand-mutants` and `macos` join the plan's; `scale` is pinned since F6.3 added it (section 13); `msrv` and `deny` keep 1.89.0 and `stable` the newest release, each naming its own.
 29. **The vectors job.** It runs no Rust yet. Reading: it installs and checks the pin anyway, as the plan names it, so a generator that later builds or runs Rust uses the same release.
 30. **Prints and compares.** The plan says each pinned job prints `rustc -V` and a step compares it with the file. Reading: the job's first command installs the pin and its second prints `rustc -V` and runs the check, which compares the release and the Unicode version; nothing that could run Rust comes before them.
 31. **The jobs with their own toolchain.** Reading: `msrv` and `deny` name `+1.89.0` in every `cargo` command, since a bare one would run the pin; `deny` stays on 1.89.0, whose Cargo gives cargo-deny the graph, as before.
