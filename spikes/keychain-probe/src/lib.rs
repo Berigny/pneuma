@@ -10,11 +10,18 @@
 //! synthetic ([`synthetic`]). The screen shows the key once ([`screen`]),
 //! and after the run the probe searches its own files and log for the key
 //! ([`search`], [`log`]). macOS only.
+//!
+//! It is also the probe for E22-T02: a test store key held in a throwaway
+//! keychain of its own, signing a synthetic checkpoint through the store's
+//! `Signer` trait ([`signing`]), and a self-signed code-signing identity in
+//! that keychain signing a release build of the MCP probe ([`codesign`]).
 
+pub mod codesign;
 pub mod keychain;
 pub mod log;
 pub mod screen;
 pub mod search;
+pub mod signing;
 pub mod synthetic;
 
 use std::fmt;

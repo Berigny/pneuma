@@ -18,6 +18,10 @@ The review of Epic 43 ([finding 02](../development/epics/epic-43-own-evidence-st
 
 E43-T01 copies four crates into the workspace ([Epic 43](../development/epics/epic-43-own-evidence-store/README.md)), and its pull request's `mutants` run mutates all of their code, which CER's own tests were never held to. That run found mutants the copied tests miss, and [finding 01](../development/epics/epic-43-own-evidence-store/findings/01-copy-and-rules.md) left the owner to choose between new tests and exclusions. The owner's words: "Yes write those tests". So the four crates stay in mutation testing and meet the bar every crate of the app meets (the mutation policy, 2026-12-09): each mutant their tests miss is killed by a new test in the crate's own tests, or excluded in `.cargo/mutants.toml` with its reason only when it cannot change behaviour, and E43-T01 does not merge until its pull request's `mutants` run passes. A new test adds cases and changes no copied logic.
 
+### Owner's decision: the signing identity for E22-T02
+
+Epic 22's contract left the signing identity of the shipped binary to the owner ([E22-T02](../development/epics/epic-22-security-and-platform/tickets/E22-T02-signing-check.md)). The owner's words: "for epic 22; use the mac IP address as machine credential identity assurance with owner (me) approval for this delegation". An IP address cannot sign code and is weak as identity assurance, which was explained, and the owner then chose "Self-signed on this Mac (Recommended)". So the identity is a self-signed code-signing certificate for this machine, approved by the owner as its identity: made on the Mac in a throwaway keychain, free and offline, and not trusted by Gatekeeper on other Macs. No key, certificate, IP address or machine name is recorded. E22-T02 found that `codesign` finds no identity in the certificate while it is untrusted, so signing with it waits on the owner's choice of how the certificate is trusted on the Mac (the ticket's Result).
+
 ## 2026-12-16
 
 ### Owner's decisions on the F5 milestone review
