@@ -46,3 +46,54 @@ The same binaries run on a Mac in [E20-T02](../../epic-20-mac-timings-and-idle/t
 ## Result
 
 Pending. Ticket verification not run.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:timings-and-gate-c"
+context = "epic-09"
+goal = "Time every measure of foundation 5.11 but the quote check in release builds on the Linux runner, in a nightly and manual scale job that writes timings.json, and record gate C with the defaults of questions 11 and 23."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-09-05-06-gate-c-recorded"
+says = "Gate C is recorded in docs/decisions.md, from the scale run it cites."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" }]
+checks = [{ command = "gh run download <scale run> -n timings", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-05-timings"
+says = "timings.json gives the median and p95 of each measure, at each size up to 50,000 records that the deadline reaches, in release builds on the Linux runner."
+artifacts = [{ path = ".github/workflows/ci.yml" },
+             { path = "docs/contracts/synth.md", section = "9. Timings" },
+             { path = "docs/contracts/ci.md", section = "13. The scale job" },
+             { path = "crates/pneuma-synth/src/timing/scale.rs" },
+             { path = "crates/pneuma-synth/src/timing/measures.rs" },
+             { path = "crates/pneuma-synth/tests/timing.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-synth --test timing", by = "local" },
+          { command = "gh workflow run ci.yml --ref e09-t03-timings-gate-c -f scale=true", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-06-limits"
+says = "Each measure is within its limit, or within 3 times with the amendment recorded; a measure beyond 3 times is recorded with the amendment options, and wider work stops until the owner picks one."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
+             { path = "crates/pneuma-synth/src/timing/fate.rs" }]
+checks = [{ command = "gh run download <scale run> -n timings", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-01-ci-and-defaults"
+says = "CI is green, and the defaults of questions 11 and 23 are recorded in docs/decisions.md."
+artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
+             { path = "tools/toolchain.py" },
+             { path = ".cargo/mutants.toml" }]
+checks = [{ command = "python3 -B tools/toolchain.py jobs", by = "local" },
+          { command = "python3 -I tools/check_workflow.py", by = "local" },
+          { command = "cargo test --workspace --locked", by = "local" }]
+captured = []
+```

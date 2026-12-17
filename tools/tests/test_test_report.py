@@ -319,7 +319,13 @@ class Workflow(unittest.TestCase):
             if name in JOBS:
                 continue
             with self.subTest(job=name):
-                self.assertFalse([s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")])
+                # Another artifact, such as the scale job's timings, is not a report.
+                uploads = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+                self.assertFalse(
+                    [s for s in uploads
+                     if str(s.get("with", {}).get("name", "")).startswith("test-report")
+                     or "test-report" in str(s.get("with", {}).get("path", ""))]
+                )
         self.assertEqual(tr.REPORTING, JOBS)
 
 
