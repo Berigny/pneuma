@@ -26,7 +26,7 @@ Turn the lock on and open the vault with Touch ID, then restore the vault from t
 | [E22-T02](../epic-22-security-and-platform/tickets/E22-T02-signing-check.md) and [E22-T03](../epic-22-security-and-platform/tickets/E22-T03-keychain-restore.md) | The signing identity and set-up, the keychain signer probe, and restore from a keychain-held recovery key. |
 | [E08-T06](../epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md) | `keys.recovery` and `restore`, with question 7's default and `x25519-dalek` 3.0.0. |
 | [E08-T01](../epic-08-erasure-and-recovery/tickets/E08-T01-key-file-rotation.md) | Key-file rotation through the `KeyStore` seam. |
-| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through CER's `Signer`. |
+| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through the store's `Signer`. |
 | [E23-T01](../epic-23-app-and-ingester/tickets/E23-T01-app-binary.md) | The app binary that holds the keys. |
 
 ## Planning artifacts

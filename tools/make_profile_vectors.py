@@ -18,29 +18,25 @@ bytes.
 
     python3 tools/make_profile_vectors.py           write the files
     python3 tools/make_profile_vectors.py --check   fail if a fresh run differs
-    python3 tools/make_profile_vectors.py --cer DIR also build CER's
-        `evidence` command at the pinned commit (under target/cer) and
-        assert that it gives every object's id as Python does, verifies
-        every object (refused ones included, since the profile check runs
-        after CER's), and hashes each schema file as Python does
+
+pneuma-profile's tests check every object's id, its acceptance by the
+evidence store's object check (refused ones included, since the profile
+check runs after the store's) and each schema file's hash in Rust, and
+tests/js/profile.mjs checks them again through the store's JavaScript
+reference kept under evidence/ (docs/contracts/profile.md, section 12).
 
 Every synthetic value here is made up: keys and ids are hashes of labels.
 """
 
 import hashlib
 import json
-import os
 import re
-import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
 from ref import ROOT, canon, profile, reason, run
 from ref.cases import cells
 
 ABOUT = "docs/contracts/profile.md section {}"
-PIN_RE = re.compile(r'evidence-core = \{ git = "[^"]+", rev = "([0-9a-f]{40})" \}')
 
 
 class Failed(Exception):
@@ -373,7 +369,8 @@ def build_objects():
 
 def mutate(rec, fn):
     """The sealed text of rec's object after fn changes it in place, with
-    content.hash recomputed when it has inline content, so CER accepts it."""
+    content.hash recomputed when it has inline content, so the store's object
+    check accepts it."""
     obj = profile.to_object(rec, TABLE)
     fn(obj)
     if "inline" in obj["content"] and obj["content"].get("media_type") == profile.JSON_MEDIA:
@@ -1156,113 +1153,6 @@ def contract_problems(markdown, files):
     return out
 
 
-# ---------------------------------------------------------------------------
-# Checks against CER
-
-
-def pinned():
-    m = PIN_RE.search((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
-    require(m is not None, "Cargo.toml pins evidence-core by rev")
-    return m.group(1)
-
-
-def evidence_command(cer):
-    """CER's evidence command, built at the checkout into target/cer."""
-    target = ROOT / "target" / "cer"
-    env = dict(os.environ, CARGO_TARGET_DIR=str(target))
-    base = ["cargo", "build", "--release", "--locked", "-p", "evidence-cli", "--manifest-path",
-            str(Path(cer) / "Cargo.toml")]
-    done = subprocess.run(base + ["--offline"], env=env, capture_output=True)
-    if done.returncode != 0:
-        done = subprocess.run(base, env=env, capture_output=True)
-    require(done.returncode == 0, "building CER's evidence command failed:\n" + done.stderr.decode(errors="replace"))
-    return target / "release" / "evidence"
-
-
-def cer_checks(cer):
-    head = subprocess.run(["git", "-C", cer, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    try:
-        require(head == pinned(), f"CER at {cer} is at {head or 'no commit'}, not the pinned {pinned()}")
-        exe = evidence_command(cer)
-
-        def cli(*args):
-            done = subprocess.run([str(exe), *args], capture_output=True, text=True)
-            return done.returncode, done.stdout.strip()
-        objects = build_objects()
-        _, named = build_bad()
-        n_ids = n_bad = 0
-        with tempfile.TemporaryDirectory() as tmp:
-            for case in objects["cases"]:
-                if "canonical" not in case["expect"]:
-                    continue
-                path = Path(tmp) / f"{case['name']}.json"
-                path.write_text(case["expect"]["canonical"], encoding="utf-8")
-                code_, out = cli("id", str(path))
-                require(code_ == 0 and out == case["expect"]["id"], f"{case['name']}: CER's id is {out}")
-                code_, out = cli("verify", str(path))
-                report = json.loads(out)
-                inline = "inline" in json.loads(case["expect"]["canonical"])["content"]
-                require(code_ == 0 and report["ok"] and report["content_checked"] == inline,
-                        f"{case['name']}: CER's verify says {out}")
-                n_ids += 1
-            for name, obj in named.items():
-                rid, text = profile.sealed_any(obj)
-                path = Path(tmp) / f"{name}.json"
-                path.write_text(text, encoding="utf-8")
-                code_, out = cli("verify", str(path))
-                report = json.loads(out)
-                require(code_ == 0 and report["ok"] and report["id"] == rid,
-                        f"{name}: a refused case must pass CER's own check first; CER says {out}")
-                n_bad += 1
-        for kind in profile.KINDS:
-            path = profile.SCHEMAS / f"{kind}@1.json"
-            code_, out = cli("file-hash", str(path))
-            require(code_ == 0 and out == TABLE[kind].hash, f"{kind}: CER's file hash is {out}")
-        node = node_checks(cer, objects, build_at(), build_periods())
-    except Failed as err:
-        raise SystemExit(f"profile: CER check failed: {err}") from None
-    sys.stderr.write(f"CER checks passed: {n_ids} ids and verifies, {n_bad} refused objects that CER accepts, "
-                     f"{len(profile.KINDS)} schema hashes; {node}\n")
-
-
-NODE_SCRIPT = """
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-const [dir] = process.argv.slice(1);
-const ev = await import(pathToFileURL(dir + "/tools/reference/evidence.mjs"));
-const log = await import(pathToFileURL(dir + "/tools/reference/log.mjs"));
-const job = JSON.parse(readFileSync(0, "utf8"));
-const out = {
-  ids: job.objects.map((text) => ev.objectId(ev.parseStrict(text))),
-  ats: job.ats.map(({ read, prevs }) =>
-    log.formatMillis(log.serviceAt(log.parseTimestamp(read), prevs.map(log.parseTimestamp)))),
-  secs: job.periods.map((at) => String(log.parseTimestamp(at).secs)),
-};
-process.stdout.write(JSON.stringify(out));
-"""
-
-
-def node_checks(cer, objects, ats, periods):
-    """The same ids, deterministic ats and seconds from CER's JavaScript
-    reference (CER tools/reference/evidence.mjs and log.mjs), run by Node.
-    Returns what ran; without Node it says so and checks nothing."""
-    texts = [c["expect"]["canonical"] for c in objects["cases"] if "canonical" in c["expect"]]
-    job = {"objects": texts, "ats": [c["input"] for c in ats["cases"]],
-           "periods": [c["input"]["at"] for c in periods["cases"]]}
-    try:
-        done = subprocess.run(["node", "--input-type=module", "-e", NODE_SCRIPT, "--", str(Path(cer).resolve())],
-                              input=json.dumps(job), capture_output=True, text=True)
-    except FileNotFoundError:
-        return "Node not found, so CER's JavaScript reference did not run"
-    require(done.returncode == 0, "CER's JavaScript reference failed:\n" + done.stderr)
-    got = json.loads(done.stdout)
-    want_ids = [json.loads(t)["id"] for t in texts]
-    require(got["ids"] == want_ids, "CER's objectId differs from Python's id")
-    require(got["ats"] == [c["expect"]["at"] for c in ats["cases"]], "CER's serviceAt and formatMillis differ")
-    require(got["secs"] == [c["expect"]["secs"] for c in periods["cases"]], "CER's parseTimestamp differs")
-    return f"Node: {len(want_ids)} ids, {len(got['ats'])} ats and {len(got['secs'])} times as CER's JavaScript gives them"
-
-
 def claims():
     """The numbers the contract's "Claims" table quotes, recomputed."""
     require(profile.PERIOD_SECS == 4 * profile.DAY_SECS == 345_600, "a period is four days, 345,600 seconds")
@@ -1287,5 +1177,5 @@ def build():
 
 
 if __name__ == "__main__":
-    sys.exit(run.main(sys.argv[1:], "profile", build, cer_checks=cer_checks, errors=profile.ERRORS,
+    sys.exit(run.main(sys.argv[1:], "profile", build, errors=profile.ERRORS,
                       contract_checks=contract_problems))

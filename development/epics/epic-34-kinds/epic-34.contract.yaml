@@ -12,7 +12,7 @@ governed_by:
   - "../../../docs/proposed.md"
 entry_requirements:
   - "A reviewer accepts E30-T99 and records epic-30-handoff-accepted. E34-T01 is the root task inside this plan, with its no-deps fact. E34-T07, E34-T08, E34-T09 and E34-T10 need no entry fact."
-  - "Tests use synthetic records only. CER stays at the pinned commit and is not changed."
+  - "Tests use synthetic records only. The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-34-01: "Put kinds in their parent's own dictionary, with 26 slots per open category and depth 3."
   - RULE-34-02: "Make the shared-kind rule live only as a new version of the links set."

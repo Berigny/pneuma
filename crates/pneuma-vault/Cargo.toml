@@ -12,7 +12,7 @@ license.workspace = true
 # never reaches the system's randomness itself: every nonce and key comes
 # through the Entropy seam.
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
-# CER at the pinned commit: the store, its items and receipts, and the
+# The evidence store: the store, its items and receipts, and the
 # evidence/0 values and clock rules the vault reads (foundation 3.2).
 pneuma-evidence.workspace = true
 pneuma-log.workspace = true

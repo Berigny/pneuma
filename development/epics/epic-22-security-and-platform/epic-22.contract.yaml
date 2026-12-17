@@ -13,7 +13,7 @@ entry_requirements:
   - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E22-T03 also needs epic-08-handoff-accepted. E22-T01 to E22-T04 are root tasks inside this plan."
   - "Probes use synthetic records and test keys made for the check, deleted afterwards."
   - "A dependency a probe adds passes the deny and msrv commands before Epic 24 or 25 takes it."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-22-01: "Use rmcp 3.12.1 with default features off and only server, macros and transport-io, tokio 1.54.1 at least and schemars 1.2.3. The deny and msrv jobs pass."
   - RULE-22-02: "Keep stdout for the protocol only, refusals as tool results and codes as decimal strings in every protocol revision from 2024-11-05 to 2026-07-28."

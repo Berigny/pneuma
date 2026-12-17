@@ -20,22 +20,28 @@ rules:
   - RULE-43-03: "Keep every record format's id and its bytes: evidence/0, store/0 and coordinate/0 read and write as before, every vector and scenario is unchanged, and every test of the workspace and of the thin MCP spike passes unchanged."
   - RULE-43-04: "Hold the copied crates to the app's rules without weakening a check. The scans, cargo-deny and the build at Rust 1.89 pass. Where copied code breaks a rule, the change keeps every byte the code writes and a test shows it, or the break is recorded in a finding for the owner."
   - RULE-43-05: "No build, test or CI job reads CER's repository or needs its token, and no document names CER as a live dependency: CER is named only as where the store came from."
-  - RULE-43-06: "The four crates meet the workspace's mutants bar, as the owner decided on 2026-12-17: every mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour, or, if it changes only what the store does for root, is caught by their tests run as root in the mutants workflow; and the pull request's mutants run passes. New tests add cases, and a time bound in each test binary, and change no copied logic. A change to copied code is allowed only to let a test reach a mutant (a test hook point that does nothing outside the crate's tests) or to drop an equivalent mutant that cargo-mutants cannot exclude, and it keeps every byte the code writes, which the tests show."
+  - RULE-43-06: "The four crates meet the workspace's mutants bar, as the owner decided on 2026-12-17: every mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour, or, if it changes only what the store does for root, is caught by their tests run as root in the mutants workflow; and the pull request's mutants run passes. New tests add cases, and a time bound in each test binary of pneuma-evidence, pneuma-coordinate and pneuma-log and in pneuma-store's unit tests, and change no copied logic. A change to copied code is allowed only to let a test reach a mutant (a test hook point that does nothing outside the crate's tests) or to drop an equivalent mutant that cargo-mutants cannot exclude, and it keeps every byte the code writes, which the tests show."
 open_items:
   - owner: "owner"
-    decision: "Whether the copied crates stay off the pure list, with the workspace lints they do not meet listed in their manifests, or are brought up to the app's rules in a later ticket that changes their code (finding 01)."
+    decision: "Whether the copied crates stay off the pure list, with the workspace lints they do not meet listed in their manifests, or are brought up to the app's rules in a later ticket that changes their code (finding 01). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): they stay off it, unwrap_used stays off, and pneuma-store's unsafe_code is to be allowed only on its five blocks (finding 02, R04), which E43-T03 makes."
     ticket: E43-T01
   - owner: "owner"
-    decision: "Whether scan/kept.toml, a list that pins files kept byte for byte, is how the scan passes CER's vectors that are not UTF-8, not JSON or named for the store's epoch field (finding 01; scan contract, reading 52)."
+    decision: "Whether scan/kept.toml, a list that pins files kept byte for byte, is how the scan passes CER's vectors that are not UTF-8, not JSON or named for the store's epoch field (finding 01; scan contract, reading 52). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): it is."
     ticket: E43-T01
   - owner: "owner"
-    decision: "Whether the repository secret PAT11 is deleted once E43-T02 shows CI passing without it."
+    decision: "Whether the repository secret PAT11 is deleted once E43-T02 shows CI passing without it, and with it PAT1, which the workflows read before PAT11, and CER_PAT, which no commit names (finding 02, R03). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): all three were deleted; revoking their tokens is the owner's step on GitHub."
     ticket: E43-T02
+  - owner: "owner"
+    decision: "Whether RULE-43-06 stands as written: wider than the decision of 2026-12-17, it admits mutants caught only by tests run as root, and changes to copied code that let a test reach a mutant or drop an equivalent one (finding 02, R02). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): it stands, its time bound worded as ci reading 54 has it (R06)."
+    ticket: E43-T99
+  - owner: "owner"
+    decision: "How the plans of other epics that still name CER as a live dependency are reworded, against RULE-43-05: sixteen contracts' entry lines, RULE-20-02, RULE-39-03, RULE-23-05, and E20-T01's criterion, Verification and Notes among them (finding 02, R01). Decided on 2026-12-17 (docs/decisions.md, \"Owner's decisions on the review of Epic 43\"): each is reworded on the E43-T99 fixes branch."
+    ticket: E43-T99
 handoff: "Provide the four crates in the workspace with their tests and vectors, the evidence/ folder and its SHA256SUMS, NOTICE, the scan's store rules and kept list, CI and docs that no longer read CER, the decision on the secret, and the ticket Results at the checked revision."
 implementation_status:
   scope: active
-  ticket_acceptance: not run
-  ci_on_github: not run
-  owner_decisions: "2026-12-17: the copied crates meet the mutants bar, with new tests rather than exclusions (RULE-43-06; docs/decisions.md)"
-  milestone_review: pending
-  hence_validation: "passes --strict with Hence 0.7.0 on the owner's Mac (E43-T01's Result)"
+  ticket_acceptance: "E43-T01 closed on CI run 49935615425 and mutants run 49927101990; E43-T02 closed on CI run 49955859371. E43-T03 (R04) built, waiting for CI. E43-T99 in review."
+  ci_on_github: "passes: run 49955859371 at 33f4d28, 10 of 10 jobs"
+  owner_decisions: "2026-12-17: the copied crates meet the mutants bar, with new tests rather than exclusions (RULE-43-06; docs/decisions.md); 2026-12-17: the review's recommended choices, R01 to R04 and R06 (docs/decisions.md, Owner's decisions on the review of Epic 43)"
+  milestone_review: "recorded in finding 02 at 48d4dfc: one must (R01), three should (R02 to R04) and eight nits"
+  hence_validation: "passes --strict with Hence 0.7.0 at 48d4dfc (finding 02)"

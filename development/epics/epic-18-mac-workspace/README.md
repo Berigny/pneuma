@@ -6,7 +6,7 @@ Set up the owner's Mac to build and check pneuma, install Hence, validate every 
 
 **Exit check** The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done.
 
-**Entry** Start when the owner's Mac is ready, with read access to the private CER repository ([INITIATION.md, Set up a Mac](../../INITIATION.md#set-up-a-mac)). No handoff comes in. E18-T01 is the root task inside this plan.
+**Entry** Start when the owner's Mac is ready ([INITIATION.md, Set up a Mac](../../INITIATION.md#set-up-a-mac)). No handoff comes in. When this epic ran, the build fetched the evidence store from CER's private repository, so the Mac had read access to it; since [Epic 43](../epic-43-own-evidence-store/README.md) the store is the app's own, copied from CER at `015d60cd`, and a Mac needs no access to CER. The tickets' Results record the set-up as it was. E18-T01 is the root task inside this plan.
 
 **Handoff** Provide a Mac clone whose local checks pass at a recorded revision, Hence installed at a recorded version, every plan validated with `--strict`, the backfilled plans of Epics 01 to 07 and the ticket Results to Epics 19 to 23. Continue with [Epic 19](../epic-19-client-tests/README.md), [Epic 20](../epic-20-mac-timings-and-idle/README.md), [Epic 21](../epic-21-model-and-quote-limits/README.md), [Epic 22](../epic-22-security-and-platform/README.md) and [Epic 23](../epic-23-app-and-ingester/README.md) after review.
 

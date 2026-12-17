@@ -16,7 +16,7 @@ governed_by:
 entry_requirements:
   - "A reviewer accepts E08-T99, E09-T99, E15-T99 and E16-T99 and records each handoff fact. E17-T01 is the root task inside this plan, so it gives no-deps-contract-freeze-gate-d."
   - "The owner's review of question 2 and question 5 is recorded in docs/decisions.md before gate D freezes the profile, outside F11.1's acceptance."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-17-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
   - RULE-17-02: "Freeze the profile's kinds, fields and schema hashes at gate D. After it, a shape change is a new profile version."

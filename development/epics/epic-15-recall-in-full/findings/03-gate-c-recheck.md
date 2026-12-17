@@ -17,7 +17,7 @@
 | Foundation 5.11, the limit | Exact recall, 1-3 terms with scope and filters, per-hit verification included: p95 at most 50 ms, at 50,000 records on the 4-core Linux runner. |
 | Foundation 5.11, when it is timed | First with the thin exact half (F4.5) at F6.3, then again with the full one (F9.1a), which must stay inside the same limit. |
 | F9.1a deliverables | The full order key, budgets, scope as a key range, siblings joined at query time, the snapshot and index identity, and hit verification through the vault. |
-| Gate C, Otherwise | Within 3 times: an amendment is recorded, for example a persistent index in a SQLite file opened with CER's exact `rusqlite`, or incremental verification. Beyond 3 times: wider work stops until the owner picks the amendment. |
+| Gate C, Otherwise | Within 3 times: an amendment is recorded, for example a persistent index in a SQLite file opened with the store's exact `rusqlite`, or incremental verification. Beyond 3 times: wider work stops until the owner picks the amendment. |
 | Risk 5, foundation 7.3 | Scale: recall, among others, is too slow at 50,000 records. Retired in F6 by gate C. |
 
 ## Consequence

@@ -7,14 +7,14 @@
 ## Tasks
 
 1. Refine the scope with the owner, and record who signs externally.
-2. Add the external signature to each checkpoint without changing CER: through its signer seam, or beside its own signature line.
+2. Add the external signature to each checkpoint without changing the store's record formats: through its signer seam, or beside its own signature line.
 3. Have the verifier check the external signature, so a rebuilt store fails without the anchor file alone.
 4. Keep the anchor file and its check as they are.
 
 ## Acceptance criteria
 
 - [ ] RULE-39-01 and RULE-39-03. Checkpoints carry a signature from outside the machine, and a rebuilt store is detected without relying on the anchor file alone.
-- [ ] RULE-39-03. CER stays at its pinned commit, unchanged.
+- [ ] RULE-39-03. The store's record formats keep their bytes: every vector under `evidence/` and `spikes/vectors/` is unchanged.
 - [ ] A case rebuilds a store and the verifier reports it.
 
 ## Verification

@@ -19,5 +19,5 @@
 | Decision | Who confirms | Evidence to record |
 |---|---|---|
 | Design 12 item 9, the idle-pass settings | The owner | An entry in `docs/decisions.md` that cites the Mac measures |
-| Question 25: if full flushes cost too much on a Mac, ask for a CER option and a new pin instead | The owner | An entry in `docs/decisions.md` that cites E20-T01's numbers |
+| Question 25: if full flushes cost too much on a Mac, change `pneuma-store` through a ticket instead, keeping its bytes | The owner | An entry in `docs/decisions.md` that cites E20-T01's numbers |
 | A gate C limit missed on the Mac: which amendment | The owner | An amendment in `docs/decisions.md`, beside gate C's record |

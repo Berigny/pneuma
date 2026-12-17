@@ -14,7 +14,7 @@ governed_by:
 entry_requirements:
   - "A reviewer accepts E07-T99, E09-T99 and E14-T99 and records each handoff fact. E15-T01 is the root task inside this plan, so it gives no-deps-exact-half."
   - "Gate C's recall re-check at F9.1a is recorded in docs/decisions.md. Within 3 times of the limit an amendment is recorded. Beyond 3 times, wider work stops until the owner picks the amendment."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-15-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
   - RULE-15-02: "Let only the exact half decide hits and abstention. Re-time recall in the scale job within gate C's limit of 50 ms at p95."

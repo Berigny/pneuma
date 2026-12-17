@@ -12,11 +12,11 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E39-T01 and E39-T02 are root tasks inside this plan, each with its no-deps fact."
   - "The owner refines the scope before E39-T01 starts, and decides who signs checkpoints externally."
   - "Tests use synthetic vaults only, and no key or secret is committed."
-  - "CER stays at the pinned commit and is not changed. External signing goes through CER's signer seam or beside it."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from. External signing goes through the store's signer seam or beside it."
 rules:
   - RULE-39-01: "Sign checkpoints from outside the machine, so a rebuilt store is detected without relying on the anchor file alone."
   - RULE-39-02: "Rotate keys so every event written before the rotation still verifies."
-  - RULE-39-03: "Keep CER unchanged at its pinned commit."
+  - RULE-39-03: "Keep the store's record formats and their bytes: a store written before this epic still verifies, and the store changes only through this epic's tickets."
 open_items:
   - owner: "owner"
     decision: "Scope to refine before starting, and who signs checkpoints externally."

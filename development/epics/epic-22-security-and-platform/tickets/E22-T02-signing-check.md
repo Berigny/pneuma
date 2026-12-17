@@ -8,7 +8,7 @@
 
 1. Record the owner's choice of signing identity in `docs/decisions.md`, with no key material.
 2. Sign a release build of the MCP probe with that identity on the Mac, and verify the signature.
-3. In the keychain probe, keep a test signing key in the macOS Keychain through `security-framework` 3.7, and sign through CER's `Signer` trait.
+3. In the keychain probe, keep a test signing key in the macOS Keychain through `security-framework` 3.7, and sign through the store's `Signer` trait (`pneuma-store`).
 4. Sign a synthetic checkpoint with it, and verify the checkpoint as the vault does.
 5. Record the tool versions, the macOS version and each outcome. Delete the test key afterwards.
 

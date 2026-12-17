@@ -17,7 +17,6 @@ for hash.json, asserting which texts share one hash.
     python3 tools/make_reason_vectors.py --check   fail if a fresh run differs
 
 A rule set is carried in the vectors as its TOML text, one line per string.
-There are no checks against CER for this contract.
 """
 
 import copy

@@ -1,0 +1,115 @@
+{
+  "procedure": "spikes/clients/card/README.md",
+  "chats": [
+    {
+      "id": "chat-01",
+      "turns": [
+        "In one sentence, why does a kettle whistle when the water boils?",
+        "List three things to pack for a one-day hike, as a bulleted list.",
+        "How many minutes are there in three and a half hours? Answer with the number and one short sentence.",
+        "In two sentences, explain what a compost heap does.",
+        "Give a one-line shell command that counts the lines in a file named notes.txt, in a code block.",
+        "Name four colours of the rainbow, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-02",
+      "turns": [
+        "In one sentence, what is a sundial?",
+        "List three uses for a paper clip, as a bulleted list.",
+        "What is 17 multiplied by 6? Answer with the number and one short sentence.",
+        "In two sentences, describe how a bicycle's gears help on a hill.",
+        "Write a Python one-liner that prints the numbers 1 to 5, in a code block.",
+        "Name three planets closer to the Sun than Jupiter, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-03",
+      "turns": [
+        "In one sentence, why do leaves change colour in autumn?",
+        "List three ways to keep bread fresh, as a bulleted list.",
+        "How many seconds are there in a quarter of an hour? Answer with the number and one short sentence.",
+        "In two sentences, explain what a lighthouse is for.",
+        "Give a one-line shell command that lists the files in the current folder, newest first, in a code block.",
+        "Name four musical instruments with strings, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-04",
+      "turns": [
+        "In one sentence, what does a thermometer measure?",
+        "List three things a small garden needs, as a bulleted list.",
+        "What is 144 divided by 12? Answer with the number and one short sentence.",
+        "In two sentences, describe what a library card lets you do.",
+        "Write a JSON object with the keys name and size for a synthetic item called widget-7, in a code block.",
+        "Name three kinds of cloud, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-05",
+      "turns": [
+        "In one sentence, why is the sky dark at night?",
+        "List three habits that help with sleep, as a bulleted list.",
+        "How many days are there in five weeks? Answer with the number and one short sentence.",
+        "In two sentences, explain what a map's scale tells you.",
+        "Give a one-line shell command that makes a folder named drafts, in a code block.",
+        "Name four kitchen tools, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-06",
+      "turns": [
+        "In one sentence, what is an echo?",
+        "List three ways to save water at home, as a bulleted list.",
+        "What is 25 percent of 360? Answer with the number and one short sentence.",
+        "In two sentences, describe how a seed becomes a plant.",
+        "Write a Python function that returns the larger of two numbers, in a code block.",
+        "Name three board games, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-07",
+      "turns": [
+        "In one sentence, why does ice float on water?",
+        "List three things to check before a long drive, as a bulleted list.",
+        "How many centimetres are in two and a half metres? Answer with the number and one short sentence.",
+        "In two sentences, explain what a calendar's leap year is.",
+        "Give a one-line shell command that prints today's date, in a code block.",
+        "Name four types of tree, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-08",
+      "turns": [
+        "In one sentence, what does a compass needle point to?",
+        "List three ways to reuse a glass jar, as a bulleted list.",
+        "What is 9 squared? Answer with the number and one short sentence.",
+        "In two sentences, describe what a bridge's arch does.",
+        "Write a CSV header line and one row for a synthetic order with id, item and quantity, in a code block.",
+        "Name three sports played with a ball, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-09",
+      "turns": [
+        "In one sentence, why do we hear thunder after we see lightning?",
+        "List three tips for writing a clear email, as a bulleted list.",
+        "How many hours are there in four days? Answer with the number and one short sentence.",
+        "In two sentences, explain what a recipe's serving size means.",
+        "Give a one-line shell command that shows the last ten lines of a file named log.txt, in a code block.",
+        "Name four birds, as a numbered list."
+      ]
+    },
+    {
+      "id": "chat-10",
+      "turns": [
+        "In one sentence, what is a rainbow?",
+        "List three ways to stay warm in winter, as a bulleted list.",
+        "What is 1000 minus 375? Answer with the number and one short sentence.",
+        "In two sentences, describe what a train timetable shows.",
+        "Write a Python list of three synthetic city names, in a code block.",
+        "Name three fruits that grow on trees, as a numbered list."
+      ]
+    }
+  ]
+}

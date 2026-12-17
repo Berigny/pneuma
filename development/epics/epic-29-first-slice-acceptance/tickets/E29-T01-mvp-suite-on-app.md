@@ -6,7 +6,7 @@
 
 ## Tasks
 
-1. Check out the app's build at the checked revision, with the pinned toolchain and CER at its pinned commit.
+1. Check out the app's build at the checked revision, with the pinned toolchain.
 2. Run the MVP matrix suite of [E17-T04](../../epic-17-freeze-and-hardening/tickets/E17-T04-mvp-suite.md) against that revision on MemLog and SqliteLog.
 3. Check that CI on GitHub is green at the same revision, the `no-network` and `macos` jobs included.
 4. Record each CI-runnable check with its result and the scenario or step that shows it. Mark the app halves of (a), (f), (h) and (r) as run by E29-T02 to E29-T04.

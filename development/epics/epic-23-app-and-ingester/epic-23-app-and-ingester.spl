@@ -79,7 +79,7 @@
 (given task-licence-notices)
 (meta task-licence-notices
   (description "E23-T04 Ship licence notices with the binary")
-  (acceptance "The binary carries every dependency's notices, collected by cargo-about 0.9.3, and CER's LICENSE and NOTICE."))
+  (acceptance "The binary carries every dependency's notices, collected by cargo-about 0.9.3, and the repository's LICENSE and NOTICE, which carry CER's notice."))
 (normally r-ready-licence-notices
   (and task-licence-notices epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
   ready-licence-notices)

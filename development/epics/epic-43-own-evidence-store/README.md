@@ -1,12 +1,12 @@
 # Epic 43 · The app's own evidence store
 
-**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) is built and waits for its CI run. E43-T02 needs it.
+**Status** Done. Epic 43 closed on 2026-12-17: the four crates are the app's own, their formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar. E43-T01 closed on CI run 49935615425 and mutants run 49927101990, E43-T02 on CI run 49955859371, E43-T03 and E43-T99 on CI run 49978953330.
 
 Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER. The owner decided this on 2026-12-16 ([design section 1](../../../docs/design.md#1-what-this-is)).
 
 **Exit check** The evidence store's four crates are the workspace's own, every record format keeps its id and its bytes, and nothing in the build, the tests, CI or the docs reads CER's repository.
 
-**Entry** None to wait for: the owner's decision is the entry. E43-T01 is a root task, and E43-T02 needs it.
+**Entry** None to wait for: the owner's decision is the entry. E43-T01 is a root task, E43-T02 needs it, and E43-T03 needs E43-T02.
 
 **Handoff** Provide the four crates with their tests and vectors, the `evidence/` folder and its `SHA256SUMS`, `NOTICE`, the scan's store rules and kept list, CI and docs that no longer read CER, the owner's decision on the secret, and the ticket Results at the checked revision. No epic waits for it.
 
@@ -33,13 +33,15 @@ Build and test the whole workspace on a machine that has never fetched CER.
 - [Hence SPL plan](epic-43-own-evidence-store.spl)
 - [Claim register](claim-register.yaml)
 - [Findings synthesis](findings/SYNTHESIS.md)
+- [The review](findings/02-review.md)
 
 ## Tickets
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E43-T01 · Copy CER's evidence store into the workspace](tickets/E43-T01-copy-crates.md) | engineer | None | Planned |
-| [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Planned |
-| [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md) and [E43-T02](tickets/E43-T02-retire-cer.md) | Planned |
+| [E43-T01 · Copy CER's evidence store into the workspace](tickets/E43-T01-copy-crates.md) | engineer | None | Done |
+| [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Done |
+| [E43-T03 · Allow unsafe code in pneuma-store only on its five libc blocks](tickets/E43-T03-store-unsafe.md) | engineer | [E43-T02](tickets/E43-T02-retire-cer.md) | Done |
+| [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md), [E43-T02](tickets/E43-T02-retire-cer.md) and [E43-T03](tickets/E43-T03-store-unsafe.md) | Done |
 
 The Node cross-check, its test and the `node` job's fetch of CER moved from E43-T02 into E43-T01: once Cargo no longer fetches CER, the test that found CER through Cargo's checkout fails, so the copy and the switch could not land without them. E43-T02 keeps the rest.

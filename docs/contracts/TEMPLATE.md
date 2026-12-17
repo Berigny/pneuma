@@ -4,13 +4,13 @@
 
 {One paragraph: what this contract fixes, the design sections it implements, and the crate built on it. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.}
 
-**Sources.** Design sections {n} ("design 5" means design section 5); foundation sections {n}; `docs/decisions.md` {entries}; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5` {files, where used}. Paths are marked CER, DSS or Ayva when they are not in this repository; DSS and Ayva are sources of ideas and test shapes, never of code.
+**Sources.** Design sections {n} ("design 5" means design section 5); foundation sections {n}; `docs/decisions.md` {entries}; the evidence store's crates and `evidence/`, copied from CER at commit `015d60cd` {files, where used}. Paths are marked CER, DSS or Ayva when they are not in this repository; DSS and Ayva are sources of ideas and test shapes, never of code.
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
-| `tools/make_<name>_vectors.py` | The generator: this contract's rules in Python, standard library only, over `tools/ref/`. It asserts every number in "Claims" and every rule before it writes anything. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector; `--cer DIR` adds checks against a CER checkout at the pinned commit. |
+| `tools/make_<name>_vectors.py` | The generator: this contract's rules in Python, standard library only, over `tools/ref/`. It asserts every number in "Claims" and every rule before it writes anything. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector. |
 | `tools/ref/<name>.py` | The reference: {what it computes}. |
 | `spikes/vectors/<name>/<file>.json` | {What its cases hold.} |
 
@@ -88,7 +88,7 @@ Changes that removal cannot make, each with the case that must fail (foundation 
 ## How this was checked
 
 - {What the generator asserts, and how long it runs.}
-- {Cross-checks against CER at the pinned commit, in Rust, Python or Node.}
+- {Cross-checks against the evidence store's own code, vectors or JavaScript reference, in Rust, Python or Node.}
 - {What the Rust tests compare with the vectors.}
 
 ## Readings

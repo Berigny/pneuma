@@ -10,11 +10,11 @@ another generator (tools/vectors.toml), and --check leaves it alone.
 
     python3 tools/make_codes_walks_vectors.py           write the files
     python3 tools/make_codes_walks_vectors.py --check   fail if a fresh run differs
-    python3 tools/make_codes_walks_vectors.py --cer DIR also check against CER
 
---cer names a CER checkout at the pinned commit. It adds checks against CER's
-own coordinate/0 vectors: that this script's canonical form gives CER's
-dictionary ids, and that blocks 0 to 6 use the 70 primes of `kernel/2`.
+Both modes also check against the evidence store's own coordinate/0
+vectors, kept under evidence/test-vectors/coordinate/ (evidence/README.md):
+that this script's canonical form gives the store's dictionary ids, and that
+blocks 0 to 6 use the 70 primes of `kernel/2`.
 
 Codes are always decimal strings in the files, never JSON numbers.
 """
@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "spikes" / "vectors"
+STORE_VECTORS = ROOT / "evidence" / "test-vectors" / "coordinate"
 
 # ---------------------------------------------------------------------------
 # Primes and blocks (spec section 1)
@@ -1423,8 +1424,9 @@ def build():
     return files
 
 
-def cer_checks(cer):
-    vec = Path(cer) / "test-vectors" / "coordinate"
+def store_checks(vec=STORE_VECTORS):
+    """The store's coordinate/0 vectors under vec: each valid dictionary's
+    id, and kernel/2's primes and families."""
     ids = json.loads((vec / "dictionaries.json").read_text())
     for case in ids["valid"]:
         # A prime written 7.0 or 58.99999999999999999 is the integer its double holds.
@@ -1435,7 +1437,7 @@ def cer_checks(cer):
     assert [f["prime"] for f in k2["facets"]] == P[:70]
     assert all(f["values"] == "multiset" for f in k2["families"])
     assert dictionary_id(k2) != dict_of(LATTICE).id
-    sys.stderr.write(f"CER checks passed: {len(ids['valid'])} dictionary ids; blocks 0-6 use the primes of `kernel/2`\n")
+    sys.stderr.write(f"store checks passed: {len(ids['valid'])} dictionary ids; blocks 0-6 use the primes of `kernel/2`\n")
 
 
 def owned(out):
@@ -1449,29 +1451,24 @@ def owned(out):
     return {r.as_posix() for r in rels if not any(part.startswith(".") for part in r.parts)}
 
 
-USAGE = "usage: make_codes_walks_vectors.py [--check] [--cer DIR]\n"
+USAGE = "usage: make_codes_walks_vectors.py [--check]\n"
 
 
 def parse_args(argv):
-    check, cer = False, None
-    rest = list(argv)
-    while rest:
-        a = rest.pop(0)
+    check = False
+    for a in argv:
         if a == "--check":
             check = True
-        elif a == "--cer" and rest:
-            cer = rest.pop(0)
         else:
             sys.stderr.write(USAGE)
             sys.exit(2)
-    return check, cer
+    return check
 
 
 def main():
-    check, cer = parse_args(sys.argv[1:])
+    check = parse_args(sys.argv[1:])
     files = build()
-    if cer:
-        cer_checks(cer)
+    store_checks()
     if check:
         bad = []
         for rel, text in files.items():

@@ -31,14 +31,6 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # CER is a private repository (docs/contracts/ci.md, section 11). Cargo
-  # fetches it with the git command, which takes this URL rewrite from the
-  # environment and so reaches CER with the token in the PAT11
-  # secret. The rewrite names CER's repository alone.
-  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-  GIT_CONFIG_COUNT: "1"
-  GIT_CONFIG_KEY_0: "url.https://x-access-token:${{ secrets.PAT11 }}@github.com/Berigny/CER_CENTR.insteadOf"
-  GIT_CONFIG_VALUE_0: "https://github.com/Berigny/CER_CENTR"
 
 jobs:
   # A pinned job installs the release rust-toolchain.toml names, which every
@@ -172,6 +164,19 @@ jobs:
       # offers, at the most verbose log level (spikes/mcp-probe).
       - name: The MCP probe's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked
+      # E22-T03: the keychain probe, outside the workspace with its own lock
+      # file: a synthetic vault's recovery key in a throwaway keychain the
+      # tests make in a temporary folder and delete, a restore from that key
+      # alone after two erasures, and the show-once screen
+      # (docs/contracts/ci.md, reading 56).
+      - name: The keychain probe's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
+      # E19-T04: the capture-card probe, a stdio MCP server with a local
+      # view, its view run in Node against a stand-in host, and the
+      # restatement eval's counting, on synthetic text only
+      # (docs/contracts/ci.md, reading 58).
+      - name: The capture-card probe's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v
       # The job's test report, kept as a run artifact for as long as the
       # repository allows (docs/contracts/ci.md, section 12).
       - name: The test report
@@ -236,6 +241,11 @@ jobs:
       # record can cite them.
       - name: The design-system evidence pilot's tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_design_system_evidence.py -v
+      # E19-T01: the client probe's compare script, the probe hook and the
+      # chat driver, on synthetic payloads only; the scripted chats need the
+      # owner's Claude Code login and never run here (spikes/clients).
+      - name: The client probe's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.
@@ -336,6 +346,13 @@ jobs:
           cargo +1.89.0 deny --manifest-path spikes/mcp-probe/Cargo.toml --locked --config deny.toml check
           cargo +1.89.0 tree --manifest-path spikes/mcp-probe/Cargo.toml --locked > /dev/null
           ! cargo +1.89.0 tree --manifest-path spikes/mcp-probe/Cargo.toml --locked -i chrono
+      # E22-T03: the keychain probe's own graph, with security-framework,
+      # checked as the MCP probe's is, with the chrono check last.
+      - name: The keychain probe under deny.toml, with no chrono
+        run: |
+          cargo +1.89.0 deny --manifest-path spikes/keychain-probe/Cargo.toml --locked --config deny.toml check
+          cargo +1.89.0 tree --manifest-path spikes/keychain-probe/Cargo.toml --locked > /dev/null
+          ! cargo +1.89.0 tree --manifest-path spikes/keychain-probe/Cargo.toml --locked -i chrono
 
   purity:
     name: dependency rules and pure crates

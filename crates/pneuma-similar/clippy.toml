@@ -10,8 +10,8 @@
 # A pure crate reads its inputs as arguments: it never touches files,
 # clocks, threads, processes or the network, uses integers only, and uses
 # ordered maps so that iteration order never varies between processes. These
-# lists name the std items that reach those, after CER's
-# crates/evidence-coordinate/clippy.toml at the pinned commit, so clippy finds
+# lists name the std items that reach those, after the evidence store's
+# crates/pneuma-coordinate/clippy.toml, copied from CER, so clippy finds
 # a use however it is written: a braced import, an alias or a method call.
 # They add the float types, the process's environment and standard streams,
 # and the per-process hash seed, none of which is an input (foundation 2.4).

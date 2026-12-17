@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-# CER at the pinned commit: its verifiers, an export's files, and the line
+# The evidence store: its verifiers, an export's files, and the line
 # and entry forms the checks read (foundation 3.2).
 pneuma-evidence.workspace = true
 pneuma-log.workspace = true

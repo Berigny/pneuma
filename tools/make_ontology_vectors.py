@@ -10,7 +10,6 @@ no generated rule text holds a mapping's confidence.
     python3 tools/make_ontology_vectors.py --check   fail if a fresh run differs
 
 All modules, mapping sets and reports are synthetic, with fictional IRIs.
-There are no checks against CER for this contract.
 """
 
 import sys

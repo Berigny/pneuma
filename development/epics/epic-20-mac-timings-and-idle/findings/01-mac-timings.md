@@ -18,9 +18,9 @@
 | Where gate C is timed | Release builds on the CI runner (4 cores, Linux), median and p95 in `timings.json`. |
 | The limits | Recall p95 50 ms; quote check p95 100 ms; full recount 60 s; capture wait during an idle batch p95 250 ms; erase one 5 s; index load 2 s and rebuild 60 s; verify 60 s; brute-force similarity p95 50 ms; index memory 300 MB. |
 | CER's numbers | From a probe of CER's own benchmark on Linux, not macOS. |
-| Durable writes | CER's writer sets no full-flush pragma. Question 25's default calls `sync_durable` on `store/log.db-wal` after each `commit` and before the receipt, with CER unchanged. On macOS, `File::sync_all` is expected to issue `F_FULLFSYNC`. The cost per batch is to be measured on a Mac. |
+| Durable writes | The store's writer, as it came from CER, sets no full-flush pragma. Question 25's default calls `sync_durable` on `store/log.db-wal` after each `commit` and before the receipt, with the store's code unchanged. On macOS, `File::sync_all` is expected to issue `F_FULLFSYNC`. The cost per batch is to be measured on a Mac. |
 | The macos job | It checks the build and runs tests. It times nothing and does not test the disk. |
 
 ## Consequence
 
-No limit is known to hold on a Mac. [E20-T02](../tickets/E20-T02-mac-timings.md) runs the same binaries on the Mac and marks each limit met or not, and [E20-T01](../tickets/E20-T01-flush-cost.md) measures the flush cost. If full flushes cost too much, question 25's alternative is a CER option and a new pin, which is the owner's choice. CER is never changed here.
+No limit is known to hold on a Mac. [E20-T02](../tickets/E20-T02-mac-timings.md) runs the same binaries on the Mac and marks each limit met or not, and [E20-T01](../tickets/E20-T01-flush-cost.md) measures the flush cost. If full flushes cost too much, question 25's alternative is a full-flush option in `pneuma-store`, through a ticket that keeps every byte the store writes, which is the owner's choice. The store's code is not changed here.

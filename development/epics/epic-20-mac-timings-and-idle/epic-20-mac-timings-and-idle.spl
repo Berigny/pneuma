@@ -52,7 +52,7 @@
 (given task-flush-cost)
 (meta task-flush-cost
   (description "E20-T01 Measure the full-flush cost on a Mac")
-  (acceptance "The cost per batch of sync_durable on store/log.db-wal after each commit, and on pneuma's own files, is measured on the Mac and recorded with CER unchanged."))
+  (acceptance "The cost per batch of sync_durable on store/log.db-wal after each commit, and on pneuma's own files, is measured on the Mac and recorded with the store's crates unchanged."))
 (normally r-ready-flush-cost
   (and task-flush-cost epic-18-handoff-accepted epic-07-handoff-accepted no-deps-flush-cost)
   ready-flush-cost)

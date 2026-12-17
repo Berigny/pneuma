@@ -26,4 +26,4 @@ This plan reads "key rotation" as rotating the checkpoint signing key, since the
 
 ## Consequence
 
-E39-T01 adds a signature from outside the machine without changing CER. E39-T02 rotates the signing key so that every earlier event and checkpoint still verifies. [E39-T01](../tickets/E39-T01-external-checkpoint-signing.md) · [E39-T02](../tickets/E39-T02-key-rotation.md)
+E39-T01 adds a signature from outside the machine without changing the store's record formats. E39-T02 rotates the signing key so that every earlier event and checkpoint still verifies. [E39-T01](../tickets/E39-T01-external-checkpoint-signing.md) · [E39-T02](../tickets/E39-T02-key-rotation.md)

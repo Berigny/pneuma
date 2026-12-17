@@ -21,8 +21,7 @@ reading would change is checked against a run under each.
     python3 tools/make_grades_vectors.py           write the files
     python3 tools/make_grades_vectors.py --check   fail if a fresh run differs
 
-There are no checks against CER for this contract. Every record id here is
-made up: a hash of a label.
+Every record id here is made up: a hash of a label.
 """
 
 import hashlib

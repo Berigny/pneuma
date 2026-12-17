@@ -5,8 +5,8 @@
 //! `sha256:` and the lowercase hex SHA-256 of that value's canonical bytes
 //! (RFC 8785), so TOML formatting and order never change it, and any change
 //! of meaning does. The engine computes it itself; `pneuma-decide`, which may
-//! depend on CER, tests that it equals CER's `canon::digest` of the same
-//! value (foundation section 3.3).
+//! depend on the evidence store, tests that it equals the store's
+//! `canon::digest` of the same value (foundation section 3.3).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

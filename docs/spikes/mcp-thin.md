@@ -6,7 +6,7 @@
 
 | Path | What it holds |
 |---|---|
-| `spikes/mcp-thin/Cargo.toml`, `Cargo.lock` | The crate `pneuma-mcp-thin`, in its own workspace, with its own committed lock file. It depends on the workspace crates by path and on CER at the pinned commit. rmcp 3.12.1 with default features off and `server`, `macros` and `transport-io`; tokio 1.54.1 or later; schemars 1.2.3. `chrono` is not in its tree. |
+| `spikes/mcp-thin/Cargo.toml`, `Cargo.lock` | The crate `pneuma-mcp-thin`, in its own workspace, with its own committed lock file. It depends on the workspace crates by path, the evidence store's among them; it reads no other repository. rmcp 3.12.1 with default features off and `server`, `macros` and `transport-io`; tokio 1.54.1 or later; schemars 1.2.3. `chrono` is not in its tree. |
 | `spikes/mcp-thin/src/args.rs` | The command line. |
 | `spikes/mcp-thin/src/hook.rs` | `pneuma-mcp-thin hook`: one Claude Code hook call written into the spool, with the transcript read at a stop. |
 | `spikes/mcp-thin/src/spool.rs` | The spool's entries, and each entry as the capturer's hook events. |

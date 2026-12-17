@@ -1,6 +1,6 @@
 # Epic 22 · Security and platform checks
 
-**Status** In progress. It took the epic-18 handoff on 2026-12-16. [E22-T04](tickets/E22-T04-hostile-markdown.md) is done: hostile record text renders inert, checked in CI's `macos` job. [E22-T01](tickets/E22-T01-mcp-library-check.md) is done: rmcp 3.12.1 passes in every protocol revision it offers, checked in CI's `macos`, `msrv` and `deny` jobs. It took the epic-08 handoff on 2026-12-17, so keychain restore is ready. E22-T02 waits for the owner's choice of signing identity.
+**Status** In progress. It took the epic-18 handoff on 2026-12-16. [E22-T04](tickets/E22-T04-hostile-markdown.md) is done: hostile record text renders inert, checked in CI's `macos` job. [E22-T01](tickets/E22-T01-mcp-library-check.md) is done: rmcp 3.12.1 passes in every protocol revision it offers, checked in CI's `macos`, `msrv` and `deny` jobs. It took the epic-08 handoff on 2026-12-17. [E22-T03](tickets/E22-T03-keychain-restore.md) is done: restore from the keychain-held key alone after two erasures, and a show-once screen, checked in CI's `macos` job. E22-T02 waits for the owner's choice of signing identity.
 
 Run the security and platform checks foundation 8.1 leaves outside: the Rust MCP library and protocol revisions, signing, key restore with the keychain, and hostile markdown.
 
@@ -26,7 +26,7 @@ Send a record with hostile markdown to the rendering prototype: no script runs a
 | [The codes-and-walks spike](../../../docs/spikes/codes-and-walks.md) | The 194-bit code in `spikes/vectors/round-trip.json`, and the double it must never become. |
 | [E08-T06](../epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md) | `keys.recovery` and `restore` from the recovery secret alone, with question 7's default. |
 | [E08-T01](../epic-08-erasure-and-recovery/tickets/E08-T01-key-file-rotation.md) and [E08-T02](../epic-08-erasure-and-recovery/tickets/E08-T02-erasure-steps.md) | Key-file rotation and erasure, which the restore test runs twice. |
-| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through CER's `Signer`, which the keychain signer probe signs. |
+| [E08-T04](../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md) | Checkpoints through the store's `Signer`, which the keychain signer probe signs. |
 
 ## Planning artifacts
 
@@ -41,7 +41,7 @@ Send a record with hostile markdown to the rendering prototype: no script runs a
 |---|---|---|---|
 | [E22-T01 · Check the Rust MCP library and protocol revisions](tickets/E22-T01-mcp-library-check.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Done |
 | [E22-T02 · Check signing on macOS](tickets/E22-T02-signing-check.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
-| [E22-T03 · Test key restore with the keychain](tickets/E22-T03-keychain-restore.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Planned |
+| [E22-T03 · Test key restore with the keychain](tickets/E22-T03-keychain-restore.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Done |
 | [E22-T04 · Test hostile markdown rendering](tickets/E22-T04-hostile-markdown.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Done |
 | [E22-T99 · Finalise and hand off](tickets/E22-T99-finalise.md) | reviewer | [E22-T01](tickets/E22-T01-mcp-library-check.md), [E22-T02](tickets/E22-T02-signing-check.md), [E22-T03](tickets/E22-T03-keychain-restore.md) and [E22-T04](tickets/E22-T04-hostile-markdown.md) | Planned |
 

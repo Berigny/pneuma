@@ -1,10 +1,7 @@
-"""A generator's three modes, shared by every tools/make_<name>_vectors.py.
+"""A generator's two modes, shared by every tools/make_<name>_vectors.py.
 
     python3 tools/make_<name>_vectors.py           write the files
     python3 tools/make_<name>_vectors.py --check   fail if a fresh run differs
-    python3 tools/make_<name>_vectors.py --cer DIR also run the checks against
-                                                   a CER checkout at the
-                                                   pinned commit
 
 The generator's build() asserts its contract's numbers and rules and returns
 {file name: envelope}, for the files of spikes/vectors/<name>/. Before
@@ -24,7 +21,7 @@ import sys
 
 from . import ROOT, canon, cases, envelope
 
-USAGE = "usage: {script} [--check] [--cer DIR]\n"
+USAGE = "usage: {script} [--check]\n"
 
 
 def plural(n, word):
@@ -33,18 +30,14 @@ def plural(n, word):
 
 
 def parse_args(argv):
-    """(check, cer), or None for arguments the modes do not take."""
-    check, cer = False, None
-    rest = list(argv)
-    while rest:
-        arg = rest.pop(0)
+    """check, or None for arguments the modes do not take."""
+    check = False
+    for arg in argv:
         if arg == "--check":
             check = True
-        elif arg == "--cer" and rest:
-            cer = rest.pop(0)
         else:
             return None
-    return check, cer
+    return check
 
 
 def problems(name, files, root=ROOT, errors=None, decimal_members=(), contract_checks=None):
@@ -107,13 +100,12 @@ def differences(folder, texts):
     return bad
 
 
-def main(argv, name, build, cer_checks=None, root=ROOT, errors=None, decimal_members=(), script=None,
+def main(argv, name, build, root=ROOT, errors=None, decimal_members=(), script=None,
          contract_checks=None):
     """Run a generator; returns the exit status.
 
     name: the contract, its folder under spikes/vectors/ and the middle of
     the generator's file name. build: () -> {file name: envelope}.
-    cer_checks: (cer_dir) -> None, raising on a failed check.
     contract_checks: (contract text, {file name: envelope}) -> [problem], each
     a line naming what in the contract the build does not match.
     """
@@ -121,13 +113,8 @@ def main(argv, name, build, cer_checks=None, root=ROOT, errors=None, decimal_mem
     if args is None:
         sys.stderr.write(USAGE.format(script=script or f"make_{name.replace('-', '_')}_vectors.py"))
         return 2
-    check, cer = args
+    check = args
     files = build()
-    if cer:
-        if cer_checks is None:
-            sys.stderr.write(f"{name}: no checks against CER for this contract\n")
-        else:
-            cer_checks(cer)
     found, texts = problems(name, files, root, errors, decimal_members, contract_checks)
     if found:
         done = "nothing compared" if check else "nothing written"

@@ -107,7 +107,7 @@ Each gate is a claim in its epic's claim register, and its result is a fact in t
 | [15 · Recall in full](epics/epic-15-recall-in-full/README.md) | Epics 07, 09 and 14 | two-clients: a decision captured by one synthetic client is recalled verified by the other. |
 | [16 · Run the idle pass and the full verifier](epics/epic-16-idle-pass-and-verifier/README.md) | Epics 08 and 15 | idle-rerun's second run appends nothing, and the verifier finds each planted edit. |
 | [17 · Freeze the profile and harden](epics/epic-17-freeze-and-hardening/README.md) | Epics 08, 09, 15 and 16 | Gate D holds as a checklist CI runs, and the MVP suite passes on both log kinds. |
-| [18 · Set up the Mac and Hence](epics/epic-18-mac-workspace/README.md) | The owner's Mac, with read access to CER's private repository | The checks pass on the Mac, every plan validates in Hence, and the backfill matches the ticket Results. |
+| [18 · Set up the Mac and Hence](epics/epic-18-mac-workspace/README.md) | The owner's Mac | The checks pass on the Mac, every plan validates in Hence, and the backfill matches the ticket Results. |
 | [19 · Test real clients and capture cards](epics/epic-19-client-tests/README.md) | Epic 18 | Each client and capture-card test has a result, and the owner picks the capture paths. |
 | [20 · Time the Mac and set the idle pass](epics/epic-20-mac-timings-and-idle/README.md) | Epics 18, 07, 09 and 16 | Mac timings sit beside the Linux runner's, and the owner's idle-pass settings are recorded. |
 | [21 · Choose the similarity model and quote limits](epics/epic-21-model-and-quote-limits/README.md) | Epics 18, 09 and 13, and the owner's approval of the test text | Two runs give identical inferred lists, and at least 300 labelled pairs bound false use. |

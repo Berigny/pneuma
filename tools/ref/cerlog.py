@@ -1,15 +1,16 @@
-"""A small model of CER's MemLog, for the anchor file's vectors
-(docs/contracts/vault.md, section 14). Standard library only.
+"""A small model of the evidence store's MemLog, for the anchor file's
+vectors (docs/contracts/vault.md, section 14). Standard library only. The
+store came from CER, which the module's name recalls (design section 1).
 
 The anchor file holds a store's newest checkpoint and its witness line, so
-its vectors need what CER writes for a log played from a script: the
+its vectors need what the store writes for a log played from a script: the
 genesis and its author attestation, objects appended one batch each, and
 checkpoints with their witnesses, under a ScriptClock and a SeedSigner, at
 epoch 1. This module writes the same objects, attestations and entries as
-CER at the pinned commit (crates/evidence-store/src/intake.rs,
-crates/evidence-log/src/{genesis,checkpoint,entry,clock,merkle}.rs and
-crates/evidence-core/src/attest.rs), and the Rust test
-crates/pneuma-vault/tests/vectors.rs plays every script on CER's own
+the store's crates (crates/pneuma-store/src/intake.rs,
+crates/pneuma-log/src/{genesis,checkpoint,entry,clock,merkle}.rs and
+crates/pneuma-evidence/src/attest.rs), and the Rust test
+crates/pneuma-vault/tests/vectors.rs plays every script on the store's own
 MemLog and compares the bytes. It models nothing else: no SQLite, no
 heads, no refusals.
 
@@ -37,7 +38,7 @@ CHECKPOINT_MEMBERS = ("head", "log", "root", "size", "v")
 
 
 def canonical(value):
-    """RFC 8785 text, as CER's canon::canonicalize writes it."""
+    """RFC 8785 text, as the store's canon::canonicalize writes it."""
     return profile._rfc8785(value)
 
 
@@ -72,7 +73,7 @@ def seal(obj):
 
 def store_object(schema, subject, inline, signer, at, prev):
     """A sealed object the store authors about one of its own subjects
-    (CER genesis.rs, store_object)."""
+    (pneuma-log genesis.rs, store_object)."""
     return seal({
         "v": profile.VERSION,
         "op": "assert",
@@ -95,14 +96,14 @@ def checkpoint_content(log_id, size, head, root_text):
 
 
 def checkpoint_object(log_id, size, head, root_text, signer, at, prev):
-    """A checkpoint object (CER checkpoint.rs, Checkpoint::object)."""
+    """A checkpoint object (pneuma-log checkpoint.rs, Checkpoint::object)."""
     return store_object((CHECKPOINT_REF, CHECKPOINT_HASH), ("checkpoint", log_id),
                         checkpoint_content(log_id, size, head, root_text), signer, at,
                         [prev] if prev else [])
 
 
 def attest(seed, object_id, purpose, signer, at):
-    """An attestation/0 value, signed (CER attest.rs, sign)."""
+    """An attestation/0 value, signed (pneuma-evidence attest.rs, sign)."""
     unsigned = {"v": "attestation/0", "object": object_id, "purpose": purpose, "signer": signer,
                 "key": store_key(seed), "at": at}
     sig = ed25519.sign(seed, canonical(unsigned).encode("utf-8"))
@@ -227,7 +228,7 @@ def to_text(d):
 
 class Log:
     """A MemLog at epoch 1 under a scripted clock: each batch reads the
-    clock once, as CER's writer does."""
+    clock once, as the store's writer does."""
 
     def __init__(self, name, seed, clock):
         self.name, self.seed = name, seed

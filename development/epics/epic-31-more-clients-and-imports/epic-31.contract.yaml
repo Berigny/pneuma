@@ -12,7 +12,7 @@ entry_requirements:
   - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E31-T01 and E31-T02 are root tasks inside this plan, each with its no-deps fact."
   - "The owner refines the scope before either ticket starts: which clients and imports come first."
   - "Every client and import is tested on scripted synthetic chats and synthetic exports only, in throwaway projects."
-  - "CER stays at the pinned commit and is not changed."
+  - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
 rules:
   - RULE-31-01: "Test every client and import on scripted synthetic chats and synthetic exports only."
   - RULE-31-02: "Treat each client as its own capture path with its own tests and taint signals."

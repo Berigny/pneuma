@@ -43,11 +43,11 @@ cargo +1.89.0 deny --locked check
 
 ## Notes
 
-[INITIATION.md, Set up a Mac](../../../INITIATION.md#set-up-a-mac) lists the set-up and the local checks. The pin is section 6 of the [CI contract](../../../../docs/contracts/ci.md#6-the-pin), and CER's access is [section 11](../../../../docs/contracts/ci.md#11-cer-a-private-repository).
+[INITIATION.md, Set up a Mac](../../../INITIATION.md#set-up-a-mac) lists the set-up and the local checks. The pin is section 6 of the [CI contract](../../../../docs/contracts/ci.md#6-the-pin), and CER's access, as it was when this ticket ran, is [section 11](../../../../docs/contracts/ci.md#11-cer-a-private-repository).
 
 The `macos` job already runs `cargo check` and the spike's tests on macos-latest ([ci.md, section 9](../../../../docs/contracts/ci.md#9-the-macos-job)). This ticket runs the whole suite on a real Mac, which the rest of phase 0 needs.
 
-[AGENTS.md](../../../../AGENTS.md#cer): CER is a pinned dependency and is never modified. [Finding 01](../findings/01-mac-requirements.md) lists what the Mac needs.
+Task 2 and the criteria that name CER record the set-up when CER was a pinned dependency. Since [Epic 43](../../epic-43-own-evidence-store/README.md) the evidence store is the app's own, copied from CER at `015d60cd` ([AGENTS.md](../../../../AGENTS.md#the-evidence-store)), and a Mac needs no access to CER. [Finding 01](../findings/01-mac-requirements.md) lists what the Mac needs.
 
 ## Result
 
