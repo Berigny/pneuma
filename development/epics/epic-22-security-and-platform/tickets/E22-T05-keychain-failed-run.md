@@ -15,9 +15,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-22-04. The failed run makes its keychain in a new folder, and a flag shows it held the recovery key and the shown mark before it panicked.
-- [ ] RULE-22-04. After the failed run its keychain file and items are gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were.
-- [ ] The keychain probe's tests, fmt and clippy pass, and `tests/restore.rs` is the only file of E22-T03's record that changes.
+- [x] RULE-22-04. The failed run makes its keychain in a new folder, and a flag shows it held the recovery key and the shown mark before it panicked.
+- [x] RULE-22-04. After the failed run its keychain file and items are gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were.
+- [x] The keychain probe's tests, fmt and clippy pass, and `tests/restore.rs` is the only file of E22-T03's record that changes.
 
 ## Verification
 
@@ -56,6 +56,10 @@ Open. Built on 2026-12-17 on the owner's Mac, macOS 26.5.2 (25F84) on x86_64, ru
 
 No dialog appeared, and the login keychain, the default keychain and the search list were never named. In CI the `macos` job runs the test in the keychain probe's step (CI contract, reading 56); at close the claims cite it by id in `test-report-macos`, `pneuma-keychain-probe::restore::the_keychain_is_a_throwaway_file_gone_pass_or_fail`.
 
+## Closed
+
+**Closed on 2026-12-17.** Put on main as `c7069bf` with no pull request, as the owner asked; main's CI run 50043000947 passed 10 of 10 jobs, and the record is pinned at that commit. The two test claims cite `the_keychain_is_a_throwaway_file_gone_pass_or_fail` by name from that run's `macos` test report. The plan's task `keychain-failed-run` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -65,31 +69,32 @@ trace = "ticket-walk/0"
 subject = "task:keychain-failed-run"
 context = "epic-22"
 goal = "The keychain probe's throwaway-keychain test reaches its failed run: it holds the recovery key in a new folder, panics, and its keychain is gone."
+commit = "c7069bf49e80e58962d6901f337e6e085c826cad"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-22-04-failed-run-held"
 says = "The failed run makes its keychain in a new folder, and a flag shows it held the recovery key and the shown mark before it panicked."
-artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" }]
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs", sha256 = "5adc34cd4c110a4fb142efe656f2a48c4420bb64452095b3b9d0fe095d564dee" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail", by = "local" }]
-captured = []
+captured = [{ run = "50043000947", job = "macos", test = "pneuma-keychain-probe::restore::the_keychain_is_a_throwaway_file_gone_pass_or_fail", report = "2eb9f6dbc2e5afdf7f459d72b18c68b9ef30a497d20120afd2b0db1e68caa12c" }]
 
 [[claim]]
 id = "rule-22-04-failed-run-gone"
 says = "After the failed run its keychain file and items are gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were."
-artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" },
-             { path = "spikes/keychain-probe/src/keychain.rs" }]
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs", sha256 = "5adc34cd4c110a4fb142efe656f2a48c4420bb64452095b3b9d0fe095d564dee" },
+             { path = "spikes/keychain-probe/src/keychain.rs", sha256 = "d9ccea77c610b7245984b28f5838e257362428c13eac162de885f702c37eceec" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail", by = "local" }]
-captured = []
+captured = [{ run = "50043000947", job = "macos", test = "pneuma-keychain-probe::restore::the_keychain_is_a_throwaway_file_gone_pass_or_fail", report = "2eb9f6dbc2e5afdf7f459d72b18c68b9ef30a497d20120afd2b0db1e68caa12c" }]
 
 [[claim]]
 id = "probe-checks-pass"
 says = "The keychain probe's tests, fmt and clippy pass, and tests/restore.rs is the only file of E22-T03's record that changes."
-artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T05-keychain-failed-run.md", section = "Result" }]
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs", sha256 = "5adc34cd4c110a4fb142efe656f2a48c4420bb64452095b3b9d0fe095d564dee" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T05-keychain-failed-run.md", section = "Result", sha256 = "16a4a6ca2f335f19e71dcd9380731e22e3fe748b385e96c33d76e4c397b6ffd8" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked", by = "local" },
           { command = "cargo fmt --manifest-path spikes/keychain-probe/Cargo.toml --check", by = "local" },
           { command = "cargo clippy --manifest-path spikes/keychain-probe/Cargo.toml --all-targets --locked -- -D warnings", by = "local" },
           { command = "git diff --stat 2554a6c -- spikes/keychain-probe/src/keychain.rs spikes/keychain-probe/src/synthetic.rs spikes/keychain-probe/src/screen.rs spikes/keychain-probe/src/search.rs spikes/keychain-probe/src/log.rs spikes/keychain-probe/tests/restore.rs spikes/keychain-probe/Cargo.toml spikes/keychain-probe/Cargo.lock crates/pneuma-vault/src/recovery.rs", by = "local" }]
-captured = []
+captured = [{ run = "50043000947", job = "macos" }]
 ```
