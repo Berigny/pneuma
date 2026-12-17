@@ -218,9 +218,9 @@ def run_report(root, out, err):
 # --- The workflow rules -------------------------------------------------------------
 
 # Jobs that must take the pin, by workflow. Any other job that runs Rust
-# takes it too, unless it is one of OWN or STABLE. F6.3 adds scale.
+# takes it too, unless it is one of OWN or STABLE.
 PINNED = {
-    CI: ("rust", "vectors", "no-network", "macos", "purity", "scan"),
+    CI: ("rust", "vectors", "no-network", "macos", "purity", "scan", "scale"),
     MUTANTS: ("mutants", "hand-mutants"),
 }
 # Jobs in ci.yml with a toolchain of their own, which every Cargo command

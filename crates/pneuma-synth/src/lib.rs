@@ -15,6 +15,9 @@
 //! - [`generate`] is the generated vault's plan, `pneuma-generated/0`, from
 //!   one seed and a count of records, and [`shape`] its statistics, read
 //!   from a plan or from the vault built from it (section 7).
+//! - [`timing`] is foundation 5.11's measures but the quote check, each a
+//!   release binary `pneuma-time-<measure>`, and the `scale` job's driver,
+//!   `pneuma-time-scale`, which writes `timings.json` (section 9).
 //!
 //! Nothing depends on this crate, not even as a dev-dependency (foundation
 //! 3.2). The spine of foundation 6.1 is `tests/spine.rs`.
@@ -25,12 +28,14 @@ mod runner;
 pub mod scenario;
 pub mod shape;
 mod texts;
+pub mod timing;
 mod watched;
 pub mod words;
 
 pub use error::{RunError, ScenarioError};
 pub use runner::{
-    advance, hook_event, paste_event, report_outcome, NoSync, Runner, Trace, KEK, VAULT,
+    advance, hook_event, micros, paste_event, report_outcome, Delivered, NoSync, Runner, Trace,
+    KEK, VAULT,
 };
 pub use scenario::{Scenario, FORMAT};
 pub use texts::VaultTexts;

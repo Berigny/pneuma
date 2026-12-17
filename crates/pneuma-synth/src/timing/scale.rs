@@ -1,0 +1,402 @@
+//! The `scale` job's driver, `pneuma-time-scale` (contract section 9.5):
+//! every measure, each in a process of its own, at each size in turn,
+//! inside one deadline, then `timings.json` with each measure's limit from
+//! foundation 5.11 and its verdict.
+//!
+//! The fate cases and similarity come first, similarity twice so the two
+//! runs' lists can be compared; then, at each size, `write` builds the
+//! plan's vault under a folder of its own and the other measures read it,
+//! those that write to it last. A measure the deadline reaches is killed
+//! and recorded as such; `write` and `recount` are given what is left as
+//! their budget, so each stops itself and says how far it got. A size
+//! whose vault was not written whole ends the sizes: every later one is
+//! larger.
+
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use super::{decimal, Measure};
+use crate::runner::micros;
+use crate::RunError;
+
+/// The format `timings.json` names.
+pub const FORMAT: &str = "pneuma-timings/0";
+
+/// The sizes the job runs unless told: the doublings from 2,000 records,
+/// then foundation 5.11's 50,000.
+pub const SIZES: [u64; 5] = [2_000, 4_000, 8_000, 16_000, 50_000];
+
+/// The deadline unless told: five hours.
+pub const DEADLINE_SECS: u64 = 5 * 60 * 60;
+
+/// A measure's limit (foundation 5.11): the member of its line compared,
+/// and the most it may be.
+pub fn limit(m: Measure) -> Option<(&'static str, u64)> {
+    match m {
+        Measure::Recall | Measure::Similarity => Some(("p95_us", 50_000)),
+        Measure::CaptureWait => Some(("p95_us", 250_000)),
+        Measure::Erase => Some(("p95_us", 5_000_000)),
+        Measure::Index | Measure::Verify => Some(("p95_us", 60_000_000)),
+        Measure::Recount => Some(("total_us", 60_000_000)),
+        Measure::Memory => Some(("indexes_bytes", 300_000_000)),
+        Measure::Write | Measure::Checkpoint | Measure::Fate => None,
+    }
+}
+
+/// A value against its limit: `within`, `within-3-times` or
+/// `beyond-3-times`.
+pub fn verdict(value: u64, most: u64) -> &'static str {
+    if value <= most {
+        "within"
+    } else if value <= most.saturating_mul(3) {
+        "within-3-times"
+    } else {
+        "beyond-3-times"
+    }
+}
+
+/// A measure's line with its limit and verdict added. A line that says it
+/// is not complete holds a lower bound: it is `beyond-3-times` when even
+/// that is past three times the limit, else `not-measured`. Similarity's
+/// lists must be the same in both runs, else `lists-differ`.
+pub fn judged(m: Measure, mut line: Value) -> Value {
+    let Some((member, most)) = limit(m) else {
+        line["verdict"] = json!("report-only");
+        return line;
+    };
+    let value = line[member].as_str().and_then(decimal);
+    line["limit"] = json!({ "member": member, "most": most.to_string() });
+    let complete = line.get("complete").and_then(Value::as_bool) != Some(false);
+    let v = match value {
+        None => "not-measured",
+        Some(x) if complete => verdict(x, most),
+        Some(x) if verdict(x, most) == "beyond-3-times" => "beyond-3-times",
+        Some(_) => "not-measured",
+    };
+    line["verdict"] = json!(v);
+    if line.get("identical").and_then(Value::as_bool) == Some(false) {
+        line["verdict"] = json!("lists-differ");
+    }
+    line
+}
+
+/// The driver's arguments.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Args {
+    /// The folder each size's vault and each measure's line go under.
+    pub root: PathBuf,
+    /// Where `timings.json` goes.
+    pub out: PathBuf,
+    /// Where a Markdown table of the lines goes, if anywhere.
+    pub summary: Option<PathBuf>,
+    /// The plan's records at each size, in order.
+    pub sizes: Vec<u64>,
+    /// The time every measure must end within.
+    pub deadline: Duration,
+    /// The seed.
+    pub seed: u64,
+    /// Similarity's entries.
+    pub entries: u64,
+    /// The fate cases' largest count.
+    pub most: u64,
+    /// Every measure's runs, when given; else each its own.
+    pub runs: Option<u64>,
+}
+
+/// The driver's usage line.
+pub const USAGE: &str = "usage: pneuma-time-scale --root <folder> --out <timings.json> [--summary <file>] [--sizes <n>,<n>...] [--deadline-secs <n>] [--seed <n>] [--entries <n>] [--most <n>] [--runs <n>]";
+
+/// The driver's arguments, or `None` for any it does not take, a value
+/// that is not a decimal, an empty or zero size, no root or no out.
+pub fn parse(args: &[String]) -> Option<Args> {
+    let mut a = Args {
+        root: PathBuf::new(),
+        out: PathBuf::new(),
+        summary: None,
+        sizes: SIZES.to_vec(),
+        deadline: Duration::from_secs(DEADLINE_SECS),
+        seed: crate::generate::SEED,
+        entries: super::similar::ENTRIES,
+        most: super::fate::MOST,
+        runs: None,
+    };
+    let (mut root, mut out) = (None, None);
+    let mut rest = args.iter();
+    while let Some(flag) = rest.next() {
+        let value = rest.next()?;
+        match flag.as_str() {
+            "--root" => root = Some(PathBuf::from(value)),
+            "--out" => out = Some(PathBuf::from(value)),
+            "--summary" => a.summary = Some(PathBuf::from(value)),
+            "--sizes" => {
+                a.sizes = value.split(',').map(decimal).collect::<Option<Vec<_>>>()?;
+            }
+            "--deadline-secs" => a.deadline = Duration::from_secs(decimal(value)?),
+            "--seed" => a.seed = decimal(value)?,
+            "--entries" => a.entries = decimal(value)?,
+            "--most" => a.most = decimal(value)?,
+            "--runs" => a.runs = Some(decimal(value)?),
+            _ => return None,
+        }
+    }
+    a.root = root?;
+    a.out = out?;
+    (!a.sizes.is_empty() && !a.sizes.contains(&0)).then_some(a)
+}
+
+/// How a measure's process ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ended {
+    /// It exited 0 and wrote this line.
+    Line(Value),
+    /// It exited otherwise, with this code if it had one.
+    Failed(Option<i32>),
+    /// The deadline came first, after this many microseconds.
+    Killed(u64),
+}
+
+/// Run `bin` with `args`, its standard output to `out`, for at most
+/// `within`.
+pub fn run_for(
+    bin: &Path,
+    args: &[String],
+    out: &Path,
+    within: Duration,
+) -> Result<Ended, RunError> {
+    let mut child = Command::new(bin)
+        .args(args)
+        .stdout(Stdio::from(File::create(out)?))
+        .stderr(Stdio::inherit())
+        .spawn()?;
+    let start = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait()? {
+            if !status.success() {
+                return Ok(Ended::Failed(status.code()));
+            }
+            let text = std::fs::read_to_string(out)?;
+            return serde_json::from_str(text.trim())
+                .map(Ended::Line)
+                .map_err(|_| RunError::run("bad-line"));
+        }
+        let gone = start.elapsed();
+        if gone >= within {
+            child.kill()?;
+            child.wait()?;
+            return Ok(Ended::Killed(micros(gone)));
+        }
+        std::thread::sleep((within - gone).min(Duration::from_millis(50)));
+    }
+}
+
+/// The driver's state: when it started, where the binaries are, and the
+/// lines so far.
+struct Driver<'a> {
+    a: &'a Args,
+    bin: PathBuf,
+    start: Instant,
+    lines: Vec<Value>,
+    failed: bool,
+    n: usize,
+}
+
+impl Driver<'_> {
+    fn left(&self) -> Duration {
+        self.a.deadline.saturating_sub(self.start.elapsed())
+    }
+
+    /// Record a measure that did not run.
+    fn skip(&mut self, m: Measure, records: u64, why: &str) {
+        self.lines.push(json!({
+            "measure": m.name(),
+            "records": records.to_string(),
+            "outcome": "not-run",
+            "why": why,
+        }));
+    }
+
+    /// Run one measure and record how it ended; its line when it wrote
+    /// one.
+    fn measure(
+        &mut self,
+        m: Measure,
+        records: u64,
+        mut args: Vec<String>,
+    ) -> Result<Option<Value>, RunError> {
+        let left = self.left();
+        if left.is_zero() {
+            self.skip(m, records, "deadline");
+            return Ok(None);
+        }
+        if let Some(r) = self.a.runs {
+            args.extend(["--runs".into(), r.to_string()]);
+        }
+        if matches!(m, Measure::Write | Measure::Recount) {
+            args.extend(["--budget-secs".into(), left.as_secs().to_string()]);
+        }
+        self.n += 1;
+        let lines = self.a.root.join("lines");
+        std::fs::create_dir_all(&lines)?;
+        let out = lines.join(format!("{:02}-{}-{records}.json", self.n, m.name()));
+        let bin = self.bin.join(format!("pneuma-time-{}", m.name()));
+        let ended = run_for(&bin, &args, &out, left)?;
+        let line = match ended {
+            Ended::Line(l) => {
+                let mut l = judged(m, l);
+                l["outcome"] = json!("ran");
+                self.lines.push(l.clone());
+                return Ok(Some(l));
+            }
+            Ended::Failed(code) => {
+                self.failed = true;
+                json!({"outcome": "failed", "exit": code.map_or("none".into(), |c| c.to_string())})
+            }
+            Ended::Killed(us) => json!({"outcome": "killed", "after_us": us.to_string()}),
+        };
+        let mut l = json!({"measure": m.name(), "records": records.to_string()});
+        if let (Value::Object(o), Value::Object(more)) = (&mut l, line) {
+            o.extend(more);
+        }
+        self.lines.push(l);
+        Ok(None)
+    }
+}
+
+fn s(v: u64) -> String {
+    v.to_string()
+}
+
+/// Run every measure and write `timings.json`; whether every measure that
+/// ran exited 0.
+pub fn drive(a: &Args) -> Result<bool, RunError> {
+    let exe = std::env::current_exe()?;
+    let bin = exe
+        .parent()
+        .ok_or_else(|| RunError::run("no-binary-folder"))?
+        .to_path_buf();
+    std::fs::create_dir_all(&a.root)?;
+    let mut d = Driver {
+        a,
+        bin,
+        start: Instant::now(),
+        lines: Vec::new(),
+        failed: false,
+        n: 0,
+    };
+    d.measure(Measure::Fate, a.most, vec!["--most".into(), s(a.most)])?;
+    let sim = vec!["--entries".into(), s(a.entries)];
+    let first = d.measure(Measure::Similarity, a.entries, sim.clone())?;
+    let second = d.measure(Measure::Similarity, a.entries, sim)?;
+    if let (Some(x), Some(y)) = (first, second) {
+        let same = x["lists_sha256"] == y["lists_sha256"];
+        for l in d.lines.iter_mut().rev().take(2) {
+            l["identical"] = json!(same);
+            if !same {
+                l["verdict"] = json!("lists-differ");
+            }
+        }
+    }
+    let mut later: Option<&str> = None;
+    for &n in &a.sizes {
+        let root = a.root.join(n.to_string());
+        let common = vec![
+            "--root".into(),
+            root.to_string_lossy().into_owned(),
+            "--records".into(),
+            s(n),
+            "--seed".into(),
+            s(a.seed),
+        ];
+        let mut why = later;
+        for m in Measure::ALL.into_iter().filter(|m| m.at_size()) {
+            if let Some(w) = why {
+                d.skip(m, n, w);
+                continue;
+            }
+            let line = d.measure(m, n, common.clone())?;
+            let whole = line.as_ref().and_then(|l| l["complete"].as_bool()) == Some(true);
+            // Once the deadline has come, every measure left says so.
+            if m == Measure::Write && !whole && !d.left().is_zero() {
+                why = Some("the vault was not written whole");
+                later = Some("a smaller vault was not written whole");
+            }
+        }
+    }
+    let out = json!({
+        "format": FORMAT,
+        "seed": s(a.seed),
+        "sizes": a.sizes.iter().map(|n| n.to_string()).collect::<Vec<_>>(),
+        "deadline_secs": s(a.deadline.as_secs()),
+        "elapsed_us": s(micros(d.start.elapsed())),
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "cpus": std::thread::available_parallelism().map_or(0, |n| n.get()).to_string(),
+        "measures": d.lines,
+    });
+    std::fs::write(&a.out, format!("{out:#}\n"))?;
+    if let Some(path) = &a.summary {
+        std::fs::write(path, table(&out))?;
+    }
+    Ok(!d.failed)
+}
+
+/// A Markdown table of `timings.json`'s lines: each measure, its records,
+/// its median, p95 and total in microseconds or its other member, its
+/// limit and its verdict or outcome.
+pub fn table(t: &Value) -> String {
+    let mut out = String::from(
+        "| measure | records | median µs | p95 µs | total µs | limit | verdict |\n|---|---|---|---|---|---|---|\n",
+    );
+    let empty = Vec::new();
+    for l in t["measures"].as_array().unwrap_or(&empty) {
+        let get = |k: &str| l[k].as_str().unwrap_or("").to_string();
+        let limit = l["limit"]["most"]
+            .as_str()
+            .map(|m| format!("{} ≤ {m}", l["limit"]["member"].as_str().unwrap_or("")))
+            .unwrap_or_default();
+        let total = if l["measure"] == Measure::Memory.name() {
+            format!("{} bytes", get("indexes_bytes"))
+        } else {
+            get("total_us")
+        };
+        let verdict = match l["outcome"].as_str() {
+            Some("ran") => get("verdict"),
+            Some(o) => format!("{o} {}", get("why")).trim().to_string(),
+            None => String::new(),
+        };
+        out.push_str(&format!(
+            "| {} | {} | {} | {} | {} | {} | {} |\n",
+            get("measure"),
+            get("records"),
+            get("median_us"),
+            get("p95_us"),
+            total,
+            limit,
+            verdict
+        ));
+    }
+    out
+}
+
+/// `pneuma-time-scale`'s `main`: 0 when `timings.json` is written and every
+/// measure that ran exited 0, 1 when one failed, 2 on arguments it does not
+/// take or a run that could not go on.
+pub fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Some(a) = parse(&args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    match drive(&a) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(e) => {
+            eprintln!("pneuma-time-scale: {e}");
+            ExitCode::from(2)
+        }
+    }
+}

@@ -20,6 +20,8 @@ pneuma-grade.workspace = true
 pneuma-match.workspace = true
 pneuma-profile.workspace = true
 pneuma-recall = { path = "../pneuma-recall" }
+pneuma-rules.workspace = true
+pneuma-similar = { path = "../pneuma-similar" }
 pneuma-state.workspace = true
 pneuma-vault.workspace = true
 pneuma-verify = { path = "../pneuma-verify" }

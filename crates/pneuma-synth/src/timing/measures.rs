@@ -1,0 +1,500 @@
+//! The measures over the generated vault (contract section 9.2). Each
+//! opens the vault a `write` run built under its root, does what is not
+//! the measure, then times the measure alone.
+
+use std::time::Instant;
+
+use pneuma_capture::Capturer;
+use pneuma_profile::{FactLog, Kind, RecordId, Seq};
+use pneuma_recall::{Caller, ExactIndex, Query, Reply, LIMIT};
+use pneuma_similar::{SimilarIndex, TestModel};
+use pneuma_state::State;
+use pneuma_store::{ScriptClock, SqliteLog};
+use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, X25519Seal};
+use pneuma_verify::verify_vault;
+use serde_json::{json, Value};
+
+use super::vault::{items, Bench};
+use super::{line, Args, Measure, Summary};
+use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
+use crate::runner::{advance, micros, Runner};
+use crate::texts::VaultTexts;
+use crate::words::Words;
+use crate::RunError;
+
+/// The events a recount or an idle pass writes in one batch (foundation
+/// 5.11).
+pub const IDLE_BATCH: usize = 200;
+
+/// The person whose erasures the erase measure makes: `human:` and 32
+/// lowercase hex, as a scenario's erase step names one.
+pub const PERSON: &str = "human:7e57ab1e7e57ab1e7e57ab1e7e57ab1e";
+
+fn plan(a: &Args) -> Result<Plan, RunError> {
+    Ok(Plan::new(a.seed, a.records)?)
+}
+
+fn open(a: &Args) -> Result<Bench, RunError> {
+    Bench::open(&a.root, plan(a)?)
+}
+
+/// Write: the plan's vault built under the root through the real write
+/// path, each batch timed from its event's delivery to its receipt
+/// (section 9.2). With a budget, it stops at the first event past it.
+pub fn write(a: &Args) -> Result<Value, RunError> {
+    let plan = plan(a)?;
+    // A scenario needs a step; the runner is only delivered events here.
+    let steps = crate::generate::queries(&plan)?;
+    let mut runner = Runner::<SqliteLog>::with_syncs(&plan.scenario(steps)?, &a.root, true)?;
+    let events = (0..plan.sessions.len()).flat_map(|k| match plan.session_events(k) {
+        Ok(v) => v.into_iter().map(Ok).collect::<Vec<_>>(),
+        Err(e) => vec![Err(e)],
+    });
+    let d = runner.deliver_timed(events, a.budget)?;
+    let head = runner.head()?;
+    Ok(line(
+        Measure::Write,
+        a.records,
+        &Summary::of(d.micros),
+        json!({
+            "batches": d.batches.to_string(),
+            "written": d.records.to_string(),
+            "planned": plan.records.to_string(),
+            "head": head.to_string(),
+            "elapsed_us": d.total.to_string(),
+            "complete": d.complete,
+        }),
+    ))
+}
+
+/// Index: the exact index rebuilt from the whole log, its texts read from
+/// the blobs; no snapshot is written yet, so none is loaded.
+pub fn index(a: &Args) -> Result<Value, RunError> {
+    let b = open(a)?;
+    let mut samples = Vec::new();
+    let mut bytes = 0;
+    for _ in 0..a.runs {
+        let t = Instant::now();
+        let ix = b.index()?;
+        samples.push(micros(t.elapsed()));
+        bytes = ix.bytes().len();
+    }
+    Ok(line(
+        Measure::Index,
+        a.records,
+        &Summary::of(samples),
+        json!({
+            "head": b.head()?.0.to_string(),
+            "index_bytes": bytes.to_string(),
+            "load": "not-timed: no index snapshot is written yet",
+        }),
+    ))
+}
+
+/// The whole words of a text: all but the last, which a reply's cut may
+/// have shortened.
+fn whole_words(text: &[u8]) -> Vec<String> {
+    let s = String::from_utf8_lossy(text);
+    let mut w: Vec<String> = s.split(' ').map(str::to_string).collect();
+    w.pop();
+    w
+}
+
+/// `n` queries of one to three words of the plan's replies, in turn with
+/// no filter, under the place `b1`, including mode `b1`, and citing at
+/// least 1: query k has k mod 3 + 1 words, each the middle word of a reply
+/// drawn with seed 1 (section 9.2).
+pub fn queries(plan: &Plan, n: u64) -> Result<Vec<Query>, RunError> {
+    let mut pool = Vec::new();
+    for t in plan.turns().filter(|t| t.reply) {
+        let w = whole_words(&t.reply_text()?);
+        if w.len() >= 3 {
+            pool.push(w[w.len() / 2].clone());
+        }
+    }
+    if pool.is_empty() {
+        return Err(RunError::run("no-query-words"));
+    }
+    let mut g = Words::new(1)?;
+    let mut out = Vec::new();
+    for k in 0..n {
+        let words: Vec<String> = (0..=k % 3)
+            .map(|_| {
+                pool[usize::try_from(crate::generate::below(&mut g, pool.len() as u64))
+                    .unwrap_or(0)]
+                .clone()
+            })
+            .collect();
+        let mut q = Query::new(&words.join(" "));
+        q.limit = LIMIT;
+        match k % 4 {
+            1 => q.place = Some("b1".into()),
+            2 => q.includes = Some("b1".into()),
+            3 => q.cites = Some("1".into()),
+            _ => {}
+        }
+        out.push(q);
+    }
+    Ok(out)
+}
+
+/// Recall: each query answered in the generated vault's scope by its
+/// caller, per-hit verification included; the fold and the index it
+/// reads are built first, and the fold's time given beside.
+pub fn recall(a: &Args) -> Result<Value, RunError> {
+    let b = open(a)?;
+    let t = Instant::now();
+    let state = b.fold()?;
+    let fold = micros(t.elapsed());
+    let ix = b.index()?;
+    let caller = Caller {
+        client: CLIENT.into(),
+        scope: SCOPE.into(),
+        session: CALLER.into(),
+    };
+    let now = b.vault.last_received();
+    let (mut samples, mut hits, mut answered) = (Vec::new(), 0usize, 0u64);
+    for q in queries(&b.plan, a.runs)? {
+        let t = Instant::now();
+        let reply = pneuma_recall::recall(&ix, &state, &b.vault, &q, &caller, now)?;
+        samples.push(micros(t.elapsed()));
+        if let Reply::Answered(x) = reply {
+            hits += x.answer.hits.len();
+            answered += 1;
+        }
+    }
+    Ok(line(
+        Measure::Recall,
+        a.records,
+        &Summary::of(samples),
+        json!({
+            "head": b.head()?.0.to_string(),
+            "answered": answered.to_string(),
+            "hits": hits.to_string(),
+            "fold_us": fold.to_string(),
+        }),
+    ))
+}
+
+/// Verify: the vault's verification as of its head, the store's check and
+/// pneuma's replay together.
+pub fn verify(a: &Args) -> Result<Value, RunError> {
+    let b = open(a)?;
+    let head = b.head()?;
+    let mut samples = Vec::new();
+    let mut found = 0;
+    for _ in 0..a.runs {
+        let t = Instant::now();
+        let r = verify_vault(&b.vault, head)?;
+        samples.push(micros(t.elapsed()));
+        found = r.findings.len();
+    }
+    Ok(line(
+        Measure::Verify,
+        a.records,
+        &Summary::of(samples),
+        json!({"head": head.0.to_string(), "findings": found.to_string()}),
+    ))
+}
+
+/// The similarity index of the test model over every record the exact
+/// index holds, each record's text its parts joined by a line feed.
+pub(crate) fn similarity_index<L: Ledger>(
+    v: &Vault<L>,
+    ix: &ExactIndex,
+) -> Result<SimilarIndex, RunError> {
+    let texts = VaultTexts(v);
+    let mut docs = Vec::new();
+    for item in FactLog::upto(v.facts(), Seq(u64::MAX)) {
+        let id = RecordId::parse(item.id.as_str()).ok_or_else(|| RunError::run("bad-id"))?;
+        if ix.doc(&id).is_none() {
+            continue;
+        }
+        let parts = pneuma_recall::TextSource::parts(&texts, &id)?.unwrap_or_default();
+        let text: Vec<String> = parts.into_iter().map(|(_, t)| t).collect();
+        docs.push((id.as_str().to_string(), text.join("\n")));
+    }
+    let (index, _) = SimilarIndex::build(&TestModel::new(), &mut docs.into_iter())
+        .map_err(|e| RunError::run(e.code()))?;
+    Ok(index)
+}
+
+/// This process's resident memory in bytes: `VmRSS` from
+/// `/proc/self/status` on Linux, else `ps -o rss=` for this process, each
+/// in KiB.
+pub fn resident() -> Result<u64, RunError> {
+    let kib = if let Ok(s) = std::fs::read_to_string("/proc/self/status") {
+        s.lines()
+            .find_map(|l| l.strip_prefix("VmRSS:"))
+            .and_then(|r| r.trim().trim_end_matches("kB").trim().parse().ok())
+    } else {
+        let out = std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+            .output()?;
+        String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+    };
+    kib.map(|k: u64| k * 1024)
+        .ok_or_else(|| RunError::run("no-resident-memory"))
+}
+
+/// Memory: the resident memory the exact index and the similarity index
+/// add to a process that holds the open vault, and their files' sizes.
+pub fn memory(a: &Args) -> Result<Value, RunError> {
+    let b = open(a)?;
+    let before = resident()?;
+    let ix = b.index()?;
+    let sim = similarity_index(&b.vault, &ix)?;
+    let after = resident()?;
+    Ok(json!({
+        "measure": Measure::Memory.name(),
+        "records": a.records.to_string(),
+        "head": b.head()?.0.to_string(),
+        "resident_before_bytes": before.to_string(),
+        "resident_after_bytes": after.to_string(),
+        "indexes_bytes": after.saturating_sub(before).to_string(),
+        "exact_file_bytes": ix.bytes().len().to_string(),
+        "similarity_file_bytes": sim.to_bytes().len().to_string(),
+        "similarity_entries": sim.len().to_string(),
+    }))
+}
+
+/// Checkpoint: a checkpoint over every entry, signed by the store key,
+/// each run a batch of its own.
+pub fn checkpoint(a: &Args) -> Result<Value, RunError> {
+    let mut b = open(a)?;
+    let signer = b
+        .vault
+        .store_signer()?
+        .ok_or_else(|| RunError::run("no-store-signer"))?;
+    let mut samples = Vec::new();
+    let mut size = 0;
+    for _ in 0..a.runs {
+        b.tick();
+        let t = Instant::now();
+        let info = b.vault.checkpoint(&signer)?;
+        samples.push(micros(t.elapsed()));
+        size = info.size;
+    }
+    Ok(line(
+        Measure::Checkpoint,
+        a.records,
+        &Summary::of(samples),
+        json!({"size": size.to_string()}),
+    ))
+}
+
+/// Recount: a fold of the whole log from scratch, one item at a time, then
+/// the events it lists as due at the head written in batches of 200, all
+/// timed as one; with a budget, the fold stops at the first item past it
+/// and nothing is written.
+pub fn recount(a: &Args) -> Result<Value, RunError> {
+    let mut b = open(a)?;
+    let head = b.head()?;
+    let all = items(&b.vault);
+    let t = Instant::now();
+    let mut state = State::new(b.shipped);
+    let mut folded = 0usize;
+    for item in FactLog::upto(b.vault.facts(), head) {
+        if a.budget.is_some_and(|x| t.elapsed() >= x) {
+            break;
+        }
+        state.apply(item)?;
+        folded += 1;
+    }
+    let fold = micros(t.elapsed());
+    let complete = folded == all;
+    let mut due = 0;
+    let mut batches = 0u64;
+    if complete {
+        let period = state
+            .head_period()
+            .ok_or_else(|| RunError::run("empty-fold"))?;
+        let events = state.due_events(period)?;
+        due = events.len();
+        for chunk in events.chunks(IDLE_BATCH) {
+            b.tick();
+            b.vault.append_events(chunk)?;
+            batches += 1;
+        }
+    }
+    let total = micros(t.elapsed());
+    Ok(line(
+        Measure::Recount,
+        a.records,
+        &Summary::of(vec![total]),
+        json!({
+            "head": head.0.to_string(),
+            "items": all.to_string(),
+            "folded": folded.to_string(),
+            "fold_us": fold.to_string(),
+            "due": due.to_string(),
+            "batches": batches.to_string(),
+            "complete": complete,
+        }),
+    ))
+}
+
+/// What one capture's wait was made of.
+#[derive(Default)]
+struct Waits {
+    total: Vec<u64>,
+    idle: Vec<u64>,
+    fold: Vec<u64>,
+    capture: Vec<u64>,
+    events: u64,
+    full: u64,
+}
+
+/// Capture wait: further sessions of the same seed's plan captured into
+/// the vault, and before each batch they write, one batch of up to 200 of
+/// the events the capturer's fold lists as due, written by the writer an
+/// idle pass would be. A capture that arrives as that batch starts waits
+/// for it, then for its own fold of what the log gained, then for its own
+/// batch; each sample is the three together (section 9.2). When fewer than
+/// 200 events are due, the batch is what is due, and the sample is less
+/// than a full batch's wait would be.
+pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
+    let mut b = open(a)?;
+    let more = Plan::new(a.seed, a.records.max(crate::generate::RECORDS) + a.records)?;
+    let setup = b.plan.setup();
+    let mut seed = crate::scenario::hex_bytes(&setup["capture_seed"], "capture_seed")?;
+    // Salts not drawn when the vault was built.
+    seed.reverse();
+    let capture_clock = ScriptClock::from_timestamps([]);
+    let t = Instant::now();
+    let mut memory = Capturer::new(
+        &mut b.vault,
+        b.shipped,
+        SCOPE,
+        Box::new(SeededEntropy::new(&seed)),
+        Box::new(capture_clock.clone()),
+    )?
+    .detach();
+    let setup_us = micros(t.elapsed());
+    let mut w = Waits::default();
+    let first = b.plan.sessions.len();
+    'sessions: for k in first..more.sessions.len() {
+        for d in more.session_events(k)? {
+            let Some(at) = d.reading else {
+                let mut c = Capturer::resume(&mut b.vault, memory)?;
+                c.on_event(d.event)?;
+                memory = c.detach();
+                continue;
+            };
+            if w.total.len() as u64 >= a.runs {
+                break 'sessions;
+            }
+            // The events due as of the head, read before the clock starts.
+            let c = Capturer::resume(&mut b.vault, memory)?;
+            let head = c.state().head_period();
+            let due = match head {
+                Some(p) => c.state().due_events(p)?,
+                None => Vec::new(),
+            };
+            memory = c.detach();
+            let batch: Vec<_> = due.into_iter().take(IDLE_BATCH).collect();
+            let started = Instant::now();
+            if !batch.is_empty() {
+                let idle_at = advance(b.vault.last_received(), 1);
+                if idle_at >= at {
+                    return Err(RunError::run("no-room-for-idle-batch"));
+                }
+                b.clock.push(idle_at);
+                b.vault.append_events(&batch)?;
+            }
+            let idle = started.elapsed();
+            let c = Capturer::resume(&mut b.vault, memory)?;
+            let folded = started.elapsed();
+            b.clock.push(at);
+            capture_clock.push(at);
+            let mut c = c;
+            c.on_event(d.event)?;
+            let all = started.elapsed();
+            memory = c.detach();
+            w.total.push(micros(all));
+            w.idle.push(micros(idle));
+            w.fold.push(micros(folded.saturating_sub(idle)));
+            w.capture.push(micros(all.saturating_sub(folded)));
+            w.events += batch.len() as u64;
+            w.full += u64::from(batch.len() == IDLE_BATCH);
+        }
+    }
+    let samples = w.total.len();
+    let parts = |v: Vec<u64>| {
+        let s = Summary::of(v);
+        json!({"median_us": s.median().to_string(), "p95_us": s.p95().to_string()})
+    };
+    Ok(line(
+        Measure::CaptureWait,
+        a.records,
+        &Summary::of(w.total),
+        json!({
+            "setup_us": setup_us.to_string(),
+            "idle_events": w.events.to_string(),
+            "full_batches": w.full.to_string(),
+            "idle": parts(w.idle),
+            "fold": parts(w.fold),
+            "capture": parts(w.capture),
+            "complete": samples as u64 == a.runs,
+        }),
+    ))
+}
+
+/// The reply records of a vault's log, in log order.
+fn replies<L: Ledger>(v: &Vault<L>) -> Vec<RecordId> {
+    FactLog::upto(v.facts(), Seq(u64::MAX))
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .filter_map(|i| RecordId::parse(i.id.as_str()))
+        .collect()
+}
+
+/// Erase: one reply record erased through the vault's seven steps, then
+/// the exact index and the similarity index rebuilt from the log, all
+/// timed as one; each run erases another reply, spread across the log.
+pub fn erase(a: &Args) -> Result<Value, RunError> {
+    let Bench {
+        mut vault, clock, ..
+    } = open(a)?;
+    let all = replies(&vault);
+    let step = (all.len() / usize::try_from(a.runs).unwrap_or(usize::MAX)).max(1);
+    let why = ErasureReason {
+        by: PERSON.into(),
+        kept: None,
+    };
+    let mut samples = Vec::new();
+    let mut sizes = (0, 0);
+    for id in all
+        .iter()
+        .step_by(step)
+        .take(usize::try_from(a.runs).unwrap_or(0))
+    {
+        clock.push(advance(vault.last_received(), 1));
+        let t = Instant::now();
+        let erased = vault.erase(id, &why, &X25519Seal, &mut []);
+        vault = erased.vault.ok_or_else(|| RunError::run("vault-lost"))?;
+        erased.result?;
+        let head = pneuma_store::LogRead::head(vault.log())
+            .map_err(|e| super::vault::store(&e))?
+            .seq;
+        let ix = ExactIndex::rebuild(
+            vault.facts(),
+            Seq(head),
+            &VaultTexts(&vault),
+            vault.term_key(),
+        )?;
+        let sim = similarity_index(&vault, &ix)?;
+        samples.push(micros(t.elapsed()));
+        sizes = (ix.bytes().len(), sim.len());
+    }
+    Ok(line(
+        Measure::Erase,
+        a.records,
+        &Summary::of(samples),
+        json!({
+            "replies": all.len().to_string(),
+            "exact_index_bytes": sizes.0.to_string(),
+            "similarity_entries": sizes.1.to_string(),
+        }),
+    ))
+}

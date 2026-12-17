@@ -3,14 +3,28 @@ name: ci
 on:
   push:
   pull_request:
+  # Nightly for the scale job, which runs on nothing else but a manual run
+  # with scale set; every other job runs nightly too (docs/contracts/ci.md,
+  # section 13).
+  schedule:
+    - cron: "17 2 * * *"
   # A manual run with stable_fails set plants a failure in the stable job, to
-  # show that the run still passes (docs/contracts/ci.md, section 8).
+  # show that the run still passes (docs/contracts/ci.md, section 8); one
+  # with scale set runs the scale job, at the sizes given.
   workflow_dispatch:
     inputs:
       stable_fails:
         description: Plant a failing step in the stable job
         type: boolean
         default: false
+      scale:
+        description: Run the scale job, foundation 5.11's timings
+        type: boolean
+        default: false
+      sizes:
+        description: The scale job's sizes, the records at each, comma-separated
+        type: string
+        default: "2000,4000,8000,16000,50000"
 
 permissions:
   contents: read
@@ -468,3 +482,47 @@ jobs:
           fi
           echo "commit range: $range"
           git log --format='%H%n%B%x00' "$range" | cargo run --locked -p pneuma-scan -- commits
+
+  # F6.3: foundation 5.11's measures but the quote check, timed in release
+  # builds on this runner, each in a process of its own, at each size in
+  # turn inside one deadline; timings.json and each measure's line are kept
+  # as the artefact timings. Nightly, and when started by hand with scale
+  # set; never on a push or a pull request, which run only the 2,000-record
+  # check (question 23; docs/contracts/ci.md, section 13). The deadline
+  # leaves the build and the upload inside the job's time.
+  scale:
+    name: foundation 5.11's timings, nightly and by hand
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scale)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: The timing binaries, in a release build
+        run: cargo build --locked --release -p pneuma-synth
+      # A scheduled run has no inputs, so it takes the default sizes.
+      - name: Every measure at each size, inside the deadline
+        env:
+          SIZES: ${{ inputs.sizes || '2000,4000,8000,16000,50000' }}
+        run: target/release/pneuma-time-scale --root "$RUNNER_TEMP/scale" --out target/timings.json --summary target/timings.md --sizes "$SIZES" --deadline-secs 18000
+      - name: The table
+        if: always()
+        run: cat target/timings.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep timings.json and each measure's line
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings
+          path: |
+            target/timings.json
+            ${{ runner.temp }}/scale/lines
+          if-no-files-found: error
+          retention-days: 90

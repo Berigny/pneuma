@@ -659,6 +659,8 @@ dependencies = [
  "pneuma-match",
  "pneuma-profile",
  "pneuma-recall",
+ "pneuma-rules",
+ "pneuma-similar",
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",

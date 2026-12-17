@@ -350,7 +350,7 @@ class Jobs(unittest.TestCase):
         self.assertIn(f"rust-toolchain.toml pins {CHANNEL}, with char::UNICODE_VERSION {UNICODE}", out.getvalue())
         pinned = [n for path, names in tc.PINNED.items() for n in names]
         self.assertEqual(
-            pinned, ["rust", "vectors", "no-network", "macos", "purity", "scan", "mutants", "hand-mutants"]
+            pinned, ["rust", "vectors", "no-network", "macos", "purity", "scan", "scale", "mutants", "hand-mutants"]
         )
 
     def test_j34_a_pinned_job_without_the_pin_or_its_check_fails(self):
