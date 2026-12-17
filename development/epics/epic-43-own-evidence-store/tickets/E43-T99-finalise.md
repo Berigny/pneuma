@@ -14,7 +14,7 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-43-01 to RULE-43-05. The store is the app's own, its formats keep their bytes, and nothing reads CER's repository.
+- [ ] RULE-43-01 to RULE-43-06. The store is the app's own, its formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 
@@ -44,7 +44,28 @@ If an overturn condition is shown, its claim clears only after the fix is rechec
 
 ## Result
 
-Pending. Ticket verification not run.
+Open. The review is recorded in [finding 02](../findings/02-review.md), at `48d4dfc`, E43-T02's close on main. It found 12: one "must", three "should" and eight nits. Two nits are fixed on the E43-T99 branch; the "must" and the "should" findings wait for the owner. The ticket is not done until CI passes on this branch and the Hence step has run.
+
+1. Each RULE-43 condition against the evidence, each checked by the reviewer (finding 02, "What was checked"):
+   - RULE-43-01. Every file of the four crates, against CER's at `015d60cd` with the names renamed and both formatted, differs outside tests only by the paths to `evidence/`, the float lint in each root, the removal marks, three hook calls that do nothing outside the crate's own unit tests, and `import`'s fold naming the value it took before. No assertion of CER's tests changed; the store's bench example is the one file left out. It holds, under RULE-43-06's wording, which R02 leaves to the owner.
+   - RULE-43-02. `LICENSE` is CER's Apache 2.0 text byte for byte, `NOTICE` carries CER's notice unchanged and lists what came from where, each copied file names its source and the commit in its first line, and each crate takes the workspace's licence. It holds.
+   - RULE-43-03. Each of `evidence/`'s 324 files is CER's file at the same path, byte for byte; no vector, scenario or schema changed between `337321c`, main's last commit with CER's crates, and `48d4dfc`; CI run 49935615425 passed the rust, macos, vectors, no-network and node jobs at `3166247`, and run 49955859371 at `33f4d28`. It holds.
+   - RULE-43-04. The scans, deny and msrv jobs passed in both runs. The places the copied code meets the app's rules are fixed with bytes kept or recorded in finding 01, and the owner's answers to its two questions are open. `pneuma-store` allows `unsafe_code` in the whole crate where five blocks need it (R04, "should"). It holds, with R04 for the owner.
+   - RULE-43-05. No lock file names a git source, no workflow names `PAT11`, `CER_CENTR` or a `GIT_CONFIG_*` variable, `cer-access.yml` is gone, and every job of runs 49955859371 and 49949088767 passed with no workflow naming the secret. Its clause on documents does not hold: sixteen other epics' contracts, RULE-20-02, RULE-23-05, RULE-39-03, and E20-T01, E20-T99, E23-T04, E29-T01 and E39-T01 still name CER as a live dependency, and E20-T01's second criterion cannot pass as written (R01, "must"). Three secrets that carried CER's token are still set (R03, "should").
+   - RULE-43-06. `cargo mutants --list` with and without `.cargo/mutants.toml` gives the counts E43-T01's close records, the 42 equivalent exclusions were read against their code and hold, and three were run by hand (finding 02). Mutants run 49927101990 at `4f595b7` tested 2,140 mutants, none missed or timed out, and its root step caught 6; run 49949088767 caught the root step's 6 after E43-T02. It holds as written, wider than the decision of 2026-12-17 (R02, "should").
+2. The claims, recorded in the [claim register](../claim-register.yaml):
+   - CLAIM-43-01 is supported, and its overturn condition is not shown: no vector, record id, canonical text or test result differs.
+   - CLAIM-43-02 is supported, and its overturn condition is not shown: no CI job, test or tool reads CER's repository or needs its token. R01 is in documents, which the condition does not name.
+3. The fixes on the E43-T99 branch: this ticket's first criterion now names RULE-43-06 (R11), and the contract's `implementation_status` gives the closing runs and this review (R12). Neither touches a file the pinned records of E43-T01 and E43-T02 cite: `plan_walk.py --strict` on this plan gives 0 problems. These pass on the branch, run by an agent, and support nothing until CI runs them: `pneuma-scan leak` and the commit scan, `spl_lint.py`, `plan_walk.py --no-hence --offline --strict` over every plan, and `hence plan validate --strict` on this plan with Hence 0.7.0.
+4. The owner's questions, each with the review's recommendation:
+   - RULE-43-06's wider wording (R02): ratify it with an entry in `docs/decisions.md`.
+   - Whether the four crates stay off the pure list with their lint exceptions (finding 01, R04): keep them off, keep `unwrap_used` off, and narrow `pneuma-store`'s `unsafe_code` to the five blocks with attributes.
+   - Whether `scan/kept.toml` is how the scan passes CER's 20 vectors (finding 01, R08): accept it, with an entry in `docs/decisions.md`.
+   - The secrets (R03): delete `PAT11`, `CER_PAT` and `PAT1`, and revoke their tokens.
+   - The plans that still name CER, E20-T01's Notes among them (R01): reword them before Epic 43 closes, on this branch or in a ticket of its own.
+5. The Hence step waits for CI on this branch and the owner's answer to R01. If R01 is fixed, the review supports asserting `contract-rules-hold`, `review-evidence-recorded`, `claim-43-01-reviewed` and `claim-43-02-reviewed`, and neither `store-bytes-differ` nor `cer-still-read`.
+
+Checked revision: `48d4dfcdb1a8ba1cb54b0adf1f0e20cdaf9e2a6e`.
 
 ## Record
 
@@ -58,26 +79,43 @@ goal = "Epic 43 closes with the store the app's own, its formats' bytes kept and
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-43-01-to-05"
-says = "The store is the app's own, its formats keep their bytes, and nothing reads CER's repository."
+id = "rule-43-01-to-06"
+says = "The store is the app's own, its formats keep their bytes, nothing reads CER's repository, and the copied crates meet the mutants bar."
 artifacts = [{ path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result" },
-             { path = "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml" }]
-checks = [{ command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" }]
+             { path = "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" },
+             { path = "NOTICE" },
+             { path = "evidence/SHA256SUMS" },
+             { path = "crates/pneuma-evidence/tests/provenance.rs" },
+             { path = "Cargo.lock" },
+             { path = ".cargo/mutants.toml" },
+             { path = ".github/workflows/ci.yml" },
+             { path = ".github/workflows/mutants.yml" }]
+checks = [{ command = "cargo test -p pneuma-evidence -p pneuma-coordinate -p pneuma-log -p pneuma-store --locked", by = "local" },
+          { command = "shasum -a 256 -c evidence/SHA256SUMS", by = "local" },
+          { command = "git diff --stat 337321c HEAD -- spikes/vectors 'crates/*/scenarios' schemas tools/vectors.toml", by = "local" },
+          { command = "cargo mutants --list -p pneuma-store --no-config", by = "local" },
+          { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
+          { command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" }]
 captured = []
 
 [[claim]]
 id = "review-evidence"
 says = "The reviewer records the evidence supporting the contract and the disposition of each claim."
 artifacts = [{ path = "development/epics/epic-43-own-evidence-store/claim-register.yaml" },
-             { path = "development/epics/epic-43-own-evidence-store/findings/SYNTHESIS.md" }]
-checks = [{ command = "hence query explain epic-43-closure-ready development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", by = "local" }]
+             { path = "development/epics/epic-43-own-evidence-store/findings/SYNTHESIS.md" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" }]
+checks = [{ command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", by = "local" },
+          { command = "hence query explain epic-43-closure-ready development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl", by = "local" }]
 captured = []
 
 [[claim]]
 id = "handoff-reproducible"
 says = "The handoff is reproducible from pinned revisions and retained evidence."
 artifacts = [{ path = "development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl" },
-             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result" }]
-checks = [{ command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" }]
+             { path = "development/epics/epic-43-own-evidence-store/tickets/E43-T99-finalise.md", section = "Result" },
+             { path = "development/epics/epic-43-own-evidence-store/findings/02-review.md" }]
+checks = [{ command = "hence plan validate development/epics/epic-43-own-evidence-store/epic-43-own-evidence-store.spl --strict", by = "local" },
+          { command = "python3 -I development/tools/plan_walk.py --no-hence --offline --strict development/epics/*/*.spl", by = "local" }]
 captured = []
 ```

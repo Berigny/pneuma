@@ -7,11 +7,13 @@ claims:
     text: "The copied crates read and write the same bytes as CER's at commit 015d60cd: every record id, vector and test result of the workspace is unchanged by the move."
     evidence_refs:
       - findings/01-copy-and-rules.md
+      - findings/02-review.md
     overturn_conditions:
       - text: "A vector, a record id, a canonical text or a test result differs from what the workspace gave with CER's crates at 015d60cd."
         mitigating_ticket: E43-T01
     spl_overturn_rule: d-store-bytes-differ
     tickets: [E43-T01, E43-T99]
+    note: "Disposition: supported, and no overturn condition is shown. The reviewer compared each file of the four crates with CER's at 015d60cd, with the crate names renamed and both formatted: outside tests the code differs only by the vector and schema paths, the float lint in each root, the removal marks (one removal moved into a let, the same call in the same order), three hook calls that return Ok outside the crate's own unit tests, and import's fold naming the value it took before; no assertion of CER's tests changed. Each of evidence/'s 324 files is byte for byte CER's file at the same path. No vector or scenario changed between 337321c, main's last commit with CER's crates, and 48d4dfc. CI run 49935615425 at 3166247 passed the rust, macos, vectors, no-network and node jobs, and E43-T01's and E43-T02's records are strictly established at their pins (finding 02). The claim stays open until E43-T99 is accepted."
   - id: CLAIM-43-02
     epic: PNEUMA-EPIC-43
     kind: default
@@ -20,8 +22,10 @@ claims:
     text: "Nothing in the build, the tests or CI needs CER's repository or its token once E43-T02 lands."
     evidence_refs:
       - findings/01-copy-and-rules.md
+      - findings/02-review.md
     overturn_conditions:
       - text: "A CI job, a test or a tool fails, or reads CER's repository, with the PAT11 secret absent."
         mitigating_ticket: E43-T02
     spl_overturn_rule: d-cer-still-read
     tickets: [E43-T02, E43-T99]
+    note: "Disposition: supported, and no overturn condition is shown: no lock file names a git source, no workflow names PAT11, CER_CENTR or a GIT_CONFIG variable, cer-access.yml is gone, and CI run 49955859371 at 33f4d28 and mutants run 49949088767 at eee481f passed every job with no workflow naming the secret. The review found documents that still name CER as a live dependency, in the plans of other epics (finding 02, R01, a must for RULE-43-05's clause on documents); they are text, which the condition does not name, and nothing reads CER through them. Three secrets that carried CER's token are still set on the repository, PAT11, CER_PAT and PAT1 (R03), for the owner to delete. The claim stays open until E43-T99 is accepted."
