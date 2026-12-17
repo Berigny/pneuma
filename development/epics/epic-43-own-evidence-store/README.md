@@ -1,6 +1,6 @@
 # Epic 43 · The app's own evidence store
 
-**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) is done: closed on 2026-12-17 on CI run 49935615425 and mutants run 49927101990. [E43-T02](tickets/E43-T02-retire-cer.md) is built and waits for its close.
+**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) and [E43-T02](tickets/E43-T02-retire-cer.md) are done: the four crates are the app's own, closed on CI run 49935615425 and mutants run 49927101990, and nothing in CI, the tools or the docs reads CER, closed on CI run 49955859371. E43-T99 is next.
 
 Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER. The owner decided this on 2026-12-16 ([design section 1](../../../docs/design.md#1-what-this-is)).
 
@@ -39,7 +39,7 @@ Build and test the whole workspace on a machine that has never fetched CER.
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
 | [E43-T01 · Copy CER's evidence store into the workspace](tickets/E43-T01-copy-crates.md) | engineer | None | Done |
-| [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Planned |
+| [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Done |
 | [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md) and [E43-T02](tickets/E43-T02-retire-cer.md) | Planned |
 
 The Node cross-check, its test and the `node` job's fetch of CER moved from E43-T02 into E43-T01: once Cargo no longer fetches CER, the test that found CER through Cargo's checkout fails, so the copy and the switch could not land without them. E43-T02 keeps the rest.
