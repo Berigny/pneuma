@@ -150,6 +150,13 @@ jobs:
       # offers, at the most verbose log level (spikes/mcp-probe).
       - name: The MCP probe's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked
+      # E22-T03: the keychain probe, outside the workspace with its own lock
+      # file: a synthetic vault's recovery key in a throwaway keychain the
+      # tests make in a temporary folder and delete, a restore from that key
+      # alone after two erasures, and the show-once screen
+      # (docs/contracts/ci.md, reading 56).
+      - name: The keychain probe's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
       # The job's test report, kept as a run artifact for as long as the
       # repository allows (docs/contracts/ci.md, section 12).
       - name: The test report
@@ -314,6 +321,13 @@ jobs:
           cargo +1.89.0 deny --manifest-path spikes/mcp-probe/Cargo.toml --locked --config deny.toml check
           cargo +1.89.0 tree --manifest-path spikes/mcp-probe/Cargo.toml --locked > /dev/null
           ! cargo +1.89.0 tree --manifest-path spikes/mcp-probe/Cargo.toml --locked -i chrono
+      # E22-T03: the keychain probe's own graph, with security-framework,
+      # checked as the MCP probe's is, with the chrono check last.
+      - name: The keychain probe under deny.toml, with no chrono
+        run: |
+          cargo +1.89.0 deny --manifest-path spikes/keychain-probe/Cargo.toml --locked --config deny.toml check
+          cargo +1.89.0 tree --manifest-path spikes/keychain-probe/Cargo.toml --locked > /dev/null
+          ! cargo +1.89.0 tree --manifest-path spikes/keychain-probe/Cargo.toml --locked -i chrono
 
   purity:
     name: dependency rules and pure crates

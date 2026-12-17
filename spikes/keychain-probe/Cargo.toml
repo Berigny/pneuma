@@ -1,0 +1,51 @@
+[package]
+name = "pneuma-keychain-probe"
+description = "A probe for E22-T03: a synthetic vault's recovery key held in a throwaway macOS keychain through security-framework 3.7, a restore from that key alone after two erasures, and a show-once screen prototype. A spike, outside the workspace, macOS only."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+
+# Its own workspace, so the repository's workspace neither builds it nor
+# takes its dependencies: no workspace crate pulls security-framework,
+# which foundation 11 leaves to the app (E25-T01). Its lock file is its
+# own and committed.
+[workspace]
+
+[dependencies]
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-log = { path = "../../crates/pneuma-log" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-store = { path = "../../crates/pneuma-store" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+# The keychain, as foundation 11's keychain row names it: 3.7, macOS only.
+# Only the file-based keychain calls of `os::macos` are used, on a keychain
+# the probe makes in a temporary folder.
+security-framework = "=3.7.0"
+zeroize = "1.9"
+
+[dev-dependencies]
+tempfile = "3"
+
+# The workspace's lint floor, repeated: a crate outside the workspace cannot
+# inherit it (foundation 4.2).
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+
+# As in the workspace: the coordinate arithmetic and SHA-256 dominate the
+# store's checks in an unoptimised build.
+[profile.dev.package.pneuma-coordinate]
+opt-level = 3
+
+[profile.dev.package.pneuma-evidence]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
