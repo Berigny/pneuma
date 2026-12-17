@@ -109,3 +109,7 @@
   claim-43-02-cleared)
 (prefer d-cer-still-read r-claim-43-02-reviewed)
 (prefer r-claim-43-02-remediated d-cer-still-read)
+
+(claims agent:engineer
+  :at "2026-12-17T01:07:41Z"
+  (given completed-copy-crates))
