@@ -22,7 +22,6 @@ A and C.
 
 Every text is pseudo-words from the generator, a planted synthetic token
 from tools/make_capture_vectors.py, or a phrase written for these tests.
-There are no checks against CER for this contract.
 """
 
 import hashlib

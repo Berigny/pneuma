@@ -513,7 +513,8 @@ def check(obj, table=None, without=None):
 
 
 # ---------------------------------------------------------------------------
-# Time, as CER's evidence-core time.rs and evidence-log clock.rs have it
+# Time, as the evidence store's pneuma-evidence time.rs and pneuma-log clock.rs
+# have it
 
 NANOS = 1_000_000_000
 MILLI = 1_000_000
@@ -609,7 +610,7 @@ def day_of(t):
 
 
 # ---------------------------------------------------------------------------
-# Lanes, as CER's evidence-log lane.rs has them
+# Lanes, as the evidence store's pneuma-log lane.rs has them
 
 
 def lane_of(obj):

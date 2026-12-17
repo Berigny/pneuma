@@ -8,8 +8,8 @@ publish.workspace = true
 license.workspace = true
 
 # Foundation 3.2: pneuma-synth depends on everything and nothing depends on
-# it. CER at the pinned commit gives the logs, the scripted clock and the
-# signer the runner's vault is made with.
+# it. The evidence store gives the logs, the scripted clock and the signer
+# the runner's vault is made with.
 [dependencies]
 pneuma-evidence.workspace = true
 pneuma-log.workspace = true

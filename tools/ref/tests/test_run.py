@@ -164,14 +164,6 @@ class Generator(unittest.TestCase):
         self.assertIn("files this generator does not write: old.json", err)
         self.assertTrue((self.folder / "old.json").exists())
 
-    def test_cer_checks_run_when_asked(self):
-        seen = []
-        self.assertEqual(self.main(["--cer", "/cer"], cer_checks=seen.append)[0], 0)
-        self.assertEqual(seen, ["/cer"])
-        status, err = self.main(["--check", "--cer", "/cer"])
-        self.assertEqual(status, 0)
-        self.assertIn("demo: no checks against CER for this contract", err)
-
     def test_contract_checks_read_the_contract_and_the_build(self):
         seen = []
 
@@ -189,11 +181,11 @@ class Generator(unittest.TestCase):
         self.assertIn("demo: 1 problem; nothing compared", err)
 
     def test_unknown_arguments_are_refused(self):
-        for argv in (["--cer"], ["--chek"], ["x"]):
+        for argv in (["--cer"], ["--cer", "/dir"], ["--chek"], ["x"]):
             with self.subTest(argv):
                 status, err = self.main(argv)
                 self.assertEqual(status, 2)
-                self.assertEqual(err, "usage: make_demo_vectors.py [--check] [--cer DIR]\n")
+                self.assertEqual(err, "usage: make_demo_vectors.py [--check]\n")
 
     def test_a_contract_name_must_be_kebab_case(self):
         err = io.StringIO()

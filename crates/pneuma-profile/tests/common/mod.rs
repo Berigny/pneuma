@@ -40,7 +40,7 @@ pub fn name(case: &Value) -> &str {
     case["name"].as_str().expect("name")
 }
 
-/// A JSON value as CER parses it, through its text.
+/// A JSON value as the evidence store parses it, through its text.
 pub fn cer(v: &Value) -> Cer {
     json::parse(serde_json::to_string(v).unwrap().as_bytes()).unwrap()
 }

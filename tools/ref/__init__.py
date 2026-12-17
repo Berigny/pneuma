@@ -8,7 +8,7 @@ is a thin script over this package:
     envelope  the one shape every vector file has
     cases     the case ids in a contract's case tables, and which of them
               no vector case covers
-    run       a generator's three modes: write, --check and --cer DIR
+    run       a generator's two modes: write and --check
     manifest  tools/vectors.toml, which names the generator of each folder
               under spikes/vectors/, and the vectors job that runs them all
 

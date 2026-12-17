@@ -13,7 +13,7 @@ event writing nothing.
 
 Every session is scripted and synthetic. Secret-shaped bytes are planted
 from tools/make_screen_vectors.py's synthetic tokens and carried as
-utf8_hex. There are no checks against CER for this contract.
+utf8_hex.
 """
 
 import hashlib
