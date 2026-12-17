@@ -1,0 +1,80 @@
+# E22-T05 · Make the keychain probe's failed run hold its key
+
+## Summary
+
+**Role** engineer. **Target** the test `the_keychain_is_a_throwaway_file_gone_pass_or_fail` in `spikes/keychain-probe/tests/restore.rs`. **Depends on** [E22-T03](E22-T03-keychain-restore.md).
+
+**Origin** A finding of [E22-T02](E22-T02-signing-check.md)'s builder, in its Result: Keychain Services refuses a new keychain at the path of one the same process deleted (`errSecDuplicateKeychain`, -25296). E22-T03's test makes its failed-run keychain at the path of the keychain it has just deleted, so on the owner's Mac that `create` inside `catch_unwind` fails, its `unwrap` panics, and the test passes without ever holding a key. The failed run it means to show, a keychain dropped with the recovery key held that still deletes itself, is not reached. E22-T03's record is closed and pins the test file, so the fix is a ticket of its own.
+
+## Tasks
+
+1. Make the failed run's keychain in a new folder under the run's folder, never at the path of the keychain the test deleted.
+2. Set a flag inside the failed run once it holds the recovery key and the shown mark, and require it after the run, as E22-T02's `the_signing_keychain_is_a_throwaway_file_gone_pass_or_fail` does.
+3. Check after the failed run that its keychain file is gone, that nothing is left under the run's folder, and that the person's search list and default keychain are as they were.
+4. Run the probe's tests, fmt and clippy, and say in the Result which of E22-T03's pinned files change.
+
+## Acceptance criteria
+
+- [ ] RULE-22-04. The failed run makes its keychain in a new folder, and a flag shows it held the recovery key and the shown mark before it panicked.
+- [ ] RULE-22-04. After the failed run its keychain file and items are gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were.
+- [ ] The keychain probe's tests, fmt and clippy pass, and `tests/restore.rs` is the only file of E22-T03's record that changes.
+
+## Verification
+
+On the owner's Mac, from the repository root:
+
+```sh
+cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail
+cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
+cargo fmt --manifest-path spikes/keychain-probe/Cargo.toml --check
+cargo clippy --manifest-path spikes/keychain-probe/Cargo.toml --all-targets --locked -- -D warnings
+git diff --stat 2554a6c -- spikes/keychain-probe/src/keychain.rs spikes/keychain-probe/src/synthetic.rs spikes/keychain-probe/src/screen.rs spikes/keychain-probe/src/search.rs spikes/keychain-probe/src/log.rs spikes/keychain-probe/tests/restore.rs spikes/keychain-probe/Cargo.toml spikes/keychain-probe/Cargo.lock crates/pneuma-vault/src/recovery.rs
+```
+
+Then a push whose CI run passes, cited under `captured`, and `HENCE_AGENT=engineer hence task complete keychain-failed-run development/epics/epic-22-security-and-platform/epic-22-security-and-platform.spl --agent engineer`.
+
+## Notes
+
+E22-T03's record is as of its pin at `2554a6c`: once this ticket changes `tests/restore.rs`, `plan_walk.py` reads its claim `rule-22-04-restore-alone`, which pins that file, as changed now. That is a notice, not a failure, and is expected. The snapshot keeps its statuses, and this ticket's record pins the file at its own close.
+
+## Result
+
+Not started.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:keychain-failed-run"
+context = "epic-22"
+goal = "The keychain probe's throwaway-keychain test reaches its failed run: it holds the recovery key in a new folder, panics, and its keychain is gone."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-22-04-failed-run-held"
+says = "The failed run makes its keychain in a new folder, and a flag shows it held the recovery key and the shown mark before it panicked."
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" }]
+checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-22-04-failed-run-gone"
+says = "After the failed run its keychain file and items are gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were."
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" },
+             { path = "spikes/keychain-probe/src/keychain.rs" }]
+checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test restore -- --exact the_keychain_is_a_throwaway_file_gone_pass_or_fail", by = "local" }]
+captured = []
+
+[[claim]]
+id = "probe-checks-pass"
+says = "The keychain probe's tests, fmt and clippy pass, and tests/restore.rs is the only file of E22-T03's record that changes."
+artifacts = [{ path = "spikes/keychain-probe/tests/restore.rs" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T05-keychain-failed-run.md", section = "Result" }]
+checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked", by = "local" },
+          { command = "cargo fmt --manifest-path spikes/keychain-probe/Cargo.toml --check", by = "local" },
+          { command = "cargo clippy --manifest-path spikes/keychain-probe/Cargo.toml --all-targets --locked -- -D warnings", by = "local" },
+          { command = "git diff --stat 2554a6c -- spikes/keychain-probe/src/keychain.rs spikes/keychain-probe/src/synthetic.rs spikes/keychain-probe/src/screen.rs spikes/keychain-probe/src/search.rs spikes/keychain-probe/src/log.rs spikes/keychain-probe/tests/restore.rs spikes/keychain-probe/Cargo.toml spikes/keychain-probe/Cargo.lock crates/pneuma-vault/src/recovery.rs", by = "local" }]
+captured = []
+```

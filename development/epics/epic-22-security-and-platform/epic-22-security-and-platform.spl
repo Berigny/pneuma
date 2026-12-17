@@ -3,7 +3,8 @@
 ; Assert epic-18-handoff-accepted after accepting E18-T99, and epic-08-handoff-accepted
 ; after accepting E08-T99.
 ; mcp-library-check, signing-check, keychain-restore and hostile-markdown are root
-; tasks, each with its no-deps fact.
+; tasks, each with its no-deps fact. keychain-failed-run, which fixes the failed run
+; of keychain-restore's throwaway-keychain test, needs keychain-restore.
 ; Complete a task with hence task complete only after its checks have evidence.
 ; Never write the claims blocks by hand.
 ; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
@@ -83,6 +84,17 @@
   (and ready-keychain-restore agent-engineer-available)
   assign-to-keychain-restore-engineer)
 
+(given task-keychain-failed-run)
+(meta task-keychain-failed-run
+  (description "E22-T05 Make the keychain probe's failed run hold its key")
+  (acceptance "The throwaway-keychain test's failed run makes its keychain in a new folder and a flag shows it held the recovery key and the shown mark before it panicked; its keychain file and items are then gone, nothing is left under the run's folder, and the person's search list and default keychain are as they were; the probe's tests, fmt and clippy pass."))
+(normally r-ready-keychain-failed-run
+  (and task-keychain-failed-run completed-keychain-restore)
+  ready-keychain-failed-run)
+(normally r-assign-keychain-failed-run-engineer
+  (and ready-keychain-failed-run agent-engineer-available)
+  assign-to-keychain-failed-run-engineer)
+
 (given task-hostile-markdown)
 (meta task-hostile-markdown
   (description "E22-T04 Test hostile markdown rendering")
@@ -99,17 +111,17 @@
   (description "E22-T99 Finalise and hand off")
   (acceptance "The MCP library, signing, keychain restore and hostile markdown checks each have a recorded result on the Mac. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-hostile-markdown)
+  (and task-finalise epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-keychain-failed-run completed-hostile-markdown)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-hostile-markdown completed-finalise contract-rules-hold review-evidence-recorded claim-22-01-cleared claim-22-02-cleared claim-22-03-cleared)
+  (and epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-keychain-failed-run completed-hostile-markdown completed-finalise contract-rules-hold review-evidence-recorded claim-22-01-cleared claim-22-02-cleared claim-22-03-cleared)
   epic-22-closure-ready)
 (meta r-closure
-  (description "Epic 22 closes when the four checks, the review facts and the three claims hold")
+  (description "Epic 22 closes when the four checks, the failed-run fix, the review facts and the three claims hold")
   (justification "docs/foundation.md 8.1 and 11, docs/auth.md section 2, and the epic contract exit check"))
 
 (normally r-claim-22-01-reviewed
