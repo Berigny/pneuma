@@ -4,6 +4,56 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-17
 
+### Gate C
+
+Foundation 7.2's gate C, recorded at F6.3 ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). **It does not hold.** Three measures are beyond 3 times their limits at 8,000 records: verification, the full recount and the capture wait. The 50,000-record vault could not be built inside the job. By foundation 7.2 and risk 5, wider work stops until the owner picks the amendment. This records the facts and the options. It is not an owner's decision.
+
+**The run.** The `scale` job ([ci.md](contracts/ci.md), section 13), started by hand as CI run 49943964682 at commit `639e3e4`. It ran on GitHub's `ubuntu-latest` runner, `linux` on `x86_64` with 4 CPUs, from release builds of the pinned toolchain. It used seed 193 and the sizes 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside the driver's deadline of 18,000 s. The artefact `timings` holds `timings.json`, sha256 `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`, and each measure's line. Every number below is read from that file ([synth.md](contracts/synth.md), section 9). The run step failed with exit 3, as foundation 4.5 asks of the job outside gate C's limits. The table and the artefact were kept.
+
+| Measure | Limit | 2,000 | 4,000 | 8,000 | 16,000 |
+|---|---|---|---|---|---|
+| `write`, total | report only | 8.17 s | 46.36 s | 425.05 s | 3952.45 s |
+| `index` rebuild, p95 | ≤ 60 s | 85.9 ms | 166.7 ms | 346.6 ms | 755.7 ms |
+| `recall`, p95 | ≤ 50 ms | 3.3 ms | 4.2 ms | 5.3 ms | 11.3 ms |
+| `verify` | ≤ 60 s | 12.48 s | 82.83 s, within 3 times | 817.51 s, beyond 3 times | killed after 5515.05 s |
+| `memory` of the indexes | ≤ 300 MB | 27.8 MB | 48.3 MB | 85.5 MB | not run |
+| `checkpoint`, p95 | report only | 2.9 ms | 4.7 ms | 7.3 ms | not run |
+| `capture-wait`, p95 | ≤ 250 ms | 110.3 ms | 1.83 s, beyond 3 times | 35.09 s, beyond 3 times | not run |
+| `recount`, total | ≤ 60 s in all | 23.40 s | 152.21 s, within 3 times | 1150.24 s, beyond 3 times | not run |
+| `erase`, p95 | ≤ 5 s | 187.6 ms | 307.1 ms | 637.5 ms | not run |
+
+At 16,000 records the vault took 3952 s to write, and verification was killed at the deadline after 5515 s. No measure ran at 50,000 records.
+
+- **Similarity.** Over 50,000 seeded entries of 384 numbers the p95 was 32.5 ms in the first process and 33.4 ms in the second, within 50 ms. The two lists were identical.
+- **Gate A's fate cases**, reading 54, are reported only:
+  - two candidates under one key for each of 8,000 records: 0.34 s;
+  - one record with n unranked heads: 0.87 s at 1,000, 3.68 s at 2,000, 16.25 s at 4,000 and 63.62 s at 8,000, about four times per doubling, so the comparisons grow with the square of the heads as the reading says;
+  - n standing supersessions of one target: 0.63 s at 8,000, 2.33 s at 16,000 and 8.97 s at 32,000;
+  - 8,000 supersessions with 8,000 contradictions: 8.18 s.
+- **Not measured.** The index load from a snapshot (limit 2 s): no snapshot is written yet. The quote check is F7.1's.
+
+**What the numbers show.** Each smaller plan is a prefix of the 50,000-record plan, so each vault is the start of the 50,000-record vault ([synth.md](contracts/synth.md), reading 36). A measure whose work grows with the log takes at least as long at 50,000 records as at 8,000. Three measures are therefore beyond 3 times at 50,000 too:
+
+- **Verify** grew 6.6 times from 2,000 to 4,000 records and 9.9 times from 4,000 to 8,000, faster than the square of the records. At 8,000 it is 13.6 times its limit.
+- **The full recount** is `pneuma-state`'s fold item by item: 6.5 times, then 7.6 times, and 19.2 times its limit at 8,000. This is state reading 52's cost, which the incremental fold was to remove.
+- **The capture wait.** At 8,000 records its p95 is the capturer's fold of what the log gained after the idle batch: a fold p95 of 34.32 s, against an idle batch p95 of 54.5 ms and a capture p95 of 1.40 s.
+
+The same fold makes the vault slow to write: 425 s at 8,000 records and 3952 s at 16,000. So the 50,000-record vault cannot be built inside the job's six hours until the fold is incremental. The index rebuild, recall, erasure, memory and similarity are within their limits at every size reached. They stay unproven at 50,000 records.
+
+**The options, for the owner** (risk 5; state reading 52):
+
+1. Finish the incremental fold that state reading 52 left to F6.3. The fold would keep each record's evidence, place and grade between seqs and derive only what an item changes. This is the cost behind the recount, the capture wait and the build itself.
+2. Incremental verification: verify from the last checkpoint and replay only the items since, keeping what an earlier run established. This is the cost behind `verify`.
+3. A persistent index in a SQLite file with the exact `rusqlite`, question 11's fallback. The numbers do not call for it: the index's own measures are within their limits at every size reached, and the measures that fail are the fold's and verification's.
+4. A smaller scope: a limit, or a size of vault, that the owner accepts in place of foundation 5.11's.
+
+Options 1 and 2 together cover each measure that fails. Until the owner picks, the nightly `scale` job fails, as foundation 4.5 asks of it.
+
+**Defaults taken.**
+
+- **Question 11, index storage.** Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file only if gate C fails. The plan's reading is that the default stands. Gate C fails on the fold and on verification, not on the index: its rebuild, recall and memory are within their limits at every size reached. Whether the failure takes the SQLite file is among the owner's options above. The snapshot and its 2 s load are not built yet, so they are not measured.
+- **Question 23, the 50,000-record run.** Taken at its default. The `scale` job runs nightly and on demand, never on a push or pull request. Each push runs only the 2,000-record determinism check ([ci.md](contracts/ci.md), section 13; [synth.md](contracts/synth.md), section 7).
+
 ### Owner's decision: the copied crates meet the mutants bar
 
 E43-T01 copies four crates into the workspace ([Epic 43](../development/epics/epic-43-own-evidence-store/README.md)), and its pull request's `mutants` run mutates all of their code, which CER's own tests were never held to. That run found mutants the copied tests miss, and [finding 01](../development/epics/epic-43-own-evidence-store/findings/01-copy-and-rules.md) left the owner to choose between new tests and exclusions. The owner's words: "Yes write those tests". So the four crates stay in mutation testing and meet the bar every crate of the app meets (the mutation policy, 2026-12-09): each mutant their tests miss is killed by a new test in the crate's own tests, or excluded in `.cargo/mutants.toml` with its reason only when it cannot change behaviour, and E43-T01 does not merge until its pull request's `mutants` run passes. A new test adds cases and changes no copied logic.

@@ -534,7 +534,7 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 - Section 6.3 and 8, on 2026-12-16: `cargo test --locked -p pneuma-synth --test erase_one --test erasures`, in debug and release; `cargo test --locked -p pneuma-state -p pneuma-verify`; `python3 -B tools/make_synth_vectors.py --check` with F11-F13 and `erase-one.json`.
 - Sections 4.10 and 6.4, on 2026-12-16: `cargo test --locked -p pneuma-synth --test restore_after_erase --test vectors`, in debug and release; `python3 -B tools/make_synth_vectors.py --check` with F14-F17 and `restore-after-erase.json`.
 - `cargo run -p pneuma-scan -- deps` allows rusqlite only as this crate's dev-dependency, at `=0.43` with `bundled`.
-- Section 9, on 2026-12-17: `cargo test --locked -p pneuma-synth --test timing`, which runs every binary over small vaults; `pneuma-time-scale` by hand at 300 and 600 records and at 1,000, 2,000 and 4,000 on a Mac, to see each measure run; and the `scale` job on GitHub's Linux runner, whose run gate C cites.
+- Section 9, on 2026-12-17: `cargo test --locked -p pneuma-synth --test timing`, which runs every binary over small vaults; `pneuma-time-scale` by hand at 300 and 600 records and at 1,000, 2,000 and 4,000 on a Mac, to see each measure run; and the `scale` job on GitHub's Linux runner, CI run 49943964682, whose `timings.json` gate C reads ([decisions](../decisions.md), 2026-12-17, "Gate C").
 - Section 7, on 2026-12-14: `cargo test --locked -p pneuma-synth --test generated`, in debug and release, the release build running the 2,000-record vault in two processes; `python3 -B tools/make_synth_vectors.py --check` with P1-P10; and `pneuma-synth-vault` run by hand at 2,000 records and more (E09-T02's Result gives the times).
 
 ## Readings

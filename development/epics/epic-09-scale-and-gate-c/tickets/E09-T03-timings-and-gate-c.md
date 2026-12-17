@@ -45,7 +45,40 @@ The same binaries run on a Mac in [E20-T02](../../epic-20-mac-timings-and-idle/t
 
 ## Result
 
-Pending. Ticket verification not run.
+Built; gate C does not hold. Not closed: the reviewer records the outcome and the owner picks the amendment.
+
+**What was built.**
+
+- **The timing binaries.** In `crates/pneuma-synth/src/timing/`, `pneuma-time-write`, `-index`, `-recall`, `-verify`, `-memory`, `-checkpoint`, `-capture-wait`, `-recount`, `-erase`, `-similarity` and `-fate` cover every measure of foundation 5.11 but the quote check, with gate A's reading 54 kept as `-fate`.
+- **How each measure is taken.** The recount is a `pneuma-state` fold from scratch that writes its due events in batches of 200. The capture wait is timed against a writer of idle batches of up to 200 events.
+- **The driver.** `pneuma-time-scale` runs each measure in a process of its own at 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside one deadline. It writes `timings.json` with each measure's median, p95, limit and verdict, and exits 3 when a limit does not hold ([synth.md](../../../../docs/contracts/synth.md), section 9, readings 36 to 42).
+- **The `scale` job.** It is in `ci.yml`, nightly and by hand with `scale` set, pinned like the other Rust jobs: `scale` joins `PINNED`, and J33 checks it. It uploads `timings.json` as the artefact `timings` ([ci.md](../../../../docs/contracts/ci.md), section 13). A push or pull request skips it.
+- **Tests.** `tests/timing.rs` runs every binary over 40- and 80-record vaults and checks the job's trigger. J51 now counts only test reports, since the job uploads another artefact.
+
+**The run.** CI run 49943964682 at `639e3e4`, started by hand, ran on `ubuntu-latest` (`linux`, `x86_64`, 4 CPUs) for the driver's full 18,000 s. `timings.json`'s sha256 is `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`. Its numbers are in gate C's entry ([decisions](../../../../docs/decisions.md), 2026-12-17, "Gate C").
+
+| Measure, at 8,000 records | Value | Limit | Verdict |
+|---|---|---|---|
+| verify | 817.51 s | 60 s | beyond 3 times |
+| full recount | 1150.24 s | 60 s | beyond 3 times |
+| capture wait, p95 | 35.09 s | 250 ms | beyond 3 times |
+| recall, p95 | 5.3 ms | 50 ms | within |
+| index rebuild, p95 | 346.6 ms | 60 s | within |
+| erase, p95 | 637.5 ms | 5 s | within |
+| memory of the indexes | 85.5 MB | 300 MB | within |
+
+- **Similarity**, over 50,000 entries: p95 32.5 ms and 33.4 ms, with identical lists in the two runs.
+- **16,000 records.** Writing the vault took 3952 s, and verification was killed at the deadline after 5515 s.
+- **The fate cases.** Many heads under one key took 63.62 s at 8,000 heads, about four times per doubling.
+- **Gate C.** Three measures are beyond 3 times their limits. By RULE-09-06, wider work stops until the owner picks the amendment. Gate C's entry lists the options: the incremental fold of state reading 52, incremental verification, question 11's SQLite index, or a smaller scope. It records question 11's default as standing and question 23's as taken.
+
+**Not checked.**
+
+- **Nothing at 50,000 records.** Except similarity, no measure ran at 50,000 records, so `timings.json` does not give the median and p95 of each measure at 50,000 records. The vault could not be built inside the job, so RULE-09-05's second criterion holds only at 2,000 to 16,000 records.
+- **The index load from a snapshot.** It is not timed: no snapshot is written yet.
+- **The nightly runs.** The cited run was started by hand, and no nightly run has run yet.
+- **Workflow and rust-job tests on macOS.** The tools' tests `test_hand_mutants` J22 and `test_no_network` J1 fail on this Mac for reasons of the Mac's own: a `/private` path prefix, and no `unshare`. They pass in CI's `rust` job.
+- **The cited run's commit.** `639e3e4` is earlier than the pull request's head. Between the two, only the driver's arguments to each measure, J51 and a table header changed; no measure's code changed.
 
 ## Record
 
@@ -62,7 +95,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-09-05-06-gate-c-recorded"
 says = "Gate C is recorded in docs/decisions.md, from the scale run it cites."
 artifacts = [{ path = "docs/decisions.md", section = "Gate C" }]
-checks = [{ command = "gh run download <scale run> -n timings", by = "local" }]
+checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
 captured = []
 
 [[claim]]
@@ -83,7 +116,7 @@ id = "rule-09-06-limits"
 says = "Each measure is within its limit, or within 3 times with the amendment recorded; a measure beyond 3 times is recorded with the amendment options, and wider work stops until the owner picks one."
 artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
              { path = "crates/pneuma-synth/src/timing/fate.rs" }]
-checks = [{ command = "gh run download <scale run> -n timings", by = "local" }]
+checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
 captured = []
 
 [[claim]]
