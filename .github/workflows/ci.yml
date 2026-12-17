@@ -156,7 +156,11 @@ jobs:
       # file: a synthetic vault's recovery key in a throwaway keychain the
       # tests make in a temporary folder and delete, a restore from that key
       # alone after two erasures, and the show-once screen
-      # (docs/contracts/ci.md, reading 56).
+      # (docs/contracts/ci.md, reading 56). E22-T02: in a throwaway keychain
+      # of its own, a self-signed code-signing certificate codesign will not
+      # use untrusted, the MCP probe's release build signed ad hoc and
+      # verified, and a synthetic checkpoint signed through the store's
+      # Signer with a keychain-held key (reading 59).
       - name: The keychain probe's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
       # E19-T04: the capture-card probe, a stdio MCP server with a local
