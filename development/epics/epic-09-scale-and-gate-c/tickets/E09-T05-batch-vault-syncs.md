@@ -119,4 +119,59 @@ The store's four crates and `evidence/` do not change: the store's own flush of 
 
 ## Result
 
-Not closed: built and measured here; it waits for a CI run.
+Built and measured on 2026-12-17 on the owner's Mac, on the branch `e09-t05-batch-vault-syncs` cut from main at `e3f8ee7`; the code measured is `bead15e`. No CI run has passed on it yet; the close cites one. The plan's `batch-vault-syncs` task is not completed here, and nothing is ticked.
+
+**What changed (tasks 1 to 3).** A capture batch no longer flushes each blob three times. Each new blob file is written to its temporary name, handed to the drive with `write_out` and renamed; then each blob record's folder, in batch order, and `blobs/` are handed to the drive once for the batch; then the key file is written with its two full flushes, its temporary file's and the vault folder's, which flush the drive's cache once for everything handed on before them. Only then does the batch commit, and only after the log's own full flush, unchanged, are the receipts returned. When no data key is new, as in a retry after the key file was written, `blobs/` takes the full flush. `write_out` is plain `fsync`: on a Mac through `rustix`'s safe call, the vault's one new dependency, on Apple targets only, already in the lock through `tempfile`; on Linux std's `fsync`. The durability seam gains `write_out`, which a seam that does not tell the two apart syncs. A capture of n blobs now makes 2n + 1 write-outs and three full flushes, the log's last, where it made 3n + 3 full flushes. Rotation, erasure, the sweep, the map's file, exports and the anchor file keep their full flushes. The rule and its reading are vault.md sections 5.2, 8.1 and 8.4 and reading 82, and the plan's readings are in `docs/decisions.md`, 2026-12-17, "Readings of the batched syncs"; foundation 3.2 and 4.3 list the new dependency.
+
+**Tests (task 2).** Through the counting seam, in `tests/writes.rs`, each on `MemLog` and `SqliteLog`:
+
+- `a_capture_hands_each_blob_and_folder_to_the_drive_once_and_flushes_twice`: captures of one, two and four blobs give exactly section 8.4's syncs in order, 2n + 1 write-outs and two full flushes of the vault's own files, then the log; after a stop at `KeysWritten`, the same batch hands its folders on again and flushes `blobs/` in full.
+- `no_receipt_before_the_batch_s_blobs_folders_and_keys_are_flushed`: a seam that reads the log's head from a fresh reader at every call shows each write-out and full flush of the batch's own files before its commit, the last of them a full flush, and on `SqliteLog` the log's sync after the commit and last; a write-out, and a full flush, that the system refuses give `io`, no receipt and no entry, and the same batch then succeeds.
+- `a_seam_that_does_not_tell_the_two_apart_syncs_each_write_out`: a seam with no `write_out` of its own syncs each, in the same order.
+
+`sync_durable_runs_after_every_commit_and_before_any_receipt`, `a_memory_log_syncs_its_blobs_and_key_file_only` and `retries_succeed_only_on_identical_bytes` now check the exact syncs of section 8.4. `custody::write_out_is_fsync_without_the_full_flush` reads `write_out`'s call from the system's errors: on this Mac it takes `/dev/null` and refuses a pipe with EINVAL, as `fsync` does and `F_FULLFSYNC` does not. The fault-point, crash, sweep, retry, rotation, erasure, restore and custody tests pass unchanged on both logs.
+
+**The meter (task 4).** `FlushMeter` counts write-outs apart from full flushes and times each, and the output is `pneuma-flush-cost/1`, with `outs` and `outs_us` beside the counts and times of `/0` ([synth.md](../../../../docs/contracts/synth.md), section 9).
+
+**The machine.** MacBook Pro (MacBookPro16,1): Intel Core i9-9880H at 2.30 GHz, 16 GiB. macOS 26.5.2 (25F84). The disk is the internal 1 TB SSD, APFS; its data volume had 4.5 GiB free of 932 GiB, about 100% full. rustc 1.100.1, the pin. Each run started only when the 1-minute load average was below 2 and no cargo, rustc or cargo-mutants process ran. The loads at the twelve starts, in the order run, were 1.97, 1.78, 1.98, 1.97, 1.82, 1.83, 1.87, 1.94, 1.94, 1.92, 1.95 and 1.79. Through most runs a Python test process of another checkout used one core.
+
+**How (task 4).** The same as E20-T01: `pneuma-flush-cost` on the 2,000-record vault from seed 193 on `SqliteLog`, through the runner's capturer, 2,002 records in 408 capture batches, each run in a new folder under a temporary directory that was deleted afterwards (8.6 MB each). Both binaries were built with `cargo build --locked --release -p pneuma-synth --bin pneuma-flush-cost` at the pin: before, from `origin/main` at `e3f8ee7`; after, from `bead15e`. The runs went in three rounds, each round before then after, stubbed then flushed, so the two compare under the same load. Each output is the one-line JSON of synth section 9; the table gives its numbers in milliseconds, rounded from its whole microseconds.
+
+| Per capture batch, ms, median / p95 | Before, run 1 | Run 2 | Run 3 | After, run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|---|---|
+| Write, flush stubbed out | 23.3 / 62.3 | 23.1 / 62.9 | 24.4 / 65.4 | 22.6 / 63.4 | 22.3 / 64.0 | 23.8 / 67.9 |
+| **Write, flush on** | 198.6 / 278.2 | 196.4 / 273.5 | 198.9 / 283.3 | 81.6 / 122.2 | 79.9 / 121.7 | 86.9 / 138.2 |
+| All of the batch's syncs | 170.0 / 227.4 | 170.0 / 230.0 | 170.4 / 228.6 | 57.4 / 58.9 | 57.0 / 58.9 | 57.2 / 58.9 |
+| `store/log.db-wal`, one full flush | 18.8 / 19.6 | 18.9 / 22.9 | 18.9 / 23.1 | 18.8 / 19.6 | 18.7 / 19.6 | 18.8 / 19.5 |
+| The vault's full flushes | 151.2 / 208.7 | 150.9 / 210.7 | 151.5 / 209.8 | 38.3 / 39.5 | 37.9 / 39.2 | 38.0 / 39.5 |
+| The vault's write-outs | none | none | none | 0.3 / 0.6 | 0.3 / 0.6 | 0.4 / 0.6 |
+| Largest write, stubbed / on | 88.6 / 326.7 | 86.6 / 355.0 | 106.5 / 357.0 | 89.1 / 148.0 | 89.2 / 170.1 | 99.0 / 174.8 |
+| Whole run, stubbed / on, s | 21.1 / 91.6 | 20.6 / 93.6 | 21.3 / 95.3 | 21.2 / 44.8 | 20.6 / 44.2 | 21.8 / 50.8 |
+
+Per batch, before: 9 full flushes at the median and 12 at p95 and at most (3,291 of the vault's and 408 of the log's in all). After: 3 full flushes in every batch (816 of the vault's, two per batch, and 408 of the log's), and 5 write-outs at the median and 7 at p95 and at most (2,058 in all). Every run exited 0: each batch synced the write-ahead log once.
+
+**Against gate C's 250 ms (task 5).** With the flush on, a capture batch now takes about 80 to 87 ms at the median and 122 to 138 ms at p95 on this Mac, against 196 to 199 ms and 274 to 283 ms before; the largest batch is 148 to 175 ms. The flush costs about 57 ms per batch, three full flushes of about 19 ms, where it cost about 170 ms at the median and 230 ms at p95; the write-outs cost under 1 ms. The stubbed writes are the same before and after, so the change moved only the flush. A capture batch alone is therefore within the capture wait's 250 ms at p95 on this Mac, with about 110 ms to spare. This is the batch alone: gate C's capture wait is measured during an idle batch, and on the Linux runner it is beyond its limit for the fold's cost at 4,000 records and more ([decisions](../../../../docs/decisions.md), 2026-12-17, "Gate C"), which this ticket does not change. Whether gate C needs an amendment on a Mac is the owner's choice, and none is chosen here. The 300 ms of E20-T01 before the change is 274 to 283 ms here; the shared machine's load differs between the two days.
+
+**Not changed.** `git diff --exit-code e3f8ee7 -- crates/pneuma-evidence crates/pneuma-coordinate crates/pneuma-log crates/pneuma-store evidence` is empty, and the store's own flush of `store/log.db-wal` is as it was.
+
+**Plans checked.** `plan_walk.py --no-hence --strict` passes on Epics 07, 08, 09 and 20. Comparing every pinned artifact of their records at `e3f8ee7` and at the branch, one claim newly breaks: E20-T01's `rule-20-02-cost`, whose pins on `crates/pneuma-synth/src/flush.rs`, `crates/pneuma-synth/src/bin/pneuma-flush-cost.rs`, `crates/pneuma-synth/tests/flush.rs`, `crates/pneuma-vault/tests/custody.rs`, synth.md section 9 and vault.md section 5.3 this ticket changes: the meter counts write-outs, the custody test reads `write_out`'s call, and the two sections say so. Its Result and timings stand as the record of what ran before the change. Every other claim of the four plans that held at `e3f8ee7` holds.
+
+| Check | Outcome |
+|---|---|
+| `sw_vers -productVersion` | 26.5.2 |
+| `git diff --exit-code e3f8ee7 -- crates/pneuma-evidence crates/pneuma-coordinate crates/pneuma-log crates/pneuma-store evidence` | empty |
+| `cargo test --locked -p pneuma-evidence --test provenance` | 2 passed |
+| `cargo test --workspace --locked`, debug | 1,343 passed, 2 ignored, 0 failed |
+| `cargo test --locked --release -p pneuma-vault` | 134 passed, 0 failed |
+| `cargo test --locked -p pneuma-synth --test flush` | 9 passed |
+| `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings` | pass |
+| `cargo deny --locked check licenses bans sources` | ok, with `rustix` on Apple targets |
+| `pneuma-scan` leak, primes, deletes, purity and deps; commits over `origin/main..HEAD` | no findings |
+| `python3 -I tools/check_workflow.py` | pass |
+| `spl_lint.py --root .` on every plan; `hence plan validate --strict` on Epic 09's plan, Hence 0.7.0 | 40 plans, 0 errors; valid |
+| `plan_walk.py --no-hence --offline --strict` on every plan; `plan_walk.py --no-hence --strict` on Epics 07, 08, 09 and 20 | exit 0 |
+| `cargo mutants --in-diff <diff from e3f8ee7>`, `-j 2`: `pneuma-vault` against `--test writes --test custody --lib`, `pneuma-synth` against `--test flush` | 17 mutants: 14 caught, 3 unviable; 11 mutants: 11 caught; none missed or timed out |
+
+Not run here: the `msrv` and `deny` jobs' advisories, the Linux jobs and the `macos` job, which CI runs; `write_out`'s Linux branch is std's `fsync` and is compiled only there.
+
+Only the runs on this Mac support the timings (claim `rule-09-08-mac-timings`). The vault's tests, the flush tests and `provenance` run in CI's `rust` and `macos` jobs, which the close can cite.
