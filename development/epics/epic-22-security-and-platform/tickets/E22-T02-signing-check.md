@@ -32,7 +32,13 @@ cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
 cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --nocapture
 ```
 
-Sign `$B` with the chosen identity before the `codesign --verify` line; the keychain probe's `signing` tests make the identity and try it on a copy of `$B`. Record the outputs in the Result. Then `HENCE_AGENT=engineer hence task complete signing-check development/epics/epic-22-security-and-platform/epic-22-security-and-platform.spl --agent engineer`.
+Sign `$B` with the chosen identity before the `codesign --verify` line; the keychain probe's `signing` tests make the identity and try it on a copy of `$B`. The signed run itself is the owner's, by hand, since it trusts the certificate in their own trust settings (the Result, "The owner's one run"):
+
+```sh
+cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --ignored --exact sign_once --nocapture
+```
+
+Record the outputs in the Result. Then `HENCE_AGENT=engineer hence task complete signing-check development/epics/epic-22-security-and-platform/epic-22-security-and-platform.spl --agent engineer`.
 
 ## Notes
 
@@ -60,6 +66,18 @@ The keychain follows E22-T03's: a folder that is not an absolute path is refused
 2. CI alone: the `macos` runner, a throwaway machine, trusts the certificate in its admin domain with `sudo`, signs and verifies; the Mac's run stays unsigned.
 3. Another kind of identity, such as an Apple Development certificate, which Apple's chain makes trusted but which needs an Apple account and the network.
 
+**The owner's one run.** The owner chose the first: "Trust it once, by you" ([decisions, 2026-12-17](../../../../docs/decisions.md), "Owner's decisions: the Mac flush cost and the signing check"). It is the keychain probe's ignored test `sign_once`, which `cargo test` skips and CI never runs, and which the owner runs by hand on their Mac, from the repository root:
+
+```sh
+cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --ignored --exact sign_once --nocapture
+```
+
+`trust::sign_once` (`src/trust.rs`) reads the person's search list, default keychain and trust settings in the user and admin domains (`security dump-trust-settings`, with and without `-d`); makes the throwaway keychain and the certificate as above; trusts that certificate for code signing alone in the person's user domain with `security add-trusted-cert -r trustRoot -p codeSign -k <the throwaway keychain> <the certificate>`; signs a copy of the MCP probe's release build; checks it with `codesign --verify --strict --verbose=2`, requiring "valid on disk", "satisfies its Designated Requirement", `Authority=pneuma signing check` and a signature that is not ad hoc; and prints the `codesign -dvv` fields of `codesign::FIELDS`, which hold no key material, with the copy's path given as its file name. Then, pass or fail, and on a panic too, it runs `security remove-trusted-cert <the certificate>` when the trust step said it added the trust, never returned, or left the trust settings changed; deletes the certificate's file and the keychain; and checks that the search list, default keychain and both domains' trust settings equal what it read first. The test also checks that no key or certificate file is left in the run's folder.
+
+What the owner will see: two system dialogs asking for the account's password to change the certificate trust settings, the first to add the trust and the second to remove it. Each may wait 300 seconds before the run closes it and fails, cleaning up. A refused first dialog trusts nothing and brings no second. A refused second leaves the trust; the run then fails, keeps the certificate, which is public, in the temporary folder, and prints the `security remove-trusted-cert` command that removes it. The terminal shows each step (`sign once: ...`), the versions, and on success the `codesign --verify` lines and the `codesign -dvv` fields. The probe's README says the same.
+
+Everything but the trust step is tested here with a stand-in trust step that changes nothing, so `codesign` still finds no identity: the stand-in is asked once and its trust removed once, with the run's own keychain and one certificate in PEM with no key; a refused trust removes nothing; a trust step that panics is still taken away and the keychain deleted; a removal that fails keeps the certificate outside the run's folder and names the command; a relative folder is refused before anything; and the signature check refuses the copy unsigned, signed ad hoc, and changed by one byte. Each leaves the person's search list, default keychain and trust settings as they were. The trust step itself, `UserTrust`, was not run: no trust setting was changed and no dialog raised by this work. The claim `codesign-verify-strict` stays disputed until the owner's run.
+
 **The control: the same build signed ad hoc.** `codesign --sign - --timestamp=none --force` needs no identity. The copy then passes `codesign --verify --strict --verbose=2`: "valid on disk" and "satisfies its Designated Requirement". `codesign -dvv` gives `Identifier=pneuma-mcp-probe-` and a hash, `Format=Mach-O thin (x86_64)`, `Signature=adhoc`, `Info.plist=not bound`, `TeamIdentifier=not set`, `Sealed Resources=none`, and no `Authority`. The copy with one byte changed fails the check (`the_mcp_probe_signed_ad_hoc_verifies_strictly`). The release build is `spikes/mcp-probe/target/release/pneuma-mcp-probe`, built once by the tests with `cargo build --locked --release`; the ticket's Verification first named it `mcp-probe`.
 
 **The checkpoint through the keychain.** The store key is Ed25519, as attestation/0 writes it. Keychain Services holds RSA and elliptic-curve keys (P-256, P-384, P-521) as native keys, not Ed25519 ones, so the store key cannot be a native keychain key: its 32-byte seed is held as a keychain item, a generic password (service `pneuma-signing-check`, account `store-key`), and `KeychainSigner` reads it from the keychain for each signature and signs in memory with the store's `SeedSigner`. In `a_synthetic_checkpoint_signed_through_the_keychain_verifies_as_the_vault_does`:
@@ -77,12 +95,15 @@ The keychain follows E22-T03's: a folder that is not an absolute path is refused
 | Ticket | sign with "pneuma signing check", then `codesign --verify --strict --verbose=2` | not met: no identity found |
 | Control | sign ad hoc, then `codesign --verify --strict --verbose=2` | pass |
 | Ticket | `cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked`, debug and release | pass, 4 tests of signing, 6 of the restore and 2 of CI |
+| The one run, built | `cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing`, on 2026-12-17 from `e3f8ee7` with E22-T05 and this change on top | pass, 10 tests of signing, `sign_once` ignored |
+| The one run | `cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --ignored --exact sign_once --nocapture` | not run: the owner's |
 | Probe lint | the probe's `cargo fmt --check` and `cargo clippy --all-targets --locked -- -D warnings` | pass |
 | Versions | `sw_vers`, `/usr/bin/openssl version`, `pkgutil --pkg-info=com.apple.pkg.CLTools_Executables` | 26.5.2 (25F84); LibreSSL 3.3.6; 26.2.0.0.1.1764812424. `codesign` and `security` print no version. |
 
 **Not checked.**
 
-- The signature with the owner's identity, and so Gatekeeper (`spctl`) and the keychain's data protection kind, which needs a signed app.
+- The signature with the owner's identity, which waits on the owner's one run, and so Gatekeeper (`spctl`) and the keychain's data protection kind, which needs a signed app.
+- Whether `codesign` with `--keychain` finds the identity once its certificate is trusted, with the throwaway keychain outside the search list: the owner's run shows it.
 - `security set-key-partition-list` takes the keychain's password only as an argument, so the throwaway keychain's synthetic password is on that command line while it runs.
 - `SeedSigner` keeps the seed in memory for one signature and does not clear it; memory and swap were not searched.
 - A run killed outright (`SIGKILL`) cannot delete its keychain; it stays in the temporary folder until the system clears it.
@@ -106,6 +127,7 @@ id = "signing-recorded"
 says = "Signing result recorded with tool versions."
 artifacts = [{ path = "spikes/keychain-probe/src/codesign.rs" },
              { path = "spikes/keychain-probe/tests/signing.rs" },
+             { path = "spikes/keychain-probe/README.md", section = "The owner's one signed run" },
              { path = "development/epics/epic-22-security-and-platform/tickets/E22-T02-signing-check.md", section = "Result" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --nocapture", by = "local" }]
 captured = []
@@ -114,6 +136,7 @@ captured = []
 id = "codesign-verify-strict"
 says = "The signed binary passes codesign --verify --strict on the Mac."
 artifacts = [{ path = "spikes/keychain-probe/src/codesign.rs" },
+             { path = "spikes/keychain-probe/src/trust.rs" },
              { path = "spikes/keychain-probe/tests/signing.rs" }]
 checks = [{ command = "cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing", by = "local" }]
 captured = []
@@ -132,6 +155,7 @@ id = "no-key-material"
 says = "No key material or certificate file is in the repository or the Result."
 artifacts = [{ path = "spikes/keychain-probe/src/codesign.rs" },
              { path = "spikes/keychain-probe/src/signing.rs" },
+             { path = "spikes/keychain-probe/src/trust.rs" },
              { path = "spikes/keychain-probe/tests/signing.rs" },
              { path = "docs/decisions.md", section = "Owner's decision: the signing identity for E22-T02" },
              { path = "development/epics/epic-22-security-and-platform/tickets/E22-T02-signing-check.md", section = "Result" }]

@@ -5,6 +5,12 @@
 //! through the store's `Signer` trait with a test store key the keychain
 //! holds, then verified as the vault verifies a checkpoint. Each keychain
 //! is deleted at the end, pass or fail, with its key and certificate.
+//!
+//! The owner's one run, `sign_once`, is ignored: it trusts the certificate
+//! for code signing in the person's own trust settings, which raises the
+//! system's dialog, and is run only by hand (the ticket's Result). The
+//! tests of `trust::sign_once` give it a stand-in trust step that changes
+//! nothing.
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -22,6 +28,7 @@ use pneuma_keychain_probe::keychain::{user_keychains, NOT_FOUND};
 use pneuma_keychain_probe::search::{search, Hit};
 use pneuma_keychain_probe::signing::{SigningKeychain, FILE};
 use pneuma_keychain_probe::synthetic::{self, write_capture, V};
+use pneuma_keychain_probe::trust::{self, check_signed, theirs, Trust, UserTrust, BINARY};
 use pneuma_keychain_probe::ProbeError;
 use pneuma_log::VerifyOptions;
 use pneuma_store::{verify_store, LogRead, Signer, SystemClock};
@@ -367,4 +374,298 @@ fn the_signing_keychain_is_a_throwaway_file_gone_pass_or_fail() {
     assert!(!again.join(FILE).exists());
     assert!(files(&root).is_empty(), "{:?}", files(&root));
     assert_eq!(user_keychains().unwrap(), theirs);
+}
+
+/// A stand-in for the trust step: it trusts nothing and changes nothing,
+/// checks what it is given, and records each call.
+#[derive(Default)]
+struct StandIn {
+    calls: Vec<String>,
+    refuse_add: bool,
+    panic_in_add: bool,
+    refuse_remove: bool,
+}
+
+impl Trust for StandIn {
+    fn add(&mut self, keychain: &Path, cert: &Path) -> Result<(), ProbeError> {
+        // The run's own keychain, and one certificate in PEM with no key.
+        assert!(keychain.is_absolute() && keychain.is_file());
+        assert_eq!(keychain.file_name().unwrap(), FILE);
+        let pem = std::fs::read(cert).unwrap();
+        assert!(pem.starts_with(b"-----BEGIN CERTIFICATE-----"));
+        assert!(!holds(&pem, b"PRIVATE KEY"));
+        assert_eq!(cert.parent(), keychain.parent());
+        self.calls.push(format!(
+            "add {}",
+            cert.file_name().unwrap().to_str().unwrap()
+        ));
+        if self.panic_in_add {
+            panic!("a trust step that never returns");
+        }
+        if self.refuse_add {
+            return Err(ProbeError::Tool("add-trusted-cert: refused".into()));
+        }
+        Ok(())
+    }
+
+    fn remove(&mut self, cert: &Path) -> Result<(), ProbeError> {
+        let pem = std::fs::read(cert).unwrap();
+        assert!(pem.starts_with(b"-----BEGIN CERTIFICATE-----"));
+        self.calls.push(format!(
+            "remove {}",
+            cert.file_name().unwrap().to_str().unwrap()
+        ));
+        if self.refuse_remove {
+            return Err(ProbeError::Tool("remove-trusted-cert: refused".into()));
+        }
+        Ok(())
+    }
+}
+
+const ADD: &str = "add signing-check.pem";
+const REMOVE: &str = "remove signing-check.pem";
+
+/// Run `trust::sign_once` with `stand_in`, in a new run's folder, and
+/// return its outcome, what it said, the run's folder and the folder it
+/// keeps a certificate in, each with its guard.
+#[allow(clippy::type_complexity)]
+fn sign_once_with(
+    stand_in: &mut StandIn,
+) -> (
+    Result<trust::Signed, ProbeError>,
+    Vec<String>,
+    (tempfile::TempDir, PathBuf),
+    (tempfile::TempDir, PathBuf),
+) {
+    let built = mcp_probe();
+    let run = folder();
+    let keep = folder();
+    let mut said = Vec::new();
+    let out = trust::sign_once(&run.1, &keep.1, &built, stand_in, &mut |s: &str| {
+        said.push(s.to_string())
+    });
+    (out, said, run, keep)
+}
+
+#[test]
+fn sign_once_asks_once_removes_once_and_leaves_their_settings() {
+    let before = theirs().unwrap();
+    assert_eq!(theirs().unwrap(), before);
+    let mut stand_in = StandIn::default();
+    let (out, said, (_dir, root), (_kept, keep)) = sign_once_with(&mut stand_in);
+
+    // The stand-in trusts nothing, so codesign still finds no identity:
+    // the run fails as the untrusted certificate does.
+    match out {
+        Err(ProbeError::Tool(what)) => assert!(what.contains("no identity found"), "{what}"),
+        other => panic!("{:?}", other.map(|s| s.fields)),
+    }
+    assert_eq!(stand_in.calls, vec![ADD, REMOVE]);
+    for step in [
+        "made a throwaway keychain",
+        "asking to trust the certificate for code signing: approve the system's dialog",
+        "trusted for code signing",
+        "trusted identities in the keychain: 0",
+        "removing the trust setting: approve the system's dialog",
+        "removed the trust setting",
+        "deleted the throwaway keychain",
+        "the search list, default keychain and trust settings are as they were",
+    ] {
+        assert!(said.iter().any(|s| s == step), "{step}: {said:?}");
+    }
+
+    // Only the unsigned copy is left: no keychain, no certificate, no
+    // configuration, and nothing kept.
+    assert_eq!(files(&root), vec![root.join(BINARY)]);
+    assert!(files(&keep).is_empty());
+    no_key_or_certificate_file(&root);
+    assert_eq!(theirs().unwrap(), before);
+}
+
+#[test]
+fn sign_once_whose_trust_is_refused_removes_nothing() {
+    let before = theirs().unwrap();
+    let mut stand_in = StandIn {
+        refuse_add: true,
+        ..StandIn::default()
+    };
+    let (out, said, (_dir, root), (_kept, keep)) = sign_once_with(&mut stand_in);
+
+    // Refused, with the trust settings as they were: nothing to take away,
+    // so no second dialog.
+    match out {
+        Err(ProbeError::Tool(what)) => assert_eq!(what, "add-trusted-cert: refused"),
+        other => panic!("{:?}", other.map(|s| s.fields)),
+    }
+    assert_eq!(stand_in.calls, vec![ADD]);
+    assert!(
+        said.iter().any(|s| s == "no trust setting to remove"),
+        "{said:?}"
+    );
+    assert!(!said.iter().any(|s| s.starts_with("removing")), "{said:?}");
+    assert_eq!(files(&root), vec![root.join(BINARY)]);
+    assert!(files(&keep).is_empty());
+    assert_eq!(theirs().unwrap(), before);
+}
+
+#[test]
+fn sign_once_that_panics_while_trusting_still_removes_the_trust_and_the_keychain() {
+    let before = theirs().unwrap();
+    let mut stand_in = StandIn {
+        panic_in_add: true,
+        ..StandIn::default()
+    };
+    let built = mcp_probe();
+    let (_dir, root) = folder();
+    let (_kept, keep) = folder();
+    let failed = catch_unwind(AssertUnwindSafe(|| {
+        trust::sign_once(&root, &keep, &built, &mut stand_in, &mut |_: &str| {})
+    }));
+    assert!(failed.is_err());
+
+    // The step never returned, so its trust is taken away as if it had
+    // been added, and the keychain goes with the unwinding.
+    assert_eq!(stand_in.calls, vec![ADD, REMOVE]);
+    assert!(!root.join(FILE).exists());
+    assert_eq!(files(&root), vec![root.join(BINARY)]);
+    assert!(files(&keep).is_empty());
+    assert_eq!(theirs().unwrap(), before);
+}
+
+#[test]
+fn sign_once_that_cannot_remove_the_trust_keeps_the_certificate_and_says_how() {
+    let before = theirs().unwrap();
+    let mut stand_in = StandIn {
+        refuse_remove: true,
+        ..StandIn::default()
+    };
+    let (out, said, (_dir, root), (_kept, keep)) = sign_once_with(&mut stand_in);
+
+    // The run fails with codesign's refusal and then the removal's.
+    let what = match out {
+        Err(ProbeError::Unexpected(what)) => what,
+        other => panic!("{:?}", other.map(|s| s.fields)),
+    };
+    assert!(what.contains("no identity found"), "{what}");
+    assert!(what.contains("was not removed"), "{what}");
+    assert_eq!(stand_in.calls, vec![ADD, REMOVE]);
+    assert!(
+        said.iter()
+            .any(|s| s == "could not remove the trust setting"),
+        "{said:?}"
+    );
+
+    // The certificate, and only it, is kept outside the run's folder, and
+    // the message names the command that removes its trust.
+    let kept = files(&keep);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    let pem = std::fs::read(&kept[0]).unwrap();
+    assert!(pem.starts_with(b"-----BEGIN CERTIFICATE-----"));
+    assert!(!holds(&pem, b"PRIVATE KEY"));
+    assert!(
+        what.contains(&format!(
+            "/usr/bin/security remove-trusted-cert {}",
+            kept[0].display()
+        )),
+        "{what}"
+    );
+    // The keychain is deleted all the same.
+    assert_eq!(files(&root), vec![root.join(BINARY)]);
+    assert_eq!(theirs().unwrap(), before);
+}
+
+#[test]
+fn sign_once_refuses_a_relative_folder_before_anything() {
+    let built = mcp_probe();
+    let (_dir, root) = folder();
+    let mut stand_in = StandIn::default();
+    for (run, keep) in [
+        (Path::new("relative"), root.as_path()),
+        (root.as_path(), Path::new("relative")),
+    ] {
+        assert!(matches!(
+            trust::sign_once(run, keep, &built, &mut stand_in, &mut |_: &str| {}),
+            Err(ProbeError::Relative(_))
+        ));
+    }
+    assert!(stand_in.calls.is_empty());
+    assert!(files(&root).is_empty());
+}
+
+#[test]
+fn the_signature_check_wants_the_identity_not_ad_hoc() {
+    let (_dir, root) = folder();
+    let binary = root.join(BINARY);
+    std::fs::copy(mcp_probe(), &binary).unwrap();
+
+    // Unsigned by the identity: the check refuses.
+    assert!(matches!(
+        check_signed(&binary),
+        Err(ProbeError::Unexpected(_))
+    ));
+
+    // Signed ad hoc, it verifies strictly, but no identity signed it.
+    sign_ad_hoc(&binary).unwrap();
+    match check_signed(&binary) {
+        Err(ProbeError::Unexpected(what)) => {
+            assert!(
+                what.contains("not signed by \"pneuma signing check\""),
+                "{what}"
+            );
+        }
+        other => panic!("{:?}", other.map(|s| s.fields)),
+    }
+
+    // With one byte changed, it fails verification first.
+    let mut bytes = std::fs::read(&binary).unwrap();
+    let at = bytes.len() / 2;
+    bytes[at] ^= 0xff;
+    std::fs::write(&binary, &bytes).unwrap();
+    match check_signed(&binary) {
+        Err(ProbeError::Unexpected(what)) => {
+            assert!(what.contains("refused the signed copy"), "{what}");
+            assert!(!what.contains(root.to_str().unwrap()), "{what}");
+        }
+        other => panic!("{:?}", other.map(|s| s.fields)),
+    }
+}
+
+/// The owner's one run (E22-T02): it changes the person's own trust
+/// settings, so it is ignored and run only by hand, from the repository
+/// root, with
+///
+/// ```sh
+/// cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked --test signing -- --ignored --exact sign_once --nocapture
+/// ```
+///
+/// The system asks twice, once to trust the certificate for code signing
+/// and once to take that trust away.
+#[test]
+#[ignore = "the owner's one run: it raises the system's trust dialog twice"]
+fn sign_once() {
+    let before = theirs().unwrap();
+    let (_dir, root) = folder();
+    let keep = std::env::temp_dir().canonicalize().unwrap();
+    let built = mcp_probe();
+    for (k, v) in versions().unwrap() {
+        eprintln!("version: {k}: {v}");
+    }
+    let signed = trust::sign_once(&root, &keep, &built, &mut UserTrust, &mut |s: &str| {
+        eprintln!("sign once: {s}")
+    });
+    match &signed {
+        Ok(s) => {
+            for line in &s.verified {
+                eprintln!("codesign --verify: {line}");
+            }
+            for (k, v) in &s.fields {
+                eprintln!("codesign -dvv: {k}={v}");
+            }
+        }
+        Err(e) => eprintln!("sign once failed: {e}"),
+    }
+    no_key_or_certificate_file(&root);
+    assert_eq!(theirs().unwrap(), before);
+    let signed = signed.unwrap();
+    assert!(signed.trusted_identities >= 1);
 }

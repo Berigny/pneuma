@@ -335,14 +335,35 @@ fn the_keychain_is_a_throwaway_file_gone_pass_or_fail() {
     made.delete().unwrap();
     assert!(!path.exists());
 
-    // A run that fails partway still deletes its keychain and its items.
+    // A run that fails partway, with the key and the mark held, still
+    // deletes its keychain and its items. It uses a new folder: Keychain
+    // Services refuses a new keychain at the path of one this process
+    // deleted (errSecDuplicateKeychain), and `held` shows the run got as
+    // far as holding both items before it panicked (E22-T05).
+    let again = root.join("failed-run");
+    std::fs::create_dir(&again).unwrap();
+    let mut held = false;
     let failed = catch_unwind(AssertUnwindSafe(|| {
-        let keychain = ProbeKeychain::create(&root).unwrap();
+        let keychain = ProbeKeychain::create(&again).unwrap();
         keychain.hold_new_recovery_key().unwrap();
-        keychain.mark_shown().unwrap();
+        assert!(keychain.mark_shown().unwrap());
+        assert!(keychain.holds(RECOVERY_ACCOUNT).unwrap());
+        assert!(keychain.holds(SHOWN_ACCOUNT).unwrap());
+        held = true;
         panic!("a run that fails with the key held");
     }));
     assert!(failed.is_err());
+    assert!(held, "the failed run never held the key");
+    assert!(!again.join(FILE).exists());
+    // Nothing is left under the run's folder: the keychain file and the
+    // lock file Keychain Services keeps beside it are gone.
+    let left: Vec<PathBuf> = std::fs::read_dir(&root)
+        .unwrap()
+        .chain(std::fs::read_dir(&again).unwrap())
+        .map(|e| e.unwrap().path())
+        .filter(|p| *p != again)
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
     assert!(!path.exists());
     assert_eq!(user_keychains().unwrap(), theirs);
 }

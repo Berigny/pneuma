@@ -37,4 +37,4 @@ claims:
       - text: "A restore from the keychain-held key fails for a surviving blob."
         mitigating_ticket: E22-T03
     spl_overturn_rule: d-keychain-restore-unproven
-    tickets: [E22-T03, E22-T99]
+    tickets: [E22-T03, E22-T05, E22-T99]

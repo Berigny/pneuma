@@ -10,7 +10,7 @@ governed_by:
   - "../../../docs/auth.md"
   - "../../../docs/design.md"
 entry_requirements:
-  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E22-T03 also needs epic-08-handoff-accepted. E22-T01 to E22-T04 are root tasks inside this plan."
+  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E22-T03 also needs epic-08-handoff-accepted. E22-T01 to E22-T04 are root tasks inside this plan, and E22-T05 needs E22-T03."
   - "Probes use synthetic records and test keys made for the check, deleted afterwards."
   - "A dependency a probe adds passes the deny and msrv commands before Epic 24 or 25 takes it."
   - "The evidence store changes only through this app's tickets, and its record formats keep their ids and bytes (design section 1); CER is only where it came from."
@@ -21,12 +21,12 @@ rules:
   - RULE-22-04: "Restore from a recovery key held in the keychain alone, and show it once."
 open_items:
   - owner: "owner"
-    decision: "Which signing identity the shipped binary uses."
+    decision: "Which signing identity the shipped binary uses. Decided on 2026-12-17 (docs/decisions.md): a self-signed code-signing certificate made on the Mac, which the owner trusts for code signing for one run by approving the system's dialog themselves, with the trust and the throwaway keychain removed afterwards."
     ticket: E22-T02
 handoff: "Provide a recorded result on the Mac for the MCP library and protocol probe, signing, keychain restore and hostile markdown, the probes in `spikes/`, the owner's choice of signing identity, and the ticket Results at the checked revision to Epics 24, 25 and 27."
 implementation_status:
   scope: draft
-  ticket_acceptance: not run
+  ticket_acceptance: "E22-T01, E22-T03 and E22-T04 closed on CI. E22-T02 built; its signed binary waits on the owner's one run. E22-T05, the failed run of E22-T03's throwaway-keychain test, built, waiting for CI."
   ci_on_github: not run
   milestone_review: pending
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
