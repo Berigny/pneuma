@@ -125,7 +125,7 @@ A handoff covers the whole earlier epic. Where docs/foundation-steps.json lets a
 
 ## Set up a Mac
 
-Clone pneuma into a local folder and run `rustup toolchain install` there, which installs the release `rust-toolchain.toml` pins (1.100.1). Give git read access to CER's private repository at the pinned commit through a credential helper, such as the macOS keychain, and keep every token out of the repository and out of ticket Results ([CI contract](../docs/contracts/ci.md), section 11). Install Python 3.13 as `python3`, Node 22, cargo-deny 0.22.3 and cargo-mutants 27.1.0, the versions CI uses. Then run the local checks from the repository root and record the results in [E18-T01](epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md):
+Clone pneuma into a local folder and run `rustup toolchain install` there, which installs the release `rust-toolchain.toml` pins (1.100.1). The build needs no access to any other repository: the evidence store is the app's own, copied from CER at commit `015d60cd` ([NOTICE](../NOTICE); [CI contract](../docs/contracts/ci.md), section 11). Keep every token out of the repository and out of ticket Results. Install Python 3.13 as `python3`, Node 22, cargo-deny 0.22.3 and cargo-mutants 27.1.0, the versions CI uses. Then run the local checks from the repository root and record the results in [E18-T01](epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md):
 
 ```sh
 rustc -V && python3 -B tools/toolchain.py check

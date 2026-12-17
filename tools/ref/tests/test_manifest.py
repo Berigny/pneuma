@@ -94,11 +94,6 @@ class Job(unittest.TestCase):
         self.assertEqual(self.runs(), ["make_spike_vectors.py --check", "make_demo_vectors.py --check"])
         self.assertIn("its 2 generators pass --check", err)
 
-    def test_cer_is_passed_to_every_generator(self):
-        self.assertEqual(self.job(["--cer", "/cer"])[0], 0)
-        self.assertEqual(self.runs(), ["make_spike_vectors.py --check --cer /cer",
-                                       "make_demo_vectors.py --check --cer /cer"])
-
     def test_a_folder_no_generator_claims_fails_the_job(self):
         (self.vectors / "stray").mkdir()
         (self.vectors / "stray" / "x.json").write_text("{}\n", encoding="utf-8")
@@ -162,7 +157,7 @@ class Job(unittest.TestCase):
         self.assertEqual(self.job(["--claims-only"]), (1, "vectors: 1 problem\n  tools/vectors.toml: missing\n"))
 
     def test_unknown_arguments_are_refused(self):
-        for argv in (["--cer"], ["--claims"], ["x"]):
+        for argv in (["--cer"], ["--cer", "/dir"], ["--claims"], ["x"]):
             with self.subTest(argv):
                 self.assertEqual(self.job(argv), (2, manifest.USAGE))
 

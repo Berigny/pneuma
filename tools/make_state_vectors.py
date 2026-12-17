@@ -19,9 +19,8 @@ case's, and leaves the fold as it was.
     python3 tools/make_state_vectors.py           write the files
     python3 tools/make_state_vectors.py --check   fail if a fresh run differs
 
-There are no checks against CER for this contract: the fold reads a log
-CER wrote, and tools/make_profile_vectors.py checks ids and event times
-against CER's own.
+The fold reads a log the evidence store wrote, and pneuma-profile's tests
+check ids and event times against the store's own.
 """
 
 import hashlib

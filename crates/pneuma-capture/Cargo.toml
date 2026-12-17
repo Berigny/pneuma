@@ -8,9 +8,9 @@ publish.workspace = true
 license.workspace = true
 
 # Foundation 3.2: capture reads the vault, the fold, the shipped sets, the
-# witness compare, the screen, placement and the profile. CER's clock seam
-# and its millisecond form give a capture's `at` (profile contract, section
-# 2.1); CER is used unchanged at its pinned commit.
+# witness compare, the screen, placement and the profile. The evidence
+# store's clock seam and its millisecond form give a capture's `at` (profile
+# contract, section 2.1).
 [dependencies]
 pneuma-log.workspace = true
 pneuma-store.workspace = true

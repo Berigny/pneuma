@@ -10,9 +10,9 @@ appendix A.3.1), seals the blob and key-file vectors from seeded streams,
 and asserts, before anything is written, that every sealed file opens to
 what was sealed, parses back to its layout, and that each refusal gives its
 code. The anchor file's vectors (section 14) play scripted logs on
-tools/ref/cerlog.py, a model of CER's MemLog signed with tools/ref/ed25519.py,
-and crates/pneuma-vault/tests/vectors.rs plays each script on CER's own
-MemLog and compares the bytes. The tombstone's vectors (section 15) give
+tools/ref/cerlog.py, a model of the evidence store's MemLog signed with
+tools/ref/ed25519.py, and crates/pneuma-vault/tests/vectors.rs plays each
+script on the store's own MemLog and compares the bytes. The tombstone's vectors (section 15) give
 the record an erasure appends from what it found, sealed by tools/ref/profile.py.
 The recovery copy's vectors (section 16) seal a generation's KEK to a
 recovery public key from a seed through tools/ref/x25519.py, which its tests
@@ -20,8 +20,6 @@ check against RFC 7748, and open each back with the recovery secret.
 
     python3 tools/make_vault_vectors.py           write the files
     python3 tools/make_vault_vectors.py --check   fail if a fresh run differs
-
-There are no checks against CER for this contract.
 """
 
 import hashlib

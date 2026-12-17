@@ -22,8 +22,8 @@ case, and that every error code is some case's.
     python3 tools/make_match_vectors.py           write the files
     python3 tools/make_match_vectors.py --check   fail if a fresh run differs
 
-There are no checks against CER for this contract: matching reads no CER
-object. A citation's id has CER's form, `sha256:` and 64 lowercase hex.
+Matching reads no evidence store object. A citation's id has the store's
+form, `sha256:` and 64 lowercase hex.
 """
 
 import hashlib

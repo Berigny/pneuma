@@ -11,8 +11,6 @@ keeps the order the contract states.
 
     python3 tools/make_similar_vectors.py           write the files
     python3 tools/make_similar_vectors.py --check   fail if a fresh run differs
-
-There are no checks against CER for this contract.
 """
 
 import itertools

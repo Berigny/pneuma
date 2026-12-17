@@ -2,7 +2,7 @@
 
 A free desktop app that keeps a signed, checkable record of a person's AI conversations. The vault stays on the person's machine: no account, no network use.
 
-Pneuma copies replies from bytes on the machine, writes each capture at once to a signed log, grades it by its evidence, and gives models recall over MCP that explains every hit or abstains. It is built on CER's evidence store, used unchanged at a pinned commit.
+Pneuma copies replies from bytes on the machine, writes each capture at once to a signed log, grades it by its evidence, and gives models recall over MCP that explains every hit or abstains. Its evidence store is its own, copied from CER's at commit `015d60cd` ([NOTICE](NOTICE)); it reads no other repository.
 
 **The name.** In Stoic physics, pneuma is the active breath that holds passive matter together and keeps a thing the same thing over time. Here CER's store is the matter.
 
@@ -10,7 +10,7 @@ Pneuma copies replies from bytes on the machine, writes each capture at once to 
 
 Phase 0: decisions, contract and spikes (design section 10). Nothing to install yet.
 
-The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md)) is in Rust under `crates/`: the lattice and its dictionaries, loaded through CER's `evidence-coordinate`; movement rules and derived walks; codes, queries and factor rows; shared depth. `cargo test` checks them against `spikes/vectors/` and runs the Node round trip; `cargo test --release` adds the all-pairs depth test. `rust-toolchain.toml` pins the Rust release they build with; `rustup toolchain install`, run in the repository, installs it.
+The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md)) is in Rust under `crates/`: the lattice and its dictionaries, loaded through the evidence store's `pneuma-coordinate`; movement rules and derived walks; codes, queries and factor rows; shared depth. `cargo test` checks them against `spikes/vectors/` and runs the Node round trip; `cargo test --release` adds the all-pairs depth test. `rust-toolchain.toml` pins the Rust release they build with; `rustup toolchain install`, run in the repository, installs it.
 
 ## Documents
 
@@ -24,4 +24,4 @@ The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-an
 
 ## Licence
 
-Apache-2.0: see [LICENSE](LICENSE). The owner chose it on 2026-12-07 ([docs/decisions.md](docs/decisions.md)). CER, which pneuma builds on, is Apache-2.0 as well. Any binary pneuma ships carries CER's `LICENSE` and `NOTICE` and the licence notices of every other dependency ([docs/foundation.md](docs/foundation.md), sections 4.3 and 11).
+Apache-2.0: see [LICENSE](LICENSE). The owner chose it on 2026-12-07 ([docs/decisions.md](docs/decisions.md)). CER, where the evidence store came from, is Apache-2.0 as well. Any binary pneuma ships carries the repository's `NOTICE`, with CER's notice, and the licence notices of every other dependency ([docs/foundation.md](docs/foundation.md), sections 4.3 and 11).

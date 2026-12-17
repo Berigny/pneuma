@@ -21,8 +21,8 @@ changes some case.
     python3 tools/make_place_vectors.py           write the files
     python3 tools/make_place_vectors.py --check   fail if a fresh run differs
 
-There are no checks against CER for this contract: placement reads no CER
-object, and its categories are the lattice's own.
+Placement reads no evidence store object, and its categories are the
+lattice's own.
 """
 
 import itertools

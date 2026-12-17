@@ -7,15 +7,12 @@ outside spikes/vectors/, so no generator reads it as a vector file.
     python3 tools/check_vectors.py               every generator with --check
     python3 tools/check_vectors.py --claims-only only that the manifest is
                                                  sound and claims every folder
-    python3 tools/check_vectors.py --cer DIR     every generator with --check
-                                                 and --cer DIR
 
 The job fails on a folder no generator claims, a claimed folder that is
 missing, a manifest entry it cannot read, and any generator whose --check
 fails. It reports every one of these, not only the first.
 """
 
-import os
 import re
 import subprocess
 import sys
@@ -26,7 +23,7 @@ from . import ROOT, envelope, run
 MANIFEST = "tools/vectors.toml"
 VECTORS = "spikes/vectors"
 GENERATOR = re.compile(r"tools/make_[a-z0-9]+(_[a-z0-9]+)*_vectors\.py")
-USAGE = "usage: check_vectors.py [--claims-only] [--cer DIR]\n"
+USAGE = "usage: check_vectors.py [--claims-only]\n"
 
 
 class ManifestError(ValueError):
@@ -92,18 +89,14 @@ def generators(folders):
 
 
 def parse_args(argv):
-    """(claims_only, cer), or None for arguments the job does not take."""
-    claims_only, cer = False, None
-    rest = list(argv)
-    while rest:
-        arg = rest.pop(0)
+    """claims_only, or None for arguments the job does not take."""
+    claims_only = False
+    for arg in argv:
         if arg == "--claims-only":
             claims_only = True
-        elif arg == "--cer" and rest:
-            cer = rest.pop(0)
         else:
             return None
-    return claims_only, cer
+    return claims_only
 
 
 def main(argv, root=ROOT):
@@ -112,7 +105,7 @@ def main(argv, root=ROOT):
     if args is None:
         sys.stderr.write(USAGE)
         return 2
-    claims_only, cer = args
+    claims_only = args
     try:
         folders = load(root)
     except ManifestError as err:
@@ -124,9 +117,6 @@ def main(argv, root=ROOT):
     scripts = [] if claims_only or not folders else generators(folders)
     for script in scripts:
         command = [sys.executable, "-B", str(root / script), "--check"]
-        if cer:
-            # Generators run from the root, so a relative path is made whole.
-            command += ["--cer", os.path.abspath(cer)]
         sys.stderr.flush()
         if subprocess.run(command, cwd=root, check=False).returncode != 0:
             problems.append(f"{script} --check failed")

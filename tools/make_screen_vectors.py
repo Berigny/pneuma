@@ -8,8 +8,6 @@ hashes and citations are kept, and that removing any class changes some case.
 
     python3 tools/make_screen_vectors.py           write the file
     python3 tools/make_screen_vectors.py --check   fail if a fresh run differs
-
-There are no checks against CER for this contract.
 """
 
 import sys

@@ -107,11 +107,10 @@ if __name__ == "__main__":
     sys.exit(run.main(sys.argv[1:], "<name>", build))
 ```
 
-`run.main` gives every generator the spike's three modes:
+`run.main` gives every generator the spike's two modes:
 
 - **Write.** `python3 tools/make_<name>_vectors.py` writes the folder.
 - **`--check`.** Fails when a committed file differs from a fresh run, is missing, or when the folder holds a file the generator does not write.
-- **`--cer DIR`.** Also runs the generator's checks against a CER checkout at the pinned commit (`cer_checks`); a generator with none says so and goes on.
 
 Before anything is written or compared, every mode checks every file against the envelope and the writer, and checks that every case id in the contract's tables has a vector case. A run with a problem lists them all and writes nothing.
 
@@ -141,3 +140,4 @@ Where the plan is silent, F0.2 took these readings. Questions 12 and 13 of found
 10. **Hidden names.** Reading: the job's claims and a generator's extra-file check leave alone names that start with `.`, such as a desktop's folder metadata, which no generator writes and Git ignores.
 11. **The self-test runs on a copy.** Reading: the job plants its stray folder in a copy of the checkout, never in the checkout itself, and checks both halves of the acceptance there: the spike's `--check` ignores the folder, and the job fails on it.
 12. **`--cer` with no CER checks.** Reading: a generator with no checks against CER says so and carries on, so `tools/check_vectors.py --cer DIR` can run every generator.
+13. **No `--cer` mode** (E43-T02). The evidence store is the app's own since Epic 43, so there is no CER checkout to check against, and reading 12 no longer applies. Reading: the generators and the vectors job take no `--cer` and refuse it as an unknown argument. The checks it ran live on: the profile's ids, the store's acceptance of each object and the schema hashes in `pneuma-profile`'s tests, its event times and ids in `tests/js/profile.mjs` against the store's JavaScript reference under `evidence/`, and the codes generator's dictionary ids and `kernel/2` primes against the store's coordinate/0 vectors under `evidence/`, in both its modes.

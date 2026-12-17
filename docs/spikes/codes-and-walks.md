@@ -8,7 +8,7 @@ Phase 0's "Codes and walks" item (design section 10), written as a spec that tes
 
 | Path | What it holds |
 |---|---|
-| `tools/make_codes_walks_vectors.py` | The generator: this note's rules in Python, standard library only. `--check` fails if the committed vectors differ from a fresh run; `--cer DIR` adds checks against a CER checkout at the pinned commit. It asserts every number in section 2.5 before it writes anything. It owns the files directly in `spikes/vectors/` and those in `dictionaries/`, and its `--check` leaves other folders there to their own generators (`tools/vectors.toml`). |
+| `tools/make_codes_walks_vectors.py` | The generator: this note's rules in Python, standard library only. `--check` fails if the committed vectors differ from a fresh run. Both modes also check its dictionaries against the evidence store's coordinate/0 vectors, kept under `evidence/test-vectors/coordinate/`. It asserts every number in section 2.5 before it writes anything. It owns the files directly in `spikes/vectors/` and those in `dictionaries/`, and its `--check` leaves other folders there to their own generators (`tools/vectors.toml`). |
 | `spikes/vectors/dictionaries/pneuma-lattice-0.json` | The lattice dictionary. |
 | `spikes/vectors/dictionaries/pneuma-kinds-b12-0.json`, `pneuma-kinds-b12-s3-0.json` | Two kinds dictionaries, as samples. |
 | `spikes/vectors/lattice.json` | The 270 primes, the ten positions, the 27 blocks, the 74 lattice routes, and the profile and id of all 703 dictionaries. |
@@ -44,7 +44,7 @@ Every code in these files is a JSON string. Primes are JSON numbers, as in coord
 
 The lattice uses the first 270 primes, P[0] = 2 to P[269] = 1733 (design 3). The next prime, 1741, is in no pneuma dictionary. The generator builds them by trial division and asserts the count, the ends and every prime design 3 quotes (31, 37, 41, 53, 661, 673, 677, 883 and the mode table). Confirmed.
 
-Blocks 0 to 6 hold P[0] to P[69] = 349, the same 70 primes as CER's `kernel/2` dictionary with other meanings (design 3). `--cer` checks this against CER's `kernel-2` vector. Confirmed.
+Blocks 0 to 6 hold P[0] to P[69] = 349, the same 70 primes as CER's `kernel/2` dictionary with other meanings (design 3). The generator checks this against the `kernel-2` vector kept with the evidence store under `evidence/`. Confirmed.
 
 ### 1.2 Positions
 
@@ -431,7 +431,7 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 
 ## 6. How this was checked
 
-- The generator asserts every rule and number above and builds the depth table two ways. With `--cer` and a CER checkout at the pinned commit, it also reproduces the ids of all ten of CER's valid coordinate/0 dictionaries with its own canonical form and checks the 70 shared primes. It runs in about nine seconds.
+- The generator asserts every rule and number above and builds the depth table two ways. With `--cer` and a CER checkout at the pinned commit, it also reproduces the ids of all ten of CER's valid coordinate/0 dictionaries with its own canonical form and checks the 70 shared primes. It runs in about nine seconds. Since E43-T02 there is no `--cer`: both modes run these checks on the store's vectors kept under `evidence/`, copied from CER at commit `015d60cd`.
 - CER's JavaScript reference (`tools/reference/coordinate.mjs` at the pinned commit), run unchanged from a scratch script: the three dictionary files load with the listed ids; all 702 kinds dictionaries, built from the rule in JavaScript, have the ids in `lattice.json`; every `coordinate.json` case, every record code, every query and every round-trip step gives the expected result.
 - `evidence-coordinate`, as a git dependency at the pinned rev in a scratch crate: the three files load with the same ids, the uncited Text walk encodes to 18340530, and the 194-bit code decodes and divides as expected. Cargo fetched the git dependency here without `net.git-fetch-with-cli`.
 
@@ -475,7 +475,7 @@ The four crates are pure crates (foundation 1.2):
 
 - They keep the workspace's floor: `unsafe_code` forbidden; `print_stdout`, `dbg_macro`, `todo` and `unwrap_used` denied.
 - Each crate root denies `clippy::float_arithmetic`, `clippy::disallowed_methods` and `clippy::disallowed_types`.
-- Each crate's `clippy.toml` names the std items that reach the file system, network, processes, threads and clock, after CER's `crates/evidence-coordinate/clippy.toml` at the pinned commit, and `std::collections::HashMap` and `HashSet`. The four files are the same.
+- Each crate's `clippy.toml` names the std items that reach the file system, network, processes, threads and clock, after CER's `crates/evidence-coordinate/clippy.toml` at commit `015d60cd` (now `crates/pneuma-coordinate/clippy.toml`), and `std::collections::HashMap` and `HashSet`. The four files are the same.
 - No library here used a float, a hash map or a named item, so the lints changed no library source. A planted use of each, and of `println!`, `unwrap`, `dbg!` and `todo!`, failed clippy.
 
 ### 9.2 Mutants
