@@ -351,6 +351,12 @@ pub fn drive(a: &Args) -> Result<Driven, RunError> {
             s(n),
             "--seed".into(),
             s(a.seed),
+            // Every binary takes these, so a measure run at a size by
+            // mistake stays as small as asked.
+            "--most".into(),
+            s(a.most),
+            "--entries".into(),
+            s(a.entries),
         ];
         let mut why = later;
         for m in Measure::ALL.into_iter().filter(|m| m.at_size()) {
