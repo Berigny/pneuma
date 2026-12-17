@@ -148,3 +148,7 @@
 (claims agent:reviewer
   :at "2026-12-16T07:40:39Z"
   (given epic-07-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-17T10:42:22Z"
+  (given completed-flush-cost))

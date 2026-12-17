@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-20-02. Flush cost per batch recorded on the Mac.
-- [ ] RULE-20-02. No file of the four store crates or `evidence/` changes, and `pneuma-evidence`'s `provenance` test passes.
-- [ ] RULE-20-01. Medians and p95 come from release builds, with the macOS version and the revision.
+- [x] RULE-20-02. Flush cost per batch recorded on the Mac.
+- [x] RULE-20-02. No file of the four store crates or `evidence/` changes, and `pneuma-evidence`'s `provenance` test passes.
+- [x] RULE-20-01. Medians and p95 come from release builds, with the macOS version and the revision.
 
 ## Verification
 
@@ -99,6 +99,10 @@ Not run here: the release tests of the whole workspace, `msrv` and `deny`, which
 
 Only the local runs support the timings and the disassembly (claims `rule-20-02-cost` and `rule-20-01-release`). The `F_FULLFSYNC` test, the flush tests and `provenance` run in CI's `macos` and `rust` jobs, which the close can cite.
 
+## Closed
+
+**Closed on 2026-12-17.** Put on main as `a0b10da` with no pull request, as the owner asked; main's CI run 49994969191 passed 10 of 10 jobs, and the record is pinned at that commit. The full-flush test and the meter's tests are cited from the `macos` and `rust` jobs; the timings themselves rest on the run on the owner's Mac recorded in the Result, so `rule-20-01-release` stays defeasibly warranted. The owner chose for question 25 to batch the vault's syncs ([decisions](../../../../docs/decisions.md), 2026-12-17). The plan's task `flush-cost` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -108,39 +112,40 @@ trace = "ticket-walk/0"
 subject = "task:flush-cost"
 context = "epic-20"
 goal = "The cost per capture batch of sync_durable on store/log.db-wal after each commit, and on every file pneuma writes, is measured on the Mac in release builds with the flush counted and stubbed, F_FULLFSYNC is confirmed, and question 25 is put to the owner, with the store's crates unchanged."
+commit = "a0b10da7658f680dd765fc65133992b1a4dcac94"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-20-02-cost"
 says = "The flush cost per capture batch is recorded on the Mac, on store/log.db-wal and on the blobs, folders and key file, with the flush counted and stubbed out through the seam, and sync_durable is shown to issue F_FULLFSYNC there."
-artifacts = [{ path = "crates/pneuma-synth/src/flush.rs" },
-             { path = "crates/pneuma-synth/src/bin/pneuma-flush-cost.rs" },
-             { path = "crates/pneuma-synth/src/runner.rs" },
-             { path = "crates/pneuma-synth/tests/flush.rs" },
-             { path = "crates/pneuma-vault/tests/custody.rs" },
-             { path = "docs/contracts/synth.md", section = "9. The flush cost" },
-             { path = "docs/contracts/vault.md", section = "5.3 Tests" },
-             { path = "development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md", section = "Result" }]
+artifacts = [{ path = "crates/pneuma-synth/src/flush.rs", sha256 = "1696329c5000aa9dc7cb915b70aff373458c5aa7ad5ebfef5f4777267796b7a8" },
+             { path = "crates/pneuma-synth/src/bin/pneuma-flush-cost.rs", sha256 = "969af20f9088d087ade3d3ae23623f2a2219da9c329963adeacedbf782e451c7" },
+             { path = "crates/pneuma-synth/src/runner.rs", sha256 = "e731f664aad7c0fbf3ff5f204afa4fff22eb51ced5e78f66ba50932a15d70779" },
+             { path = "crates/pneuma-synth/tests/flush.rs", sha256 = "1c2fc682db9c6ad3172285d6e2518cfd1716e634a0ecffd5504e7ad1d592327c" },
+             { path = "crates/pneuma-vault/tests/custody.rs", sha256 = "053dc5537cad2ac4c4d2b56bb75a74c3ca2d081333be48abf07a60c8601e8c5a" },
+             { path = "docs/contracts/synth.md", section = "9. The flush cost", sha256 = "3c546409c779aed624c50c83a78c081f809422c14ee850693990c4e018b79428" },
+             { path = "docs/contracts/vault.md", section = "5.3 Tests", sha256 = "4c6842d56330a491984ad026e1805d0c294028fb4f33cf964102e38c84dc8b50" },
+             { path = "development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md", section = "Result", sha256 = "29a61a4bf070b77bc895bd902c7143c490edfbd65cc2bad17c4fb971fdd4eadc" }]
 checks = [{ command = "cargo test --locked -p pneuma-synth --test flush", by = "local" },
           { command = "cargo test --locked -p pneuma-vault --test custody sync_durable", by = "local" },
           { command = "target/release/pneuma-flush-cost --root <new folder> --flush off, then --flush on, three times each", by = "local" },
           { command = "otool -tV -p <File::sync_all's symbol> target/release/pneuma-flush-cost", by = "local" }]
-captured = []
+captured = [{ run = "49994969191", job = "macos" }, { run = "49994969191", job = "rust" }]
 
 [[claim]]
 id = "rule-20-02-store-unchanged"
 says = "No file of the four store crates or evidence/ changes, and pneuma-evidence's provenance test passes."
-artifacts = [{ path = "crates/pneuma-evidence/tests/provenance.rs" },
-             { path = "evidence/SHA256SUMS" }]
+artifacts = [{ path = "crates/pneuma-evidence/tests/provenance.rs", sha256 = "ec2cb0224fe82db9598e2a96b9f172fbbf6dd95097a8f6f90e8850922c7a1946" },
+             { path = "evidence/SHA256SUMS", sha256 = "4eed0e65c76af6156205e2824c609ebb40d9d667b4bccbe2d09f427ac6f8d638" }]
 checks = [{ command = "git diff --exit-code bcbb624 -- crates/pneuma-evidence crates/pneuma-coordinate crates/pneuma-log crates/pneuma-store evidence", by = "local" },
           { command = "cargo test --locked -p pneuma-evidence --test provenance", by = "local" }]
-captured = []
+captured = [{ run = "49994969191", job = "rust" }]
 
 [[claim]]
 id = "rule-20-01-release"
 says = "The medians and p95 come from release builds at the pinned Rust, with the macOS version, the machine, the load and the revision recorded."
-artifacts = [{ path = "development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md", section = "Result" },
-             { path = "rust-toolchain.toml" }]
+artifacts = [{ path = "development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md", section = "Result", sha256 = "29a61a4bf070b77bc895bd902c7143c490edfbd65cc2bad17c4fb971fdd4eadc" },
+             { path = "rust-toolchain.toml", sha256 = "30f620bf8acb906417a0ab713ed5ff94c509ee075aef720cca10bd98f5c5b5fc" }]
 checks = [{ command = "cargo build --locked --release -p pneuma-synth", by = "local" },
           { command = "sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; uptime", by = "local" }]
 captured = []

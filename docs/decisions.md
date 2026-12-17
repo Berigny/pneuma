@@ -4,6 +4,13 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-17
 
+### Owner's decisions: the Mac flush cost and the signing check
+
+Asked after [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md) and [E22-T02](../development/epics/epic-22-security-and-platform/tickets/E22-T02-signing-check.md), the owner answered "Batch the vault's syncs (Recommended)" and "Trust it once, by you (Recommended)".
+
+- **Question 25, the Mac flush.** On the owner's Mac a capture batch with full flushes took about 300 ms at p95, over gate C's 250 ms; about 150 ms of that is `pneuma-vault` flushing each blob, its folders and the key file one by one, and the store's WAL takes about 19 ms. The vault is to flush once per batch rather than once per record, and a receipt still goes out only after its bytes are durable. The store's own flush stays as it is. A ticket of its own changes the vault and measures the batch again on the Mac.
+- **The signed binary.** `codesign` refuses the self-signed certificate until it is trusted for code signing. The owner approves that trust in the system dialog for one run on their Mac; the binary is signed and checked with `codesign --verify --strict`, and the trust and the throwaway keychain are then removed. No key, certificate, IP address or machine name is recorded.
+
 ### Readings of the flush cost
 
 Found at [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/E20-T01-flush-cost.md): readings of the plan where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change either. Question 25 itself stays the owner's: the ticket's Result puts it with the Mac's numbers.

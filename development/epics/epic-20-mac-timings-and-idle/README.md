@@ -1,6 +1,6 @@
 # Epic 20 · Mac timings and idle-pass settings
 
-**Status** Planned. Starts after acceptance of [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md), so it waits until the owner's Mac is set up. Each ticket also waits for its foundation epic. Nothing has started.
+**Status** In progress. [E20-T01](tickets/E20-T01-flush-cost.md) is done: a capture batch with full flushes takes about 300 ms at p95 on the owner's Mac, closed on CI run 49994969191. The owner chose to batch the vault's syncs (question 25). Each other ticket waits for its foundation epic.
 
 Time the full flushes, gate C's measures and the idle pass on the owner's Mac, then propose the idle-pass settings for the owner's decision.
 
@@ -39,7 +39,7 @@ Run the timing binaries on the Mac beside the Linux runner's `timings.json`.
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E20-T01 · Measure the full-flush cost on a Mac](tickets/E20-T01-flush-cost.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) | Planned |
+| [E20-T01 · Measure the full-flush cost on a Mac](tickets/E20-T01-flush-cost.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) | Done |
 | [E20-T02 · Run the timing binaries on a Mac](tickets/E20-T02-mac-timings.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) | Planned |
 | [E20-T03 · Measure the idle pass on a Mac](tickets/E20-T03-idle-pass-spike.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md) | Planned |
 | [E20-T04 · Propose the idle-pass settings](tickets/E20-T04-idle-settings.md) | engineer | [E20-T01](tickets/E20-T01-flush-cost.md), [E20-T02](tickets/E20-T02-mac-timings.md) and [E20-T03](tickets/E20-T03-idle-pass-spike.md) | Planned |
