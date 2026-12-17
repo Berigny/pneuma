@@ -29,7 +29,7 @@ open_items:
     decision: "Whether scan/kept.toml, a list that pins files kept byte for byte, is how the scan passes CER's vectors that are not UTF-8, not JSON or named for the store's epoch field (finding 01; scan contract, reading 52)."
     ticket: E43-T01
   - owner: "owner"
-    decision: "Whether the repository secret PAT11 is deleted once E43-T02 shows CI passing without it, and with it CER_PAT and PAT1, which also carried CER's token and no workflow names (finding 02, R03)."
+    decision: "Whether the repository secret PAT11 is deleted once E43-T02 shows CI passing without it, and with it PAT1, which the workflows read before PAT11, and CER_PAT, which no commit names (finding 02, R03)."
     ticket: E43-T02
   - owner: "owner"
     decision: "Whether RULE-43-06 stands as written: wider than the decision of 2026-12-17, it admits mutants caught only by tests run as root, and changes to copied code that let a test reach a mutant or drop an equivalent one (finding 02, R02)."
