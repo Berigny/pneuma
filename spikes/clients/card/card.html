@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture card probe</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 0; padding: 10px 12px;
+         color: var(--color-text-primary, #222); background: var(--color-background-primary, transparent); }
+  #text { white-space: pre-wrap; margin: 0 0 8px; font: inherit; }
+  #status { font-size: 12px; opacity: 0.75; }
+</style>
+</head>
+<body>
+<pre id="text"></pre>
+<div id="status">Waiting for the host.</div>
+<script>
+// The capture card probe's view (E19-T04), for MCP Apps hosts, revision
+// 2026-01-26. It renders the text the host passed as the tool input, as
+// text, never as HTML and never fetched back from the server, hashes it,
+// and calls the server's app-only card_shown with the hash through the
+// host. Nothing else leaves the view: no network, no storage.
+"use strict";
+
+// SHA-256 of a string's UTF-8 bytes, as lowercase hex. Plain JavaScript,
+// since a sandboxed view may not have crypto.subtle.
+function sha256Hex(str) {
+  var bytes = new TextEncoder().encode(str);
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var n = bytes.length;
+  var padded = new Uint8Array(((n + 9 + 63) >> 6) << 6);
+  padded.set(bytes);
+  padded[n] = 0x80;
+  var bits = n * 8;
+  var view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(bits / 0x100000000));
+  view.setUint32(padded.length - 4, bits >>> 0);
+  var W = new Array(64);
+  for (var off = 0; off < padded.length; off += 64) {
+    for (var t = 0; t < 16; t++) W[t] = view.getUint32(off + 4 * t);
+    for (t = 16; t < 64; t++) {
+      var a0 = W[t - 15], a1 = W[t - 2];
+      var s0 = ((a0 >>> 7) | (a0 << 25)) ^ ((a0 >>> 18) | (a0 << 14)) ^ (a0 >>> 3);
+      var s1 = ((a1 >>> 17) | (a1 << 15)) ^ ((a1 >>> 19) | (a1 << 13)) ^ (a1 >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) {
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var mj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var hex = "";
+  for (var i = 0; i < 8; i++) hex += ("00000000" + (H[i] >>> 0).toString(16)).slice(-8);
+  return hex;
+}
+
+var card = { text: null, captureId: null, sent: false, host: {}, context: {} };
+var nextId = 1;
+var pending = {};
+
+function status(s) { document.getElementById("status").textContent = s; }
+
+function post(msg) { window.parent.postMessage(msg, "*"); }
+
+function request(method, params) {
+  var id = nextId++;
+  post({ jsonrpc: "2.0", id: id, method: method, params: params });
+  return new Promise(function (resolve, reject) { pending[id] = { resolve: resolve, reject: reject }; });
+}
+
+function notify(method, params) { post({ jsonrpc: "2.0", method: method, params: params }); }
+
+function sizeChanged() {
+  notify("ui/notifications/size-changed",
+         { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight });
+}
+
+function captureIdOf(res) {
+  if (res && res.structuredContent && typeof res.structuredContent.capture_id === "string") {
+    return res.structuredContent.capture_id;
+  }
+  var c = res && res.content && res.content[0];
+  if (c && c.type === "text") {
+    try { return JSON.parse(c.text).capture_id || null; } catch (e) { return null; }
+  }
+  return null;
+}
+
+function maybeSend() {
+  if (card.sent || card.text === null || card.captureId === null) return;
+  card.sent = true;
+  var digest = sha256Hex(card.text);
+  var view = {
+    host_name: String(card.host.name || ""),
+    host_version: String(card.host.version || ""),
+    context_keys: Object.keys(card.context || {}).sort(),
+    tool_info_keys: Object.keys((card.context && card.context.toolInfo) || {}).sort()
+  };
+  status("Rendered " + new TextEncoder().encode(card.text).length + " bytes. Sending its hash.");
+  request("tools/call", { name: "card_shown", arguments: { capture_id: card.captureId, sha256: digest, view: view } })
+    .then(function (res) {
+      var g = res && res.structuredContent && res.structuredContent.grade;
+      status("Hash sent. Grade: " + (g || "not given") + ".");
+      sizeChanged();
+    }, function (err) {
+      status("The host refused the call to the server: " + (err && err.message ? err.message : "no reason given") + ".");
+      sizeChanged();
+    });
+}
+
+window.addEventListener("message", function (event) {
+  var m = event.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id !== undefined && !m.method) {
+    var p = pending[m.id];
+    if (!p) return;
+    delete pending[m.id];
+    if (m.error) p.reject(m.error); else p.resolve(m.result);
+    return;
+  }
+  if (m.method === "ui/notifications/tool-input") {
+    var args = (m.params && m.params.arguments) || {};
+    card.text = typeof args.text === "string" ? args.text : "";
+    document.getElementById("text").textContent = card.text;
+    status("Rendered the text the host passed.");
+    sizeChanged();
+    maybeSend();
+  } else if (m.method === "ui/notifications/tool-result") {
+    card.captureId = captureIdOf(m.params);
+    if (card.captureId === null) status("The tool result carried no capture id.");
+    maybeSend();
+  } else if (m.method === "ui/notifications/host-context-changed") {
+    for (var k in (m.params || {})) card.context[k] = m.params[k];
+  } else if (m.method === "ui/resource-teardown" && m.id !== undefined) {
+    post({ jsonrpc: "2.0", id: m.id, result: {} });
+  } else if (m.id !== undefined) {
+    post({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "method not found" } });
+  }
+});
+
+request("ui/initialize", {
+  appInfo: { name: "pneuma-card-probe", version: "0.1.0" },
+  appCapabilities: { availableDisplayModes: ["inline"] },
+  protocolVersion: "2026-01-26"
+}).then(function (res) {
+  card.host = (res && res.hostInfo) || {};
+  card.context = (res && res.hostContext) || {};
+  notify("ui/notifications/initialized", {});
+  status("Connected to " + (card.host.name || "the host") + ". Waiting for the tool input.");
+  sizeChanged();
+}, function (err) {
+  status("The host refused ui/initialize.");
+});
+</script>
+</body>
+</html>

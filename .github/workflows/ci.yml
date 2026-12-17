@@ -157,6 +157,12 @@ jobs:
       # (docs/contracts/ci.md, reading 56).
       - name: The keychain probe's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/keychain-probe/Cargo.toml --locked
+      # E19-T04: the capture-card probe, a stdio MCP server with a local
+      # view, its view run in Node against a stand-in host, and the
+      # restatement eval's counting, on synthetic text only
+      # (docs/contracts/ci.md, reading 57).
+      - name: The capture-card probe's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v
       # The job's test report, kept as a run artifact for as long as the
       # repository allows (docs/contracts/ci.md, section 12).
       - name: The test report
