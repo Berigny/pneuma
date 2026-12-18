@@ -8,7 +8,7 @@
 //! which list no acts, and `pneuma-anchor/0` files, which list neither, are
 //! still read.
 
-use std::fs::{self, File};
+use std::fs;
 use std::path::Path;
 
 use pneuma_evidence::json::{self, Value};
@@ -698,13 +698,13 @@ pub fn write_anchor_file(
         if found != bytes {
             return Err(VaultError::Exists);
         }
-        d.sync(&File::open(dir)?, dir)?;
+        d.sync(&crate::open_for_sync(dir)?, dir)?;
         return Ok(());
     }
     let tmp = write_temp(dir, name, &bytes, d)?;
     faults.anchor_file(AnchorStep::Written)?;
     fs::rename(&tmp, path)?;
     faults.anchor_file(AnchorStep::Renamed)?;
-    d.sync(&File::open(dir)?, dir)?;
+    d.sync(&crate::open_for_sync(dir)?, dir)?;
     faults.anchor_file(AnchorStep::Synced)
 }

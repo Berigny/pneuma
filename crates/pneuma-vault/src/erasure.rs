@@ -12,7 +12,7 @@
 //! removes files ([scan.md](../../../docs/contracts/scan.md), section 12).
 
 use std::collections::BTreeSet;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::Path;
 
@@ -580,7 +580,10 @@ impl<L: Ledger> Vault<L> {
         if on(ErasureStep::Removed) {
             match fs::remove_dir_all(&folder) {
                 // DELETE-OK(erasure: the erased record's blob, step 4)
-                Ok(()) => self.seams.durable.sync(&File::open(&blobs)?, &blobs)?,
+                Ok(()) => self
+                    .seams
+                    .durable
+                    .sync(&crate::open_for_sync(&blobs)?, &blobs)?,
                 Err(err) if err.kind() == io::ErrorKind::NotFound => {}
                 Err(err) => return Err(err.into()),
             }

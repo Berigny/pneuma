@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pneuma",
+  "version": "0.1.2",
+  "description": "Recall, verify and compare scripted evidence in a local Windows trial."
+}

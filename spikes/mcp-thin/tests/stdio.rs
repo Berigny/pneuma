@@ -30,9 +30,17 @@ const ANSWER: &str =
 const WITNESSED: &str = "The lighthouse inspection is booked for the second week of the month.";
 
 fn tools() -> Vec<String> {
-    ["capture_answer", "get", "recall", "verify"]
-        .map(str::to_string)
-        .to_vec()
+    [
+        "capture_answer",
+        "get",
+        "handover",
+        "recall",
+        "reconcile",
+        "verify",
+        "why",
+    ]
+    .map(str::to_string)
+    .to_vec()
 }
 
 /// A capture's id, checked: a record id, its turn and score as decimal
@@ -63,7 +71,7 @@ fn passes(r: &ToolResult) {
 }
 
 #[test]
-fn each_revision_lists_the_four_tools() {
+fn each_revision_lists_the_tools() {
     for rev in REVISIONS {
         let (_dir, vault) = scratch();
         let mut s = Server::start(&vault, "warn");
@@ -122,6 +130,10 @@ fn a_capture_is_written_at_once_and_read_back_in_each_revision() {
 /// displayed copy as its witness, closed by the session's end. Returns
 /// the turn's id.
 fn witnessed_turn(vault: &Path) -> RecordId {
+    witnessed_fixture(vault, false)
+}
+
+fn witnessed_fixture(vault: &Path, flagged: bool) -> RecordId {
     let paths = Paths {
         vault: vault.to_path_buf(),
         keys: default_keys(vault).expect("keys beside the vault"),
@@ -191,6 +203,13 @@ fn witnessed_turn(vault: &Path) -> RecordId {
         .expect("a turn");
     let grade = c.view(&id).expect("graded").graded.grade.name();
     assert_ne!(grade, "collapsed");
+    if flagged {
+        c.on_event(HookEvent::TurnFlagged(pneuma_capture::Flag {
+            session,
+            record: id.clone(),
+        }))
+        .expect("flag a synthetic turn");
+    }
     id
 }
 
@@ -830,4 +849,213 @@ fn the_hook_writes_nothing_on_stdout_and_never_exits_2() {
         .find(|e| e.contains("\"Stop\""))
         .expect("the stop's entry");
     assert!(stop.contains("transcript-unread"), "{stop}");
+}
+
+fn trial_turn(vault: &Path, session: &str, reply: &str, copy: &str) {
+    let path = vault.with_extension("jsonl");
+    let rows = [
+        json!({"type":"session_meta","payload":{"id":session}}),
+        json!({"type":"turn_context","payload":{"turn_id":"turn-a"}}),
+        json!({"type":"response_item","payload":{"type":"message","role":"assistant",
+            "phase":"final_answer","content":[{"type":"output_text","text":copy}]}}),
+    ];
+    fs::write(
+        &path,
+        rows.iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .expect("fixture");
+    for event in ["UserPromptSubmit", "Stop", "SessionEnd"] {
+        let input = json!({"hook_event_name":event,"session_id":session,"turn_id":"turn-a",
+            "prompt":"When is the inspection?","last_assistant_message":reply,"transcript_path":path});
+        let (status, out, err) = hook_with(
+            &[
+                "--client",
+                "codex-cli",
+                "--vault",
+                vault.to_str().expect("path"),
+            ],
+            input.to_string().as_bytes(),
+        );
+        assert!(status.success() && out.is_empty(), "{err}");
+    }
+}
+
+#[test]
+fn desktop_replays_witnesses_and_explains_eligibility() {
+    let (_dir, vault) = scratch();
+    trial_turn(&vault, "session-a", WITNESSED, WITNESSED);
+    trial_turn(
+        &vault,
+        "session-b",
+        ANSWER,
+        "The harbour survey has no date yet.",
+    );
+    let start = || {
+        let mut s = Server::start_with(&vault, "warn", &["--client", "codex-cli"]);
+        s.connect(REVISIONS[3]);
+        s
+    };
+    let mut first = start();
+    let result = first.call("verify", json!({}));
+    assert_eq!(result.body["report"]["passed"], true, "{:?}", result.body);
+    let (_, rejected, ids) = spooled(&result);
+    assert_eq!(rejected, "0", "{:?}", result.body);
+    assert_eq!(ids.len(), 2, "{:?}", result.body);
+    assert!(result.body.to_string().contains("transcript-mismatch"));
+    assert!(first.finish().status.success());
+    let mut s = start();
+    let hits = s.call("recall", json!({"query":"lighthouse inspection"}));
+    assert_eq!(hits.body["hits"][0]["record"], ids[0], "{:?}", hits.body);
+    let why = s.call("why", json!({"record":ids[0]}));
+    assert_eq!(
+        why.body["records"][&ids[0]]["eligibility"], "eligible",
+        "{:?}",
+        why.body
+    );
+    assert!(!why.body.to_string().contains(WITNESSED));
+    assert!(why.body["rules"]
+        .as_array()
+        .expect("rules")
+        .contains(&json!("eligible")));
+    let pair = s.call("reconcile", json!({"left":ids[1],"right":ids[0]}));
+    assert_eq!(pair.body["selected_for_recall"], ids[0], "{:?}", pair.body);
+    assert_eq!(pair.body["records"][&ids[1]]["grade"], "collapsed");
+    assert!(!pair.body["overturns"]
+        .as_array()
+        .expect("overturns")
+        .is_empty());
+    assert!(
+        s.call("reconcile", json!({"left":ids[0],"right":ids[0]}))
+            .refused
+    );
+    assert!(s.call("why", json!({"record":"invalid"})).refused);
+    trial_turn(&vault, "session-c", ANSWER, ANSWER);
+    let other = s.call("recall", json!({"query":"harbour survey"}));
+    let id = &other.body["hits"][0]["record"];
+    let tie = s.call("reconcile", json!({"left":ids[0],"right":id}));
+    assert_eq!(tie.body["abstain"], "multiple-eligible", "{:?}", tie.body);
+    assert!(tie.body["selected_for_recall"].is_null());
+    passes(&s.call("verify", json!({})));
+    assert!(s.finish().status.success());
+    let mut other = Server::start(&vault, "warn");
+    other.connect(REVISIONS[3]);
+    for name in ["get", "why", "handover"] {
+        assert!(other.call(name, json!({"record":ids[0]})).refused);
+    }
+    assert!(other.finish().status.success());
+}
+
+#[test]
+fn discovery_cannot_take_the_trial_lease_or_race_key_creation() {
+    let (_dir, vault) = scratch();
+    let start = || {
+        let mut s = Server::start_with(&vault, "warn", &["--client", "codex-cli"]);
+        s.connect(REVISIONS[3]);
+        assert_eq!(s.tools(), tools());
+        s
+    };
+    let mut probe = start();
+    let mut active = start();
+    assert!(!vault.join("keys").exists());
+    let lock = vault.with_extension("init-lock");
+    let file = fs::File::create_new(lock).expect("init lock");
+    file.try_lock().expect("exclusive");
+    assert!(probe.call("verify", json!({})).refused);
+    assert!(!vault.join("keys").exists());
+    drop(file);
+    passes(&active.call("verify", json!({})));
+    assert!(probe.call("verify", json!({})).refused);
+    assert!(active.finish().status.success());
+    passes(&probe.call("verify", json!({})));
+    assert!(probe.finish().status.success());
+}
+
+#[test]
+fn handover_rechecks_scope_head_and_withdrawal_without_writing_or_quoting() {
+    let (_dir, vault) = scratch();
+    let id = witnessed_turn(&vault);
+    let start = || {
+        let mut s = Server::start(&vault, "warn");
+        s.connect(REVISIONS[3]);
+        s
+    };
+    let mut s = start();
+    let before = s.call("verify", json!({})).body["report"]["as_of"].clone();
+    let reference = s.call("handover", json!({"record":id.as_str()}));
+    assert!(!reference.refused, "{:?}", reference.body);
+    assert_eq!(reference.body["reference"]["read_seq"], before);
+    assert_eq!(reference.body["reference"]["purpose"], "context-only");
+    assert_eq!(reference.body["rechecked"], false);
+    assert!(!reference.body.to_string().contains(WITNESSED));
+    let pin = &reference.body["pin"];
+    assert_eq!(
+        *pin,
+        json!(pneuma_evidence::canon::digest(
+            &pneuma_evidence::json::parse(reference.body["reference"].to_string().as_bytes())
+                .expect("reference")
+        ))
+    );
+    let args = json!({"record":id.as_str(),"expected_pin":pin});
+    let bad = s.call(
+        "handover",
+        json!({"record":id.as_str(),"expected_pin":"changed"}),
+    );
+    assert!(bad.refused && bad.body.get("reference").is_none());
+    let injected = s.request(
+        "tools/call",
+        json!({"name":"handover","arguments":{"record":id.as_str(),"scope":"other"}}),
+    );
+    assert!(
+        injected.get("error").is_some() || injected["result"]["isError"] == true,
+        "{injected}"
+    );
+    assert!(injected["result"]["structuredContent"]
+        .get("reference")
+        .is_none());
+    assert!(s.finish().status.success());
+    let mut s = start();
+    let checked = s.call("handover", args.clone());
+    assert_eq!(checked.body["rechecked"], true);
+    assert_eq!(checked.body["reference"], reference.body["reference"]);
+    assert_eq!(s.call("verify", json!({})).body["report"]["as_of"], before);
+    let saved = s.call(
+        "capture_answer",
+        json!({"session_id":"trial","text":ANSWER}),
+    );
+    assert_eq!(
+        s.call("handover", json!({"record":captured(&saved)}))
+            .why_not(),
+        ["not-eligible"]
+    );
+    assert_eq!(
+        s.call("handover", args.clone()).why_not(),
+        ["handover-changed"]
+    );
+    assert!(s.finish().status.success());
+    person_act(&vault, "withdraw-handover", ActKind::Withdraw, &id);
+    let mut s = start();
+    assert_eq!(s.call("handover", args).why_not(), ["withdrawn"]);
+    assert!(s.finish().status.success());
+}
+
+#[test]
+fn tainted_turns_are_labelled_and_never_handed_over() {
+    let (_dir, vault) = scratch();
+    let id = witnessed_fixture(&vault, true);
+    let mut s = Server::start(&vault, "warn");
+    s.connect(REVISIONS[3]);
+    let hit = s.call("recall", json!({"query":"lighthouse inspection"}));
+    assert_eq!(hit.body["hits"][0]["tainted"], true);
+    assert_eq!(
+        s.call("get", json!({"record":id.as_str()})).body["tainted"],
+        true
+    );
+    let handover = s.call("handover", json!({"record":id.as_str()}));
+    assert!(handover.refused);
+    assert_eq!(handover.why_not(), ["tainted"]);
+    assert!(handover.body.get("reference").is_none());
+    assert!(s.finish().status.success());
 }

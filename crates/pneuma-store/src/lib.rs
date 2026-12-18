@@ -29,6 +29,7 @@ pub mod api;
 pub mod clock;
 pub mod export;
 mod files;
+pub use files::open_for_sync;
 mod hook;
 pub mod import;
 pub mod intake;

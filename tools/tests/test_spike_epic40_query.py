@@ -185,7 +185,7 @@ class Snapshots(Base):
             d = Path(tmp) / "profiles"
             shutil.copytree(spike.PROFILE_DIR, d)
             new = spike.new_version(self.profiles["design-system"], "0.2.0", [(STALE, CONTRADICTS)], self.rules)
-            (d / "design-system-0.2.0.toml").write_text(new["text"], encoding="utf-8")
+            (d / "design-system-0.2.0.toml").write_bytes(new["text"].encode("utf-8"))
             index = d / spike.INDEX_NAME
             text = index.read_text(encoding="utf-8").replace(
                 'design-system = "pneuma-epic40-design-system/0.1.0"', f'design-system = "{new["id"]}"')

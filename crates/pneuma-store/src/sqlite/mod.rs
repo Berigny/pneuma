@@ -948,7 +948,13 @@ impl Stamp {
 fn lock_state(path: &Path) -> io::Result<Option<(Stamp, Vec<u8>)>> {
     let stamp = match fs::symlink_metadata(path) {
         Ok(m) => Stamp::of(&m),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            // Windows also reports a missing child when its parent is a file.
+            if path.parent().is_some_and(Path::is_file) {
+                return Err(io::ErrorKind::NotADirectory.into());
+            }
+            return Ok(None);
+        }
         Err(e) => return Err(e),
     };
     Ok(Some((stamp, read_bounded(path, LOCK_TEXT_LIMIT, false)?)))

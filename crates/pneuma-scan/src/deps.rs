@@ -202,6 +202,12 @@ impl<'m> Graph<'m> {
                 continue;
             }
             let manifest = text(&package["manifest_path"])?;
+            // Cargo reports native paths. Findings use repository-relative slashes.
+            #[cfg(windows)]
+            let (root, manifest) = (
+                &root.replace('\\', "/")[..],
+                &manifest.replace('\\', "/")[..],
+            );
             let manifest = manifest
                 .strip_prefix(root)
                 .and_then(|m| m.strip_prefix('/'))

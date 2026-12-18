@@ -181,6 +181,7 @@ pub use keyfile::{
     WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
+pub(crate) use pneuma_store::open_for_sync;
 pub use reads::{
     BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE,
 };

@@ -1,7 +1,7 @@
 //! The command line: `--vault DIR`, required; `--keys DIR`, the key store's
 //! folder, by default the vault folder's sibling `<name>.keys`;
 //! `--client NAME`, the client the server serves, `desktop` by default or
-//! `claude-code`; and `--log LEVEL`, by default `warn`. `hook --vault DIR`
+//! `claude-code` or `codex-cli`; and `--log LEVEL`, by default `warn`. `hook --vault DIR`
 //! is read by [`crate::hook`].
 
 use std::ffi::OsString;
@@ -46,7 +46,7 @@ pub enum Read {
 }
 
 /// The usage line.
-pub const USAGE: &str = "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--client desktop|claude-code] [--log error|warn|info|debug|trace]\n       pneuma-mcp-thin hook --vault DIR";
+pub const USAGE: &str = "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--client desktop|claude-code|codex-cli] [--log error|warn|info|debug|trace]\n       pneuma-mcp-thin hook [--client codex-cli] --vault DIR";
 
 /// The level a name gives.
 pub fn level_of(name: &str) -> Option<Level> {
@@ -93,8 +93,9 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
             },
             "--client" if client.is_none() => match value.to_str() {
                 Some("desktop") => client = Some(Client::Desktop),
+                Some("codex-cli") => client = Some(Client::CodexCli),
                 Some("claude-code") => client = Some(Client::ClaudeCode),
-                _ => return Read::Usage("--client takes desktop or claude-code".into()),
+                _ => return Read::Usage("--client takes desktop, claude-code or codex-cli".into()),
             },
             "--vault" | "--keys" | "--client" => return Read::Usage(format!("{flag} given twice")),
             _ => return Read::Usage(format!("unknown argument {flag}")),

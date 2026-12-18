@@ -2,6 +2,8 @@
 
 **Status** Planned. Starts after acceptance of [E23-T99](../epic-23-app-and-ingester/tickets/E23-T99-finalise.md) and [E22-T99](../epic-22-security-and-platform/tickets/E22-T99-finalise.md). [E24-T05](tickets/E24-T05-thin-mcp-spike.md), a thin MCP spike over today's vault that the owner asked for early, waited only for [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md), and is done. [E24-T06](tickets/E24-T06-code-tab-hooks.md), which the owner asked for next, adds Code tab hook capture to the spike, waited only for E24-T05, and is done.
 
+The [desktop memory trial](tickets/E24-T07-desktop-memory.md) extends E24-T06 independently of the production handoff. [Windows setup and exercise](../../../docs/spikes/mcp-thin.md#windows-desktop-trial) and [handoff for the next contributors](../../desktop-handoff.md).
+
 Serve the foundation's read and write calls as MCP tools over stdio, with no login and no decision logic in the server.
 
 **Exit check** The MCP server serves every read and write tool over stdio, with stdout for the protocol only, refusals as tool results and codes as strings in every protocol revision.
@@ -46,6 +48,7 @@ Call recall over stdio from a client: codes arrive as strings and stdout holds o
 | [E24-T04 · Check stdout, refusals and protocol revisions](tickets/E24-T04-stdout-and-protocol-checks.md) | engineer | [E24-T02](tickets/E24-T02-read-tools.md) and [E24-T03](tickets/E24-T03-write-tools.md) | Planned |
 | [E24-T05 · Thin MCP spike over today's vault](tickets/E24-T05-thin-mcp-spike.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) only | Done |
 | [E24-T06 · Code tab hook capture in the thin MCP spike](tickets/E24-T06-code-tab-hooks.md) | engineer | [E24-T05](tickets/E24-T05-thin-mcp-spike.md) | Done |
+| [E24-T07 Local desktop memory trial](tickets/E24-T07-desktop-memory.md) | engineer | [E24-T06](tickets/E24-T06-code-tab-hooks.md) | [record](tickets/E24-T07-desktop-memory.md) |
 | [E24-T99 · Finalise and hand off](tickets/E24-T99-finalise.md) | reviewer | [E24-T04](tickets/E24-T04-stdout-and-protocol-checks.md) | Planned |
 
 Handoffs are whole-epic. The crate comes first; the read and write tools build on it side by side, and the checks need both.

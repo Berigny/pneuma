@@ -22,10 +22,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde_json::Value;
 
 use crate::held::outside_repository;
-use crate::spool::{spool_of, Entry, Snapshot};
+use crate::spool::{client_spool, Entry, Snapshot};
 
 /// The usage line.
-pub const USAGE: &str = "usage: pneuma-mcp-thin hook --vault DIR  (reads one hook input on stdin)";
+pub const USAGE: &str =
+    "usage: pneuma-mcp-thin hook [--client codex-cli] --vault DIR  (reads one hook input on stdin)";
 
 /// The most input the hook reads: a larger input is refused.
 pub const MAX_INPUT: u64 = 32 << 20;
@@ -60,8 +61,14 @@ pub fn vault_arg(args: &[OsString]) -> Result<PathBuf, String> {
 /// Read the input, make the entry and write it into the spool; the path
 /// written.
 pub fn run(args: &[OsString], input: &mut impl Read) -> Result<PathBuf, String> {
+    let (client, args) = match args {
+        [flag, value, rest @ ..] if flag == "--client" && value == "codex-cli" => {
+            (pneuma_capture::Client::CodexCli, rest)
+        }
+        _ => (crate::spool::CLIENT, args),
+    };
     let vault = vault_arg(args)?;
-    let spool = spool_of(&vault).ok_or("--vault names no folder")?;
+    let spool = client_spool(&vault, client).ok_or("--vault names no folder")?;
     outside_repository(&spool).map_err(|r| format!("refused: {}: {}", r.code, r.detail))?;
     let mut bytes = Vec::new();
     input
@@ -73,9 +80,108 @@ pub fn run(args: &[OsString], input: &mut impl Read) -> Result<PathBuf, String> 
     }
     let value: Value =
         serde_json::from_slice(&bytes).map_err(|_| "the input is not JSON".to_string())?;
-    let entry = Entry::from_hook_input(&value, read_patiently).map_err(str::to_string)?;
+    let entry = if client == pneuma_capture::Client::CodexCli {
+        desktop_entry(value)?
+    } else {
+        Entry::from_hook_input(&value, read_patiently).map_err(str::to_string)?
+    };
     let body = serde_json::to_vec(&entry.to_json()).map_err(|_| "entry".to_string())?;
     write_entry(&spool, &body).map_err(|e| format!("spool: {}", e.kind()))
+}
+
+/// Codex supplies a turn id. A missing id must never borrow the
+/// previous turn's transcript. The hook and the saved reply are separate.
+fn desktop_entry(mut value: Value) -> Result<Entry, String> {
+    let session = value["session_id"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or("no-session")?
+        .to_owned();
+    value["prompt_id"] = value["turn_id"].clone();
+    Entry::from_hook_input(&value, |path, turn| {
+        let turn = turn.ok_or("no-turn-id")?;
+        let reply = value["last_assistant_message"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or("no-stop-copy")?;
+        let mut result = Err("transcript-behind".to_string());
+        for attempt in 0..TRIES {
+            if attempt > 0 {
+                std::thread::sleep(APART);
+            }
+            result = desktop_copy(path, &session, turn, reply);
+            if !matches!(&result, Err(e) if e == "transcript-behind") {
+                break;
+            }
+        }
+        result
+    })
+    .map_err(str::to_string)
+}
+
+/// The trial accepts a bounded, complete rollout with one session header,
+/// the requested last turn and a final assistant text. Fail closed on
+/// ambiguous, truncated or stale copies. No tool or reasoning text is read
+/// into the entry.
+fn desktop_copy(path: &Path, session: &str, turn: &str, reply: &str) -> Result<Snapshot, String> {
+    if !path.is_absolute() || path.extension().is_none_or(|e| e != "jsonl") {
+        return Err("transcript-path".into());
+    }
+    let file = File::open(path).map_err(|_| "transcript-unread")?;
+    if !file
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() <= TRANSCRIPT_TAIL)
+    {
+        return Err("transcript-size".into());
+    }
+    let mut bytes = Vec::new();
+    file.take(TRANSCRIPT_TAIL + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "transcript-unread")?;
+    if bytes.len() as u64 > TRANSCRIPT_TAIL {
+        return Err("transcript-size".into());
+    }
+    let mut header = false;
+    let mut active = false;
+    let mut copy = None;
+    for line in bytes.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
+        let row: Value = serde_json::from_slice(line).map_err(|_| "transcript-malformed")?;
+        let p = &row["payload"];
+        match row["type"].as_str() {
+            Some("session_meta") if !header && p["id"] == session => header = true,
+            Some("session_meta") => return Err("transcript-session".into()),
+            _ if !header => return Err("transcript-session".into()),
+            Some("turn_context") => {
+                active = p["turn_id"] == turn;
+                copy = None;
+            }
+            Some("event_msg") if p["type"] == "task_started" || p["type"] == "turn_aborted" => {
+                active = false;
+                copy = None;
+            }
+            Some("event_msg") if p["type"] == "user_message" => copy = None,
+            Some("response_item") if active => {
+                copy = None;
+                if p["type"] == "message"
+                    && p["role"] == "assistant"
+                    && p["phase"] == "final_answer"
+                {
+                    let blocks = p["content"].as_array().ok_or("transcript-shape")?;
+                    if let [block] = blocks.as_slice() {
+                        if block["type"] == "output_text" {
+                            copy = block["text"].as_str().map(str::to_owned);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let text = copy.ok_or("transcript-behind")?;
+    if text != reply {
+        return Err("transcript-mismatch".into());
+    }
+    Ok(Snapshot { text, model: None })
 }
 
 /// The transcript's last assistant message for `prompt_id`, read again
@@ -232,6 +338,39 @@ pub fn write_entry(spool: &Path, body: &[u8]) -> io::Result<PathBuf> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn trial_requires_the_same_session_turn_and_final_reply() {
+        let tmp = tempfile::tempdir().expect("scratch");
+        let path = tmp.path().join("session.jsonl");
+        let rows = [
+            json!({"type":"session_meta","payload":{"id":"s"}}),
+            json!({"type":"turn_context","payload":{"turn_id":"t"}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"assistant",
+                "phase":"final_answer","content":[{"type":"output_text","text":"synthetic"}]}}),
+        ];
+        let body = rows
+            .iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        fs::write(&path, &body).expect("fixture");
+        assert!(desktop_copy(&path, "s", "t", "synthetic").is_ok());
+        assert!(desktop_copy(&path, "other", "t", "synthetic").is_err());
+        assert!(desktop_copy(&path, "s", "other", "synthetic").is_err());
+        assert!(desktop_copy(&path, "s", "t", "different").is_err());
+        for bad in [
+            body.replace("final_answer", "commentary"),
+            format!("{body}\n{{"),
+            format!(
+                "{body}\n{}",
+                json!({"type":"turn_context","payload":{"turn_id":"next"}})
+            ),
+        ] {
+            fs::write(&path, bad).expect("fixture");
+            assert!(desktop_copy(&path, "s", "t", "synthetic").is_err());
+        }
+    }
 
     fn line(v: Value) -> String {
         format!("{v}\n")

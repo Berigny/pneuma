@@ -36,6 +36,15 @@ pub fn spool_of(vault: &Path) -> Option<PathBuf> {
     Some(vault.with_file_name(spool))
 }
 
+/// Keep the two adapters separate even when they use the same vault.
+pub fn client_spool(vault: &Path, client: Client) -> Option<PathBuf> {
+    let mut spool = spool_of(vault)?;
+    if client == Client::CodexCli {
+        spool.as_mut_os_string().push(".codex");
+    }
+    Some(spool)
+}
+
 /// What the hook read from the transcript for a stop: the last assistant
 /// message's text, and its model when the transcript names one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -263,8 +272,18 @@ impl Turns {
     /// hook's input, `turn-id` when the client gave the prompt id, and
     /// `model` when the transcript named the reply's model.
     pub fn events(&mut self, entry: &Entry, event: &str) -> Result<Vec<HookEvent>, &'static str> {
+        self.events_for(CLIENT, entry, event)
+    }
+
+    /// Use the configured adapter as the source of client identity.
+    pub fn events_for(
+        &mut self,
+        client: Client,
+        entry: &Entry,
+        event: &str,
+    ) -> Result<Vec<HookEvent>, &'static str> {
         let session = SessionRef {
-            client: CLIENT,
+            client,
             id: entry.session().as_bytes().to_vec(),
         };
         let labels = |given: bool, model: bool| -> BTreeSet<Label> {
@@ -288,7 +307,12 @@ impl Turns {
                     event: Some(event.as_bytes().to_vec()),
                     bytes: text.as_bytes().to_vec(),
                     labels: labels(given, false),
-                    origin: Origin::Person,
+                    // The trial cannot tell who submitted a prompt.
+                    origin: if client == Client::CodexCli {
+                        Origin::Automated
+                    } else {
+                        Origin::Person
+                    },
                     prior: Prior::NotGiven,
                 })])
             }
@@ -315,7 +339,12 @@ impl Turns {
                     event: Some(id.into_bytes()),
                     bytes: bytes.into_bytes(),
                     labels: labels(given, model),
-                    origin: Origin::Person,
+                    // The trial cannot tell who submitted a prompt.
+                    origin: if client == Client::CodexCli {
+                        Origin::Automated
+                    } else {
+                        Origin::Person
+                    },
                     prior: Prior::NotGiven,
                 };
                 let mut out = vec![HookEvent::ReplyStopped(make(stop, event.to_string()))];

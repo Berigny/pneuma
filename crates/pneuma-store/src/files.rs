@@ -17,6 +17,21 @@ use std::path::{Path, PathBuf};
 use crate::api::StoreError;
 use crate::export::partial_path;
 
+/// Reopen an existing file or directory for a durability barrier.
+/// Windows requires write access for FlushFileBuffers and
+/// FILE_FLAG_BACKUP_SEMANTICS to open a directory. Never create or truncate.
+pub fn open_for_sync(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        options.write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    }
+    options.open(path)
+}
+
 /// How many names [`create_partial`] tries before it gives up.
 pub(crate) const PARTIAL_TRIES: u32 = 1000;
 
@@ -151,7 +166,7 @@ pub(crate) fn write_synced(path: &Path, bytes: &[u8]) -> Result<(), StoreError> 
 
 /// Sync an existing file.
 pub(crate) fn sync_file(path: &Path) -> Result<(), StoreError> {
-    File::open(path)
+    open_for_sync(path)
         .and_then(|f| f.sync_all())
         .map_err(io_at(path))
 }
@@ -195,18 +210,17 @@ pub(crate) fn parent_of(path: &Path) -> &Path {
     }
 }
 
-/// Sync a directory, so that the names in it are durable. Unix only: other
-/// systems cannot open a directory as a file.
-#[cfg(unix)]
+/// Sync a directory, so that the names in it are durable.
+#[cfg(any(unix, windows))]
 pub(crate) fn sync_dir(dir: &Path) -> Result<(), StoreError> {
     crate::hook::at("sync", dir)?;
-    File::open(dir)
+    open_for_sync(dir)
         .and_then(|d| d.sync_all())
         .map_err(io_at(dir))
 }
 
 /// Sync a directory: nothing to do where directories cannot be opened.
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 pub(crate) fn sync_dir(_dir: &Path) -> Result<(), StoreError> {
     Ok(())
 }

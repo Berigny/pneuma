@@ -291,12 +291,13 @@ class Chats(unittest.TestCase):
                 self.assertEqual(chats.check_root(Path(tmp)), Path(tmp).resolve())
 
     def test_the_probe_is_on_every_event_and_only_in_the_project(self):
-        s = chats.settings(Path("/throwaway/.claude/probe_hook.py"))
+        probe = Path("/throwaway/.claude/probe_hook.py")
+        s = chats.settings(probe)
         self.assertEqual(sorted(s), ["hooks"])
         self.assertEqual(sorted(s["hooks"]), sorted(chats.EVENTS))
         for name, [entry] in s["hooks"].items():
             self.assertEqual(entry.get("matcher"), "*" if name in chats.TOOL_EVENTS else None)
-            self.assertIn("/throwaway/.claude/probe_hook.py", entry["hooks"][0]["command"])
+            self.assertEqual(entry["hooks"][0]["command"], "python3 -I -S " + json.dumps(str(probe)))
 
     def test_the_client_gets_no_host_or_session_variable(self):
         env = chats.clean_env({"HOME": "/h", "PATH": "/p", "CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "x",

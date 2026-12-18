@@ -39,7 +39,7 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    tracing::info!("vault open; serving over stdio");
+    tracing::info!("serving over stdio");
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

@@ -1,6 +1,6 @@
 # Where the build stands
 
-2026-12-18. All finished work is on `main`; no branch holds work that main lacks. Each ticket's own record says what holds and on which CI run; this note is a summary and is not evidence.
+2026-12-18. See the [desktop handoff](desktop-handoff.md) for the Windows trial, how to repeat its checks and where to continue. Each ticket's own record says what holds and on which CI run; this note is a summary and is not evidence.
 
 ## Done lately
 

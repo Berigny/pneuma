@@ -248,25 +248,43 @@ mod tests {
     use super::*;
     use std::fs;
 
+    // Windows locks deny reads through a second handle while held.
+    // Check the exact bytes through the writer and after release there.
+    fn check_holder(dir: &Path, lease: &Lease, expected: &str) {
+        if cfg!(windows) {
+            let mut writer = &lease.file;
+            writer.rewind().unwrap();
+            let mut text = String::new();
+            writer.read_to_string(&mut text).unwrap();
+            assert_eq!(text, expected);
+            assert!(Lease::holder(dir).is_err());
+        } else {
+            assert_eq!(Lease::holder(dir).unwrap(), expected);
+        }
+    }
+
     #[test]
     fn one_holder_at_a_time_even_in_one_process() {
         let tmp = tempfile::tempdir().unwrap();
         let mut first = Lease::acquire(tmp.path()).unwrap();
         first.record(7).unwrap();
         let text = format!("pid {}\nepoch 7\n", std::process::id());
-        assert_eq!(Lease::holder(tmp.path()).unwrap(), text);
+        check_holder(tmp.path(), &first, &text);
         match Lease::acquire(tmp.path()) {
-            Err(StoreError::Locked { holder }) => assert_eq!(holder, text),
+            Err(StoreError::Locked { holder }) => {
+                assert_eq!(holder, if cfg!(windows) { "" } else { &text })
+            }
             other => panic!("expected S_LOCKED, got {other:?}"),
         }
         // A shorter text replaces a longer one whole.
         first.record(10).unwrap();
         first.record(8).unwrap();
         let text = format!("pid {}\nepoch 8\n", std::process::id());
-        assert_eq!(Lease::holder(tmp.path()).unwrap(), text);
+        check_holder(tmp.path(), &first, &text);
         drop(first);
+        assert_eq!(Lease::holder(tmp.path()).unwrap(), text);
         let mut second = Lease::acquire(tmp.path()).unwrap();
-        assert_eq!(Lease::holder(tmp.path()).unwrap(), text, "never truncated");
+        check_holder(tmp.path(), &second, &text);
         second.record(9).unwrap();
     }
 

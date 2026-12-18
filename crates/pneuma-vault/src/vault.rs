@@ -5,7 +5,7 @@
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -469,7 +469,7 @@ impl<L: Ledger> Vault<L> {
     pub(crate) fn sync_log(&self) -> Result<(), VaultError> {
         let head = self.log.head()?.seq;
         if let Some(wal) = self.log.wal() {
-            let f = File::open(&wal)?;
+            let f = crate::open_for_sync(&wal)?;
             self.seams.durable.sync(&f, &wal)?;
         }
         self.synced.set(head);
@@ -712,7 +712,7 @@ fn make_dirs(dir: &Path, d: &dyn Durable) -> Result<(), VaultError> {
         }
     }
     if made {
-        d.sync(&File::open(dir)?, dir)?;
+        d.sync(&crate::open_for_sync(dir)?, dir)?;
     }
     Ok(())
 }
@@ -819,9 +819,9 @@ fn write_out_folders(
         return Ok(());
     };
     for folder in rest {
-        d.write_out(&File::open(folder)?, folder)?;
+        d.write_out(&crate::open_for_sync(folder)?, folder)?;
     }
-    let f = File::open(last)?;
+    let f = crate::open_for_sync(last)?;
     if flush_last {
         d.sync(&f, last)?;
     } else {

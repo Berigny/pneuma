@@ -132,7 +132,7 @@ fn j45_each_tool_s_tests_run_in_their_job() {
 #[test]
 fn j45_a_tool_s_tests_dropped_or_softened_fail() {
     for (path, name, run) in GUARDS {
-        let text = common::read(path);
+        let text = common::read(path).replace("\r\n", "\n");
         let line = format!("        run: {run}\n");
         assert_eq!(text.matches(&line).count(), 1, "{path} {name}");
         let at = text.find(&line).unwrap_or(0);

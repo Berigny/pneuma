@@ -10,7 +10,7 @@ Use shared vocabulary and durable entity references to connect a reporting oblig
 
 **Handoff** Provide the versioned profiles and mappings, identifier and relation contract, synthetic case, query output, verified exports and ticket Results at the checked revision.
 
-The [design-system evidence pilot](../../../docs/spikes/design-system-pagination.md) starts with the AIBU package check for `CerPagination` and synthetic admission and rule tests. It records the shared naming conventions and the sequence toward captured design evidence and vault replay.
+The AIBU design-system repository keeps its package keyboard evidence pilot under `spikes/spike-05-assisted-handoff/keyboard-evidence/`. It uses synthetic admission and rule tests around `CerPagination`. See [the reuse note](../../../docs/reuse-for-a-design-system.md) for the boundary between the component pilot and this integration epic.
 
 ## Demo
 

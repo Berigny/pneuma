@@ -1,0 +1,20 @@
+{
+  "name": "pneuma-local",
+  "interface": {
+    "displayName": "Pneuma local trials"
+  },
+  "plugins": [
+    {
+      "name": "pneuma",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pneuma"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

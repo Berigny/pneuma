@@ -61,9 +61,9 @@ pub(crate) fn sweep(
         }
         if !held {
             fs::remove_dir_all(&folder)?; // DELETE-OK(sweep: an orphan blob from a crash before commit)
-            d.sync(&fs::File::open(blobs)?, blobs)?;
+            d.sync(&crate::open_for_sync(blobs)?, blobs)?;
         } else if cut {
-            d.sync(&fs::File::open(&folder)?, &folder)?;
+            d.sync(&crate::open_for_sync(&folder)?, &folder)?;
         }
     }
     removed.retain(|id| !live.contains(id));

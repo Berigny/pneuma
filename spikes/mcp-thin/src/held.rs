@@ -6,7 +6,7 @@
 //! capturer kept across calls.
 
 use std::collections::BTreeSet;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
@@ -30,7 +30,7 @@ use pneuma_verify::{codes_as_of, verify_vault};
 use serde_json::{json, Map, Value};
 
 use crate::args::Paths;
-use crate::spool::{self, spool_of, Entry, Turns, REJECTED};
+use crate::spool::{self, client_spool, Entry, Turns, REJECTED};
 
 /// The client the server names when `--client` is not given: design 6's
 /// row for a desktop chat through a local server. The host is not asked.
@@ -147,6 +147,15 @@ pub enum Call {
         /// The record's id.
         record: String,
     },
+    /// Explain current eligibility.
+    Why { record: String },
+    /// A text-free reference, optionally checked against a previously supplied pin.
+    Handover {
+        record: String,
+        expected_pin: Option<String>,
+    },
+    /// Compare two records at one head.
+    Compare { left: String, right: String },
     /// `verify {}`.
     Verify,
 }
@@ -164,6 +173,9 @@ pub fn resolve(path: &Path) -> io::Result<PathBuf> {
         };
         match fs::canonicalize(here) {
             Ok(mut found) => {
+                if !rest.is_empty() && !found.is_dir() {
+                    return Err(io::ErrorKind::NotADirectory.into());
+                }
                 found.extend(rest.iter().rev());
                 return Ok(found);
             }
@@ -252,7 +264,7 @@ fn store_key(keys: &Path) -> Result<Key, Refusal> {
         let mut f = options.open(&path)?;
         f.write_all(format!("{}\n", hex(&seed)).as_bytes())?;
         SyncDurable.sync(&f, &path)?;
-        SyncDurable.sync(&File::open(keys)?, keys)?;
+        SyncDurable.sync(&pneuma_store::open_for_sync(keys)?, keys)?;
     }
     // 64 hex digits; a final LF, as the file is written, is ignored.
     let text = fs::read_to_string(&path)?;
@@ -284,7 +296,31 @@ pub fn open_vault(paths: &Paths) -> Result<Vault<SqliteLog>, Refusal> {
     outside_repository(&paths.keys)?;
     let shipped = pneuma_decide::shipped().map_err(|e| Refusal::new("decide", e.code()))?;
     let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
-    let exists = paths.vault.join("store").join("log.db").exists();
+    let database = paths.vault.join("store").join("log.db");
+    // Key creation precedes the SQLite writer lease. Serialize that gap
+    // so two first callers cannot initialise different keys for one log.
+    let _initializing = if !database.try_exists()? {
+        let resolved = resolve(&paths.vault)?;
+        let mut lock_path = resolved.into_os_string();
+        lock_path.push(".init-lock");
+        fs::create_dir_all(&paths.vault)?;
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(lock_path)?;
+        lock.try_lock().map_err(|e| match e {
+            fs::TryLockError::WouldBlock => {
+                Refusal::new("S_LOCKED", "another writer is initializing the vault")
+            }
+            fs::TryLockError::Error(e) => Refusal::from(e),
+        })?;
+        Some(lock)
+    } else {
+        None
+    };
+    let exists = database.try_exists()?;
     if !exists && !empty_enough(&paths.vault)? {
         return Err(Refusal::new(
             "folder-not-empty",
@@ -427,7 +463,7 @@ impl Held {
             shipped,
             session: fresh_key()?,
             client,
-            spool: spool_of(&paths.vault),
+            spool: client_spool(&paths.vault, client),
             capture: None,
             turns: Turns::default(),
             setting_on: false,
@@ -459,6 +495,12 @@ impl Held {
                 limit,
             } => self.recall(query, place, includes, cites, limit),
             Call::Get { record } => self.get(&record),
+            Call::Handover {
+                record,
+                expected_pin,
+            } => self.handover(record, expected_pin.as_deref()),
+            Call::Why { record } => self.explain(&[record]),
+            Call::Compare { left, right } => self.explain(&[left, right]),
             Call::Verify => self.verify(),
         }
     }
@@ -667,6 +709,7 @@ impl Held {
             .map(|h| {
                 json!({
                     "record": h.record.as_str(),
+                    "tainted": self.state.record(&h.record).is_none_or(|v| v.tainted),
                     "why": h.why_text(),
                     "codes": codes[h.record.as_str()],
                 })
@@ -693,6 +736,160 @@ impl Held {
         ))
     }
 
+    // A local view, never a new fact. Recompute scope, integrity, current
+    // eligibility and taint even when the caller already has a matching pin.
+    fn handover(&self, record: String, expected: Option<&str>) -> Outcome {
+        let reject = |code: &str| Outcome::refused("No handover was released.", &[code]);
+        let explanation = match self.explain_inner(std::slice::from_ref(&record)) {
+            Ok(result) => result.body,
+            Err(code) => return reject(&code),
+        };
+        let view = &explanation["records"][&record];
+        if view["tainted"] != false {
+            return reject("tainted");
+        }
+        if view["eligibility"] != "eligible" {
+            return reject("not-eligible");
+        }
+        let Ok(head) = LogRead::head(self.vault.log()) else {
+            return reject("head-unavailable");
+        };
+        let read_seq = head.seq.to_string();
+        if explanation["read_seq"].as_str() != Some(read_seq.as_str()) {
+            return reject("head-changed");
+        }
+        let reference = json!({
+            "schema": "pneuma-handover/0", "purpose": "context-only",
+            "client": self.client.name(), "scope": SCOPE,
+            "record": record, "record_seq": view["seq"], "grade": view["grade"],
+            "read_seq": explanation["read_seq"], "entry_hash": head.entry_hash,
+            "period": explanation["period"], "rule_sets": explanation["rule_sets"]
+        });
+        let Ok(value) = pneuma_evidence::json::parse(reference.to_string().as_bytes()) else {
+            return reject("invalid-reference");
+        };
+        let pin = pneuma_evidence::canon::digest(&value);
+        if expected.is_some_and(|previous| previous != pin) {
+            return reject("handover-changed");
+        }
+        Outcome::done(
+            json!({"reference":reference, "pin":pin, "rechecked":expected.is_some()}),
+            "Eligible local context only. Check the original authority for any decision.".into(),
+            Vec::new(),
+        )
+    }
+
+    fn explain(&self, ids: &[String]) -> Outcome {
+        match self.explain_inner(ids) {
+            Ok(o) => o,
+            Err(code) => Outcome::refused("No explanation was released.", &[&code]),
+        }
+    }
+
+    // No term search is made. The recall set decides eligibility from
+    // checked records at one head. Never give out a quote or count use here.
+    fn explain_inner(&self, ids: &[String]) -> Result<Outcome, String> {
+        if ids.len() == 2 && ids[0] == ids[1] {
+            return Err("same-record".into());
+        }
+        let head = self.head()?.to_string();
+        let now = SystemClock.now_ts();
+        let period = period_of(now).0;
+        let mut rows = Vec::new();
+        let mut details = Map::new();
+        for name in ids {
+            let id = RecordId::parse(name).ok_or("bad-record-id")?;
+            let v = self.checked(&id)?;
+            let doc = self.index.doc(&id).ok_or("unknown-record")?;
+            let ticks = pneuma_grade::ticks(&v.history, period, &self.shipped.decay.windows)
+                .map_err(|e| e.to_string())?;
+            let mut row = json!({
+                "id":name, "seq":v.seq.0.to_string(), "kind":v.kind.name(),
+                "written":v.written.0.to_string(), "grade":v.graded.grade.name(),
+                "ticks":ticks.to_string(), "erased":v.erased, "withdrawn":v.withdrawn,
+                "in_scope":true, "matches":false, "verifies":true
+            });
+            if let Some(path) = &doc.path {
+                row["path"] = json!(path);
+            }
+            if let Some(matched) = v.matched {
+                row["matched"] = json!(matched);
+            }
+            rows.push(row);
+            let items: Vec<_> = v
+                .items
+                .iter()
+                .map(|(item, seq)| {
+                    json!({
+                        "fact":item.name(),"seq":seq.0.to_string()
+                    })
+                })
+                .collect();
+            details.insert(
+                name.clone(),
+                json!({
+                    "seq":v.seq.0.to_string(), "counted":v.graded.counted.name(),
+                    "capped":v.graded.capped.name(), "grade":v.graded.grade.name(),
+                    "score":v.score.to_string(), "demoted":v.standing.demoted,
+                    "disputed":v.standing.disputed, "tainted":v.tainted, "items":items,
+                    "skip_states": self.skips(v,now)?
+                }),
+            );
+        }
+        let batch = json!({"read_seq":head, "now":period.to_string(), "open":[],
+            "query":{"out_of_scope":false,"unknown_terms":false}, "records": rows});
+        let input =
+            pneuma_evidence::json::parse(batch.to_string().as_bytes()).map_err(|_| "batch-json")?;
+        let facts = self
+            .shipped
+            .recall_facts(&input)
+            .map_err(|_| "recall-facts")?;
+        let decision = self
+            .shipped
+            .eligibility(&facts)
+            .map_err(|e| e.code().to_string())?;
+        let mut eligible = Vec::new();
+        for result in &decision.value {
+            let detail = details.get_mut(&result.record).ok_or("bad-result")?;
+            detail["eligibility"] = json!(result.result.name());
+            detail["overturned_by"] = json!(result.by);
+            if result.result == pneuma_decide::RecallResult::Eligible {
+                eligible.push(&result.record);
+            }
+        }
+        let hashes: Map<_, _> = self
+            .shipped
+            .sets()
+            .iter()
+            .map(|set| (set.id().to_string(), json!(set.hash())))
+            .collect();
+        let (selected, reason) = match eligible.as_slice() {
+            [id] => (Some(*id), None),
+            [] => (None, Some("none-eligible")),
+            _ => (None, Some("multiple-eligible")),
+        };
+        let why = match reason {
+            Some("multiple-eligible") => {
+                "Both qualify for recall. Their grades cannot settle a conflict of meaning."
+            }
+            Some(_) => {
+                "No record qualifies for recall. See the skip states and overturn conditions."
+            }
+            None => {
+                "One record qualifies for recall. Check its text and source before relying on it."
+            }
+        };
+        Ok(Outcome::done(
+            json!({
+                "read_seq":head,"period":period.to_string(),"rule_sets":hashes,
+                "rules":decision.rules,"overturns":decision.overturns,
+                "records":details,"selected_for_recall":selected,"abstain":reason,"notice":VERIFIED
+            }),
+            why.into(),
+            reason.into_iter().map(str::to_owned).collect(),
+        ))
+    }
+
     /// `get`: one record's redacted text from its blob, checked as a hit is,
     /// with its grade, codes and the reasons recall would skip it, and its
     /// use fact. An erased record is never returned, nor one the person
@@ -708,8 +905,7 @@ impl Held {
         }
     }
 
-    fn get_inner(&mut self, id: &RecordId) -> Result<Outcome, String> {
-        let now = SystemClock.now_ts();
+    fn checked(&self, id: &RecordId) -> Result<&RecordView, String> {
         let Some(v) = self.state.record(id) else {
             return Err("unknown-record".into());
         };
@@ -719,9 +915,10 @@ impl Held {
         if v.withdrawn {
             return Err("withdrawn".into());
         }
-        let skips = self.skips(v, now)?;
-        let (kind, grade, score) = (v.kind.name(), v.graded.grade.name(), v.score);
-        let place = v.place.as_ref().map(|p| p.place.clone());
+        let doc = self.index.doc(id).ok_or("unknown-record")?;
+        if doc.scope.client != self.client.name() || doc.scope.scope != SCOPE {
+            return Err("unknown-record".into());
+        }
         let check = self
             .vault
             .verify_hit(id)
@@ -729,6 +926,16 @@ impl Held {
         if check != HitCheck::Verified {
             return Err(hit_code(check).into());
         }
+        Ok(v)
+    }
+
+    fn get_inner(&mut self, id: &RecordId) -> Result<Outcome, String> {
+        let v = self.checked(id)?;
+        let now = SystemClock.now_ts();
+        let skips = self.skips(v, now)?;
+        let (kind, grade, score) = (v.kind.name(), v.graded.grade.name(), v.score);
+        let tainted = v.tainted;
+        let place = v.place.as_ref().map(|p| p.place.clone());
         let (state, bytes) = self.vault.open_blob(id).map_err(|e| e.code().to_string())?;
         let (BlobState::Live, Some(bytes)) = (state, bytes) else {
             return Err(hit_code(HitCheck::Blob(state)).into());
@@ -775,6 +982,7 @@ impl Held {
                 "place": place,
                 "codes": codes[id.as_str()],
                 "parts": parts,
+                "tainted": tainted,
                 "notice": VERIFIED,
                 "use": use_id.as_str(),
             }),
@@ -857,7 +1065,7 @@ impl Held {
             self.spooled.note(why);
         }
         let mut turns = self.turns.clone();
-        let events = match turns.events(&entry, &name) {
+        let events = match turns.events_for(self.adapter(), &entry, &name) {
             Ok(e) => e,
             Err(code) => return self.reject(path, code),
         };
@@ -907,6 +1115,14 @@ impl Held {
         true
     }
 
+    fn adapter(&self) -> Client {
+        if self.client == Client::CodexCli {
+            self.client
+        } else {
+            spool::CLIENT
+        }
+    }
+
     /// The project setting that turns capture on for the hook path's
     /// client, written before its first capture unless the scope's latest
     /// project setting already has capture on: installing the hooks in a
@@ -921,6 +1137,7 @@ impl Held {
             .find(|i| {
                 i.record.kind == Kind::Setting
                     && i.record.subject.key == SCOPE
+                    && inline_text(&i.record, "client") == Some(self.adapter().name())
                     && inline_text(&i.record, "applies-to") == Some("project")
             });
         if !latest.is_some_and(|i| inline_text(&i.record, "capture") == Some("on")) {
@@ -934,7 +1151,7 @@ impl Held {
                 at: deterministic_at(SystemClock.now_ts(), &[]),
                 prev: Vec::new(),
                 content: Content::Inline(Data::map([
-                    ("client", Data::text(spool::CLIENT.name())),
+                    ("client", Data::text(self.adapter().name())),
                     ("applies-to", Data::text("project")),
                     ("capture", Data::text("on")),
                     ("session", Data::set([])),

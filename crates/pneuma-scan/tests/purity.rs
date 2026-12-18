@@ -578,7 +578,10 @@ fn clippy(attributes: &str, clippy_toml: Option<&str>) -> (bool, Vec<u32>) {
     let stderr = String::from_utf8_lossy(&out.stderr);
     let refused = stderr
         .lines()
-        .filter_map(|l| l.strip_prefix("src/lib.rs:"))
+        .filter_map(|l| {
+            l.strip_prefix("src/lib.rs:")
+                .or_else(|| l.strip_prefix(r"src\lib.rs:"))
+        })
         .filter(|l| l.contains(": error: "))
         .filter_map(|l| l.split(':').next()?.parse().ok())
         .collect();

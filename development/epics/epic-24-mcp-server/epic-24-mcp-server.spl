@@ -42,6 +42,18 @@
 (normally r-pending-mcp-stdout-unproven agent-reviewer-available (not mcp-stdout-unproven))
 (normally r-pending-claim-24-01-remediation-verified agent-reviewer-available (not claim-24-01-remediation-verified))
 
+; Early desktop trial after E24-T06, outside the production server handoff.
+(given task-desktop-memory)
+(meta task-desktop-memory
+  (description "E24-T07 Local desktop memory trial")
+  (acceptance "A local plugin connects on Windows, recalls a witnessed scripted reply after restart and explains its grade and limits. A new session rechecks a text-free reference and refuses changed or ineligible context."))
+(normally r-ready-desktop-memory
+  (and task-desktop-memory completed-code-tab-hooks)
+  ready-desktop-memory)
+(normally r-assign-desktop-memory-engineer
+  (and ready-desktop-memory agent-engineer-available)
+  assign-to-desktop-memory-engineer)
+
 (given task-mcp-crate-setup)
 (meta task-mcp-crate-setup
   (description "E24-T01 Add the MCP server crate")

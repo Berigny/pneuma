@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-mcp-thin"
-description = "A thin MCP server over stdio for trying pneuma from a desktop client before Epic 24: capture_answer, recall, get and verify over a folder vault. A spike, outside the workspace (docs/spikes/mcp-thin.md)."
+description = "A thin MCP server over stdio for trying pneuma from a desktop client before Epic 24: capture_answer, recall, get, why, reconcile, handover and verify over a folder vault. A spike, outside the workspace (docs/spikes/mcp-thin.md)."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"

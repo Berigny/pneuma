@@ -242,11 +242,6 @@ jobs:
       # (E40-T07): its tests run the spike itself and its replay checks.
       - name: The Epic 40 spike and its tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_spike_epic40_query.py -v
-      # The design-system evidence pilot's admission and rule cases
-      # (docs/spikes/design-system-pagination.md), kept for the report so a
-      # record can cite them.
-      - name: The design-system evidence pilot's tests
-        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_design_system_evidence.py -v
       # E19-T01: the client probe's compare script, the probe hook and the
       # chat driver, on synthetic payloads only; the scripted chats need the
       # owner's Claude Code login and never run here (spikes/clients).

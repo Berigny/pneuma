@@ -1,5 +1,5 @@
 //! A thin MCP server over stdio, a spike outside the workspace
-//! (`docs/spikes/mcp-thin.md`; ticket E24-T05). It serves four tools over
+//! (`docs/spikes/mcp-thin.md`; tickets E24-T05 to E24-T07). It serves seven tools over
 //! a folder vault as the vault stands today, so a person can try pneuma
 //! from a desktop client before Epic 24's server:
 //!
@@ -9,6 +9,8 @@
 //!   and the use fact it writes;
 //! - `get` reads one record's redacted text from its blob, with its grade,
 //!   codes and the reasons recall would skip it;
+//! - `why` and `reconcile` explain eligibility at one head;
+//! - `handover` pins or rechecks a text-free local reference;
 //! - `verify` is the thin verifier's report over the vault.
 //!
 //! The Code tab's hooks write each prompt, stop and session end into a
@@ -17,7 +19,7 @@
 //!
 //! Every code, count and seq in a result is a decimal string, and every
 //! refusal is a tool result with its `why_not` codes. The server writes the
-//! vault itself and holds the log's writer lease for as long as it runs, so
+//! vault itself and holds the writer lease from open to shutdown, so
 //! a second server on the same folder is refused.
 //!
 //! - [`args`] reads the command line and refuses a vault or key folder

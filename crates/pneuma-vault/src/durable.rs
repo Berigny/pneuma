@@ -7,6 +7,8 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use pneuma_store::open_for_sync;
+
 use crate::error::VaultError;
 
 /// Flush a file to the drive: `File::sync_all`, which issues `F_FULLFSYNC`
@@ -118,7 +120,7 @@ pub(crate) fn rename(
     d: &dyn Durable,
 ) -> Result<(), VaultError> {
     fs::rename(from, to)?;
-    d.sync(&File::open(dir)?, dir)?;
+    d.sync(&open_for_sync(dir)?, dir)?;
     Ok(())
 }
 

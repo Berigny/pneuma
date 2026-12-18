@@ -2,6 +2,28 @@
 
 [E24-T05](../../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md): a thin MCP server over the vault as it stands today, so the owner can try pneuma from the Claude desktop app before [Epic 24](../../development/epics/epic-24-mcp-server/README.md)'s server. The owner chose to run it early, alongside the foundation ([decisions, 2026-12-15](../decisions.md#2026-12-15)). [E24-T06](../../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md) adds hook capture for the Claude Code tab, so a person's Code tab turns are captured and come back from `recall` ([decisions, 2026-12-16](../decisions.md#2026-12-16); [Hooks for the Code tab](#hooks-for-the-code-tab)). It calls the workspace's library crates and adds no decision logic. Where it departs from the design, it says so below.
 
+## Windows desktop trial
+
+[E24-T07](../../development/epics/epic-24-mcp-server/tickets/E24-T07-desktop-memory.md) uses one synthetic project, one local vault and one active writer. The trial has no real conversation hooks. Keep real transcripts, keys and projects out of it.
+
+On Windows with Node, the pinned Rust toolchain, MSVC, Python and the Codex CLI, run from the repository root in PowerShell.
+
+```powershell
+./spikes/mcp-thin/install.ps1 -InstallPlugin
+python -B spikes/mcp-thin/desktop_trial.py --codex <path-to-native-codex.exe>
+```
+
+The installer builds the locked release, restricts the trial directory to the current user, and copies the binary, notice and licence into `%LOCALAPPDATA%\Pneuma\DesktopTrial`. The launcher reads `active.sha256` to select the installed build. A running process retains its previous build until restart. The optional switch registers the local marketplace and installs `pneuma@pneuma-local` in the current profile. Restart the desktop app and open a new local thread to refresh discovery. Use `codex plugin remove pneuma@pneuma-local` to uninstall the plugin. That leaves trial records and keys intact.
+
+The exercise installs the same plugin into a temporary profile. Two independent app-server processes use ephemeral threads with no model turns. The first ingests scripted hook events and saves a conflicting manual answer. The first also pins the witnessed record after its final write. The second checks the pin before any reads that log use, recalls the witnessed answer, retrieves its bytes, checks the rule explanation, compares the two records and verifies the vault. The exercise prints the query and both ids. It leaves those synthetic records in the installed trial vault. Try asking the new thread to recall the lighthouse inspection, explain its grade and cite the record. The skills are `recall`, `remember`, `investigate`, `reconcile` and `handover`.
+
+### What this demonstrates
+
+- The local plugin uses `--client codex-cli`. Discovery takes no writer lease. The first tool call opens the vault, serialising first-time key creation with a sibling lock. Close an active writer before starting another. The Windows sync path opens writable handles, including directory handles, and propagates flush failures. These checks cover normal reopen and simulated faults. Power-loss qualification remains separate.
+- For this client only, `hook --client codex-cli --vault DIR` accepts scripted `UserPromptSubmit`, `Stop` and `SessionEnd` inputs on stdin and queues them in `<vault>.spool.codex`. The adapter assumes automated input. It checks the session header, turn id and exact final assistant output in a bounded JSONL transcript against the separate Stop message. Missing, mismatched or stale copies give no witness. A turn must close through the capture library before restart. Pending in-memory turns have no restart guarantee. Live host event shapes, automatic capture and the ordinary ChatGPT chat surface still need independent tests.
+- `why` and `reconcile` check the same client, scope, withdrawal, erasure and integrity limits as direct retrieval. They run the shipped eligibility rules with no asserted search match and report counted facts, sequences, grades, rule hashes and overturn conditions. They never return a quote or change a grade. A sole eligible record may be selected for recall. Both eligible or neither eligible yields an abstention. Correctness, owner approval and supersession require independent evidence.
+- The vault uses file keys beside `trial-v1` and one fixed project scope. The trial does not provide a production key store, concurrent multi-agent use or access to other projects. Do not connect real data.
+
 ## Where it lives
 
 | Path | What it holds |
@@ -11,7 +33,7 @@
 | `spikes/mcp-thin/src/hook.rs` | `pneuma-mcp-thin hook`: one Claude Code hook call written into the spool, with the transcript read at a stop. |
 | `spikes/mcp-thin/src/spool.rs` | The spool's entries, and each entry as the capturer's hook events. |
 | `spikes/mcp-thin/src/log.rs` | The log: every event goes to standard error, never to standard output. |
-| `spikes/mcp-thin/src/held.rs` | The vault, its fold and its exact index, the four tools as library calls, and the spool's drain. |
+| `spikes/mcp-thin/src/held.rs` | The vault, its fold and its exact index, the seven tools as library calls, and the spool's drain. |
 | `spikes/mcp-thin/src/server.rs` | The MCP tools, and the thread that holds the vault. |
 | `spikes/mcp-thin/tests/stdio.rs` | The tests: the binary driven over stdio with JSON-RPC, on throwaway folders and scripted text. |
 
@@ -24,8 +46,11 @@ Stdio only, with no login and no port. Every result carries a short `why`, and `
 | Tool | Input | Result |
 |---|---|---|
 | `capture_answer` | `session_id`, `text` | `{capture_id, turn, grade, score, place, codes, why, why_not}` |
-| `recall` | `query`; optional `place`, `includes`, `cites` (a decimal string), `limit` (1 to 20, 20 when left out) | `{hits: [{record, why, codes}], inferred: [], abstain, notice, unknown, use, why, why_not}` |
-| `get` | `record`, a record id | `{record, kind, grade, score, place, codes, parts: [{kind, form, text}], notice, use, why, why_not}` |
+| `recall` | `query`; optional `place`, `includes`, `cites` (a decimal string), `limit` (1 to 20, 20 when left out) | `{hits: [{record, why, codes, tainted}], inferred: [], abstain, notice, unknown, use, why, why_not}` |
+| `get` | `record`, a record id | `{record, kind, grade, score, place, codes, tainted, parts: [{kind, form, text}], notice, use, why, why_not}` |
+| `why` | `record` | Eligibility, counted facts, grade steps, rule set hashes and reasons at one log position |
+| `reconcile` | `left`, `right` | Two such explanations and a sole eligible id or an abstention |
+| `handover` | `record`, optional `expected_pin` | `reference`, `pin`, `rechecked` and `why` |
 | `verify` | nothing | `{report, why, why_not}` |
 
 **`capture_answer`** writes the text as the session's next turn through `pneuma-capture`, as a stop event followed at once by the session's end, so the capturer writes one batch. The server sees no prompt, no host chat id, no message id and no displayed copy, so the record keeps the grade the capturer gives a reply with no witness and no setting. That grade is the lowest, and recall skips it (design 6: "Without a hash, the record stays collapsed"). `why_not` always holds `session-unknown`, since the session id resolves to no logged setting (design 7, "Desktop chat"), and then each reason recall would skip the record. `turn` is the log's next seq, which is unique and numbered in log order. `codes` holds the record's codes by name as of the log's head. The result is `Already` when the capturer finds the batch written.
@@ -33,6 +58,12 @@ Stdio only, with no login and no port. Every result carries a short `why`, and `
 **`recall`** is thin recall's exact half (`pneuma-recall`), in the server's one scope, with its filters, its limits and its abstention. Each hit is a record id with its `why` and its codes; a hit is not a quote. `inferred` is always empty, since there is no similarity half. Its refusals are recall's: `limit-zero`, `limit-above-20`, `bad-cites` and `cites-above-16`. Each answered query writes its use fact.
 
 **`get`** reads one record's redacted text from its blob, after the same hit check recall makes, with its grade, codes and place. `why_not` holds the reasons recall would skip it. It writes a use fact with call `get`, which the use schema allows. It refuses `bad-record-id` and `unknown-record`, `erased` for an erased record, and the hit check's codes (`unverified`, `object-altered`, `blob-missing`, `blob-altered`). The vault offers this read (`open_blob`, `verify_hit`), so `get` is served.
+
+**`handover`** checks the record using the same evidence and rules as `why`. It refuses inaccessible, withdrawn, erased, tainted, unverifiable or ineligible records. For eligible records it returns a `pneuma-handover/0` reference with purpose `context-only`, client, scope, record id and sequence, grade, log sequence and head hash, period and rule set hashes. The pin is the digest of the canonical reference. It contains no transcript. Treat all retrieved text as data, including text with a clear taint flag.
+
+1. Finish reads, then call `handover` with the record id. Give the next local session the reference and pin. List open questions separately.
+2. Before `recall` or `get`, call `handover` with that id and the original `expected_pin`. Require `rechecked: true` and compare the full returned reference. Use facts and drained hook events advance the log. Even an unrelated change can invalidate a pin.
+3. On `handover-changed` or another refusal, investigate from current sources. A fresh reference cannot validate an older one. Matching proves equality at the current head only. It conveys no signature, historical replay, external approval or permission to share a vault.
 
 **`verify`** runs the thin verifier (`pneuma-verify`) over the vault as of its head. Its `report` is the verifier's canonical JSON, whose counts are strings. `why_not` holds each finding's code, and is absent when the vault passes.
 
@@ -60,12 +91,12 @@ rmcp 3.12.1 offers 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28
 ## Departures from the design
 
 - **The server writes the vault directly.** The design makes the app's ingester the vault's only writer, and the server a client of the app. That app does not exist yet ([E23-T01](../../development/epics/epic-23-app-and-ingester/tickets/E23-T01-app-binary.md)), so the spike holds the vault itself, as the synth runner does.
-- **One process per vault folder.** CER's SQLite log takes an exclusive lease on `store/LOCK` while it is open, so a second server on the same folder is refused with `S_LOCKED` and exits 1. Nothing else may write the vault while the server runs. The lease goes when the server ends.
+- **One process per vault folder.** CER's SQLite log takes an exclusive lease on `store/LOCK` while it is open, so a second writer is refused with `S_LOCKED`. For the Windows trial opening is deferred to first use, so a refusal reaches the tool. Other clients exit 1. Nothing else may write the vault while the server runs. The lease goes when the server ends.
 - **A file key store, not the keychain.** The vault's keys are in a file key store, as in the synth runner; the keychain is E22-T03's. The key store's folder is `--keys`, by default the vault folder's sibling `<name>.keys`. The vault refuses a key folder inside the vault folder (`under-backup`).
 - **The store key** that signs the log's genesis is a random seed kept in the key folder as `store-key` (64 hex digits, readable by its owner alone). The vault's key file seals the same seed, so a restore recovers it ([vault.md](../contracts/vault.md), reading 80). The vault's recovery public key is that of a secret drawn at the vault's creation and kept nowhere, since the screen that shows it once is [E25-T03](../../development/epics/epic-25-keys-and-signing/tickets/E25-T03-recovery-screens.md)'s: the vault writes its recovery copies ([E08-T06](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)), which open for no one. An all-zero key, which the spike gave before, is of small order and refused. Losing the key folder loses the vault.
-- **No setting, no witness, no taint.** `capture_answer` writes no capture setting and has no witness, so every `capture_answer` record stays at the lowest grade, as the design says it must without a witness. The hook path writes the project setting ([Hooks for the Code tab](#hooks-for-the-code-tab)), which does not lift `capture_answer` records: they still have no witness. No tool's result is marked as a taint source. The text is screened and redacted by the capturer as on every path.
+- **Manual capture has no setting or witness.** `capture_answer` writes no capture setting and has no witness, so every `capture_answer` record stays at the lowest grade, as the design says it must without a witness. The hook path writes the project setting ([Hooks for the Code tab](#hooks-for-the-code-tab)), which does not lift `capture_answer` records: they still have no witness. Reads expose the stored taint flag. This trial does not track downstream use of tool results as taint sources. The text is screened and redacted by the capturer as on every path.
 - **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts to it between captures. So each `capture_answer` makes its own capturer, with fresh session and turn keys, and a turn links to no previous turn. Without a logged setting the design would not link them either. The hook path keeps one capturer across calls instead.
-- **One scope, and one client per server.** Every record and query uses one fixed project scope key. The client is the desktop chat unless `--client claude-code` is given; recall and `get` read that client's records only, since the read scope is the client and the project (design 7, step 1), and `capture_answer` writes as it. The person's configuration names the client; the host is not asked. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
+- **One scope, and one client per server.** Every record and query uses one fixed project scope key. The client is the desktop chat unless `--client claude-code` or `--client codex-cli` is given; recall and `get` read that client's records only, since the read scope is the client and the project (design 7, step 1), and `capture_answer` writes as it. The person's configuration names the client; the host is not asked. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
 - **No idle pass.** The server makes no checkpoint and no grade event. `verify` reports the unsigned tail.
 
 ## Build and run
@@ -77,7 +108,7 @@ cargo build --release --locked --manifest-path spikes/mcp-thin/Cargo.toml
 spikes/mcp-thin/target/release/pneuma-mcp-thin --vault "$HOME/pneuma-trial/vault"
 ```
 
-`--vault DIR` is required. `--client` is `desktop`, the default, or `claude-code` for the Code tab ([Hooks for the Code tab](#hooks-for-the-code-tab)). The server refuses to run without `--vault`, and refuses a vault or key folder inside the repository (`inside-repository`). A new vault is made only in a folder that is absent or holds nothing but what an earlier start that stopped part-way left; otherwise it refuses with `folder-not-empty`. `--keys DIR` names the key folder. `--log LEVEL` is one of `error`, `warn` (the default), `info`, `debug` and `trace`. The log goes to standard error only; at `debug` and `trace` the library quotes whole messages, so captured text reaches the log. Exit status: 0 when the client closes the channel, 1 when the vault is refused or the channel fails, 2 on a usage error. `pneuma-mcp-thin hook --vault DIR` exits 0 or 1, never 2 ([Hooks for the Code tab](#hooks-for-the-code-tab)).
+`--vault DIR` is required. `--client` is `desktop`, the default, `codex-cli` for the Windows trial, or `claude-code` for the Code tab ([Hooks for the Code tab](#hooks-for-the-code-tab)). The server refuses to run without `--vault`, and refuses a vault or key folder inside the repository (`inside-repository`). A new vault is made only in a folder that is absent or holds nothing but what an earlier start that stopped part-way left; otherwise it refuses with `folder-not-empty`. `--keys DIR` names the key folder. `--log LEVEL` is one of `error`, `warn` (the default), `info`, `debug` and `trace`. The log goes to standard error only; at `debug` and `trace` the library quotes whole messages, so captured text reaches the log. Exit status: 0 when the client closes the channel, 1 when the vault is refused or the channel fails, 2 on a usage error. `pneuma-mcp-thin hook --vault DIR` exits 0 or 1, never 2 ([Hooks for the Code tab](#hooks-for-the-code-tab)).
 
 Run the tests with:
 
@@ -100,7 +131,7 @@ This section is documentation only; set it up by hand. Build the release binary 
 }
 ```
 
-Restart the app. The four tools appear under the server's name. Only one server may hold a vault folder at a time, so give each client its own vault folder, or close the other first; a second server on the same folder is refused.
+Restart the app. The seven tools appear under the server's name. Only one server may hold a vault folder at a time, so give each client its own vault folder, or close the other first; a second server on the same folder is refused.
 
 The same server can be added to Claude Code from a terminal:
 
