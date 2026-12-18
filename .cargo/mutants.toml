@@ -60,6 +60,12 @@ exclude_re = [
     # names, which is never the turn, whose id is its own hash.
     'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::derive$',
     'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::items$',
+    'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::tainted$',
+    # Equivalent: the evidence set never admits a later citation of a
+    # record by a family that has one counted, in an earlier batch or
+    # earlier in the batch (already_counted), so an admitted one is never
+    # in either list and the two checks never tell apart.
+    'pneuma-state/src/fold\.rs:\d+:\d+: replace && with \|\| in Fold<._>::evidence_one$',
     # Equivalent: an order the every-order seam steps through holds each
     # index once, so next_order never compares two equal indexes.
     'pneuma-state/src/order\.rs:\d+:\d+: replace < with <= in next_order$',

@@ -425,9 +425,9 @@ pub(crate) type Failure = (StateError, String);
 
 /// What the last item's fold did, counted, never timed: the records whose
 /// own items it derived, the views it built, the evidence and place
-/// batches it built, the standing runs it asked for, and of the views,
-/// those of records whose view changed by itself as the head's period
-/// came.
+/// batches it built, the standing runs it asked for, of the views those
+/// of records whose view changed by itself as the head's period came, and
+/// the records whose due events it asked again.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Work {
     pub derived: usize,
@@ -436,6 +436,7 @@ pub(crate) struct Work {
     pub places: usize,
     pub standing: usize,
     pub timed: usize,
+    pub asked: usize,
 }
 
 /// The runs the fold has asked for, by their batch's canonical text: a
@@ -1105,14 +1106,12 @@ impl Fold<'_> {
                 }
             }
         }
+        // Each confirmed pair the record is in, the other record never the
+        // record itself: a pair's ids are distinct, the lower first.
         for ((a, b), l) in self.log.pairs_of(rid) {
             let kept = |r: &String| erased_at(self.log, r).is_none_or(|g| l.seq <= g);
             if l.state == "confirmed" && kept(a) && kept(b) {
-                for x in [a, b] {
-                    if x == rid {
-                        t.add(rid, Counted::Link, l.seq);
-                    }
-                }
+                t.add(rid, Counted::Link, l.seq);
             }
         }
         // The person's acts, and the pastes and imports of the record: once

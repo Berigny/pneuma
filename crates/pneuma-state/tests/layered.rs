@@ -16,7 +16,7 @@ use common::{log, session, shipped};
 use pneuma_profile::{
     seal, Content, Data, Kind, LogItem, Period, RecordId, RunStamp, Seq, Timestamp, PERIOD_SECS,
 };
-use pneuma_state::State;
+use pneuma_state::{Counted, Order, State};
 
 /// The sessions laid end to end, each in a single period and between them
 /// every kind a person or plain code writes.
@@ -155,7 +155,7 @@ fn long_log(n: u64) -> Vec<LogItem> {
 /// Each item's work as the fold takes it, folded one item at a time. At
 /// each item that opens a period, the count of records whose view it
 /// changed besides those it names: the views that changed by themselves.
-fn work(mut state: State, items: &[LogItem]) -> (State, Vec<[usize; 6]>, Vec<usize>) {
+fn work(mut state: State, items: &[LogItem]) -> (State, Vec<[usize; 7]>, Vec<usize>) {
     let mut out = Vec::with_capacity(items.len());
     let mut changed = Vec::new();
     for (i, item) in items.iter().enumerate() {
@@ -172,8 +172,8 @@ fn work(mut state: State, items: &[LogItem]) -> (State, Vec<[usize; 6]>, Vec<usi
 }
 
 /// The most of each count over a run of items.
-fn most(counts: &[[usize; 6]]) -> [usize; 6] {
-    let mut out = [0; 6];
+fn most(counts: &[[usize; 7]]) -> [usize; 7] {
+    let mut out = [0; 7];
     for c in counts {
         for (o, x) in out.iter_mut().zip(c) {
             *o = (*o).max(*x);
@@ -189,8 +189,9 @@ fn period(i: &LogItem) -> i64 {
 
 /// T27: over sixty periods of sessions, the most work any one item does
 /// in the last thirty is no more than in the thirty before, counting
-/// apart the views of records whose period came: what an item derives
-/// does not grow with the log. Those views are each one that changed by
+/// apart the views of records whose period came: what an item derives,
+/// and the records whose due events it asks again, do not grow with the
+/// log. Those views are each one that changed by
 /// itself, an Established record's fade tick or a Thin record's roll-off,
 /// which its view and due events show (design 5), and no more. A scratch
 /// fold derives every record at every item, and so more the longer the
@@ -209,19 +210,39 @@ fn t27_an_item_s_work_does_not_grow_with_the_log() {
         .collect();
     assert_eq!(starts.len(), 60);
     // The views of records the item touched, apart from those whose
-    // period came.
-    let touched: Vec<[usize; 6]> = counts
+    // period came, and the records whose due events it asked besides
+    // those whose view it built.
+    let touched: Vec<[usize; 7]> = counts
         .iter()
-        .map(|c| [c[0], c[1] - c[5], c[2], c[3], c[4], 0])
+        .map(|c| {
+            [
+                c[0],
+                c[1] - c[5],
+                c[2],
+                c[3],
+                c[4],
+                0,
+                c[6].saturating_sub(c[1]),
+            ]
+        })
         .collect();
     let early = most(&touched[starts[0]..starts[30]]);
     let late = most(&touched[starts[30]..]);
-    for (set, (e, l)) in ["derived", "views", "evidence", "places", "standing"]
-        .iter()
-        .zip(early.iter().zip(&late))
-    {
+    let names = [
+        "derived", "views", "evidence", "places", "standing", "timed", "asked",
+    ];
+    for (set, (e, l)) in names.iter().zip(early.iter().zip(&late)) {
         assert!(l <= e, "{set}: {l} late against {e} early");
     }
+    // Every count is reached: the sessions log supersessions, place claims
+    // and records whose due events are asked again.
+    assert!(
+        early
+            .iter()
+            .zip(&names)
+            .all(|(e, set)| *e > 0 || *set == "timed"),
+        "{early:?}"
+    );
     // Each item derives a handful of records, never the log's, and asks
     // for at most one evidence batch and one standing run.
     assert!(
@@ -250,6 +271,8 @@ fn t27_an_item_s_work_does_not_grow_with_the_log() {
     let cut = starts[25];
     let (scratch, scratch_counts, _) = work(State::scratch(sh), &items[..cut]);
     let at = |i: usize| scratch_counts[i - 1][0];
+    // It builds every record's view as it derives each.
+    assert!(scratch_counts.iter().all(|c| c[1] == c[0]));
     assert!(
         at(starts[20]) > at(starts[10]) * 3 / 2,
         "{} {}",
@@ -308,24 +331,248 @@ fn t27_a_refused_item_that_opens_a_period_leaves_the_schedule_as_it_was() {
         id,
         record: claim,
     };
-    let mut fold = State::new(sh);
-    let mut scratch = State::scratch(sh);
-    for item in &items[..at] {
-        fold.apply(item).unwrap();
-        scratch.apply(item).unwrap();
-    }
-    let before = fold.clone();
-    assert!(fold.apply(&refused).is_err());
-    assert!(scratch.apply(&refused).is_err());
-    assert!(fold == before);
-    for item in &items[at..] {
-        fold.apply(item).unwrap();
-        scratch.apply(item).unwrap();
-        assert!(fold == scratch, "seq {}", item.seq.0);
-        let now = fold.head_period().unwrap();
-        assert_eq!(
-            fold.due_events(now).unwrap(),
-            scratch.due_events(now).unwrap()
+    // Under each seam as well: the fold taken back keeps its seam, and
+    // the runs it asked for, the refused item's own batch among them; it
+    // goes on as a fold of the same seam that never saw the item, and the
+    // fold with no seam as the scratch fold.
+    let seams: [fn() -> State; 3] = [
+        || State::new(shipped()),
+        || State::without(shipped(), Counted::Setting),
+        || State::arranged(shipped(), Order::Reversed),
+    ];
+    for (k, seam) in seams.iter().enumerate() {
+        let mut fold = seam();
+        let mut fresh = seam();
+        let mut scratch = State::scratch(sh);
+        for item in &items[..at] {
+            fold.apply(item).unwrap();
+            fresh.apply(item).unwrap();
+            scratch.apply(item).unwrap();
+        }
+        let before = fold.clone();
+        assert!(fold.apply(&refused).is_err());
+        assert!(scratch.apply(&refused).is_err());
+        assert!(fold == before);
+        assert!(
+            fold.runs_kept() > before.runs_kept(),
+            "{:?}",
+            fold.runs_kept()
         );
+        for item in &items[at..] {
+            fold.apply(item).unwrap();
+            fresh.apply(item).unwrap();
+            scratch.apply(item).unwrap();
+            assert!(fold == fresh, "seq {}", item.seq.0);
+            if k == 0 {
+                assert!(fold == scratch, "seq {}", item.seq.0);
+                let now = fold.head_period().unwrap();
+                assert_eq!(
+                    fold.due_events(now).unwrap(),
+                    scratch.due_events(now).unwrap()
+                );
+            }
+        }
     }
+}
+
+/// T27, with what the layered fold leaves alone: a project setting reads
+/// forward only, so capture switched off after H1's turns changes none of
+/// them, in the layered fold, which derives no record for it, and in the
+/// scratch fold, which derives every one (reading 61).
+#[test]
+fn t27_a_later_project_setting_changes_no_earlier_record() {
+    let sh = shipped();
+    let items = log(&session("H1-spine"));
+    let first = &items[0];
+    assert_eq!(first.record.kind, Kind::Setting);
+    let mut off = first.record.clone();
+    off.prev = vec![first.id.clone()];
+    if let Content::Inline(Data::Map(m)) = &mut off.content {
+        m.insert("capture".to_string(), Data::text("off"));
+    }
+    let item = after(items.last().unwrap(), off);
+    for (fresh, every) in [(State::new(sh), false), (State::scratch(sh), true)] {
+        let mut fold = fresh;
+        for i in &items {
+            fold.apply(i).unwrap();
+        }
+        let before = fold.records().to_vec();
+        fold.apply(&item).unwrap();
+        assert_eq!(fold.records(), before.as_slice());
+        let n = if every { before.len() } else { 0 };
+        assert_eq!(fold.work()[..2], [n, n]);
+    }
+}
+
+/// T27, for the standing set: over every scripted session with a
+/// supersession or a contradiction, and over the long log, the layered
+/// fold runs the standing set again at an item exactly when the standing
+/// batch, built again from the records' counts and caps, differs from the
+/// one before it (reading 61).
+#[test]
+fn t27_the_standing_run_runs_again_exactly_when_its_input_changes() {
+    let sh = shipped();
+    let mut logs: Vec<(String, Vec<LogItem>)> = common::cases("sessions.json")
+        .iter()
+        .map(|c| (common::name(c).to_string(), log(c)))
+        .collect();
+    logs.push(("long".to_string(), long_log(6)));
+    let mut runs = 0;
+    for (name, items) in &logs {
+        let mut fold = State::new(sh);
+        let mut was: Option<String> = None;
+        for (i, item) in items.iter().enumerate() {
+            if fold.apply(item).is_err() {
+                continue;
+            }
+            let now = fold.standing_input();
+            let ran = fold.work()[4] == 1;
+            assert_eq!(ran, now != was && now.is_some(), "{name} at item {i}");
+            runs += usize::from(ran);
+            if now.is_some() {
+                was = now;
+            }
+        }
+    }
+    assert!(runs > 10, "{runs}");
+}
+
+/// The item `record` would be after `last`, one second later, sealed.
+fn after(last: &LogItem, mut record: pneuma_profile::Record) -> LogItem {
+    let at = Timestamp {
+        secs: last.received_at.secs + 1,
+        nanos: 0,
+    };
+    record.at = pneuma_evidence::time::format_secs(at.secs).replace('Z', ".000Z");
+    let (id, _) = seal(&record).unwrap();
+    LogItem {
+        seq: Seq(last.seq.0 + 1),
+        received_at: at,
+        id,
+        record,
+    }
+}
+
+/// T27, for a turn key: H7's turns of one key already name two prompts,
+/// so a fourth naming the first prompt again changes no other turn's
+/// count, and the layered fold derives it alone (reading 61); the
+/// scratch fold gives the same records.
+#[test]
+fn t27_a_turn_of_a_key_that_already_clashes_derives_itself_alone() {
+    let sh = shipped();
+    let items = log(&session("H7-sibling-stops"));
+    let turns: Vec<&LogItem> = items
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .collect();
+    assert_eq!(turns.len(), 3);
+    let mut again = turns[0].record.clone();
+    again.subject.key = mixed(&again.subject.key, 1);
+    let item = after(items.last().unwrap(), again);
+    let mut folds = [State::new(sh), State::scratch(sh)];
+    for fold in &mut folds {
+        for i in &items {
+            fold.apply(i).unwrap();
+        }
+        fold.apply(&item).unwrap();
+    }
+    assert_eq!(folds[0].records(), folds[1].records());
+    assert_eq!(folds[0].work()[0], 1, "{:?}", folds[0].work());
+}
+
+/// The items at `seqs` written again at `secs` after the log's last
+/// item, after it in seq: each id they give their own items the copy's
+/// own, each other key or hash mixed with `k`, and the ids, session and
+/// scope in `kept` as they were.
+fn again(
+    items: &[LogItem],
+    seqs: std::ops::RangeInclusive<u64>,
+    k: u64,
+    secs: i64,
+    kept: &BTreeSet<String>,
+) -> Vec<LogItem> {
+    let last = items.last().unwrap();
+    let mut ids: BTreeMap<String, String> = kept.iter().map(|s| (s.clone(), s.clone())).collect();
+    let mut out = Vec::new();
+    for (n, item) in items.iter().filter(|i| seqs.contains(&i.seq.0)).enumerate() {
+        let mut r = item.record.clone();
+        let at = Timestamp {
+            secs: last.received_at.secs + secs,
+            nanos: 0,
+        };
+        r.at = pneuma_evidence::time::format_secs(at.secs).replace('Z', ".000Z");
+        r.subject.key = remap(&r.subject.key, &ids, k);
+        r.prev = r
+            .prev
+            .iter()
+            .map(|p| RecordId::parse(&ids[p.as_str()]).unwrap())
+            .collect();
+        r.content = match &r.content {
+            Content::Blob { hash } => Content::Blob {
+                hash: remap(hash, &ids, k),
+            },
+            Content::Inline(d) => Content::Inline(remap_data(d, &ids, k)),
+            other => other.clone(),
+        };
+        r.data = remap_data(&r.data, &ids, k);
+        let (id, _) = seal(&r).unwrap();
+        ids.insert(item.id.to_string(), id.to_string());
+        out.push(LogItem {
+            seq: Seq(last.seq.0 + u64::try_from(n).unwrap() + 1),
+            received_at: at,
+            id,
+            record: r,
+        });
+    }
+    out
+}
+
+/// T27, for later citations: H2's second session quotes and checks a
+/// record of the first in one batch. Written twice more in that session
+/// in one batch, and once more after it, it cites the record again each
+/// time, which is counted once for the session: each fold takes every
+/// batch, gives the record the items it had, and the two folds agree
+/// (reading 61).
+#[test]
+fn t27_a_session_citing_a_record_again_counts_it_once() {
+    let sh = shipped();
+    let mut items = log(&session("H2-design-example"));
+    let kinds: Vec<Kind> = items[19..25].iter().map(|i| i.record.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            Kind::Prompt,
+            Kind::Turn,
+            Kind::Witness,
+            Kind::Check,
+            Kind::Check,
+            Kind::PlaceClaim
+        ]
+    );
+    let cited = items[8].id.clone();
+    let mut kept: BTreeSet<String> = items[..19].iter().map(|i| i.id.to_string()).collect();
+    for field in ["session", "scope"] {
+        if let Some(Data::Text(s)) = items[20].record.data.get(field) {
+            kept.insert(s.clone());
+        }
+    }
+    let mut fold = State::new(sh);
+    for item in &items {
+        fold.apply(item).unwrap();
+    }
+    let items_of = |f: &State| common::view_json(f.record(&cited).unwrap())["items"].clone();
+    let had = items_of(&fold);
+    assert!(had.to_string().contains("later-citation"), "{had}");
+    for (k, secs) in [(1, 10), (2, 0), (3, 10)] {
+        let copy = again(&items, 20..=25, k, secs, &kept);
+        items.extend(copy);
+    }
+    let mut folds = [State::new(sh), State::scratch(sh)];
+    for f in &mut folds {
+        for item in &items {
+            f.apply(item).unwrap();
+        }
+    }
+    assert!(folds[0] == folds[1]);
+    assert_eq!(items_of(&folds[0]), had);
 }

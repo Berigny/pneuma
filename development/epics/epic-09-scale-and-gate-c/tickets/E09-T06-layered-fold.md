@@ -105,4 +105,32 @@ HENCE_AGENT=engineer hence task complete layered-fold development/epics/epic-09-
 
 ## Result
 
-Not started.
+Built; not closed. It closes on a CI run that passes, and E09-T03's scale run at 50,000 records follows it.
+
+**The layered fold.** `pneuma-state`'s fold one item at a time keeps, beside the views, a schedule of the period at which each unsettled record next changes by itself, and derives for each item only what reading 61 of the [state contract](../../../../docs/contracts/state.md) lists: the records the item names, those whose items, place, links in force or standing read what it changed, and, as the period moves on, those whose period has come. The standing run runs again only when its batch's input changes, and which records have an event due, and which pairs a links run decides, are kept as they change, so `due_events` asks those alone. The log keeps the indexes these read, each taken out again when a refused item comes off it; a refused item folds the log without it again. The scratch fold derives every seq from the log, as before, and shares each per-record and per-batch function with the layered fold, so the hand list's texts each occur once.
+
+**Unchanged.** `python3 tools/check_vectors.py` passes, every generator matching a fresh run; `tools/ref/`, `spikes/vectors/` and `tests/props.rs`, `vectors.rs`, `contract.rs`, `generated.rs`, `written.rs` and `due_bytes.rs` are as they were, and T13 to T26 pass, debug and release. T17's fold one item at a time equals the scratch fold at every seq of every vector log, due events byte for byte.
+
+**Counted work (T27).** Over sixty periods of ten scripted sessions laid end to end (1,746 items), the most any one item derives is 4 records, builds 4 views besides those of records whose period came, and runs one evidence batch, one place batch and one standing run, in the last thirty periods as in the first thirty, of the log's 234 records, and asks no more records again for their due events; the scratch fold derives every record at every item. The views built because a period came are each one that changed: an Established record's ticks only grow, faded or not, so a seventh of the Established records the log holds change at each period's first item, which T27 counts apart and checks change. Five more T27 tests pin what the layered fold leaves alone and what it must not: a refused item that opens a period leaves the fold as it was under each seam, its runs memo kept; the standing set runs again exactly when its batch changes, over every scripted session and the long log; a later project setting derives no record; a turn of a key that already clashes derives itself alone; and a session citing a record again, twice in one write batch, counts it once. Unit tests check `next_change` against the period-by-period ticks and recall state of every history of up to three spans, and that the log's indexes come back as they were when an act, a turn, an age event, a link or a witness is taken out.
+
+**Timings on the owner's Mac** (Intel Core i9-9880H, 8 cores, 16 GB, macOS 26.5.2), release builds, seed 193, each measure run once on a copy of one vault per size written by `pneuma-time-write`, before at `8d978c1` and after at `b2bc592`. Other builders shared the Mac: the one-minute load was 1.5 to 4.5 during the runs before and 2.0 to 8.8 during those after.
+
+| Records | Recount before | Recount after | Its fold before | Its fold after | Fold per item after |
+|---|---|---|---|---|---|
+| 2,000 | 8.59 s | 0.77 s | 8.15 s | 0.26 s | 132 µs |
+| 4,000 | 56.39 s | 1.53 s | 55.45 s | 0.57 s | 142 µs |
+| 8,000 | 440.46 s | 3.36 s | 437.77 s | 1.09 s | 136 µs |
+| 16,000 | not run | 7.48 s | not run | 2.03 s | 127 µs |
+
+The recount after its fold writes the events due, 200 to a batch; that writing is the vault's, about 1 ms an event (502, 1,018, 2,443 and 5,115 events; the first three the same before and after). The fold before took 4.1, 13.8 and 54.7 ms an item at 2,000, 4,000 and 8,000 records; at 16,000, growing as it did, it would have taken about half an hour for the recount alone and longer for the capture wait's setup, so the measures before were not run there.
+
+| Records | Capture wait before, median / p95 | After, median / p95 | Its fold's p95 before | After |
+|---|---|---|---|---|
+| 2,000 | 215 / 271 ms | 88 / 104 ms | 32.6 ms | 0.4 ms |
+| 4,000 | 412 / 2,253 ms | 90 / 138 ms | 1,876 ms | 5.2 ms |
+| 8,000 | 1,224 / 31,496 ms | 94 / 237 ms | 30,400 ms | 27.8 ms |
+| 16,000 | not run | 117 / 303 ms | not run | 37.2 ms |
+
+At 16,000 records the capture wait's p95 is past 250 ms, and the fold is not why: of its parts, the idle batch the capture waits for, written by the vault, is 185 ms at p95, the fold of what the log gained 37 ms, and the capture's own batch 102 ms. Twenty-five of the two hundred samples wait for a full idle batch of 200 events, so the p95 falls among them. Whether that holds on CI's runner at 50,000 records is E09-T03's scale run.
+
+**Mutants.** `cargo mutants -p pneuma-state --in-diff` over the change, on the Mac: the first run, over `b2bc592`, found 339 mutants, caught 291, 16 did not build and 32 were missed. Each missed one is dealt with: the tests above kill most; the join's choice of which group's key stays, the turn-key check after a turn's own key and the link count's loop over a pair's two records were each written more simply, so their mutants are gone; and two are excluded in `.cargo/mutants.toml` as equivalent, with their reasons: the taint test's seq comparison, beside the like ones already excluded, since a taint and the record it taints never share a seq; and the evidence batch's check that a later citation is not counted twice, which the evidence set's own rule makes sure of first. The second run, over the change as pushed less the last unit test's strengthening, found 336, caught 319, 16 did not build and 1 was missed, the unjoin's `retain` test, which the strengthened witness test kills. `python3 tools/hand_mutants.py state:` kills all 43 of the hand list's state mutants.

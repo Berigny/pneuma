@@ -16,7 +16,7 @@ use crate::counted::Counted;
 use crate::error::{Refusal, StateError};
 use crate::fold::{moves, Derived, Fold, MadeState, Runs};
 use crate::layers::Layers;
-use crate::log::{instant, Log};
+use crate::log::Log;
 use crate::order::Order;
 
 /// A record's place in force (section 5.3).
@@ -251,8 +251,10 @@ impl State {
         };
         let mut before: Option<&crate::log::Entry> = None;
         for e in &log.entries {
-            let own =
-                before.is_some_and(|b| b.batch != e.batch && instant(b.time) == instant(e.time));
+            // An item of a batch the one before is not in opens its own,
+            // whatever its instant; one of the same batch joins it, being
+            // of the same instant.
+            let own = before.is_some_and(|b| b.batch != e.batch);
             let Some(id) = RecordId::parse(&e.id) else {
                 break;
             };
@@ -317,16 +319,17 @@ impl State {
 
     /// The last item's work, counted, never timed: the records whose own
     /// items it derived, the views it built, the evidence and place
-    /// batches it built, the standing runs it asked for, and of the views,
-    /// those of records whose period came with the item. The layered
-    /// fold's is bounded by what the item touches and by the records whose
-    /// view changes by itself in the head's period; the scratch fold's
-    /// grows with the log (reading 61). No answer reads it.
+    /// batches it built, the standing runs it asked for, of the views those
+    /// of records whose period came with the item, and the records whose
+    /// due events it asked again. The layered fold's is bounded by what the
+    /// item touches and by the records whose view changes by itself in the
+    /// head's period; the scratch fold's grows with the log (reading 61).
+    /// No answer reads it.
     #[doc(hidden)]
-    pub fn work(&self) -> [usize; 6] {
+    pub fn work(&self) -> [usize; 7] {
         let w = self.runs.work;
         [
-            w.derived, w.views, w.evidence, w.places, w.standing, w.timed,
+            w.derived, w.views, w.evidence, w.places, w.standing, w.timed, w.asked,
         ]
     }
 
@@ -340,6 +343,33 @@ impl State {
         } else {
             self.layers.pending.len()
         }
+    }
+
+    /// The standing batch as of the head, built again from the records'
+    /// derived counts and caps, or none when the log has no supersession
+    /// or contradiction or the batch is refused: T27 checks that the
+    /// layered fold runs the standing set again exactly when this changes
+    /// (reading 61). No answer reads it.
+    #[doc(hidden)]
+    pub fn standing_input(&self) -> Option<String> {
+        let d = self.derived.as_ref()?;
+        let fold = Fold {
+            log: &self.log,
+            shipped: self.shipped,
+            without: self.without,
+            order: self.order,
+            scratch: false,
+        };
+        let sups: Vec<String> = d
+            .order
+            .iter()
+            .filter(|rid| d.recs[*rid].kind == Kind::Supersession)
+            .cloned()
+            .collect();
+        let mut runs = Runs::default();
+        fold.standing(&sups, &d.recs, &d.tallies, &d.caps, &mut runs)
+            .ok()?;
+        runs.standing.into_keys().next()
     }
 
     /// Derives the state as of the new head from the log alone and keeps

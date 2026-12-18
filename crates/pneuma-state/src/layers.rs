@@ -225,9 +225,10 @@ impl State {
             Kind::Grade => {
                 recheck.insert(subject.clone());
             }
-            Kind::Erasure if d.recs.contains_key(&subject) => {
+            Kind::Erasure => {
                 // Its own items stop, and a link of it counts for neither
-                // record of the pair (reading 30).
+                // record of the pair (reading 30). An erased prompt is no
+                // graded record, and names no pair.
                 dirty.insert(subject.clone());
                 for ((a, c), _) in log.pairs_of(&subject) {
                     dirty.insert(a.clone());
@@ -289,19 +290,20 @@ impl State {
             );
         }
 
-        // -- The period: each record whose view changes by itself in it,
-        // and each whose age event the last period's held back.
-        if l.period.is_some_and(|p| now.0 > p) {
-            while let Some((&at, _)) = l.schedule.first_key_value() {
-                if at > now.0 {
-                    break;
-                }
-                for rid in l.schedule.remove(&at).unwrap_or_default() {
-                    l.next.remove(&rid);
-                    runs.work.timed += 1;
-                    viewing.insert(rid);
-                }
+        // -- The period: each record whose view changes by itself by now,
+        // and, when the period moves on, each whose age event the last
+        // period's held back.
+        while let Some((&at, _)) = l.schedule.first_key_value() {
+            if at > now.0 {
+                break;
             }
+            for rid in l.schedule.remove(&at).unwrap_or_default() {
+                l.next.remove(&rid);
+                runs.work.timed += 1;
+                viewing.insert(rid);
+            }
+        }
+        if l.period.is_some_and(|p| p != now.0) {
             recheck.extend(l.held.iter().cloned());
         }
         l.period = Some(now.0);
@@ -417,6 +419,7 @@ impl State {
             let Some(f) = d.finals.get(&rid) else {
                 continue;
             };
+            runs.work.asked += 1;
             // A record whose grade events cannot be read is asked at
             // `due_events`, which refuses as the scratch fold does.
             let (due, held) =
@@ -433,5 +436,96 @@ impl State {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pneuma_grade::{recall_state, ticks};
+
+    /// The period after `now` at which the record's ticks or recall state
+    /// first differ from the period before's, within `horizon` periods, by
+    /// asking each period in turn.
+    fn first_change(h: &History, g: Grade, now: i64, w: &Windows, horizon: i64) -> Option<i64> {
+        let at = |p: i64| {
+            let t = ticks(h, p, w).unwrap();
+            (t, recall_state(g, p - h.write(), t, w).unwrap())
+        };
+        (now + 1..=now + horizon).find(|&p| at(p) != at(p - 1))
+    }
+
+    /// Every history of up to three spans over the first 30 periods, in
+    /// each grade, at every period up to 60 past the write, under the
+    /// shipped windows, a fade every 3 periods and no fade: the period
+    /// `next_change` gives is the first at which the view changes, and
+    /// none means it never does within 60 periods.
+    #[test]
+    fn the_next_change_is_the_first_period_the_view_changes() {
+        let grades = [
+            Grade::Collapsed,
+            Grade::Thin,
+            Grade::Disputed,
+            Grade::Established,
+            Grade::Durable,
+        ];
+        let shipped = Windows {
+            thin_rolloff: 1,
+            disputed_expiry: 2,
+            fade_every: 7,
+            fade_out: 3,
+        };
+        let windows = [
+            shipped,
+            Windows {
+                fade_every: 3,
+                ..shipped
+            },
+            Windows {
+                fade_every: 0,
+                ..shipped
+            },
+        ];
+        let mut histories = Vec::new();
+        for &a in &grades {
+            histories.push(vec![(0, a)]);
+            for &b in &grades {
+                for s in [1u64, 6, 7, 8, 14, 21] {
+                    if a != b {
+                        histories.push(vec![(0, a), (s, b)]);
+                    }
+                    for &c in &grades {
+                        if a != b && b != c {
+                            histories.push(vec![(0, a), (s, b), (s + 7, c)]);
+                        }
+                    }
+                }
+            }
+        }
+        let write = 5;
+        for spans in histories {
+            let g = spans.last().unwrap().1;
+            let h = History::new(write, spans.clone()).unwrap();
+            for w in &windows {
+                for now in write..write + 60 {
+                    assert_eq!(
+                        next_change(&h, g, now, w),
+                        first_change(&h, g, now, w, 60),
+                        "{spans:?} at {now} every {}",
+                        w.fade_every
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_multiple_from_is_the_first_at_or_after() {
+        assert_eq!(multiple_from(1, 7), 7);
+        assert_eq!(multiple_from(7, 7), 7);
+        assert_eq!(multiple_from(8, 7), 14);
+        assert_eq!(multiple_from(0, 7), 0);
+        assert_eq!(multiple_from(-1, 7), 0);
+        assert_eq!(multiple_from(i64::MAX, 7), i64::MAX);
     }
 }

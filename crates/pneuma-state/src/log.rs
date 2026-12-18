@@ -436,12 +436,9 @@ impl Log {
         let ka = self.groups.of.get(a).cloned().unwrap_or_default();
         let kb = self.groups.of.get(b).cloned().unwrap_or_default();
         if ka != kb {
-            // The group whose first turn is the later moves into the other.
-            let (kept, moved) = if self.seq_of(&ka) <= self.seq_of(&kb) {
-                (ka, kb)
-            } else {
-                (kb, ka)
-            };
+            // The copy's group moves into the subject's; a group's turns
+            // are kept in log order, whichever group's key stays.
+            let (kept, moved) = (ka, kb);
             let turns = self.groups.members.remove(&moved).unwrap_or_default();
             for t in &turns {
                 self.groups.of.insert(t.clone(), kept.clone());
@@ -794,7 +791,7 @@ fn pop_from(lists: &mut BTreeMap<String, Vec<usize>>, key: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pneuma_profile::{RecordId, Seq, Subject, SubjectType};
+    use pneuma_profile::{Period, RecordId, Seq, Subject, SubjectType};
 
     /// A field's name and the kinds it may name.
     type Row = (&'static str, &'static [&'static str]);
@@ -1009,6 +1006,116 @@ mod tests {
         assert_eq!(log.at(1).map(|e| e.seq), Some(1));
         assert_eq!(log.at(2).map(|e| e.seq), Some(2));
         assert!(log.at(0).is_none() && log.at(3).is_none());
+    }
+
+    /// A witness of turn `a` naming turn `b` as its copy.
+    fn witness(seq: u64, a: &str, b: &str) -> Entry {
+        let mut e = entry(seq, 0);
+        e.record.kind = Kind::Witness;
+        e.record.subject = Subject {
+            kind: SubjectType::Record,
+            key: a.to_string(),
+        };
+        let copy = BTreeMap::from([("copy".to_string(), Data::text(b))]);
+        e.record.content = Content::Inline(Data::Map(copy));
+        e
+    }
+
+    #[test]
+    fn a_witness_taken_out_takes_its_join_back() {
+        let mut log = Log::default();
+        for seq in 1..=5 {
+            log.push(entry(seq, 0), true);
+        }
+        log.push(witness(6, "r3", "r4"), true);
+        log.push(witness(7, "r1", "r2"), true);
+        assert_eq!(log.copies("r4"), ["r3", "r4"]);
+        assert_eq!(log.copies("r1"), ["r1", "r2"]);
+        let before = log.clone();
+        // A join of two groups, and of a turn in none with a group, each
+        // taken out again.
+        for (a, b, during) in [
+            ("r2", "r4", ["r1", "r2", "r3", "r4"].as_slice()),
+            ("r5", "r3", &["r3", "r4", "r5"]),
+        ] {
+            log.push(witness(8, a, b), true);
+            assert_eq!(log.copies(a), during);
+            assert_eq!(log.copies(b), during);
+            log.pop(true);
+            assert_eq!(log, before);
+        }
+    }
+
+    /// Entry `seq` as `kind`, of `subject`, with `inline` and `data`.
+    fn made(seq: u64, kind: Kind, subject: &str, inline: &[(&str, Data)], data: Data) -> Entry {
+        let mut e = entry(seq, 0);
+        e.record.kind = kind;
+        e.record.subject = Subject {
+            kind: SubjectType::Record,
+            key: subject.to_string(),
+        };
+        let map = inline.iter().map(|(k, v)| (k.to_string(), v.clone()));
+        e.record.content = Content::Inline(Data::Map(map.collect()));
+        e.record.data = data;
+        e
+    }
+
+    #[test]
+    fn an_act_a_turn_an_age_event_and_a_link_taken_out_leave_the_log_as_it_was() {
+        let key = |prompt: &str| {
+            let m = [
+                ("client", Data::text("c")),
+                ("session", Data::text("s")),
+                ("turn", Data::text("t")),
+                ("prompt", Data::List(vec![Data::text(prompt)])),
+            ];
+            Data::Map(m.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+        };
+        let stamp = |period: i64| RunStamp {
+            read: Seq(1),
+            period: Period(period),
+            rules: Vec::new(),
+            engine: false,
+            conclusions: Vec::new(),
+            model: None,
+        };
+        let tick = |seq: u64| {
+            let event = [("event", Data::text("fade-tick"))];
+            made(seq, Kind::Grade, "r1", &event, stamp(9).to_data())
+        };
+        let with = [("with", Data::List(vec![Data::text("r2")]))];
+        let none = || Data::Map(BTreeMap::new());
+        let link = |seq: u64, pair: &str, state: &str| {
+            made(
+                seq,
+                Kind::Link,
+                pair,
+                &[("state", Data::text(state))],
+                none(),
+            )
+        };
+        let mut log = Log::default();
+        log.push(made(1, Kind::Turn, "k1", &[], key("p1")), false);
+        log.push(entry(2, 0), true);
+        log.push(made(3, Kind::Act, "r1", &with, none()), true);
+        log.push(tick(4), true);
+        log.push(link(5, "r1,r2", "proposed"), true);
+        log.push(link(6, "r1,r3", "confirmed"), true);
+        let before = log.clone();
+        for e in [
+            made(7, Kind::Act, "r1", &with, none()),
+            made(7, Kind::Turn, "k7", &[], key("p1")),
+            made(7, Kind::Turn, "k7", &[], key("p2")),
+            tick(7),
+            link(7, "r1,r2", "confirmed"),
+            link(7, "r1,r3", "proposed"),
+            link(7, "r2,r3", "proposed"),
+        ] {
+            log.push(e, true);
+            assert_ne!(log, before);
+            log.pop(true);
+            assert_eq!(log, before);
+        }
     }
 
     #[test]
