@@ -234,18 +234,37 @@ def is_prompt(e):
     return True
 
 
-def transcript_counts(entries, session, captured):
+def index_range(values):
+    """A counter's range as "first..last" and the numbers missing inside it."""
+    index = sorted(values - {None})
+    gaps = [i for i in range(index[0], index[-1] + 1) if i not in index] if index else []
+    return ("%s..%s" % (index[0], index[-1]) if index else "not-given"), len(gaps)
+
+
+def transcript_counts(entries, session, captured, elsewhere=None):
     """Counts from one transcript: its prompts, those the probe did not
-    catch, gaps in the client's prompt index, prompts that share a parent
-    entry (a rewind or an edit), entries carrying another session's id
-    (copied history), and field names that name a parent or a fork."""
+    catch, gaps in the client's prompt and turn counters, turn numbers that
+    two prompts share, prompts that share a parent entry, entries with two
+    or more children (a rewind or an edit branches there), entries carrying
+    another session's id, entries whose uuid is also in another transcript
+    (copied history; `elsewhere` maps a uuid to the other sessions holding
+    it), and field names that name a parent or a fork."""
     prompts = [e for e in entries if is_prompt(e)]
     ids = []
     for e in prompts:
         if e["promptId"] not in ids:
             ids.append(e["promptId"])
-    index = sorted({(e.get("turnPosition") or {}).get("promptIndex") for e in prompts} - {None})
-    gaps = [i for i in range(index[0], index[-1] + 1) if i not in index] if index else []
+    prompt_index, index_gaps = index_range({(e.get("turnPosition") or {}).get("promptIndex") for e in prompts})
+    turns = {}
+    for e in prompts:
+        turns.setdefault((e.get("turnPosition") or {}).get("turnIndex"), set()).add(e["promptId"])
+    turn_index, turn_gaps = index_range(set(turns))
+    children = {}
+    for e in entries:
+        if e.get("uuid") and e.get("parentUuid"):
+            children[e["parentUuid"]] = children.get(e["parentUuid"], 0) + 1
+    elsewhere = elsewhere or {}
+    shared = [e for e in entries if e.get("uuid") in elsewhere]
     parents = {}
     for e in prompts:
         parents.setdefault(e.get("parentUuid"), set()).add(e["promptId"])
@@ -258,10 +277,16 @@ def transcript_counts(entries, session, captured):
     return {
         "prompts": len(ids),
         "missed": sum(1 for i in ids if i not in captured),
-        "prompt_index": "%s..%s" % (index[0], index[-1]) if index else "not-given",
-        "index_gaps": len(gaps),
+        "prompt_index": prompt_index,
+        "index_gaps": index_gaps,
+        "turn_index": turn_index,
+        "turn_gaps": turn_gaps,
+        "turn_repeats": sum(1 for k, v in turns.items() if k is not None and len(v) > 1),
         "sharing_parent": sum(len(v) for v in parents.values() if len(v) > 1),
+        "branch_points": sum(1 for n in children.values() if n > 1),
         "other_session_entries": sum(1 for e in entries if e.get("sessionId") not in (None, session)),
+        "shared_entries": len(shared),
+        "shared_with": ",".join(sorted({s for e in shared for s in elsewhere[e["uuid"]]})) or "none",
         "lineage_fields": ",".join(sorted(lineage)) or "none",
         "origin_fields": ",".join(sorted({k for e in prompts for k in e
                                           if k in ("promptSource", "turnOrigin", "userType", "entrypoint")})) or "none",
@@ -328,12 +353,22 @@ def report(runs, read_transcripts=True):
             shown = v if field != "model" else {("given" if k != "not-given" else k): n for k, n in v.items()}
             out.append("values %s.%s %s" % (event, field, " ".join("%s=%d" % kv for kv in sorted(shown.items()))))
     if read_transcripts:
+        read = {}
         for (session, path) in sorted(transcripts):
-            if not os.path.exists(path):
+            if os.path.exists(path):
+                read[(session, path)] = read_jsonl(path)
+        holders = {}
+        for (session, _), entries in read.items():
+            for e in entries:
+                if e.get("uuid"):
+                    holders.setdefault(e["uuid"], set()).add(session)
+        for (session, path) in sorted(transcripts):
+            if (session, path) not in read:
                 out.append(line("transcript", {"session": session, "file": "absent"}))
                 continue
-            entries = read_jsonl(path)
-            c = transcript_counts(entries, session, captured.get(session, set()))
+            entries = read[(session, path)]
+            elsewhere = {u: h - {session} for u, h in holders.items() if h - {session}}
+            c = transcript_counts(entries, session, captured.get(session, set()), elsewhere)
             out.append(line("transcript", {"session": session, **c}))
             o = origin_values(entries)
             out.append("origins %s %s" % (session, " ".join("%s=%d" % kv for kv in sorted(o.items())) or "none"))

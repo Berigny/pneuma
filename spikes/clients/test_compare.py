@@ -238,10 +238,60 @@ class Transcript(unittest.TestCase):
         self.assertEqual(c["model_field"], "message.model")
         self.assertEqual(compare.origin_values(entries), {"sdk/sdk": 3})
 
+    def test_a_rewind_shows_as_a_branch_and_a_repeated_turn_number(self):
+        def prompt(n, parent, turn):
+            return {"type": "user", "uuid": "u-%d" % n, "parentUuid": parent, "promptId": "p-%d" % n,
+                    "sessionId": SESSION, "turnPosition": {"promptIndex": 0, "turnIndex": turn},
+                    "message": {"content": SENTINEL}}
+        entries = [
+            prompt(1, None, 1),
+            {"type": "assistant", "uuid": "a-1", "parentUuid": "u-1", "sessionId": SESSION, "message": {}},
+            {"type": "system", "uuid": "s-1", "parentUuid": "a-1", "sessionId": SESSION},
+            prompt(2, "s-1", 2),
+            prompt(3, "a-1", 2),
+            prompt(5, "u-3", 5),
+        ]
+        c = compare.transcript_counts(entries, SESSION, {"p-1", "p-2", "p-3", "p-5"})
+        self.assertEqual((c["prompt_index"], c["index_gaps"]), ("0..0", 0))
+        self.assertEqual((c["turn_index"], c["turn_gaps"], c["turn_repeats"]), ("1..5", 2, 1))
+        self.assertEqual((c["branch_points"], c["sharing_parent"]), (1, 0))
+        self.assertEqual((c["shared_entries"], c["shared_with"]), (0, "none"))
+
+    def test_copied_history_is_counted_by_uuid_with_the_session_that_holds_it(self):
+        other = "00000000-0000-4000-8000-0000000000ee"
+        entries = [{"type": "user", "uuid": "u-1", "promptId": "p-1", "sessionId": SESSION,
+                    "message": {"content": SENTINEL}},
+                   {"type": "assistant", "uuid": "a-1", "parentUuid": "u-1", "sessionId": SESSION}]
+        c = compare.transcript_counts(entries, SESSION, {"p-1"}, {"u-1": {other}, "a-1": {other}})
+        self.assertEqual((c["shared_entries"], c["shared_with"], c["other_session_entries"]), (2, other, 0))
+
+    def test_the_report_names_the_session_a_transcript_shares_entries_with(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check_shared_report(Path(tmp))
+
+    def check_shared_report(self, root):
+        runs = root / "runs"
+        other = "00000000-0000-4000-8000-0000000000ee"
+        for name, session in (("a-1", SESSION), ("b-1", other)):
+            transcript = root / (session + ".jsonl")
+            transcript.write_text(json.dumps({"type": "user", "uuid": "u-shared", "promptId": "p-" + name,
+                                              "sessionId": session, "message": {"content": SENTINEL}}) + "\n",
+                                  encoding="utf-8")
+            (runs / name).mkdir(parents=True)
+            (runs / name / "1-1-UserPromptSubmit.json").write_text(json.dumps({
+                "format": "pneuma-client-probe/0", "run": name, "received_ns": 1,
+                "input": {"hook_event_name": "UserPromptSubmit", "session_id": session, "prompt_id": "p-" + name,
+                          "transcript_path": str(transcript), "prompt": SENTINEL}}), encoding="utf-8")
+        text = "\n".join(compare.report(runs))
+        self.assertNotIn(SENTINEL, text)
+        self.assertIn("shared_entries=1 shared_with=%s" % other, text)
+        self.assertIn("shared_entries=1 shared_with=%s" % SESSION, text)
+
     def test_a_transcript_with_no_index_says_so(self):
         c = compare.transcript_counts([{"type": "user", "promptId": "p", "message": {"content": "x"}}],
                                       SESSION, set())
         self.assertEqual((c["prompt_index"], c["index_gaps"], c["missed"]), ("not-given", 0, 1))
+        self.assertEqual((c["turn_index"], c["turn_gaps"], c["turn_repeats"]), ("not-given", 0, 0))
         self.assertEqual(c["model_field"], "not-given")
 
 

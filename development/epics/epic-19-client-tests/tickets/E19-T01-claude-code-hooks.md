@@ -48,36 +48,91 @@ Session parents, gap detection and the model's name feed [E14-T06](../../epic-14
 
 ## Result
 
-Built on the owner's Mac on 2026-12-17. The scripted chats did not run: the client refused every headless turn for want of a login. No CI run has passed yet.
+Run on the owner's Mac on 2026-12-18, after the owner signed in. The scripted chats ran in full: 16 headless invocations, every one answered by a model. No CI run has passed yet.
 
-**Versions.** Claude Code 2.1.314 (`claude --version`), macOS 26.5.2 (25F84) on an Intel Mac (x86_64). Checked on 2026-12-17.
+**Versions.** Claude Code 2.1.314 (`claude --version`), macOS 26.5.2 (25F84) on an Intel Mac (x86_64), Python 3.13.3. Checked on 2026-12-18.
 
-**What was built.** In [`spikes/clients/`](../../../../spikes/clients/README.md), outside the workspace: `probe_hook.py`, a command hook that writes each hook input with its arrival time to a folder outside the repository, can block a turn's first Stop (the repeated Stop) and can write nothing (a lost hook); `chats.py`, seven scripted synthetic chats in 16 headless invocations, each in its own throwaway project with the probe in that project's `.claude/settings.json`, covering plain turns, a tool call, a repeated Stop, an automated follow-up, a rewind, a resume, a fork, a continue, a compaction and a missed turn; and `compare.py`, which reports per Stop the displayed text (the MessageDisplay hook's deltas) against Stop's `last_assistant_message`, raw and after the witness normalisation, with timings, field names and transcript counts, and writes no chat text. Its normalisation is checked against `spikes/vectors/match/normalise.json`. The tests (`test_compare.py`, 23) passed on this Mac, and CI's `vectors` job runs them ([CI contract](../../../../docs/contracts/ci.md), reading 57).
+**What was built.** In [`spikes/clients/`](../../../../spikes/clients/README.md), outside the workspace: `probe_hook.py`, a command hook that writes each hook input with its arrival time to a folder outside the repository, can block a turn's first Stop (the repeated Stop) and can write nothing (a lost hook); `chats.py`, seven scripted synthetic chats in 16 headless invocations, each in its own throwaway project with the probe in that project's `.claude/settings.json`, covering plain turns, a tool call, a repeated Stop, an automated follow-up, a rewind, a resume, a fork, a continue, a compaction and a missed turn; and `compare.py`, which reports per Stop the displayed text (the MessageDisplay hook's deltas) against Stop's `last_assistant_message`, raw and after the witness normalisation, with timings, field names and transcript counts, and writes no chat text. Its normalisation is checked against `spikes/vectors/match/normalise.json`. CI's `vectors` job runs its tests ([CI contract](../../../../docs/contracts/ci.md), reading 57).
 
-**Why the chats did not run.** Started outside the desktop host, with a clean environment, the client's stored login key is refused: every turn ended in StopFailure with `error` = `authentication_failed`, the API answering 401. `claude auth status` reports a login, so it is the key, not its absence. Started with the host session's environment instead, the client also reports no login, and borrowing that session's access would not be the owner's own client. Three headless invocations were made, all refused before any model answered. To run: log in to Claude Code in a terminal (`claude auth login`), check that one headless call answers, then run the commands in Verification.
+**How it ran.** `chats.py` starts the client with its own clean environment (no variable of the desktop host or of another client session) and `--setting-sources project --strict-mcp-config`, so the client used the owner's own login and nothing of the owner's settings, hooks, plugins or MCP servers. The first attempt, on 2026-12-17, was refused at authentication before any model answered (three invocations, StopFailure `authentication_failed`); this run followed the owner's sign-in. The throwaway projects and the payloads were in a scratch folder outside every Git work tree, deleted after `compare.py` read them.
 
-**Checks.** "Not run" means the client never reached a model, so the check has no outcome. What the refused runs showed is given where it bears on the check, as field names only.
+**The live run changed `compare.py`.** Its transcript line counted prompts that share a parent entry, which missed the rewind (the dropped prompt hangs from a later system entry than the new one), and it read the client's prompt index, which the client counts per process (0 in every invocation). It now also gives the turn index (`turnPosition.turnIndex`, counted per session), its gaps, turn numbers two prompts share, entries with two or more children (where a rewind branches), and entries whose uuid is also in another transcript the probe saw, with the sessions holding them (copied history). Three tests cover them (`test_compare.py`, 26 in all).
 
-| Check | Outcome | What is known |
+**Displayed text against Stop's message, per scripted turn.** 14 of the 16 invocations had a Stop: the compaction step has none and the missed-turn step's hooks were off by design. Two turns gave two Stops each, 16 Stops in all. Each Stop is compared with the displayed message before it, for the same prompt id, whose final flush had arrived.
+
+| Step | Stop | Bytes | Displayed whole | Raw | After the witness normalisation | After the display's last flush | Before the client exited |
+|---|---|---|---|---|---|---|---|
+| plain p1 | 1 | 16 | yes | equal | equal | 103 ms | 1,051 ms |
+| plain p2 (a list and a code block) | 1 | 36 | yes | equal | equal | 101 ms | 654 ms |
+| tool t1 (Read) | 1 | 18 | yes | equal | equal | 131 ms | 30,415 ms |
+| repeat-stop r1 | 1 | 3 | yes | equal | equal | 215 ms | 4,963 ms |
+| repeat-stop r1 | 2, `stop_hook_active` true | 137 | yes | equal | equal | 151 ms | 684 ms |
+| automated a1 | 1, the person's turn | 7 | yes | equal | equal | 71 ms | 3,776 ms |
+| automated a1 | 2, the client's follow-up | 88 | yes | equal | equal | 71 ms | 637 ms |
+| rewind e1 | 1 | 3 | yes | equal | equal | 82 ms | 1,039 ms |
+| rewind e2 | 1 | 5 | yes | equal | equal | 109 ms | 730 ms |
+| rewind e3 (at the end of e1) | 1 | 4 | yes | equal | equal | 69 ms | 623 ms |
+| lineage l1 | 1 | 5 | yes | equal | equal | 120 ms | 1,020 ms |
+| lineage l2 (resume) | 1 | 5 | yes | equal | equal | 116 ms | 740 ms |
+| lineage l3 (fork) | 1 | 4 | yes | equal | equal | 83 ms | 882 ms |
+| lineage l4 (continue) | 1 | 4 | yes | equal | equal | 159 ms | 949 ms |
+| lineage l6 (after the compaction) | 1 | 2 | yes | equal | equal | 209 ms | 830 ms |
+| gap g2 | 1 | 5 | yes | equal | equal | 75 ms | 671 ms |
+
+In each of the 14 steps the client's own JSON answer (`result`) also equalled the last Stop's message, raw and after the normalisation. No difference was found, so none goes to [E19-T05](E19-T05-capture-paths-record.md) as a question 8 decision.
+
+**Checks.**
+
+| Check | Outcome | What was seen |
 |---|---|---|
-| Displayed text against Stop's message, byte for byte, per scripted turn, raw | not run | MessageDisplay fires in print mode (`-p`). On the refused turn the displayed line, StopFailure's `last_assistant_message` and the client's answer were the same 34 bytes; that is the client's own error line, not a reply, so it decides nothing. |
-| The same after the witness normalisation | not run | As above. |
-| Hook latency | not run | `compare.py` checks each Stop against the displayed text's last flush (bound 2,000 ms) and the client's exit. On the refused turn StopFailure came 46 ms after the display's last flush and 1,205 ms before the client exited. |
-| An automated prompt told from the person's | not run | UserPromptSubmit's `source` field was not given in print mode, on both refused runs. The transcript's prompt entries carry `promptSource` and `turnOrigin` (both `sdk` for a `-p` prompt). |
-| Repeated Stop | not run | |
-| Rewind | not run | A rewind can be driven headless with `--resume --resume-session-at <entry>`, which `chats.py` uses; whether the hooks or the transcript show the dropped turn is untested. |
+| Displayed text against Stop's message, byte for byte, per scripted turn, raw | pass | 16 of 16 Stops equal (table above). |
+| The same after the witness normalisation | pass | 16 of 16 equal. |
+| Hook latency | pass | Every Stop arrived 69 to 215 ms after the displayed text's last flush, within the 2,000 ms bound, and before the client exited (`compare.py`: `latency pass bound_ms=2000`). |
+| An automated prompt told from the person's | pass, from the transcript only | The client's follow-up turn, when the background command ended, fired UserPromptSubmit with the same fields as the person's prompt; `source` was not given in any of the 15 UserPromptSubmit inputs. Its prompt text opens with the client's own task-notification markup. The transcript entry for it carries `promptSource` `system` and `turnOrigin` `task_notification`, against `sdk`/`sdk` for every scripted prompt. The Stop before it listed one entry under `background_tasks`. |
+| Repeated Stop | pass | Blocking the first Stop made the client continue the same turn: a second Stop with `stop_hook_active` true, the same `prompt_id`, and a MessageDisplay with the same `turn_id` and a new `message_id`. Each Stop's message equalled the display before it. The block's reason fired no UserPromptSubmit; the transcript holds it as a meta entry (`isMeta`) with the turn's prompt id. The continued turn made one Bash call (PreToolUse, PostToolUse). |
+| Rewind | pass, from the transcript only | A resume at the end of the first turn (`--resume-session-at`) gave SessionStart `source` `resume`, the same `session_id` and a new `prompt_id`, and no hook field for the dropped turn. The transcript keeps the dropped turn and branches: the new prompt's parent is the first turn's last assistant entry (`branch_points=1`), and its `turnPosition.turnIndex` repeats the dropped turn's (`turn_repeats=1`). |
 
 **Sessions.** As given, not given or not run, with the field name.
 
-| Question | Fork | Resume | Compaction |
+| Question | Fork (`--fork-session`) | Resume (`--resume`, and `--continue`) | Compaction (`/compact`) |
 |---|---|---|---|
-| The hook input names the parent session | not run | not run | not run |
-| Turn or prompt ids show a missed turn | not run | not run | not run |
-| Where the model's name comes from | not run | not run | not run |
+| The hook input names the parent session | not given: SessionStart `source` `fork` with the new `session_id` and no parent field. The transcript names none either (no lineage field, `other_session_entries=0`): it copies the parent's first 17 entries with their `uuid`s, rewritten to the new `sessionId` and to the fork's first `promptId`, so the parent is found only by matching `uuid`s across the project's transcripts (`shared_with`). | given as the same session: `session_id` unchanged, SessionStart `source` `resume`. `--continue` also gave `resume`, and took the project's latest session, which was the fork. | given as the same session: `session_id` unchanged; PreCompact (`trigger` `manual`, `custom_instructions`), PostCompact (`compact_summary`, `trigger`), then SessionStart `source` `compact`. The transcript marks it with a `compact_boundary` system entry whose `parentUuid` is null and whose `logicalParentUuid` names an earlier entry. |
+| Turn or prompt ids show a missed turn | not given in the hook input: `prompt_id`, `turn_id` and `message_id` are random UUIDs, and MessageDisplay's `index` counts flushes within a message. given in the transcript: `turnPosition.turnIndex` ran 1 to 4 across the fork with no gap. | given in the transcript: in the gap chat, with the probe off for the first turn, the transcript named by the resumed turn's `transcript_path` held two prompts of which the probe had caught one (`missed=1`), at turn index 1 and 2. `turnPosition.promptIndex` was 0 in every invocation, so it shows nothing across invocations. | given in the transcript: `/compact` fired no UserPromptSubmit and no Stop; its entries are in the transcript (`missed=1`) and took the turn number of the turn before it (`turn_repeats=1`). |
+| Where the model's name comes from | the transcript's assistant entries, `message.model`; SessionStart gave no `model` | as for the fork | SessionStart `source` `compact` gave `model`, the only one of 16 SessionStarts that did; otherwise `message.model` in the transcript |
 
-Known from the refused runs, for the run that follows: every hook input gave `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and every one after the prompt gave `prompt_id`, a random UUID with no order, so it cannot show a missed turn by itself. MessageDisplay gave `turn_id`, `message_id`, `index`, `final` and `delta`. SessionStart gave `source` (`startup`) and no `model` field. The transcript's prompt entries carry `turnPosition.promptIndex` and `turnPosition.turnIndex`, counters a gap could show, and its assistant entries `message.model`. Stop's own input was not seen.
+No hook input carried the model's name on a Stop; Stop, PreToolUse and PostToolUse carried `effort.level`. PostModelSwitch never fired, as no chat switched models.
 
-**Data.** Every prompt was synthetic and scripted, in throwaway projects under a temporary folder outside the repository. The payloads were deleted after `compare.py` read them; none is committed. The client wrote its own transcripts of the refused throwaway sessions under `~/.claude/projects/` and listed the folders in `~/.claude.json`, as it does for any folder; the owner's settings were not edited, so these are left for `claude purge`.
+**What `compare.py` printed**, with its per-Stop lines in the table above, its per-step lines left out, and its transcript lines shortened: the chat's name stands for the session id, and fields that were the same on every line are given after the block.
+
+```
+fields MessageDisplay cwd,delta,final,hook_event_name,index,message_id,prompt_id,session_id,transcript_path,turn_id
+fields PostCompact compact_summary,cwd,hook_event_name,prompt_id,session_id,transcript_path,trigger
+fields PostToolUse cwd,duration_ms,effort,effort.level,hook_event_name,permission_mode,prompt_id,session_id,tool_input,tool_input.command,tool_input.description,tool_input.file_path,tool_input.run_in_background,tool_name,tool_response,tool_response.backgroundTaskId,tool_response.file,tool_response.interrupted,tool_response.isImage,tool_response.noOutputExpected,tool_response.stderr,tool_response.stdout,tool_response.type,tool_use_id,transcript_path
+fields PreCompact custom_instructions,cwd,hook_event_name,prompt_id,session_id,transcript_path,trigger
+fields PreToolUse cwd,effort,effort.level,hook_event_name,permission_mode,prompt_id,session_id,tool_input,tool_input.command,tool_input.description,tool_input.file_path,tool_input.run_in_background,tool_name,tool_use_id,transcript_path
+fields SessionEnd cwd,hook_event_name,prompt_id,reason,session_id,transcript_path
+fields SessionStart context_tokens,cwd,estimated_cache_write_usd,hook_event_name,model,prompt_cache_likely_expired,prompt_id,seconds_since_last_response,session_id,source,transcript_path
+fields Stop background_tasks,cwd,effort,effort.level,hook_event_name,last_assistant_message,permission_mode,prompt_id,session_crons,session_id,stop_hook_active,transcript_path
+fields UserPromptSubmit cwd,hook_event_name,permission_mode,prompt,prompt_id,session_id,transcript_path
+values SessionStart.source compact=1 fork=1 resume=8 startup=6
+values UserPromptSubmit.source not-given=15
+values SessionStart.model given=1 not-given=15
+values SessionEnd.reason other=15
+values PreCompact.trigger manual=1
+transcript fork     prompts=2 missed=0 prompt_index=0..0 turn_index=1..4 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=17 shared_with=<lineage> lineage_fields=none
+transcript tool     prompts=1 missed=0 prompt_index=0..0 turn_index=1..1 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=0
+transcript automated prompts=2 missed=0 prompt_index=0..0 turn_index=1..2 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=0
+transcript lineage  prompts=4 missed=1 prompt_index=0..0 turn_index=1..3 turn_gaps=0 turn_repeats=1 branch_points=0 other_session_entries=0 shared_entries=17 shared_with=<fork> lineage_fields=logicalParentUuid
+transcript plain    prompts=2 missed=0 prompt_index=0..0 turn_index=1..2 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=0
+transcript rewind   prompts=3 missed=0 prompt_index=0..0 turn_index=1..2 turn_gaps=0 turn_repeats=1 branch_points=1 other_session_entries=0 shared_entries=0
+transcript gap      prompts=2 missed=1 prompt_index=0..0 turn_index=1..2 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=0
+transcript repeat   prompts=1 missed=0 prompt_index=0..0 turn_index=1..1 turn_gaps=0 turn_repeats=0 branch_points=0 other_session_entries=0 shared_entries=0
+latency pass bound_ms=2000
+```
+
+Every transcript line also carried `index_gaps=0`, `sharing_parent=0`, `origin_fields=entrypoint,promptSource,turnOrigin,userType` and `model_field=message.model`, and those without a `shared_with` or `lineage_fields` above had `none`. Prompt origins were `sdk/sdk` on every scripted prompt and `system/task_notification` on the automated one; the compaction's three prompt entries carried no origin.
+
+**Data.** Every prompt was synthetic and scripted, in throwaway projects under a scratch folder outside the repository. The payloads were deleted after `compare.py` read them; none is committed, and this Result holds counts, field names, enum values and byte offsets only. The client wrote its own transcripts of the throwaway sessions under `~/.claude/projects/`, as it does for any folder, and `compare.py` read them there; it added no entry for them to `~/.claude.json`. The owner's settings were not edited, so these are left for `claude purge`.
 
 ## Record
 
@@ -99,7 +154,7 @@ artifacts = [{ path = "spikes/clients/compare.py" },
              { path = "spikes/clients/test_compare.py" },
              { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result" }]
 checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" },
-          { command = "python3 -B spikes/clients/chats.py --root <temporary folder> --only tool", by = "local" },
+          { command = "python3 -B spikes/clients/chats.py --root <temporary folder>", by = "local" },
           { command = "python3 -B spikes/clients/compare.py --runs <temporary folder>", by = "local" }]
 captured = []
 
@@ -108,8 +163,11 @@ id = "rule-19-02-sessions"
 says = "Whether hooks name a parent, show missed turns and give the model's name is recorded."
 artifacts = [{ path = "spikes/clients/compare.py" },
              { path = "spikes/clients/chats.py" },
+             { path = "spikes/clients/test_compare.py" },
              { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result" }]
-checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" }]
+checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" },
+          { command = "python3 -B spikes/clients/chats.py --root <temporary folder>", by = "local" },
+          { command = "python3 -B spikes/clients/compare.py --runs <temporary folder>", by = "local" }]
 captured = []
 
 [[claim]]
