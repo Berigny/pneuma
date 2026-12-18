@@ -1,6 +1,6 @@
 # Epic 19 · Client and capture-card tests
 
-**Status** Planned. Starts after acceptance of [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md), so it waits until the owner's Mac is set up. Nothing has started.
+**Status** In progress. [E19-T01](tickets/E19-T01-claude-code-hooks.md) is done: the hooks' display text matched Stop's message in every scripted turn, closed on CI run 50218555526. E19-T04's headless run is recorded and below its target; E19-T02 and E19-T03 need the owner at the Mac.
 
 Run design 10's client and capture-card tests against real clients on scripted synthetic chats. Their results decide which capture paths the first slice ships.
 
@@ -39,7 +39,7 @@ Replay a scripted Claude Code session and compare the displayed text with Stop's
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E19-T01 · Test Claude Code hooks against Stop's message](tickets/E19-T01-claude-code-hooks.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
+| [E19-T01 · Test Claude Code hooks against Stop's message](tickets/E19-T01-claude-code-hooks.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Done |
 | [E19-T02 · Test Desktop sessions and attached files](tickets/E19-T02-desktop-sessions-and-files.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
 | [E19-T03 · Test copy buttons against exports and the hotkey](tickets/E19-T03-copy-and-export-match.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
 | [E19-T04 · Test capture cards in MCP Apps hosts](tickets/E19-T04-capture-card-tests.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |

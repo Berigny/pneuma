@@ -16,11 +16,11 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-19-01 and RULE-19-02. Every check recorded with the client version.
-- [ ] RULE-19-02. Byte equality of displayed text and Stop's message is recorded per scripted turn, raw and after the witness normalisation.
-- [ ] RULE-19-02. Hook latency, automated prompts, repeated Stops and rewinds each have pass, fail or not run.
-- [ ] RULE-19-01. No real conversation is captured, and no payload is committed.
-- [ ] RULE-19-02. For a fork, a resume and a compaction, whether the hook names a parent is recorded, with whether missed turns can be seen and where the model's name comes from.
+- [x] RULE-19-01 and RULE-19-02. Every check recorded with the client version.
+- [x] RULE-19-02. Byte equality of displayed text and Stop's message is recorded per scripted turn, raw and after the witness normalisation.
+- [x] RULE-19-02. Hook latency, automated prompts, repeated Stops and rewinds each have pass, fail or not run.
+- [x] RULE-19-01. No real conversation is captured, and no payload is committed.
+- [x] RULE-19-02. For a fork, a resume and a compaction, whether the hook names a parent is recorded, with whether missed turns can be seen and where the model's name comes from.
 
 ## Verification
 
@@ -134,6 +134,10 @@ Every transcript line also carried `index_gaps=0`, `sharing_parent=0`, `origin_f
 
 **Data.** Every prompt was synthetic and scripted, in throwaway projects under a scratch folder outside the repository. The payloads were deleted after `compare.py` read them; none is committed, and this Result holds counts, field names, enum values and byte offsets only. The client wrote its own transcripts of the throwaway sessions under `~/.claude/projects/`, as it does for any folder, and `compare.py` read them there; it added no entry for them to `~/.claude.json`. The owner's settings were not edited, so these are left for `claude purge`.
 
+## Closed
+
+Closed on 2026-12-18 on CI run 50218555526 at `cf367bd`, whose `vectors` job ran `test_compare.py` over the compare script that read the live runs. The live runs themselves, 16 headless runs in Claude Code 2.1.314, were run on the owner's Mac and are listed under each claim's `checks`.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -143,39 +147,40 @@ trace = "ticket-walk/0"
 subject = "task:claude-code-hooks"
 context = "epic-19"
 goal = "Each Claude Code hook check, and what the hooks report about sessions, is recorded with the client version."
+commit = "cf367bd8d6297a030d87e0fb19ae0391a0274a15"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-19-02"
 says = "Byte equality, latency, automated prompts, repeated Stops and rewinds are recorded."
-artifacts = [{ path = "spikes/clients/compare.py" },
-             { path = "spikes/clients/probe_hook.py" },
-             { path = "spikes/clients/chats.py" },
-             { path = "spikes/clients/test_compare.py" },
-             { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result" }]
+artifacts = [{ path = "spikes/clients/compare.py", sha256 = "38f8f46f873a4e9499c720304b2dd14ba689386d5249c97045ec4a08ce3fd2b6" },
+             { path = "spikes/clients/probe_hook.py", sha256 = "1b8ba78c2b4c791afb68ae8cf27e2d5d2cb6c89e5daf6c270e6ed2233034e4b7" },
+             { path = "spikes/clients/chats.py", sha256 = "71138e3780bab8e508241c90758dc52300f8de57064c06bcc505d706dfbe30a4" },
+             { path = "spikes/clients/test_compare.py", sha256 = "a56450ea09c106327c4fa4c1ec06415185819adf8680dcc08d544b371a3f52c5" },
+             { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result", sha256 = "95cd25aa25ccb6fe251eb359cc7b8e7726da7112e946a13e2e2f781126ef0d0a" }]
 checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" },
           { command = "python3 -B spikes/clients/chats.py --root <temporary folder>", by = "local" },
           { command = "python3 -B spikes/clients/compare.py --runs <temporary folder>", by = "local" }]
-captured = []
+captured = [{ run = "50218555526", job = "vectors" }]
 
 [[claim]]
 id = "rule-19-02-sessions"
 says = "Whether hooks name a parent, show missed turns and give the model's name is recorded."
-artifacts = [{ path = "spikes/clients/compare.py" },
-             { path = "spikes/clients/chats.py" },
-             { path = "spikes/clients/test_compare.py" },
-             { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result" }]
+artifacts = [{ path = "spikes/clients/compare.py", sha256 = "38f8f46f873a4e9499c720304b2dd14ba689386d5249c97045ec4a08ce3fd2b6" },
+             { path = "spikes/clients/chats.py", sha256 = "71138e3780bab8e508241c90758dc52300f8de57064c06bcc505d706dfbe30a4" },
+             { path = "spikes/clients/test_compare.py", sha256 = "a56450ea09c106327c4fa4c1ec06415185819adf8680dcc08d544b371a3f52c5" },
+             { path = "development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md", section = "Result", sha256 = "95cd25aa25ccb6fe251eb359cc7b8e7726da7112e946a13e2e2f781126ef0d0a" }]
 checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" },
           { command = "python3 -B spikes/clients/chats.py --root <temporary folder>", by = "local" },
           { command = "python3 -B spikes/clients/compare.py --runs <temporary folder>", by = "local" }]
-captured = []
+captured = [{ run = "50218555526", job = "vectors" }]
 
 [[claim]]
 id = "rule-19-01"
 says = "No real conversation is captured, and no payload is committed."
-artifacts = [{ path = "spikes/clients/chats.py" },
-             { path = "spikes/clients/probe_hook.py" },
-             { path = "spikes/clients/README.md" }]
+artifacts = [{ path = "spikes/clients/chats.py", sha256 = "71138e3780bab8e508241c90758dc52300f8de57064c06bcc505d706dfbe30a4" },
+             { path = "spikes/clients/probe_hook.py", sha256 = "1b8ba78c2b4c791afb68ae8cf27e2d5d2cb6c89e5daf6c270e6ed2233034e4b7" },
+             { path = "spikes/clients/README.md", sha256 = "553f5864218145ac4a2ff8cb3acb33f319d3abaec3222f25c30652ec154e55f3" }]
 checks = [{ command = "python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v", by = "local" }]
-captured = []
+captured = [{ run = "50218555526", job = "vectors" }]
 ```

@@ -153,3 +153,7 @@
 (claims agent:reviewer
   :at "2026-12-16T07:40:20Z"
   (given epic-18-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-18T04:12:32Z"
+  (given completed-claude-code-hooks))
