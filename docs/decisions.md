@@ -4,6 +4,14 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-18
 
+### Owner's decisions: `rustix`, the test signing identity and the old tokens
+
+Asked to accept `rustix` in the vault, to run E22-T02's signing check and to revoke the tokens behind the deleted secrets, the owner answered "Yes for testing for now, later need Windows solution", "Yes for testing too" and, for the tokens, "Yes".
+
+- **`rustix` in `pneuma-vault`.** Accepted for testing, on Apple targets only, as [E09-T05](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T05-batch-vault-syncs.md) added it for a plain `fsync` ("Readings of the batched syncs", 2026-12-17). Windows needs its own way to flush a capture batch once; it is part of [E32-T01](../development/epics/epic-32-windows-linux-and-mirror/tickets/E32-T01-windows-and-linux-builds.md)'s durable writes, measured before they are relied on.
+- **The signing identity.** The self-signed certificate made on the owner's Mac, trusted once for E22-T02's run, is for testing only. The shipped binary needs an identity that a fresh Mac trusts ([Epic 25](../development/epics/epic-25-keys-and-signing/README.md), exit check 4).
+- **The old tokens.** The owner revoked the tokens behind `PAT11`, `PAT1` and `CER_PAT`, the secrets deleted after Epic 43's review. Nothing in the repository or CI used them.
+
 ### Owner's decision: gate C's amendment, a layered fold
 
 Asked after gate C's entry (2026-12-17) found verification, the full recount and the capture wait beyond 3 times their limits, the owner proposed that records settle into layers by grade, as their earlier work did: the better-founded a record, the deeper and steadier its layer, and the fold's working set stays small. Asked whether to build the fold that way, the owner answered "Yes, build it this way". Gate C keeps its 50,000 records and every limit of foundation 5.11; its scope is not reduced, and question 11's SQLite index is not taken.

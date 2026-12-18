@@ -32,6 +32,8 @@ HENCE_AGENT=engineer hence task complete windows-and-linux-builds development/ep
 
 [Foundation 11](../../../../docs/foundation.md#11-deferred): the keychain store is macOS only, and the flush cost is measured on a Mac.
 
+On Apple targets the vault flushes a capture batch once, with `rustix`'s plain `fsync` ([E09-T05](../../epic-09-scale-and-gate-c/tickets/E09-T05-batch-vault-syncs.md)); the owner accepted that for testing and asked for a Windows way to do the same ([decisions](../../../../docs/decisions.md), 2026-12-18).
+
 The seams are in [E07-T01](../../epic-07-vault-and-spine/tickets/E07-T01-vault-core.md). The macOS store is in [E25-T01](../../epic-25-keys-and-signing/tickets/E25-T01-keychain-store.md), and the CI jobs in [E01-T06](../../epic-01-guards-and-plumbing/tickets/E01-T06-toolchain-pin.md).
 
 ## Result
