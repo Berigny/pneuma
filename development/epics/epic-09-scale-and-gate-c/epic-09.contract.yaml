@@ -24,6 +24,7 @@ rules:
   - RULE-09-06: "Record gate C: every measure within its limit. Within 3 times, record an amendment. Beyond 3 times, stop wider work until the owner picks the amendment."
   - RULE-09-07: "Keep the model comparison spike outside CI and the workspace. Record it in a spike note and docs/decisions.md, leaving the floor and the 0.01 step open."
   - RULE-09-08: "Batch the vault's syncs, as the owner chose on 2026-12-17 after E20-T01: a capture batch flushes the vault's own files once per batch, not once per record, and gives no receipt before its bytes are durable. Change no file of the four store crates or evidence/. Measure the batch again on the Mac against gate C's 250 ms, and leave gate C's amendment to the owner."
+  - RULE-09-09: "Make the fold layered, as the owner decided on 2026-12-18 after gate C failed: a settled record is left as it is until an item names it, every other record is derived again at the period it next changes by itself, and an item derives only what it can change. Change no outcome: every vector, every generator's --check and the reference stay as they are, and the fold one item at a time equals the fold from scratch at every seq of every vector log. Count each item's work, never time it, against a bound that does not grow with the log."
 open_items:
   - owner: "owner"
     decision: "Question 11, index storage. Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file with the store's exact rusqlite only if gate C fails."

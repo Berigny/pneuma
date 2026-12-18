@@ -14,8 +14,9 @@ use pneuma_profile::{period_of, FactLog, Kind, LogItem, Period, RecordId, Seq};
 
 use crate::counted::Counted;
 use crate::error::{Refusal, StateError};
-use crate::fold::{Derived, Fold, MadeState, Runs};
-use crate::log::Log;
+use crate::fold::{moves, Derived, Fold, MadeState, Runs};
+use crate::layers::Layers;
+use crate::log::{instant, Log};
 use crate::order::Order;
 
 /// A record's place in force (section 5.3).
@@ -90,7 +91,8 @@ pub struct State {
     pub(crate) without: Option<Counted>,
     pub(crate) order: Option<Order>,
     /// Whether every seq is derived from the log alone, with no run kept
-    /// between seqs: the scratch side of T17.
+    /// between seqs: the scratch side of T17. Otherwise the fold is
+    /// layered: each item derives only what it can change (reading 61).
     pub(crate) scratch: bool,
     pub(crate) log: Log,
     /// Each record's final grade at each seq where it changed, with that
@@ -100,9 +102,12 @@ pub struct State {
     /// the seq before's.
     pub(crate) moves: Vec<(String, u64)>,
     pub(crate) derived: Option<Derived>,
-    views: Vec<RecordView>,
-    index: BTreeMap<String, usize>,
-    runs: Runs,
+    pub(crate) views: Vec<RecordView>,
+    pub(crate) index: BTreeMap<String, usize>,
+    pub(crate) runs: Runs,
+    /// What the layered fold keeps beside the views: none in a scratch
+    /// fold.
+    pub(crate) layers: Layers,
 }
 
 impl fmt::Debug for State {
@@ -159,6 +164,7 @@ impl State {
             views: Vec::new(),
             index: BTreeMap::new(),
             runs: Runs::default(),
+            layers: Layers::default(),
         }
     }
 
@@ -215,15 +221,53 @@ impl State {
     /// in (section 7.4).
     pub(crate) fn fold_item(&mut self, item: &LogItem, own: bool) -> Result<(), Refusal> {
         let (entry, joins) = self.log.read(item, own)?;
-        let seq = entry.seq;
         self.log.push(entry, joins);
-        if let Err(refusal) = self.commit() {
-            // What the fold kept whole from the refused item goes with it.
-            self.runs.forget_from(seq);
+        if self.scratch {
+            if let Err(refusal) = self.commit() {
+                self.log.pop(joins);
+                return Err(refusal);
+            }
+        } else if let Err(refusal) = self.commit_layered() {
+            // The layered fold kept what the item changed as it went, so
+            // it folds the log without the item again: a refused item
+            // leaves the fold as it was (reading 3).
             self.log.pop(joins);
+            self.refold();
             return Err(refusal);
         }
         Ok(())
+    }
+
+    /// Folds the log's items again from an empty fold under the same sets
+    /// and seams, each opening a write batch where it did, keeping the runs
+    /// asked for so far. Each was taken before, so each is taken again.
+    fn refold(&mut self) {
+        let log = std::mem::take(&mut self.log);
+        let mut fresh = State {
+            without: self.without,
+            order: self.order,
+            runs: std::mem::take(&mut self.runs),
+            ..State::new(self.shipped)
+        };
+        let mut before: Option<&crate::log::Entry> = None;
+        for e in &log.entries {
+            let own =
+                before.is_some_and(|b| b.batch != e.batch && instant(b.time) == instant(e.time));
+            let Some(id) = RecordId::parse(&e.id) else {
+                break;
+            };
+            let item = LogItem {
+                seq: Seq(e.seq),
+                received_at: e.time,
+                id,
+                record: e.record.clone(),
+            };
+            if fresh.fold_item(&item, own).is_err() {
+                break;
+            }
+            before = Some(e);
+        }
+        *self = fresh;
     }
 
     /// The seq of the last item folded, or 0 before the first.
@@ -271,8 +315,36 @@ impl State {
         self.runs.built()
     }
 
-    /// Derives the state as of the new head and keeps it with what the
-    /// next seq needs, or changes nothing.
+    /// The last item's work, counted, never timed: the records whose own
+    /// items it derived, the views it built, the evidence and place
+    /// batches it built, the standing runs it asked for, and of the views,
+    /// those of records whose period came with the item. The layered
+    /// fold's is bounded by what the item touches and by the records whose
+    /// view changes by itself in the head's period; the scratch fold's
+    /// grows with the log (reading 61). No answer reads it.
+    #[doc(hidden)]
+    pub fn work(&self) -> [usize; 6] {
+        let w = self.runs.work;
+        [
+            w.derived, w.views, w.evidence, w.places, w.standing, w.timed,
+        ]
+    }
+
+    /// The records `due_events` asks for their grade events: in the
+    /// layered fold those it keeps as having an event due, in the scratch
+    /// fold every record (reading 61). No answer reads it.
+    #[doc(hidden)]
+    pub fn due_asked(&self) -> usize {
+        if self.scratch {
+            self.views.len()
+        } else {
+            self.layers.pending.len()
+        }
+    }
+
+    /// Derives the state as of the new head from the log alone and keeps
+    /// it with what the next seq needs, or changes nothing: the scratch
+    /// fold.
     fn commit(&mut self) -> Result<(), Refusal> {
         let fold = Fold {
             log: &self.log,
@@ -301,23 +373,16 @@ impl State {
                 let old = before.places.get(rid).and_then(Option::as_ref);
                 let new = d.places.get(rid).and_then(Option::as_ref);
                 if let (Some(old), Some(new)) = (old, new) {
-                    if old.place != new.place {
+                    if moves(old, new) {
                         self.moves.push((rid.clone(), head));
                     }
                 }
             }
         }
-        // Each record's confirmed partners, from one pass over the links.
-        let mut partners: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-        for ((a, b), _) in d.links.iter().filter(|(_, l)| l.state == "confirmed") {
-            partners.entry(a.as_str()).or_default().push(b.clone());
-            if a != b {
-                partners.entry(b.as_str()).or_default().push(a.clone());
-            }
-        }
         let mut views = Vec::with_capacity(d.order.len());
         for rid in &d.order {
-            let links = partners.get(rid.as_str()).cloned().unwrap_or_default();
+            let links = partners(&self.log, rid);
+            self.runs.work.views += 1;
             match view(self.shipped, &d, &self.timeline, rid, period, links) {
                 Ok(v) => views.push(v),
                 Err(code) => {
@@ -350,6 +415,23 @@ impl State {
     }
 }
 
+/// The other record of each confirmed pair a record is in.
+pub(crate) fn partners(log: &Log, rid: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for ((a, b), l) in log.pairs_of(rid) {
+        if l.state != "confirmed" {
+            continue;
+        }
+        if a == rid {
+            out.push(b.clone());
+        }
+        if b == rid && a != b {
+            out.push(a.clone());
+        }
+    }
+    out
+}
+
 /// A record's history (grades contract, reading 2): its grade at its own
 /// seq at age 0, then for each period p from its write on, the last grade
 /// folded in p from age p + 1 − written, when it differs from the span
@@ -378,7 +460,7 @@ fn history(written: Period, line: &[(Period, Grade)]) -> Result<History, &'stati
 
 /// A record's view as of the head, in period `now`, with the other record
 /// of each confirmed pair it is in.
-fn view(
+pub(crate) fn view(
     shipped: &Shipped,
     d: &Derived,
     timeline: &BTreeMap<String, Vec<(Period, Grade)>>,

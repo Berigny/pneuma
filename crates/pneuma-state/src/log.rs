@@ -1,10 +1,10 @@
 //! The log as the fold holds it, its write batches, and the checks an item
 //! passes before it is folded (contract, sections 1 and 3.1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use pneuma_profile::{seal, Actor, Content, Data, Kind, LogItem, Record, Timestamp};
+use pneuma_profile::{seal, Actor, Content, Data, Kind, LogItem, Record, RunStamp, Timestamp};
 
 use crate::error::{Refusal, StateError};
 
@@ -190,9 +190,64 @@ pub(crate) struct Batch {
     pub received: Timestamp,
 }
 
+/// A pair of records, the lower id first, as a link event names them.
+pub(crate) type Pair = (String, String);
+
+/// A pair's latest link event: its seq, state, id and `at` (section 4.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Linked {
+    pub seq: u64,
+    pub state: String,
+    pub id: String,
+    pub at: String,
+}
+
+/// The fields a turn id is unique among (reading 16): a turn's client,
+/// session and turn.
+pub(crate) type TurnKey = (Option<String>, Option<String>, Option<String>);
+
+/// The turns of one [`TurnKey`], by position, and how many of them name
+/// each prompt.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Keyed {
+    pub turns: Vec<usize>,
+    pub prompts: BTreeMap<Vec<String>, usize>,
+}
+
+/// The copy groups the witness events join as of the head: each turn a
+/// witness of two turns names, with its group's key, the group's turn
+/// with the lowest seq, and each group's turns in log order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Groups {
+    of: BTreeMap<String, String>,
+    members: BTreeMap<String, Vec<String>>,
+}
+
+/// What one item's push changed beside the lists it was added to, so that
+/// [`Log::pop`] takes it back: a pair's link event before it, the session
+/// a chat setting named first, and the turns a witness joined.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Undo {
+    link: Option<(Pair, Option<Linked>)>,
+    chat: Option<String>,
+    joined: Option<Joined>,
+}
+
+/// A witness's join: the turns it put in a group of their own first, and
+/// the group it moved into another, by key, with its turns.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Joined {
+    created: Vec<String>,
+    merged: Option<(String, String, Vec<String>)>,
+}
+
 /// The items folded so far, in seq order, with their write batches, and
 /// each kind's items, and each kind's items of one subject, by position,
 /// so that a run over one record or one batch reads only its own items.
+/// Beside them, what the fold reads of one record without reading the
+/// whole log: each record's acts, the turns of each turn key, the session
+/// each chat setting first resolves, each pair's latest link event and the
+/// pairs each record is in, the proposed pairs, and the copy groups.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Log {
     pub entries: Vec<Entry>,
@@ -200,6 +255,63 @@ pub(crate) struct Log {
     pub batches: Vec<Batch>,
     by_kind: BTreeMap<Kind, Vec<usize>>,
     by_subject: BTreeMap<(Kind, String), Vec<usize>>,
+    acts: BTreeMap<String, Vec<usize>>,
+    keyed: BTreeMap<TurnKey, Keyed>,
+    chat: BTreeMap<String, u64>,
+    pub links: BTreeMap<Pair, Linked>,
+    pairs: BTreeMap<String, BTreeSet<Pair>>,
+    pub proposed: BTreeSet<Pair>,
+    groups: Groups,
+    aged: BTreeMap<(String, i64), Vec<usize>>,
+    undo: Vec<Undo>,
+}
+
+/// The grade events that time gives (section 7.2).
+pub(crate) const AGE: [&str; 4] = ["fade-tick", "rolled-off", "expired", "faded"];
+
+/// An age event's record and the period its stamp reads in: the key an
+/// age event holds back another by (reading 25).
+fn aged_key(e: &Entry) -> Option<(String, i64)> {
+    if e.kind() != Kind::Grade || !AGE.contains(&text(e.inline(), "event").unwrap_or_default()) {
+        return None;
+    }
+    let stamp = RunStamp::from_data(&e.record.data)?;
+    Some((e.subject().to_string(), stamp.period.0))
+}
+
+/// The session a chat setting with capture on names, which resolves its
+/// cards (reading 15).
+pub(crate) fn chat_session(e: &Entry) -> Option<&str> {
+    let i = e.inline();
+    if e.kind() != Kind::Setting {
+        return None;
+    }
+    if text(i, "applies-to") == Some("chat") && text(i, "capture") == Some("on") {
+        return texts(i, "session").first().copied();
+    }
+    None
+}
+
+/// The records an act names, its subject and `with`, each once.
+fn act_names(e: &Entry) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for r in std::iter::once(e.subject()).chain(texts(e.inline(), "with")) {
+        if !out.contains(&r) {
+            out.push(r);
+        }
+    }
+    out
+}
+
+/// A turn's key and prompt (reading 16).
+fn turn_key(e: &Entry) -> (TurnKey, Vec<String>) {
+    let data = &e.record.data;
+    let owned = |m: &str| text(data, m).map(str::to_string);
+    let prompt = texts(data, "prompt")
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    ((owned("client"), owned("session"), owned("turn")), prompt)
 }
 
 impl Log {
@@ -223,7 +335,11 @@ impl Log {
     }
 
     /// The items of one kind whose subject is `key`, in log order.
-    pub fn of_subject<'a>(&'a self, kind: Kind, key: &str) -> impl Iterator<Item = &'a Entry> + 'a {
+    pub fn of_subject<'a>(
+        &'a self,
+        kind: Kind,
+        key: &str,
+    ) -> impl DoubleEndedIterator<Item = &'a Entry> + 'a {
         self.by_subject
             .get(&(kind, key.to_string()))
             .into_iter()
@@ -246,6 +362,114 @@ impl Log {
     pub fn at(&self, seq: u64) -> Option<&Entry> {
         let i = self.entries.binary_search_by_key(&seq, |e| e.seq).ok()?;
         self.entries.get(i)
+    }
+
+    /// The acts that name a record, as subject or in `with`, in log
+    /// order.
+    pub fn acts_naming<'a>(&'a self, rid: &str) -> impl Iterator<Item = &'a Entry> + 'a {
+        self.acts
+            .get(rid)
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.entries[i])
+    }
+
+    /// The turns of a turn key, and how many name each prompt.
+    pub fn keyed(&self, key: &TurnKey) -> Option<&Keyed> {
+        self.keyed.get(key)
+    }
+
+    /// A record's age events whose stamp reads in `period`, in log order.
+    pub fn aged<'a>(&'a self, rid: &str, period: i64) -> impl Iterator<Item = &'a Entry> + 'a {
+        self.aged
+            .get(&(rid.to_string(), period))
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.entries[i])
+    }
+
+    /// The seq of the first chat setting with capture on that names a
+    /// session (reading 15).
+    pub fn chat_on(&self, session: &str) -> Option<u64> {
+        self.chat.get(session).copied()
+    }
+
+    /// The pairs a record is in, each with its latest link event.
+    pub fn pairs_of<'a>(&'a self, rid: &str) -> impl Iterator<Item = (&'a Pair, &'a Linked)> + 'a {
+        self.pairs
+            .get(rid)
+            .into_iter()
+            .flatten()
+            .filter_map(|p| self.links.get(p).map(|l| (p, l)))
+    }
+
+    /// A turn's copy group as of the head, in log order, or none when no
+    /// witness joins it to another turn.
+    pub fn copies(&self, rid: &str) -> &[String] {
+        self.groups
+            .of
+            .get(rid)
+            .and_then(|k| self.groups.members.get(k))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    fn seq_of(&self, id: &str) -> u64 {
+        self.get(id).map_or(0, |e| e.seq)
+    }
+
+    /// Joins the two turns a witness names, unless it is a display
+    /// witness, a turn's own.
+    fn join(&mut self, a: &str, b: &str) -> Option<Joined> {
+        if a == b {
+            return None;
+        }
+        let mut joined = Joined::default();
+        for x in [a, b] {
+            if !self.groups.of.contains_key(x) {
+                self.groups.of.insert(x.to_string(), x.to_string());
+                self.groups
+                    .members
+                    .insert(x.to_string(), vec![x.to_string()]);
+                joined.created.push(x.to_string());
+            }
+        }
+        let ka = self.groups.of.get(a).cloned().unwrap_or_default();
+        let kb = self.groups.of.get(b).cloned().unwrap_or_default();
+        if ka != kb {
+            // The group whose first turn is the later moves into the other.
+            let (kept, moved) = if self.seq_of(&ka) <= self.seq_of(&kb) {
+                (ka, kb)
+            } else {
+                (kb, ka)
+            };
+            let turns = self.groups.members.remove(&moved).unwrap_or_default();
+            for t in &turns {
+                self.groups.of.insert(t.clone(), kept.clone());
+            }
+            let mut all = self.groups.members.remove(&kept).unwrap_or_default();
+            all.extend(turns.iter().cloned());
+            all.sort_by_key(|t| self.seq_of(t));
+            self.groups.members.insert(kept.clone(), all);
+            joined.merged = Some((kept, moved, turns));
+        }
+        Some(joined)
+    }
+
+    /// Takes a witness's join back.
+    fn unjoin(&mut self, joined: Joined) {
+        if let Some((kept, moved, turns)) = joined.merged {
+            if let Some(all) = self.groups.members.get_mut(&kept) {
+                all.retain(|t| !turns.contains(t));
+            }
+            for t in &turns {
+                self.groups.of.insert(t.clone(), moved.clone());
+            }
+            self.groups.members.insert(moved, turns);
+        }
+        for x in joined.created.iter().rev() {
+            self.groups.of.remove(x);
+            self.groups.members.remove(x);
+        }
     }
 
     /// The item, checked in section 3.1's order, with whether it joins the
@@ -400,6 +624,68 @@ impl Log {
             .entry((e.kind(), e.subject().to_string()))
             .or_default()
             .push(at);
+        let mut undo = Undo::default();
+        match e.kind() {
+            Kind::Act => {
+                for r in act_names(&e) {
+                    self.acts.entry(r.to_string()).or_default().push(at);
+                }
+            }
+            Kind::Turn => {
+                let (key, prompt) = turn_key(&e);
+                let k = self.keyed.entry(key).or_default();
+                k.turns.push(at);
+                *k.prompts.entry(prompt).or_default() += 1;
+            }
+            Kind::Setting => {
+                if let Some(session) = chat_session(&e) {
+                    if !self.chat.contains_key(session) {
+                        self.chat.insert(session.to_string(), e.seq);
+                        undo.chat = Some(session.to_string());
+                    }
+                }
+            }
+            Kind::Link => {
+                if let Some((a, b)) = e.subject().split_once(',') {
+                    let pair = (a.to_string(), b.to_string());
+                    let state = text(e.inline(), "state").unwrap_or_default().to_string();
+                    if state == "proposed" {
+                        self.proposed.insert(pair.clone());
+                    } else {
+                        self.proposed.remove(&pair);
+                    }
+                    let was = self.links.insert(
+                        pair.clone(),
+                        Linked {
+                            seq: e.seq,
+                            state,
+                            id: e.id.clone(),
+                            at: e.record.at.clone(),
+                        },
+                    );
+                    for r in [a, b] {
+                        self.pairs
+                            .entry(r.to_string())
+                            .or_default()
+                            .insert(pair.clone());
+                    }
+                    undo.link = Some((pair, was));
+                }
+            }
+            Kind::Witness => {
+                if let Some(copy) = text(e.inline(), "copy") {
+                    let (a, b) = (e.subject().to_string(), copy.to_string());
+                    undo.joined = self.join(&a, &b);
+                }
+            }
+            Kind::Grade => {
+                if let Some(key) = aged_key(&e) {
+                    self.aged.entry(key).or_default().push(at);
+                }
+            }
+            _ => {}
+        }
+        self.undo.push(undo);
         self.entries.push(e);
     }
 
@@ -408,6 +694,68 @@ impl Log {
         let Some(e) = self.entries.pop() else {
             return;
         };
+        let undo = self.undo.pop().unwrap_or_default();
+        match e.kind() {
+            Kind::Act => {
+                for r in act_names(&e) {
+                    pop_from(&mut self.acts, r);
+                }
+            }
+            Kind::Turn => {
+                let (key, prompt) = turn_key(&e);
+                if let Some(k) = self.keyed.get_mut(&key) {
+                    k.turns.pop();
+                    if let Some(n) = k.prompts.get_mut(&prompt) {
+                        *n -= 1;
+                        if *n == 0 {
+                            k.prompts.remove(&prompt);
+                        }
+                    }
+                    if k.turns.is_empty() {
+                        self.keyed.remove(&key);
+                    }
+                }
+            }
+            Kind::Grade => {
+                if let Some(key) = aged_key(&e) {
+                    if let Some(list) = self.aged.get_mut(&key) {
+                        list.pop();
+                        if list.is_empty() {
+                            self.aged.remove(&key);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        if let Some(session) = undo.chat {
+            self.chat.remove(&session);
+        }
+        if let Some((pair, was)) = undo.link {
+            self.proposed.remove(&pair);
+            match was {
+                Some(l) => {
+                    if l.state == "proposed" {
+                        self.proposed.insert(pair.clone());
+                    }
+                    self.links.insert(pair, l);
+                }
+                None => {
+                    self.links.remove(&pair);
+                    for r in [&pair.0, &pair.1] {
+                        if let Some(set) = self.pairs.get_mut(r.as_str()) {
+                            set.remove(&pair);
+                            if set.is_empty() {
+                                self.pairs.remove(r.as_str());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(joined) = undo.joined {
+            self.unjoin(joined);
+        }
         self.by_id.remove(&e.id);
         // An index left empty goes too, so the log is the one before.
         if let Some(list) = self.by_kind.get_mut(&e.kind()) {
@@ -428,6 +776,17 @@ impl Log {
             _ => {
                 self.batches.pop();
             }
+        }
+    }
+}
+
+/// Takes the last position out of a record's list, and the list once
+/// empty.
+fn pop_from(lists: &mut BTreeMap<String, Vec<usize>>, key: &str) {
+    if let Some(list) = lists.get_mut(key) {
+        list.pop();
+        if list.is_empty() {
+            lists.remove(key);
         }
     }
 }

@@ -1509,7 +1509,7 @@ test = { package = "pneuma-state", target = "vectors", name = "every_scripted_se
 
 [[mutant]]
 name = "state: a card's session resolves on a project setting"
-file = "crates/pneuma-state/src/fold.rs"
+file = "crates/pneuma-state/src/log.rs"
 old = 'if text(i, "applies-to") == Some("chat") && text(i, "capture") == Some("on") {'
 new = 'if text(i, "applies-to") == Some("project") && text(i, "capture") == Some("on") {'
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
@@ -1656,46 +1656,67 @@ new = '.link_facts(&in_order(order, v)).ok().filter(|_| pneuma_evidence::canon::
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_in_every_order_of_its_lists_gives_the_same_fold" }
 
 [[mutant]]
-name = "state: a refused item leaves what the fold kept whole from it"
+name = "state: a refused item leaves what the layered fold changed as it went"
 file = "crates/pneuma-state/src/state.rs"
-old = "self.runs.forget_from(seq);"
-new = "let _ = seq;"
-test = { package = "pneuma-state", target = "props", name = "t17_a_refused_item_s_batch_is_not_kept_for_the_item_logged_at_its_seq" }
+old = "self.refold();"
+new = "let _ = 0;"
+test = { package = "pneuma-state", target = "layered", name = "t27_a_refused_item_that_opens_a_period_leaves_the_schedule_as_it_was" }
 
 [[mutant]]
-name = "state: a refused item's seq leaves the kept batches that end at it"
-file = "crates/pneuma-state/src/fold.rs"
-old = "self.batches.truncate(held);"
-new = "let _ = held;"
-test = { package = "pneuma-state", target = "lib", name = "fold::tests::a_refused_item_s_seq_takes_what_was_kept_whole_from_it" }
-
-[[mutant]]
-name = "state: a refused item's seq leaves the kept places that read it"
-file = "crates/pneuma-state/src/fold.rs"
-old = ".retain(|_, (read, _)| read.iter().all(|(at, _)| *at < seq));"
-new = ".retain(|_, (read, _)| read.iter().any(|(at, _)| *at < seq));"
-test = { package = "pneuma-state", target = "lib", name = "fold::tests::a_refused_item_s_seq_takes_what_was_kept_whole_from_it" }
-
-[[mutant]]
-name = "state: a kept batch's evidence is taken after more items join the batch"
-file = "crates/pneuma-state/src/fold.rs"
-old = ".is_some_and(|b| (b.first, b.last) == (k.first, k.last));"
-new = ".is_some_and(|b| b.first == k.first);"
+name = "state: a place claim leaves its record's place as it was"
+file = "crates/pneuma-state/src/layers.rs"
+old = "placing.insert(subject.clone());"
+new = "let _ = &placing;"
 test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
 
 [[mutant]]
-name = "state: a kept place is taken after its record's claims change"
-file = "crates/pneuma-state/src/fold.rs"
-old = "if *was == read_items {"
-new = "if was.first() == read_items.first() {"
+name = "state: a record's period of change comes a period late"
+file = "crates/pneuma-state/src/layers.rs"
+old = "if at > now.0 {"
+new = "if at >= now.0 {"
 test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
 
 [[mutant]]
-name = "state: the fold one item at a time keeps no batch's evidence whole"
-file = "crates/pneuma-state/src/fold.rs"
-old = "runs.batches.truncate(same);"
-new = "runs.batches.truncate(same); from = 0; out.clear(); counted.clear(); runs.batches.clear();"
+name = "state: an Established record is scheduled for its first fade tick only"
+file = "crates/pneuma-state/src/layers.rs"
+old = "multiple_from(start.max(1).max(age.saturating_add(1)), every)"
+new = "multiple_from(start.max(1), every)"
 test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: the standing run does not run again when a listed record's counts change"
+file = "crates/pneuma-state/src/layers.rs"
+old = "if l.involved.contains(rid)"
+new = "if false && l.involved.contains(rid)"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: a taint flag leaves its own turn as it was"
+file = "crates/pneuma-state/src/layers.rs"
+old = "r.seq >= from"
+new = "r.seq > from"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: an age event held back is not asked again in the next period"
+file = "crates/pneuma-state/src/layers.rs"
+old = "recheck.extend(l.held.iter().cloned());"
+new = "let _ = &recheck;"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: a pair whose record moved is not decided again"
+file = "crates/pneuma-state/src/layers.rs"
+old = "l.moved.insert(pair.clone());"
+new = "let _ = pair;"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: a record stays due once its events are written"
+file = "crates/pneuma-state/src/layers.rs"
+old = "l.pending.remove(&v.seq.0);"
+new = "let _ = v;"
+test = { package = "pneuma-state", target = "layered", name = "t27_an_item_s_work_does_not_grow_with_the_log" }
 
 [[mutant]]
 name = "state: due_events folds its list in the head's write batch"
@@ -1728,24 +1749,22 @@ test = { package = "pneuma-state", target = "vectors", name = "every_scripted_se
 [[mutant]]
 name = "state: an act counts from the last seq of its day"
 file = "crates/pneuma-state/src/fold.rs"
-old = """
-.entry(day)
-                    .or_insert(e.seq);"""
-new = ".insert(day, e.seq);"
+old = "days[slot].entry(day_of(e.time)).or_insert(e.seq);"
+new = "days[slot].insert(day_of(e.time), e.seq);"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
 
 [[mutant]]
 name = "state: an also change is a move"
-file = "crates/pneuma-state/src/state.rs"
-old = "if old.place != new.place {"
-new = "if old.place != new.place || old.also != new.also {"
+file = "crates/pneuma-state/src/fold.rs"
+old = "    old.place != new.place\n}"
+new = "    old.place != new.place || old.also != new.also\n}"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
 
 [[mutant]]
 name = "state: a record's erasure counts from its last erasure"
 file = "crates/pneuma-state/src/fold.rs"
-old = "out.entry(e.subject().to_string()).or_insert(e.seq);"
-new = "out.insert(e.subject().to_string(), e.seq);"
+old = "log.of_subject(Kind::Erasure, rid).map(|e| e.seq).min()"
+new = "log.of_subject(Kind::Erasure, rid).map(|e| e.seq).max()"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
 
 [[mutant]]

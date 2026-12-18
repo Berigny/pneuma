@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use pneuma_decide::{Admission, How, LinkState, Outcome};
+use pneuma_decide::{Admission, How, LinkState, Outcome, Shipped};
 use pneuma_evidence::json::Value;
 use pneuma_evidence::time;
 use pneuma_grade::{product, Grade, Graded, RecallState};
@@ -16,9 +16,9 @@ use pneuma_profile::{
 };
 
 use crate::error::{Refusal, StateError};
-use crate::fold::{every_order, Derived, Fold, Linked};
+use crate::fold::{every_order, Derived, Final, Fold};
 use crate::json::{list, n, obj, s, strings, with};
-use crate::log::{text, texts, Entry};
+use crate::log::{text, texts, Entry, Linked, Log, Pair};
 use crate::order::in_order;
 use crate::state::{RecordView, State};
 
@@ -30,9 +30,6 @@ pub(crate) const LINEAGE: [&str; 5] = [
     "marked-disputed",
     "restored",
 ];
-
-/// The grade events that time gives (section 7.2).
-const AGE: [&str; 4] = ["fade-tick", "rolled-off", "expired", "faded"];
 
 /// A link event's `because`, by the rule that decided it (decide
 /// contract, reading 62).
@@ -120,15 +117,25 @@ impl State {
         Ok(out)
     }
 
-    /// The events due as of this fold's head, each read at `read`.
+    /// The events due as of this fold's head, each read at `read`: the
+    /// scratch fold asks each record, the layered fold only those it keeps
+    /// as having an event due, in log order either way.
     fn due_at(&self, read: &Read) -> Result<Vec<Record>, Refusal> {
         let d = self
             .derived
             .as_ref()
             .ok_or_else(|| failed(read.seq, "an empty fold derives nothing"))?;
         let mut out = Vec::new();
-        for v in self.records() {
-            self.grade_events(d, v, read, &mut out)?;
+        if self.scratch {
+            for v in self.records() {
+                self.grade_events(d, v, read, &mut out)?;
+            }
+        } else {
+            for rid in self.layers.pending.values() {
+                if let Some(v) = self.index.get(rid).and_then(|&i| self.views.get(i)) {
+                    self.grade_events(d, v, read, &mut out)?;
+                }
+            }
         }
         self.link_events(d, read, &mut out)?;
         Ok(out)
@@ -235,19 +242,13 @@ impl State {
         out: &mut Vec<Record>,
     ) -> Result<(), Refusal> {
         let head = read.seq;
-        let now = read.period;
         let rid = v.record.as_str();
         let f = &d.finals[rid];
-        let logged: Vec<&Entry> = self.log.of_subject(Kind::Grade, rid).collect();
-        let last = logged.last().copied();
-        let mut prev = last.map(|e| Prev {
+        let plan = plan(&self.log, self.shipped, f, v, read.period, head)?;
+        let mut prev = plan.last.map(|e| Prev {
             id: e.id.clone(),
             at: e.record.at.clone(),
         });
-        let mut names: Vec<&str> = logged
-            .iter()
-            .map(|e| text(e.inline(), "event").unwrap_or_default())
-            .collect();
         let c = v.counts;
         let inline = |event: &str| {
             Data::map([
@@ -272,9 +273,7 @@ impl State {
             kind: SubjectType::Record,
             key: rid.to_string(),
         };
-        let base_ticks;
-        let was = last.map(|e| was_graded(e, head)).transpose()?;
-        if let Some(lineage) = lineage_name(was, f.graded, f.demoted, f.disputed) {
+        if let Some(lineage) = plan.lineage {
             let mut conclusions = Vec::new();
             for (pred, on) in [("demoted", f.demoted), ("disputed", f.disputed)] {
                 if !on {
@@ -319,47 +318,8 @@ impl State {
                 at: e.at.clone(),
             });
             out.push(e);
-            names.push(lineage);
-            base_ticks = v.ticks;
-        } else {
-            base_ticks = last
-                .and_then(|e| text(e.inline(), "ticks"))
-                .and_then(parse_decimal)
-                .ok_or_else(|| failed(head, "the latest grade event's ticks are no decimal"))?;
         }
-        // The age events since the latest lineage event.
-        let since: Vec<&str> = names
-            .iter()
-            .rev()
-            .take_while(|n| !LINEAGE.contains(n))
-            .copied()
-            .collect();
-        let out_of_recall = [
-            RecallState::RolledOff,
-            RecallState::Expired,
-            RecallState::Faded,
-        ];
-        let age = if out_of_recall.contains(&v.state) {
-            Some(v.state.name()).filter(|name| !since.contains(name))
-        } else if v.ticks > base_ticks {
-            Some("fade-tick")
-        } else {
-            None
-        };
-        // An age event is keyed by its record, period and the decay set's
-        // hash: one the log holds for this period holds back another until
-        // the next (reading 25).
-        let decay = self.shipped.decay.set();
-        let keyed = logged.iter().any(|e| {
-            AGE.contains(&text(e.inline(), "event").unwrap_or_default())
-                && RunStamp::from_data(&e.record.data).is_some_and(|s| {
-                    s.period == now
-                        && s.rules
-                            .iter()
-                            .any(|r| r.set == decay.id() && r.hash == decay.hash())
-                })
-        });
-        if let Some(age) = age.filter(|_| !keyed) {
+        if let Some(age) = plan.age.filter(|_| !plan.keyed) {
             let stamp = self.stamp(read, &[Set::Decay], false, Vec::new());
             out.push(State::event(
                 read,
@@ -378,9 +338,17 @@ impl State {
     /// records moved after its latest event, confirmed again or retired.
     fn link_events(&self, d: &Derived, read: &Read, out: &mut Vec<Record>) -> Result<(), Refusal> {
         let head = read.seq;
-        let links = &d.links;
-        let moved = moved_pairs(links, &self.moves);
-        let proposed = proposed_pairs(links);
+        let links = &self.log.links;
+        // The scratch fold reads the moved and proposed pairs from the log
+        // and the moves; the layered fold keeps them as they change.
+        let (moved, proposed) = if self.scratch {
+            (moved_pairs(links, &self.moves), proposed_pairs(links))
+        } else {
+            (
+                self.layers.moved.iter().collect(),
+                self.log.proposed.iter().collect(),
+            )
+        };
         let pairs = decided(&moved, &proposed, |r| {
             d.places.get(r).is_some_and(Option::is_some)
         });
@@ -412,8 +380,17 @@ impl State {
                 None => e,
             }
         });
+        // The uses between the records, from the evidence batches that name
+        // them, in batch order.
+        let batches: BTreeSet<usize> = involved
+            .iter()
+            .flat_map(|r| d.evidence.naming(r).map(|(b, _, _)| b))
+            .collect();
         let mut uses: Vec<(&str, &str)> = Vec::new();
-        for (_, _, got) in &d.evidence {
+        for b in batches {
+            let Some((_, got)) = d.evidence.batches.get(&b) else {
+                continue;
+            };
             for u in &got.uses {
                 let pair = (u.reply.as_str(), u.record.as_str());
                 if verified(u) && inside(pair.0) && inside(pair.1) && !uses.contains(&pair) {
@@ -421,8 +398,13 @@ impl State {
                 }
             }
         }
+        // The acts that name the records, in log order.
+        let acts: BTreeMap<u64, &Entry> = involved
+            .iter()
+            .flat_map(|r| self.log.acts_naming(r).map(|e| (e.seq, e)))
+            .collect();
         let mut joint = Vec::new();
-        for e in self.log.of(Kind::Act) {
+        for e in acts.into_values() {
             let i = e.inline();
             // Each record once: an act whose `with` names its own subject
             // names it once (reading 14).
@@ -460,10 +442,9 @@ impl State {
             (
                 "moves",
                 list(
-                    self.moves
-                        .iter()
-                        .filter(|(r, _)| inside(r))
-                        .map(|(r, seq)| obj([("record", s(r.as_str())), ("seq", n(*seq))])),
+                    self.moves_of(&involved, d)
+                        .into_iter()
+                        .map(|(r, seq)| obj([("record", s(r)), ("seq", n(seq))])),
                 ),
             ),
             (
@@ -485,14 +466,13 @@ impl State {
             ("joint_uses", list(joint)),
             ("taints", fold.taints(None)),
         ]);
-        self.decide_links(d, read, &batch, &moved, out)
+        self.decide_links(read, &batch, &moved, out)
     }
 
     /// Runs the links set over a batch and writes an event for each pair it
     /// confirms or retires.
     fn decide_links(
         &self,
-        d: &Derived,
         read: &Read,
         batch: &Value,
         moved: &BTreeSet<&(String, String)>,
@@ -545,7 +525,7 @@ impl State {
                 rules: change.by.clone(),
                 overturns: Vec::new(),
             };
-            let Some(Linked { id, at, .. }) = d.links.get(&pair) else {
+            let Some(Linked { id, at, .. }) = self.log.links.get(&pair) else {
                 return Err(failed(
                     head,
                     format!("the links set decided a pair with no link: {a},{b}"),
@@ -572,8 +552,118 @@ impl State {
     }
 }
 
-/// A pair of records, the lower id first, as a link event names them.
-type Pair = (String, String);
+impl State {
+    /// The moves of the records, in the order the fold made them: by seq,
+    /// then in log order of the records. The scratch fold reads them from
+    /// every move; the layered fold from each record's own.
+    fn moves_of<'a>(&'a self, records: &[&'a String], d: &Derived) -> Vec<(&'a str, u64)> {
+        if self.scratch {
+            return self
+                .moves
+                .iter()
+                .filter(|(r, _)| records.contains(&r))
+                .map(|(r, seq)| (r.as_str(), *seq))
+                .collect();
+        }
+        let mut out: Vec<(u64, u64, &str)> = Vec::new();
+        for r in records {
+            let at = d.recs.get(*r).map_or(0, |x| x.seq);
+            for seq in self.layers.moves_of.get(*r).into_iter().flatten() {
+                out.push((*seq, at, r.as_str()));
+            }
+        }
+        out.sort_unstable();
+        out.into_iter().map(|(seq, _, r)| (r, seq)).collect()
+    }
+}
+
+/// What a record's grade events call for as of the head, in period `now`
+/// (section 7.2): its latest grade event, the lineage event due, if any,
+/// the age event its recall state or ticks call for, if any, and whether
+/// an age event of the period holds that back (reading 25).
+pub(crate) struct Plan<'a> {
+    last: Option<&'a Entry>,
+    lineage: Option<&'static str>,
+    age: Option<&'static str>,
+    keyed: bool,
+}
+
+impl Plan<'_> {
+    /// Whether the record has an event due.
+    pub(crate) fn due(&self) -> bool {
+        self.lineage.is_some() || (self.age.is_some() && !self.keyed)
+    }
+
+    /// Whether the record's age event waits for the next period.
+    pub(crate) fn held(&self) -> bool {
+        self.age.is_some() && self.keyed
+    }
+}
+
+/// A record's [`Plan`], read from its view, its grades and the grade
+/// events the log holds of it: the latest, those since the latest lineage
+/// event, and those stamped in the period.
+pub(crate) fn plan<'a>(
+    log: &'a Log,
+    shipped: &Shipped,
+    f: &Final,
+    v: &RecordView,
+    now: Period,
+    head: u64,
+) -> Result<Plan<'a>, Refusal> {
+    let rid = v.record.as_str();
+    let last = log.of_subject(Kind::Grade, rid).next_back();
+    let was = last.map(|e| was_graded(e, head)).transpose()?;
+    let lineage = lineage_name(was, f.graded, f.demoted, f.disputed);
+    let name = |e: &'a Entry| text(e.inline(), "event").unwrap_or_default();
+    // The age events since the latest lineage event, and the ticks the
+    // latest grade event recorded, unless a lineage event is due.
+    let (base_ticks, since): (u64, Vec<&str>) = if lineage.is_some() {
+        (v.ticks, Vec::new())
+    } else {
+        let base = last
+            .and_then(|e| text(e.inline(), "ticks"))
+            .and_then(parse_decimal)
+            .ok_or_else(|| failed(head, "the latest grade event's ticks are no decimal"))?;
+        let since = log
+            .of_subject(Kind::Grade, rid)
+            .rev()
+            .map(name)
+            .take_while(|n| !LINEAGE.contains(n))
+            .collect();
+        (base, since)
+    };
+    let out_of_recall = [
+        RecallState::RolledOff,
+        RecallState::Expired,
+        RecallState::Faded,
+    ];
+    let age = if out_of_recall.contains(&v.state) {
+        Some(v.state.name()).filter(|name| !since.contains(name))
+    } else if v.ticks > base_ticks {
+        Some("fade-tick")
+    } else {
+        None
+    };
+    // An age event is keyed by its record, period and the decay set's
+    // hash: one the log holds for this period holds back another until
+    // the next (reading 25).
+    let decay = shipped.decay.set();
+    let keyed = log.aged(rid, now.0).any(|e| {
+        RunStamp::from_data(&e.record.data).is_some_and(|s| {
+            s.period == now
+                && s.rules
+                    .iter()
+                    .any(|r| r.set == decay.id() && r.hash == decay.hash())
+        })
+    });
+    Ok(Plan {
+        last,
+        lineage,
+        age,
+        keyed,
+    })
+}
 
 /// The pairs whose latest link event is `confirmed` and one of whose
 /// records moved after it (section 7.3).
