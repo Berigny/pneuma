@@ -1,5 +1,9 @@
 # E09-T06 · The layered fold
 
+## Closed
+
+Closed on 2026-12-18 on CI run 50232176271 at `d7120ae`, the merge into main, where all ten jobs passed. The Mac timings and the cargo-mutants runs were made on the owner's Mac and are listed under their claims' `checks`; CI's scale run at 50,000 records follows in E09-T03.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Unpinned until the ticket closes. At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -135,7 +139,3 @@ The recount after its fold writes the events due, 200 to a batch; that writing i
 At 16,000 records the capture wait's p95 is past 250 ms, and the fold is not why: of its parts, the idle batch the capture waits for, written by the vault, is 185 ms at p95, the fold of what the log gained 37 ms, and the capture's own batch 102 ms. Twenty-five of the two hundred samples wait for a full idle batch of 200 events, so the p95 falls among them. Whether that holds on CI's runner at 50,000 records is E09-T03's scale run.
 
 **Mutants.** `cargo mutants -p pneuma-state --in-diff` over the change, on the Mac: the first run, over `b2bc592`, found 339 mutants, caught 291, 16 did not build and 32 were missed. Each missed one is dealt with: the tests above kill most; the join's choice of which group's key stays, the turn-key check after a turn's own key and the link count's loop over a pair's two records were each written more simply, so their mutants are gone; and two are excluded in `.cargo/mutants.toml` as equivalent, with their reasons: the taint test's seq comparison, beside the like ones already excluded, since a taint and the record it taints never share a seq; and the evidence batch's check that a later citation is not counted twice, which the evidence set's own rule makes sure of first. The second run, over the change as pushed less the last unit test's strengthening, found 336, caught 319, 16 did not build and 1 was missed, the unjoin's `retain` test, which the strengthened witness test kills. `python3 tools/hand_mutants.py state:` kills all 43 of the hand list's state mutants.
-
-## Closed
-
-Closed on 2026-12-18 on CI run 50232176271 at `d7120ae`, the merge into main, where all ten jobs passed. The Mac timings and the cargo-mutants runs were made on the owner's Mac and are listed under their claims' `checks`; CI's scale run at 50,000 records follows in E09-T03.
