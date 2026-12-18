@@ -9,64 +9,65 @@ trace = "ticket-walk/0"
 subject = "task:layered-fold"
 context = "epic-09"
 goal = "The fold one item at a time derives only what an item can change, so an item's work follows what the person is doing now and not the length of the log, with every answer as it was. Origin: gate C's entry of 2026-12-17, where the recount's cost per item grew from 6.3 ms over 3,734 items to 95.6 ms over 12,027, and the owner's decision of 2026-12-18, 'Yes, build it this way'."
+commit = "d7120aed767cfba15d70e784c130345c3fa84ab6"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-09-settled-and-scheduled"
 says = "A settled record (Durable, Collapsed, rolled off or expired) is left as it is until an item names it or reads it, and every other record carries the period at which its view next changes by itself, in a schedule by period, in order; when the head's period moves on, the fold builds again the view of each record whose period has come, and only those."
-artifacts = [{ path = "crates/pneuma-state/src/layers.rs" },
-             { path = "docs/contracts/state.md", section = "Readings" }]
+artifacts = [{ path = "crates/pneuma-state/src/layers.rs", sha256 = "05ff7cd7678dd0a54f14fd8b114d7e127d6180491d208aa15765d98126cf4c65" },
+             { path = "docs/contracts/state.md", section = "Readings", sha256 = "5b7ef868df4e93790d585f3ea979a25297b15a22d446e9d3987afa2570fc293e" }]
 checks = [{ command = "cargo test --locked -p pneuma-state --test layered", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }, { run = "50232176271", job = "no-network" }]
 
 [[claim]]
 id = "rule-09-09-what-an-item-derives"
 says = "An item derives the records it names, those whose period has come and those whose items, place, links in force or standing read what it changed, by the dependencies reading 61 lists; the standing run runs again only when its input changes; and which records have an event due is kept as it changes, so due_events gives what it gave before."
-artifacts = [{ path = "crates/pneuma-state/src/layers.rs" },
-             { path = "crates/pneuma-state/src/log.rs" },
-             { path = "crates/pneuma-state/src/fold.rs" },
-             { path = "crates/pneuma-state/src/due.rs" },
-             { path = "crates/pneuma-state/src/state.rs" },
-             { path = "docs/contracts/state.md", section = "Readings" }]
+artifacts = [{ path = "crates/pneuma-state/src/layers.rs", sha256 = "05ff7cd7678dd0a54f14fd8b114d7e127d6180491d208aa15765d98126cf4c65" },
+             { path = "crates/pneuma-state/src/log.rs", sha256 = "3e1f00c1ef0174140efcd8970463f280a7f6d039c5859165559460312a234858" },
+             { path = "crates/pneuma-state/src/fold.rs", sha256 = "e32d070f775ddd2dac1f7a3f9585b5425a4bdeb8e9adb8cb3cb8e9b3693cedae" },
+             { path = "crates/pneuma-state/src/due.rs", sha256 = "29edb60798a08f8e9b662475801df10002d9c9e4622b1c2ffba9a00a83ec49ce" },
+             { path = "crates/pneuma-state/src/state.rs", sha256 = "f867d39a8799196903bd2278d09b0fb702169f59656488017a3dd14b1b41e08a" },
+             { path = "docs/contracts/state.md", section = "Readings", sha256 = "5b7ef868df4e93790d585f3ea979a25297b15a22d446e9d3987afa2570fc293e" }]
 checks = [{ command = "cargo test --locked -p pneuma-state", by = "local" },
           { command = "cargo test --locked --release -p pneuma-state", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }, { run = "50232176271", job = "no-network" }]
 
 [[claim]]
 id = "rule-09-09-no-outcome-changes"
 says = "No outcome changes: every vector, every generator's --check and the Python reference are as they were, and T13 to T26 pass unchanged, T17's fold one item at a time equal to the scratch fold at every seq of every vector log, due events byte for byte and refused items taken back."
-artifacts = [{ path = "crates/pneuma-state/tests/props.rs" },
-             { path = "crates/pneuma-state/tests/vectors.rs" },
-             { path = "tools/ref/state.py" },
-             { path = "spikes/vectors/state/sessions.json" }]
+artifacts = [{ path = "crates/pneuma-state/tests/props.rs", sha256 = "4bd5b533ac69b3e2026f00bc5b9f74e59c843084820c7fe75b55e570a7117c90" },
+             { path = "crates/pneuma-state/tests/vectors.rs", sha256 = "94934c7e335aa3dd487c18988e33f2e775ccc8295e4c3ea0caa502ddc2ca3c58" },
+             { path = "tools/ref/state.py", sha256 = "0740c429456fa9c4ef7bdd597c86776c78e5169ada833fed210ac338ae53e1d1" },
+             { path = "spikes/vectors/state/sessions.json", sha256 = "7eb30549c2a2963aca1921d701df2c6efe67a2b5d7c7bdba7220fb86e2508628" }]
 checks = [{ command = "python3 tools/check_vectors.py", by = "local" },
           { command = "git diff --exit-code origin/main -- tools/ref spikes/vectors crates/pneuma-state/tests/props.rs crates/pneuma-state/tests/vectors.rs", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }, { run = "50232176271", job = "vectors" }]
 
 [[claim]]
 id = "rule-09-09-work-counted"
 says = "A count test, T27, shows each item's work (records derived, views built, evidence and place batches built, standing runs) bounded by what it touches and not growing over sixty periods of scripted sessions, while a scratch fold's grows with the log; the views built because a period came are each one that changed."
-artifacts = [{ path = "crates/pneuma-state/tests/layered.rs" },
-             { path = "docs/contracts/state.md", section = "Readings" }]
+artifacts = [{ path = "crates/pneuma-state/tests/layered.rs", sha256 = "69a9349cc2af30cde3ec7731d9a769392fffdc8391a1ff4e2b2de40c3f899108" },
+             { path = "docs/contracts/state.md", section = "Readings", sha256 = "5b7ef868df4e93790d585f3ea979a25297b15a22d446e9d3987afa2570fc293e" }]
 checks = [{ command = "cargo test --locked -p pneuma-state --test layered", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }, { run = "50232176271", job = "no-network" }]
 
 [[claim]]
 id = "rule-09-09-mac-timings"
 says = "The recount and the capture wait are measured on the owner's Mac in release builds at 2,000, 4,000 and 8,000 records with seed 193, before and after the change, with the machine's load, and recorded in this ticket's Result."
-artifacts = [{ path = "development/epics/epic-09-scale-and-gate-c/tickets/E09-T06-layered-fold.md", section = "Result" }]
+artifacts = [{ path = "development/epics/epic-09-scale-and-gate-c/tickets/E09-T06-layered-fold.md", section = "Result", sha256 = "d29f4df3d0c3ac0dad0457531969d353948a5252e55cbc1b3b299530b4a56a74" }]
 checks = [{ command = "target/release/pneuma-time-recount and pneuma-time-capture-wait --records <n> --seed 193 on copies of one vault, before and after", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }]
 
 [[claim]]
 id = "rule-09-01-ci-mutants-readings"
 says = "CI is green, cargo mutants over the change and the hand list's state entries find no unexplained mutant, the state contract records the layered fold as its reading 61, and the owner's decision is in docs/decisions.md."
-artifacts = [{ path = "docs/decisions.md", section = "Owner's decision: gate C's amendment, a layered fold" },
-             { path = "tools/hand_mutants.toml" },
-             { path = "docs/contracts/state.md", section = "Hand list" }]
+artifacts = [{ path = "docs/decisions.md", section = "Owner's decision: gate C's amendment, a layered fold", sha256 = "4b6f665104b6e1c09689ed801100c277cded480750d9bdea199259f8621645e5" },
+             { path = "tools/hand_mutants.toml", sha256 = "12b5342c619db6ad3a1ac28fad779348996f7d061acf07e253cd92edaaea5ea2" },
+             { path = "docs/contracts/state.md", section = "Hand list", sha256 = "dcfb9cea189d07f61d3dff39a8a02cbf3df61ac502ec73d056ecb192be4c0667" }]
 checks = [{ command = "cargo mutants -p pneuma-state --in-diff <diff of the change>", by = "local" },
           { command = "python3 tools/hand_mutants.py state:", by = "local" }]
-captured = []
+captured = [{ run = "50232176271", job = "rust" }, { run = "50232176271", job = "scan" }, { run = "50232176271", job = "purity" }, { run = "50232176271", job = "deny" }, { run = "50232176271", job = "msrv" }, { run = "50232176271", job = "vectors" }]
 ```
 
 ## Summary
@@ -86,12 +87,12 @@ captured = []
 
 ## Acceptance criteria
 
-- [ ] RULE-09-09. A settled record is left as it is until an item names it, and every other record carries the period at which it next changes by itself.
-- [ ] RULE-09-09. An item derives only the records it names, those whose period has come and those that read what it changed; the standing run runs again only when its input changes; due events are as before.
-- [ ] RULE-09-09. No outcome changes: vectors, generator checks and the reference are unchanged, and T13 to T26 pass unchanged.
-- [ ] RULE-09-09. T27 counts each item's work and shows it bounded by what the item touches, not growing with the log, while a scratch fold's grows.
-- [ ] RULE-09-09. The recount and the capture wait are measured on the Mac before and after.
-- [ ] RULE-09-01. CI is green, mutants over the change are all explained, and the readings are recorded.
+- [x] RULE-09-09. A settled record is left as it is until an item names it, and every other record carries the period at which it next changes by itself.
+- [x] RULE-09-09. An item derives only the records it names, those whose period has come and those that read what it changed; the standing run runs again only when its input changes; due events are as before.
+- [x] RULE-09-09. No outcome changes: vectors, generator checks and the reference are unchanged, and T13 to T26 pass unchanged.
+- [x] RULE-09-09. T27 counts each item's work and shows it bounded by what the item touches, not growing with the log, while a scratch fold's grows.
+- [x] RULE-09-09. The recount and the capture wait are measured on the Mac before and after.
+- [x] RULE-09-01. CI is green, mutants over the change are all explained, and the readings are recorded.
 
 ## Verification
 
@@ -134,3 +135,7 @@ The recount after its fold writes the events due, 200 to a batch; that writing i
 At 16,000 records the capture wait's p95 is past 250 ms, and the fold is not why: of its parts, the idle batch the capture waits for, written by the vault, is 185 ms at p95, the fold of what the log gained 37 ms, and the capture's own batch 102 ms. Twenty-five of the two hundred samples wait for a full idle batch of 200 events, so the p95 falls among them. Whether that holds on CI's runner at 50,000 records is E09-T03's scale run.
 
 **Mutants.** `cargo mutants -p pneuma-state --in-diff` over the change, on the Mac: the first run, over `b2bc592`, found 339 mutants, caught 291, 16 did not build and 32 were missed. Each missed one is dealt with: the tests above kill most; the join's choice of which group's key stays, the turn-key check after a turn's own key and the link count's loop over a pair's two records were each written more simply, so their mutants are gone; and two are excluded in `.cargo/mutants.toml` as equivalent, with their reasons: the taint test's seq comparison, beside the like ones already excluded, since a taint and the record it taints never share a seq; and the evidence batch's check that a later citation is not counted twice, which the evidence set's own rule makes sure of first. The second run, over the change as pushed less the last unit test's strengthening, found 336, caught 319, 16 did not build and 1 was missed, the unjoin's `retain` test, which the strengthened witness test kills. `python3 tools/hand_mutants.py state:` kills all 43 of the hand list's state mutants.
+
+## Closed
+
+Closed on 2026-12-18 on CI run 50232176271 at `d7120ae`, the merge into main, where all ten jobs passed. The Mac timings and the cargo-mutants runs were made on the owner's Mac and are listed under their claims' `checks`; CI's scale run at 50,000 records follows in E09-T03.
