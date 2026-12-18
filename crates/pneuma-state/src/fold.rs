@@ -1,9 +1,12 @@
 //! Everything the fold derives from its items as of the head (contract,
-//! sections 4 to 6): each graded record's own fields, the copy groups, one
-//! evidence run per write batch, the links in force, the items each record
-//! counts, its counts and cap, its place, and the standing run with the
-//! final grades. Nothing here keeps state between seqs but the memo of runs
-//! by their batch, which changes no answer.
+//! sections 4 to 6): each graded record's own fields, one evidence run per
+//! write batch, the items each record counts, its counts and cap, its
+//! place, and the standing run with the final grades. The scratch fold
+//! derives all of it at every seq from the log alone ([`Fold::derive`]);
+//! the layered fold (`layers.rs`) derives, for each item, only what the
+//! item can change, through the same functions for one record or one
+//! batch. Nothing here keeps state between seqs but the memo of runs by
+//! their batch, which changes no answer.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -48,7 +51,7 @@ pub(crate) struct Rec {
 }
 
 impl Rec {
-    fn of(e: &Entry) -> Rec {
+    pub fn of(e: &Entry) -> Rec {
         let data = &e.record.data;
         let model = MODEL.contains(&e.kind());
         let owned = |v: Option<&str>| v.map(str::to_string);
@@ -125,50 +128,57 @@ pub const RESTORE: &str = "restore";
 /// A session record's `how` when its client named no parent.
 const NOT_GIVEN: &str = "not-given";
 
-/// The session records as of a seq: each session's parent, if it names one
-/// (section 4.3, reading 56).
-struct Families<'a> {
-    known: BTreeMap<&'a str, Option<&'a str>>,
+/// The session records as of a seq, each session's parent if its first
+/// record names one (section 4.3, reading 57), read from the log's index
+/// of each session's records.
+pub(crate) struct Families<'a> {
+    pub log: &'a Log,
+    pub upto: u64,
 }
 
 impl<'a> Families<'a> {
+    /// A session's first record up to the seq: none when it has none, else
+    /// the parent it names, if given.
+    fn known(&self, session: &str) -> Option<Option<&'a str>> {
+        let e = self
+            .log
+            .of_subject(Kind::Session, session)
+            .next()
+            .filter(|e| e.seq <= self.upto)?;
+        let given = text(e.inline(), "how") != Some(NOT_GIVEN);
+        Some(
+            texts(e.inline(), "parent")
+                .first()
+                .copied()
+                .filter(|_| given),
+        )
+    }
+
     /// A session's family: the oldest session its chain of parents reaches.
     /// The chain stops at a session whose record names no parent, or whose
     /// parent has no record; when it comes back to a session it passed, the
     /// session's parent is treated as not given and it is its own family.
-    fn family<'s>(&self, session: &'s str) -> &'s str
-    where
-        'a: 's,
-    {
-        let mut cur = session;
-        let mut passed = BTreeSet::from([session]);
+    pub fn family(&self, session: &str) -> String {
+        let mut cur = session.to_string();
+        let mut passed = BTreeSet::from([session.to_string()]);
         loop {
-            let Some(Some(parent)) = self.known.get(cur) else {
+            let Some(Some(parent)) = self.known(&cur) else {
                 return cur;
             };
-            if !self.known.contains_key(parent) {
+            if self.known(parent).is_none() {
                 return cur;
             }
-            if !passed.insert(*parent) {
-                return session;
+            if !passed.insert(parent.to_string()) {
+                return session.to_string();
             }
-            cur = parent;
+            cur = parent.to_string();
         }
     }
 }
 
-/// A pair's latest link event: its seq, state, id and `at` (section 4.4).
-#[derive(Clone, Debug)]
-pub(crate) struct Linked {
-    pub seq: u64,
-    pub state: String,
-    pub id: String,
-    pub at: String,
-}
-
 /// A record's counts (section 4.2): intact, each factor's items, and adaptation
 /// by item in [`Counted::ADAPTATION`]'s order.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Tally {
     pub counts: Counts,
     pub adaptation: [u32; 6],
@@ -197,14 +207,14 @@ pub(crate) type ItemList = Vec<(Counted, u64)>;
 /// each supersession's and contradiction's state in log order, and the
 /// decision, none when the log holds neither.
 #[derive(Default)]
-struct StandingRun {
-    flags: BTreeMap<String, (bool, bool)>,
-    made: Vec<MadeState>,
-    decision: Option<Decision<Standings>>,
+pub(crate) struct StandingRun {
+    pub flags: BTreeMap<String, (bool, bool)>,
+    pub made: Vec<MadeState>,
+    pub decision: Option<Decision<Standings>>,
 }
 
 /// A record's place in force, as its place run decides it (section 5.3).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Placed {
     pub place: String,
     pub also: Vec<String>,
@@ -212,8 +222,14 @@ pub(crate) struct Placed {
     pub claims: Vec<(String, pneuma_decide::State)>,
 }
 
+/// Whether a record whose place in force was `old` and is `new` moves: its
+/// place differs, whatever its "also" entries (reading 20).
+pub(crate) fn moves(old: &Placed, new: &Placed) -> bool {
+    old.place != new.place
+}
+
 /// A record's three grades, levels and standing flags.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Final {
     pub levels: Levels,
     pub graded: Graded,
@@ -230,16 +246,127 @@ pub struct MadeState {
     pub state: Stands,
 }
 
+/// A write batch's evidence decision and the later citations it counted,
+/// each with the citing session's family.
+pub(crate) type Decided = (Admissions, Vec<(String, String)>);
+
+/// The evidence batches' decisions as of the head (section 4.3): each
+/// with its write batch's last seq, by write batch; the batches whose
+/// decision names each record, as a use's reply or used record or a
+/// copy's reply; and the later citations counted, each with the citing
+/// session's family, in the order they were counted.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Evidence {
+    pub batches: BTreeMap<usize, (u64, Admissions)>,
+    naming: BTreeMap<String, BTreeSet<usize>>,
+    counted: BTreeMap<String, Vec<(u64, String)>>,
+    added: BTreeMap<usize, Vec<(String, u64)>>,
+    next: u64,
+}
+
+impl Evidence {
+    /// The records a decision names.
+    pub fn named(got: &Admissions) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        for u in &got.uses {
+            out.insert(u.reply.clone());
+            out.insert(u.record.clone());
+        }
+        for c in &got.copies {
+            out.insert(c.reply.clone());
+        }
+        out
+    }
+
+    /// Puts write batch `b`'s decision in, read at its last seq, with the
+    /// later citations it counted.
+    pub fn insert(&mut self, b: usize, last: u64, decided: Option<Decided>) {
+        let Some((got, added)) = decided else {
+            return;
+        };
+        for rid in Evidence::named(&got) {
+            self.naming.entry(rid).or_default().insert(b);
+        }
+        let mut mine = Vec::new();
+        for (rid, family) in added {
+            self.counted
+                .entry(rid.clone())
+                .or_default()
+                .push((self.next, family));
+            mine.push((rid, self.next));
+            self.next += 1;
+        }
+        self.added.insert(b, mine);
+        self.batches.insert(b, (last, got));
+    }
+
+    /// Takes write batch `b`'s decision out, with the later citations it
+    /// counted, and gives the records it named.
+    pub fn remove(&mut self, b: usize) -> BTreeSet<String> {
+        let Some((_, got)) = self.batches.remove(&b) else {
+            return BTreeSet::new();
+        };
+        let named = Evidence::named(&got);
+        for rid in &named {
+            if let Some(set) = self.naming.get_mut(rid) {
+                set.remove(&b);
+                if set.is_empty() {
+                    self.naming.remove(rid);
+                }
+            }
+        }
+        for (rid, at) in self.added.remove(&b).unwrap_or_default() {
+            if let Some(list) = self.counted.get_mut(&rid) {
+                list.retain(|(n, _)| *n != at);
+                if list.is_empty() {
+                    self.counted.remove(&rid);
+                }
+            }
+        }
+        named
+    }
+
+    /// The decisions that name a record, each with its read seq, in batch
+    /// order.
+    pub fn naming<'a>(
+        &'a self,
+        rid: &str,
+    ) -> impl Iterator<Item = (usize, u64, &'a Admissions)> + 'a {
+        self.naming
+            .get(rid)
+            .into_iter()
+            .flatten()
+            .filter_map(|b| self.batches.get(b).map(|(read, got)| (*b, *read, got)))
+    }
+
+    /// Whether a later citation of a record by a family is counted.
+    fn has_counted(&self, rid: &str, family: &str) -> bool {
+        self.counted
+            .get(rid)
+            .is_some_and(|l| l.iter().any(|(_, f)| f == family))
+    }
+
+    /// The later citations counted of the records `known` gives, in the
+    /// order they were counted.
+    fn counted_of<'a>(&'a self, known: &BTreeSet<&String>) -> Vec<(&'a str, &'a str)> {
+        let mut out: Vec<(u64, &str, &str)> = Vec::new();
+        for rid in known {
+            if let Some((r, list)) = self.counted.get_key_value(rid.as_str()) {
+                out.extend(list.iter().map(|(n, f)| (*n, r.as_str(), f.as_str())));
+            }
+        }
+        out.sort_unstable();
+        out.into_iter().map(|(_, r, f)| (r, f)).collect()
+    }
+}
+
 /// What the fold derives as of the head.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Derived {
     /// Every graded record's id, in log order.
     pub order: Vec<String>,
     pub recs: BTreeMap<String, Rec>,
-    /// Each evidence batch's write batch, read seq and decision, in batch
-    /// order.
-    pub evidence: Vec<(usize, u64, Admissions)>,
-    pub links: BTreeMap<(String, String), Linked>,
+    pub evidence: Evidence,
     /// Each record's items, each with the seq of the fact that gives it,
     /// in [`Counted`]'s order, then by seq.
     pub items: BTreeMap<String, ItemList>,
@@ -247,6 +374,8 @@ pub(crate) struct Derived {
     pub places: BTreeMap<String, Option<Placed>>,
     pub tallies: BTreeMap<String, Tally>,
     pub caps: BTreeMap<String, bool>,
+    /// The standing set's (demoted, disputed) of each record it decides.
+    pub flags: BTreeMap<String, (bool, bool)>,
     pub finals: BTreeMap<String, Final>,
     pub made: Vec<MadeState>,
     pub standing: Option<Decision<Standings>>,
@@ -255,68 +384,82 @@ pub(crate) struct Derived {
     pub withdrawn: BTreeSet<String>,
 }
 
+impl Derived {
+    /// Keeps what one record's own items give.
+    pub fn keep(&mut self, rid: &str, own: Own) {
+        let set = |s: &mut BTreeSet<String>, on: bool| {
+            if on {
+                s.insert(rid.to_string());
+            } else {
+                s.remove(rid);
+            }
+        };
+        set(&mut self.tainted, own.tainted);
+        set(&mut self.erased, own.erased);
+        set(&mut self.withdrawn, own.withdrawn);
+        match own.matched {
+            Some(m) => self.matched.insert(rid.to_string(), m),
+            None => self.matched.remove(rid),
+        };
+        self.items.insert(rid.to_string(), own.items);
+        self.tallies.insert(rid.to_string(), own.tally);
+        self.caps.insert(rid.to_string(), own.cap);
+    }
+}
+
+/// What a record's own items give as of the head: the items, a paste's or
+/// import's match, the counts, the cap, and whether its session's taint
+/// reaches it, it is erased, or it is withdrawn.
+pub(crate) struct Own {
+    pub items: ItemList,
+    pub matched: Option<bool>,
+    pub tally: Tally,
+    pub cap: bool,
+    pub tainted: bool,
+    pub erased: bool,
+    pub withdrawn: bool,
+}
+
 /// A run's refusal, kept with its batch so a second ask refuses alike.
 pub(crate) type Failure = (StateError, String);
 
+/// What the last item's fold did, counted, never timed: the records whose
+/// own items it derived, the views it built, the evidence and place
+/// batches it built, the standing runs it asked for, of the views those
+/// of records whose view changed by itself as the head's period came, and
+/// the records whose due events it asked again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Work {
+    pub derived: usize,
+    pub views: usize,
+    pub evidence: usize,
+    pub places: usize,
+    pub standing: usize,
+    pub timed: usize,
+    pub asked: usize,
+}
+
 /// The runs the fold has asked for, by their batch's canonical text: a
-/// fold that asks the same of a set twice runs it once. Beside them, what
-/// a fold one item at a time keeps whole between seqs (reading 52): each
-/// write batch's evidence, and each record's place by the items it read.
+/// fold that asks the same of a set twice runs it once. Beside them, the
+/// last item's work.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Runs {
     place: BTreeMap<String, Result<Places, Failure>>,
     evidence: BTreeMap<String, Result<Admissions, Failure>>,
-    standing: BTreeMap<String, Result<Decision<Standings>, Failure>>,
-    /// Each write batch with graded records, in batch order, with its
-    /// evidence as last derived.
-    batches: Vec<KeptBatch>,
-    /// Each record's place, with the items its place batch read: the
-    /// record, its claims and their retractions, each by seq and id.
-    placed: BTreeMap<String, (Vec<(u64, String)>, Placed)>,
-    /// The evidence and place batches the last derive built.
-    built: [usize; 2],
-}
-
-/// A write batch's evidence kept whole: the batch, its first and last
-/// seq, its decision if it had a use or copy to decide, and the counted
-/// uses it added. The log only grows, and a refused item's seq is
-/// forgotten as it comes off ([`Runs::forget_from`]), so a batch whose
-/// seqs are as they were holds the same items; its evidence reads only
-/// items up to its last seq, so it is the same evidence.
-#[derive(Clone, Debug)]
-struct KeptBatch {
-    batch: usize,
-    first: u64,
-    last: u64,
-    decided: Option<Admissions>,
-    added: Vec<(String, String)>,
+    pub standing: BTreeMap<String, Result<Decision<Standings>, Failure>>,
+    pub work: Work,
 }
 
 impl Runs {
-    /// The batches whose runs are kept, by set: place, evidence, standing,
-    /// each with what is kept whole beside its runs.
+    /// The batches whose runs are kept, by set: place, evidence, standing.
     pub(crate) fn kept(&self) -> [usize; 3] {
-        [
-            self.place.len() + self.placed.len(),
-            self.evidence.len() + self.batches.len(),
-            self.standing.len(),
-        ]
+        [self.place.len(), self.evidence.len(), self.standing.len()]
     }
 
-    /// The evidence and place batches the last derive built: a fold one
-    /// item at a time builds at most one of each (T17).
+    /// The evidence and place batches the last item's fold built: a fold
+    /// one item at a time builds at most one of each (T17).
     pub(crate) fn built(&self) -> [usize; 2] {
-        self.built
-    }
-
-    /// Forgets what is kept whole from items at `seq` or later: a refused
-    /// item's fold may keep its write batch's evidence, or a place that
-    /// read it, before the refusal, and the item comes off the log.
-    pub(crate) fn forget_from(&mut self, seq: u64) {
-        let held = self.batches.partition_point(|k| k.last < seq);
-        self.batches.truncate(held);
-        self.placed
-            .retain(|_, (read, _)| read.iter().all(|(at, _)| *at < seq));
+        [self.work.evidence, self.work.places]
     }
 }
 
@@ -385,6 +528,44 @@ fn count(len: usize) -> u32 {
     u32::try_from(len).unwrap_or(u32::MAX)
 }
 
+/// The seq of a record's first erasure, from which no item of its own
+/// counts (reading 30).
+pub(crate) fn erased_at(log: &Log, rid: &str) -> Option<u64> {
+    log.of_subject(Kind::Erasure, rid).map(|e| e.seq).min()
+}
+
+/// A record's three grades from its counts, cap and standing flags.
+pub(crate) fn final_of(
+    rid: &str,
+    tally: &Tally,
+    cap: bool,
+    (demoted, disputed): (bool, bool),
+    head: u64,
+) -> Result<Final, Refusal> {
+    let lv = levels(&tally.counts);
+    let graded = final_grade(
+        counted_grade(&lv),
+        &Standing {
+            cap,
+            demoted,
+            disputed,
+        },
+    )
+    .map_err(|e| {
+        Refusal::at(
+            StateError::RunFailed,
+            head,
+            format!("{rid}'s final grade: {}", e.code()),
+        )
+    })?;
+    Ok(Final {
+        levels: lv,
+        graded,
+        demoted,
+        disputed,
+    })
+}
+
 /// The fold's inputs as of the head: its items, the shipped sets, the
 /// item the removal seam leaves out, if any, the order the order seam
 /// gives each batch, if any, and whether runs are kept between seqs.
@@ -397,104 +578,60 @@ pub(crate) struct Fold<'a> {
 }
 
 impl Fold<'_> {
-    /// Everything derived as of the head, or the refusal of the first run
-    /// or builder that refuses: the evidence runs in batch order, then
-    /// each record's place run, then the standing run.
+    /// Everything derived as of the head from the log alone, or the
+    /// refusal of the first run or builder that refuses: the evidence runs
+    /// in batch order, each as of its own last seq, then each record's
+    /// place run, then each record's own items, then the standing run.
     pub fn derive(&self, runs: &mut Runs) -> Result<Derived, Refusal> {
-        runs.built = [0, 0];
+        runs.work = Work::default();
         let head = self.log.head();
-        let graded: Vec<&Entry> = self
+        let mut d = Derived::default();
+        for e in self
             .log
             .entries
             .iter()
             .filter(|e| GRADED.contains(&e.kind()))
-            .collect();
-        let order: Vec<String> = graded.iter().map(|e| e.id.clone()).collect();
-        let recs: BTreeMap<String, Rec> =
-            graded.iter().map(|e| (e.id.clone(), Rec::of(e))).collect();
-        let groups = self.groups(&recs, None);
-        let evidence = self.evidence(&order, &recs, runs)?;
-        let links = self.links_in_force();
-        let (items, matched) = self.items(&order, &recs, &groups, &evidence, &links);
-        let mut places = BTreeMap::new();
-        for rid in &order {
-            places.insert(rid.clone(), self.place(rid, &recs[rid], runs)?);
+        {
+            d.order.push(e.id.clone());
+            d.recs.insert(e.id.clone(), Rec::of(e));
         }
-        let mut tallies = BTreeMap::new();
-        let mut caps = BTreeMap::new();
-        for rid in &order {
-            let mine = items.get(rid).map(Vec::as_slice).unwrap_or_default();
-            tallies.insert(rid.clone(), tally(&recs[rid], mine));
-            caps.insert(rid.clone(), self.capped(&recs[rid], mine));
+        // The evidence runs, in batch order, each as of its own last seq.
+        let mut owned: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
+        for rid in &d.order {
+            owned.entry(d.recs[rid].batch).or_default().push(rid);
         }
-        let standing = self.standing(&order, &recs, &tallies, &caps, &mut runs.standing)?;
-        let mut finals = BTreeMap::new();
-        for rid in &order {
-            let lv = levels(&tallies[rid].counts);
-            let (demoted, disputed) = standing.flags.get(rid).copied().unwrap_or_default();
-            let graded = final_grade(
-                counted_grade(&lv),
-                &Standing {
-                    cap: caps[rid],
-                    demoted,
-                    disputed,
-                },
-            )
-            .map_err(|e| {
-                Refusal::at(
-                    StateError::RunFailed,
-                    head,
-                    format!("{rid}'s final grade: {}", e.code()),
-                )
-            })?;
-            finals.insert(
-                rid.clone(),
-                Final {
-                    levels: lv,
-                    graded,
-                    demoted,
-                    disputed,
-                },
-            );
+        for (b, own) in owned {
+            let last = self.log.batches.get(b).map_or(0, |w| w.last);
+            let groups = self.groups(&d.recs, Some(last));
+            let group = |rid: &str| groups.get(rid).cloned().unwrap_or_default();
+            let decided = self.evidence_one(b, &own, &d.recs, &d.evidence, &group, runs)?;
+            d.evidence.insert(b, last, decided);
         }
-        let taints = self.taint_list(None);
-        let cleared: BTreeSet<String> = self.cleared(None).into_iter().map(|(x, _)| x).collect();
-        let tainted = order
+        for rid in &d.order {
+            let placed = self.place(rid, &d.recs[rid], runs)?;
+            d.places.insert(rid.clone(), placed);
+        }
+        for rid in d.order.clone() {
+            let own = self.own(&rid, &d.recs[&rid], &d.recs, &d.evidence);
+            d.keep(&rid, own);
+            runs.work.derived += 1;
+        }
+        let sups: Vec<String> = d
+            .order
             .iter()
-            .filter(|rid| {
-                let r = &recs[*rid];
-                !cleared.contains(*rid)
-                    && r.session.as_ref().is_some_and(|s| {
-                        taints.iter().any(|t| {
-                            &t.session == s
-                                && match t.from {
-                                    Some(from) => from <= r.seq,
-                                    None => t.seq < r.seq,
-                                }
-                        })
-                    })
-            })
+            .filter(|rid| d.recs[*rid].kind == Kind::Supersession)
             .cloned()
             .collect();
-        let erased = self.erased().into_keys().collect();
-        let withdrawn = self.withdrawn();
-        Ok(Derived {
-            order,
-            recs,
-            evidence,
-            links,
-            items,
-            matched,
-            places,
-            tallies,
-            caps,
-            finals,
-            made: standing.made,
-            standing: standing.decision,
-            tainted,
-            erased,
-            withdrawn,
-        })
+        let standing = self.standing(&sups, &d.recs, &d.tallies, &d.caps, runs)?;
+        for rid in &d.order {
+            let flags = standing.flags.get(rid).copied().unwrap_or_default();
+            let f = final_of(rid, &d.tallies[rid], d.caps[rid], flags, head)?;
+            d.finals.insert(rid.clone(), f);
+        }
+        d.flags = standing.flags;
+        d.made = standing.made;
+        d.standing = standing.decision;
+        Ok(d)
     }
 
     /// The period of the item at a seq, the period a run read at it takes.
@@ -504,28 +641,31 @@ impl Fold<'_> {
 
     // -- Taint and erasure
 
-    /// Every taint event up to `upto`, or all of them, each with the seq
-    /// a model's flag taints from: the seq of the turn it flagged, or its
-    /// own when it names none (decide contract, section 4.1).
+    /// A taint event, with the seq a model's flag taints from: the seq of
+    /// the turn it flagged, or its own when it names none (decide
+    /// contract, section 4.1).
+    pub fn taint_event(&self, e: &Entry) -> TaintEvent {
+        let source = text(e.inline(), "source").unwrap_or_default().to_string();
+        let from = (source == FLAG).then(|| {
+            texts(e.inline(), "record")
+                .first()
+                .and_then(|id| self.log.get(id))
+                .map_or(e.seq, |f| f.seq)
+        });
+        TaintEvent {
+            session: e.subject().to_string(),
+            seq: e.seq,
+            source,
+            from,
+        }
+    }
+
+    /// Every taint event up to `upto`, or all of them.
     pub fn taint_list(&self, upto: Option<u64>) -> Vec<TaintEvent> {
         self.log
             .of(Kind::Taint)
             .filter(|e| upto.is_none_or(|u| e.seq <= u))
-            .map(|e| {
-                let source = text(e.inline(), "source").unwrap_or_default().to_string();
-                let from = (source == FLAG).then(|| {
-                    texts(e.inline(), "record")
-                        .first()
-                        .and_then(|id| self.log.get(id))
-                        .map_or(e.seq, |f| f.seq)
-                });
-                TaintEvent {
-                    session: e.subject().to_string(),
-                    seq: e.seq,
-                    source,
-                    from,
-                }
-            })
+            .map(|e| self.taint_event(e))
             .collect()
     }
 
@@ -544,68 +684,55 @@ impl Fold<'_> {
         }))
     }
 
-    /// The person's clearings of a record's taint up to `upto`, or all of
-    /// them: (record, seq) each.
-    pub fn cleared(&self, upto: Option<u64>) -> Vec<(String, u64)> {
+    /// The person's clearings of a record's taint up to `upto`: their
+    /// seqs.
+    fn cleared(&self, rid: &str, upto: u64) -> impl Iterator<Item = u64> + '_ {
         self.log
-            .of(Kind::Act)
-            .filter(|e| upto.is_none_or(|u| e.seq <= u))
+            .of_subject(Kind::Act, rid)
+            .filter(move |e| e.seq <= upto)
             .filter(|e| text(e.inline(), "act") == Some(CLEARED))
-            .map(|e| (e.subject().to_string(), e.seq))
-            .collect()
+            .map(|e| e.seq)
     }
 
-    /// Each session's record as of seq `upto`, the first of its key
-    /// (section 4.3, reading 56).
-    fn families(&self, upto: u64) -> Families<'_> {
-        let mut known = BTreeMap::new();
-        for e in self.log.of(Kind::Session) {
-            if e.seq > upto {
-                continue;
-            }
-            let given = text(e.inline(), "how") != Some(NOT_GIVEN);
-            let parent = texts(e.inline(), "parent")
-                .first()
-                .copied()
-                .filter(|_| given);
-            known.entry(e.subject()).or_insert(parent);
-        }
-        Families { known }
+    /// Whether a record's session's taint reaches it as of the head: a
+    /// taint event before it, or a model's flag of it or of an earlier
+    /// turn of its session, and no clearing of the person names it
+    /// (reading 55).
+    fn tainted(&self, rid: &str, r: &Rec) -> bool {
+        let head = self.log.head();
+        self.cleared(rid, head).next().is_none()
+            && r.session.as_ref().is_some_and(|session| {
+                self.log
+                    .of_subject(Kind::Taint, session)
+                    .map(|e| self.taint_event(e))
+                    .any(|t| match t.from {
+                        Some(from) => from <= r.seq,
+                        None => t.seq < r.seq,
+                    })
+            })
     }
 
-    /// The records withdrawn as of the head: each whose latest withdrawal
-    /// or restore, by seq, is a withdrawal (reading 58). No count reads
-    /// it.
-    pub fn withdrawn(&self) -> BTreeSet<String> {
-        let mut latest: BTreeMap<&str, bool> = BTreeMap::new();
-        for e in self.log.of(Kind::Act) {
+    /// Whether the person's latest withdrawal or restore of a record, by
+    /// seq, is a withdrawal (reading 58). No count reads it.
+    fn withdrawn(&self, rid: &str) -> bool {
+        let mut withdrawn = false;
+        for e in self.log.of_subject(Kind::Act, rid) {
             match text(e.inline(), "act") {
-                Some(WITHDRAW) => latest.insert(e.subject(), true),
-                Some(RESTORE) => latest.insert(e.subject(), false),
-                _ => continue,
-            };
+                Some(WITHDRAW) => withdrawn = true,
+                Some(RESTORE) => withdrawn = false,
+                _ => {}
+            }
         }
-        latest
-            .into_iter()
-            .filter(|(_, withdrawn)| *withdrawn)
-            .map(|(rid, _)| rid.to_string())
-            .collect()
-    }
-
-    /// Each erased record with the seq of its first erasure.
-    pub fn erased(&self) -> BTreeMap<String, u64> {
-        let mut out = BTreeMap::new();
-        for e in self.log.of(Kind::Erasure) {
-            out.entry(e.subject().to_string()).or_insert(e.seq);
-        }
-        out
+        withdrawn
     }
 
     // -- Copy groups
 
-    /// Each turn's copy group as of the head, or of seq `upto`: the turns
-    /// the witness events join, a display witness (a turn's own) left out,
-    /// each group in log order.
+    /// Each turn's copy group as of seq `upto`, or the head: the turns the
+    /// witness events join, a display witness (a turn's own) left out,
+    /// each group in log order. The scratch fold reads each evidence
+    /// batch's groups so, as of its last seq; the layered fold reads the
+    /// log's groups as of the head.
     pub fn groups(
         &self,
         recs: &BTreeMap<String, Rec>,
@@ -652,91 +779,64 @@ impl Fold<'_> {
 
     // -- The evidence set, one batch per write batch (section 4.3)
 
-    fn evidence(
+    /// Write batch `b`'s evidence run, read at its last seq, with the
+    /// later citations it counts, or none when it has no use or copy to
+    /// decide. `own` are its graded records, `ev` the decisions of the
+    /// batches before it, and `group` each turn's copy group as of its
+    /// last seq.
+    pub fn evidence_one(
         &self,
-        order: &[String],
+        b: usize,
+        own: &[&String],
         recs: &BTreeMap<String, Rec>,
+        ev: &Evidence,
+        group: &dyn Fn(&str) -> Vec<String>,
         runs: &mut Runs,
-    ) -> Result<Vec<(usize, u64, Admissions)>, Refusal> {
-        let keep = !self.scratch;
-        let mut out = Vec::new();
-        let mut counted: Vec<(String, String)> = Vec::new();
-        // The batches kept whole, while each holds the items it held.
-        let mut from = 0;
-        if keep {
-            let mut same = 0;
-            for k in &runs.batches {
-                let held = self
-                    .log
-                    .batches
-                    .get(k.batch)
-                    .is_some_and(|b| (b.first, b.last) == (k.first, k.last));
-                if !held {
-                    break;
-                }
-                if let Some(got) = &k.decided {
-                    out.push((k.batch, k.last, got.clone()));
-                }
-                counted.extend(k.added.iter().cloned());
-                from = k.batch + 1;
-                same += 1;
+    ) -> Result<Option<Decided>, Refusal> {
+        runs.work.evidence += 1;
+        let Some(batch) = self.log.batches.get(b) else {
+            return Ok(None);
+        };
+        let last = batch.last;
+        let Some(value) = self.evidence_batch(b, own, recs, ev, group)? else {
+            return Ok(None);
+        };
+        let period = self.period_at(last);
+        let shipped = self.shipped;
+        let order = self.order;
+        let got = memo(
+            &mut runs.evidence,
+            &value,
+            last,
+            (!self.scratch, order),
+            |v| {
+                let facts = shipped
+                    .evidence_facts(&in_order(order, v))
+                    .map_err(|e| refused("evidence", e))?;
+                shipped
+                    .admit(&facts, period)
+                    .map(|d| d.value)
+                    .map_err(|e| failed("evidence", e))
+            },
+        )?;
+        let families = Families {
+            log: self.log,
+            upto: last,
+        };
+        let mut added: Vec<(String, String)> = Vec::new();
+        for u in &got.uses {
+            if u.later_citation.state != Outcome::Admitted {
+                continue;
             }
-            runs.batches.truncate(same);
-        }
-        let erased = self.erased();
-        let start = order.partition_point(|rid| recs[rid].batch < from);
-        let mut owned: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
-        for rid in &order[start..] {
-            owned.entry(recs[rid].batch).or_default().push(rid);
-        }
-        for (b, own) in owned {
-            runs.built[1] += 1;
-            let batch = &self.log.batches[b];
-            let before = counted.len();
-            let decided = match self.evidence_batch(b, &own, recs, &counted, &erased)? {
-                None => None,
-                Some(value) => {
-                    let period = self.period_at(batch.last);
-                    let shipped = self.shipped;
-                    let order = self.order;
-                    let got = memo(&mut runs.evidence, &value, batch.last, (keep, order), |v| {
-                        let facts = shipped
-                            .evidence_facts(&in_order(order, v))
-                            .map_err(|e| refused("evidence", e))?;
-                        shipped
-                            .admit(&facts, period)
-                            .map(|d| d.value)
-                            .map_err(|e| failed("evidence", e))
-                    })?;
-                    let families = self.families(batch.last);
-                    for u in &got.uses {
-                        if u.later_citation.state != Outcome::Admitted {
-                            continue;
-                        }
-                        let Some(session) = recs.get(&u.reply).and_then(|r| r.session.as_ref())
-                        else {
-                            continue;
-                        };
-                        let entry = (u.record.clone(), families.family(session).to_string());
-                        if !counted.contains(&entry) {
-                            counted.push(entry);
-                        }
-                    }
-                    out.push((b, batch.last, got.clone()));
-                    Some(got)
-                }
+            let Some(session) = recs.get(&u.reply).and_then(|r| r.session.as_ref()) else {
+                continue;
             };
-            if keep {
-                runs.batches.push(KeptBatch {
-                    batch: b,
-                    first: batch.first,
-                    last: batch.last,
-                    decided,
-                    added: counted[before..].to_vec(),
-                });
+            let entry = (u.record.clone(), families.family(session));
+            if !ev.has_counted(&entry.0, &entry.1) && !added.contains(&entry) {
+                added.push(entry);
             }
         }
-        Ok(out)
+        Ok(Some((got, added)))
     }
 
     /// The evidence batch of write batch `b`, or none when it has no use
@@ -746,13 +846,13 @@ impl Fold<'_> {
         b: usize,
         own: &[&String],
         recs: &BTreeMap<String, Rec>,
-        counted: &[(String, String)],
-        erased: &BTreeMap<String, u64>,
+        ev: &Evidence,
+        group: &dyn Fn(&str) -> Vec<String>,
     ) -> Result<Option<Value>, Refusal> {
         let batch = &self.log.batches[b];
         let (first, last) = (batch.first, batch.last);
         let here: Vec<&Entry> = self.log.batch(b).iter().collect();
-        let gone = |rid: &str| erased.get(rid).is_some_and(|seq| *seq < first);
+        let gone = |rid: &str| erased_at(self.log, rid).is_some_and(|seq| seq < first);
         let mut uses: Vec<(String, String, &str)> = Vec::new();
         let mut verifies = BTreeSet::new();
         for e in &here {
@@ -773,32 +873,28 @@ impl Fold<'_> {
                 uses.push((e.subject().to_string(), used.to_string(), how));
             }
         }
-        let groups = self.groups(recs, Some(last));
         let mut copies: Vec<Vec<String>> = Vec::new();
         let mut seen = BTreeSet::new();
         for rid in own {
-            let g: Vec<&String> = groups
-                .get(*rid)
-                .map(|g| g.iter().filter(|v| !gone(v)).collect())
-                .unwrap_or_default();
+            let g: Vec<String> = group(rid).into_iter().filter(|v| !gone(v)).collect();
             let Some(key) = g.first() else {
                 continue;
             };
-            if !seen.insert((*key).clone()) {
+            if !seen.insert(key.clone()) {
                 continue;
             }
-            let member = |v: &&String| -> (String, u64, String) {
-                let r = &recs[*v];
-                ((*v).clone(), r.seq, r.path.clone().unwrap_or_default())
+            let member = |v: &String| -> (String, u64, String) {
+                let r = &recs[v];
+                (v.clone(), r.seq, r.path.clone().unwrap_or_default())
             };
             let mine: Vec<_> = g
                 .iter()
-                .filter(|v| recs[**v].batch == b)
+                .filter(|v| recs[*v].batch == b)
                 .map(member)
                 .collect();
             let older: Vec<_> = g
                 .iter()
-                .filter(|v| recs[**v].batch < b)
+                .filter(|v| recs[*v].batch < b)
                 .map(member)
                 .collect();
             if !older.is_empty() || mine.len() > 1 {
@@ -813,7 +909,10 @@ impl Fold<'_> {
         }
         let mut named: BTreeSet<&String> = uses.iter().map(|(_, y, _)| y).collect();
         named.extend(copies.iter().flatten());
-        let families = self.families(last);
+        let families = Families {
+            log: self.log,
+            upto: last,
+        };
         let entry = |rid: &String| {
             let r = &recs[rid];
             let mut v = obj([
@@ -828,7 +927,7 @@ impl Fold<'_> {
             if let Some(session) = &r.session {
                 v = with(v, "session", s(session.as_str()));
                 let family = families.family(session);
-                if family != session {
+                if family != *session {
                     v = with(v, "family", s(family));
                 }
             }
@@ -840,7 +939,13 @@ impl Fold<'_> {
             .copied()
             .collect();
         earlier.sort_by_key(|v| recs[*v].seq);
-        let known = |y: &String| own.contains(&y) || named.contains(y);
+        let mut known: BTreeSet<&String> = named.clone();
+        known.extend(own.iter().copied());
+        let mut cleared: Vec<(u64, &String)> = known
+            .iter()
+            .flat_map(|x| self.cleared(x, last).map(move |seq| (seq, *x)))
+            .collect();
+        cleared.sort_unstable();
         Ok(Some(obj([
             ("read_seq", n(last)),
             ("records", list(own.iter().map(|rid| entry(rid)))),
@@ -862,133 +967,102 @@ impl Fold<'_> {
             (
                 "counted",
                 list(
-                    counted
-                        .iter()
-                        .filter(|(y, _)| known(y))
-                        .map(|(y, session)| {
-                            obj([("record", s(y.as_str())), ("session", s(session.as_str()))])
-                        }),
+                    ev.counted_of(&known)
+                        .into_iter()
+                        .map(|(y, session)| obj([("record", s(y)), ("session", s(session))])),
                 ),
             ),
             ("taints", self.taints(Some(last))),
             (
                 "cleared",
                 list(
-                    self.cleared(Some(last))
+                    cleared
                         .into_iter()
-                        .filter(|(x, _)| known(x))
-                        .map(|(x, seq)| obj([("record", s(x)), ("seq", n(seq))])),
+                        .map(|(seq, x)| obj([("record", s(x.as_str())), ("seq", n(seq))])),
                 ),
             ),
         ])))
     }
 
-    // -- Links in force (section 4.4)
-
-    /// Each pair's latest link event.
-    pub fn links_in_force(&self) -> BTreeMap<(String, String), Linked> {
-        let mut out = BTreeMap::new();
-        for e in self.log.of(Kind::Link) {
-            let Some((a, b)) = e.subject().split_once(',') else {
-                continue;
-            };
-            out.insert(
-                (a.to_string(), b.to_string()),
-                Linked {
-                    seq: e.seq,
-                    state: text(e.inline(), "state").unwrap_or_default().to_string(),
-                    id: e.id.clone(),
-                    at: e.record.at.clone(),
-                },
-            );
-        }
-        out
-    }
-
     // -- Items (section 4.2)
 
-    /// Every record's items as of the head, and each paste's or import's
-    /// match.
+    /// A record's own items as of the head, its counts, cap, taint,
+    /// erasure and withdrawal: everything of its view that its items give.
+    pub fn own(&self, rid: &str, r: &Rec, recs: &BTreeMap<String, Rec>, ev: &Evidence) -> Own {
+        let (items, matched) = self.items(rid, r, recs, ev);
+        Own {
+            tally: tally(r, &items),
+            cap: self.capped(r, &items),
+            tainted: self.tainted(rid, r),
+            erased: erased_at(self.log, rid).is_some(),
+            withdrawn: self.withdrawn(rid),
+            items,
+            matched,
+        }
+    }
+
+    /// A record's items as of the head, and a paste's or import's match.
     #[allow(clippy::too_many_lines)]
     fn items(
         &self,
-        order: &[String],
+        rid: &str,
+        r: &Rec,
         recs: &BTreeMap<String, Rec>,
-        groups: &BTreeMap<String, Vec<String>>,
-        evidence: &[(usize, u64, Admissions)],
-        links: &BTreeMap<(String, String), Linked>,
-    ) -> (BTreeMap<String, ItemList>, BTreeMap<String, bool>) {
+        ev: &Evidence,
+    ) -> (ItemList, Option<bool>) {
         let mut t = Items {
-            items: order.iter().map(|rid| (rid.clone(), Vec::new())).collect(),
-            gone: self.erased(),
+            items: BTreeMap::from([(rid.to_string(), Vec::new())]),
+            gone: erased_at(self.log, rid)
+                .map(|g| (rid.to_string(), g))
+                .into_iter()
+                .collect(),
             without: self.without,
         };
-        let settings: Vec<&Entry> = self.log.of(Kind::Setting).collect();
+        let card = r.path.as_deref() == Some("card");
         // A card's session resolves at the first chat setting with capture
         // on that names it (reading 15).
-        let mut resolved: BTreeMap<&str, u64> = BTreeMap::new();
-        for e in &settings {
-            let i = e.inline();
-            if text(i, "applies-to") == Some("chat") && text(i, "capture") == Some("on") {
-                if let Some(session) = texts(i, "session").first() {
-                    resolved.entry(session).or_insert(e.seq);
-                }
-            }
-        }
-        let turns: Vec<&Rec> = order
-            .iter()
-            .map(|rid| &recs[rid])
-            .filter(|r| r.kind == Kind::Turn)
-            .collect();
-        let ids: BTreeMap<u64, &String> = order.iter().map(|rid| (recs[rid].seq, rid)).collect();
-        for rid in order {
-            let r = &recs[rid];
-            let card = r.path.as_deref() == Some("card");
-            let when = if card {
-                r.session.as_deref().and_then(|s| resolved.get(s)).copied()
-            } else {
-                None
+        let when = if card {
+            r.session.as_deref().and_then(|s| self.log.chat_on(s))
+        } else {
+            None
+        };
+        let from = r.seq.max(when.unwrap_or(0));
+        if r.kind == Kind::Turn {
+            let earlier = |id: Option<&String>, kind: Kind| {
+                id.and_then(|id| self.log.get(id))
+                    .is_some_and(|e| e.kind() == kind && e.seq < r.seq)
             };
-            let from = r.seq.max(when.unwrap_or(0));
-            if r.kind == Kind::Turn {
-                let earlier = |id: Option<&String>, kind: Kind| {
-                    id.and_then(|id| self.log.get(id))
-                        .is_some_and(|e| e.kind() == kind && e.seq < r.seq)
-                };
-                if earlier(r.prompt.first(), Kind::Prompt) {
-                    t.add(rid, Counted::Prompt, r.seq);
-                }
-                if earlier(r.previous.first(), Kind::Turn) && (!card || when.is_some()) {
-                    t.add(rid, Counted::PreviousTurn, from);
-                }
-                if r.labels.iter().any(|l| l == "turn-id") || (card && when.is_some()) {
-                    let clash = turns.iter().any(|u| {
-                        ids.get(&u.seq).is_some_and(|id| *id != rid)
-                            && (&u.client, &u.session, &u.turn) == (&r.client, &r.session, &r.turn)
-                            && u.prompt != r.prompt
-                    });
-                    if !clash {
-                        t.add(rid, Counted::TurnId, from);
-                    }
-                }
+            if earlier(r.prompt.first(), Kind::Prompt) {
+                t.add(rid, Counted::Prompt, r.seq);
             }
-            if card {
-                if let Some(w) = when {
-                    t.add(rid, Counted::Setting, r.seq.max(w));
-                }
-            } else if r.is_model() || !r.is_copy() {
-                let project = settings.iter().rev().find(|e| {
-                    e.seq < r.seq
-                        && Some(e.subject()) == r.scope.as_deref()
-                        && text(e.inline(), "applies-to") == Some("project")
-                });
-                if project.is_some_and(|e| text(e.inline(), "capture") == Some("on")) {
-                    t.add(rid, Counted::Setting, r.seq);
+            if earlier(r.previous.first(), Kind::Turn) && (!card || when.is_some()) {
+                t.add(rid, Counted::PreviousTurn, from);
+            }
+            if r.labels.iter().any(|l| l == "turn-id") || (card && when.is_some()) {
+                // Another turn of its client, session and turn names
+                // another prompt (reading 16).
+                let key = (r.client.clone(), r.session.clone(), r.turn.clone());
+                let clash = self.log.keyed(&key).is_some_and(|k| k.prompts.len() > 1);
+                if !clash {
+                    t.add(rid, Counted::TurnId, from);
                 }
             }
         }
-        for e in self.log.of(Kind::NextPrompt) {
-            let rid = e.subject();
+        if card {
+            if let Some(w) = when {
+                t.add(rid, Counted::Setting, r.seq.max(w));
+            }
+        } else if r.is_model() || !r.is_copy() {
+            let project = r.scope.as_deref().and_then(|scope| {
+                self.log
+                    .of_subject(Kind::Setting, scope)
+                    .rfind(|e| e.seq < r.seq && text(e.inline(), "applies-to") == Some("project"))
+            });
+            if project.is_some_and(|e| text(e.inline(), "capture") == Some("on")) {
+                t.add(rid, Counted::Setting, r.seq);
+            }
+        }
+        for e in self.log.of_subject(Kind::NextPrompt, rid) {
             let person = text(e.inline(), "prompt")
                 .and_then(|p| self.log.get(p))
                 .is_some_and(|p| text(&p.record.data, "origin") == Some("person"));
@@ -996,108 +1070,89 @@ impl Fold<'_> {
                 t.add(rid, Counted::NextPrompt, e.seq);
             }
         }
-        for e in self.log.of(Kind::Witness) {
-            let a = e.subject();
-            if text(e.inline(), "copy") == Some(a) && !t.has(a, Counted::DisplayWitness) {
-                t.add(a, Counted::DisplayWitness, e.seq);
+        for e in self.log.of_subject(Kind::Witness, rid) {
+            if text(e.inline(), "copy") == Some(rid) && !t.has(rid, Counted::DisplayWitness) {
+                t.add(rid, Counted::DisplayWitness, e.seq);
             }
         }
-        for (_, read, got) in evidence {
-            let read = *read;
+        for (_, read, got) in ev.naming(rid) {
             for u in &got.uses {
                 let quote = u.how == How::Quote;
-                if u.citation.state == Outcome::Admitted {
-                    t.add(&u.reply, Counted::Citation, read);
+                if u.reply == rid && u.citation.state == Outcome::Admitted {
+                    t.add(rid, Counted::Citation, read);
                     if quote {
-                        t.add(&u.reply, Counted::QuotedCitation, read);
+                        t.add(rid, Counted::QuotedCitation, read);
                     }
                 }
+                if u.record != rid {
+                    continue;
+                }
                 if u.later_citation.state == Outcome::Admitted {
-                    t.add(&u.record, Counted::LaterCitation, read);
+                    t.add(rid, Counted::LaterCitation, read);
                     if quote {
-                        t.add(&u.record, Counted::QuotedLaterCitation, read);
+                        t.add(rid, Counted::QuotedLaterCitation, read);
                     }
                 }
                 if u.quote_constraint
                     .as_ref()
                     .is_some_and(|q| q.state == Outcome::Admitted)
                 {
-                    t.add(&u.record, Counted::QuoteConstraint, read);
+                    t.add(rid, Counted::QuoteConstraint, read);
                 }
             }
             for c in &got.copies {
-                if c.witness.state == Outcome::Admitted {
-                    t.add(&c.reply, Counted::Witness, read);
+                if c.reply == rid && c.witness.state == Outcome::Admitted {
+                    t.add(rid, Counted::Witness, read);
                 }
             }
         }
-        for ((a, b), l) in links {
-            let kept = |r: &String| t.gone.get(r).is_none_or(|g| l.seq <= *g);
+        // Each confirmed pair the record is in, the other record never the
+        // record itself: a pair's ids are distinct, the lower first.
+        for ((a, b), l) in self.log.pairs_of(rid) {
+            let kept = |r: &String| erased_at(self.log, r).is_none_or(|g| l.seq <= g);
             if l.state == "confirmed" && kept(a) && kept(b) {
-                t.add(a, Counted::Link, l.seq);
-                t.add(b, Counted::Link, l.seq);
+                t.add(rid, Counted::Link, l.seq);
             }
         }
-        // The person's acts, and the pastes and imports of a record: once
-        // per record per UTC day (design 5), the first seq of each day.
-        // The acts come first, then the copies in their group's order.
-        let mut days: BTreeMap<String, [BTreeMap<i64, u64>; 3]> = BTreeMap::new();
-        for e in self.log.of(Kind::Act) {
-            let i = e.inline();
-            let slot = match text(i, "act") {
+        // The person's acts, and the pastes and imports of the record: once
+        // per UTC day (design 5), the first seq of each day. The acts come
+        // first, then the copies in their group's order.
+        let mut days: [BTreeMap<i64, u64>; 3] = Default::default();
+        for e in self.log.acts_naming(rid) {
+            let slot = match text(e.inline(), "act") {
                 Some("copy") => 0,
                 Some("attach") => 1,
                 Some("reuse") => 2,
                 _ => continue,
             };
-            let day = day_of(e.time);
-            for rid in std::iter::once(e.subject()).chain(texts(i, "with")) {
-                days.entry(rid.to_string()).or_default()[slot]
-                    .entry(day)
-                    .or_insert(e.seq);
-            }
+            days[slot].entry(day_of(e.time)).or_insert(e.seq);
         }
-        let mut matched = BTreeMap::new();
-        for rid in order {
-            let r = &recs[rid];
-            let g = groups.get(rid).map(Vec::as_slice).unwrap_or_default();
-            for w in g {
-                if w == rid || !recs.get(w).is_some_and(Rec::is_copy) {
-                    continue;
-                }
-                if let Some(we) = self.log.get(w) {
-                    days.entry(rid.clone()).or_default()[0]
-                        .entry(day_of(we.time))
-                        .or_insert(we.seq);
-                }
-            }
-            if r.is_copy() {
-                matched.insert(
-                    rid.clone(),
-                    g.iter().any(|v| recs.get(v).is_some_and(|k| !k.is_copy())),
-                );
-            }
-        }
-        for rid in order {
-            let Some([copy, attach, reuse]) = days.get(rid) else {
+        let g = self.log.copies(rid);
+        for w in g {
+            if w == rid || !recs.get(w).is_some_and(Rec::is_copy) {
                 continue;
-            };
-            for seq in copy.values() {
-                t.add(rid, Counted::Copy, *seq);
             }
-            for (day, seq) in reuse {
-                if !attach.contains_key(day) {
-                    t.add(rid, Counted::Open, *seq);
-                }
-            }
-            for seq in attach.values() {
-                t.add(rid, Counted::Attach, *seq);
+            if let Some(we) = self.log.get(w) {
+                days[0].entry(day_of(we.time)).or_insert(we.seq);
             }
         }
-        let mut items = t.items;
-        for list in items.values_mut() {
-            list.sort();
+        let matched = r
+            .is_copy()
+            .then(|| g.iter().any(|v| recs.get(v).is_some_and(|k| !k.is_copy())));
+        let [copy, attach, reuse] = &days;
+        for seq in copy.values() {
+            t.add(rid, Counted::Copy, *seq);
         }
+        for (day, seq) in reuse {
+            if !attach.contains_key(day) {
+                t.add(rid, Counted::Open, *seq);
+            }
+        }
+        for seq in attach.values() {
+            t.add(rid, Counted::Attach, *seq);
+        }
+        let mut items = t.items.remove(rid).unwrap_or_default();
+        items.sort();
         (items, matched)
     }
 
@@ -1115,7 +1170,7 @@ impl Fold<'_> {
 
     /// The place set's decision for one record as of the head, or none
     /// before its stored default is logged.
-    fn place(&self, rid: &str, r: &Rec, runs: &mut Runs) -> Result<Option<Placed>, Refusal> {
+    pub fn place(&self, rid: &str, r: &Rec, runs: &mut Runs) -> Result<Option<Placed>, Refusal> {
         let claims: Vec<&Entry> = self.log.of_subject(Kind::PlaceClaim, rid).collect();
         let Some(default) = claims
             .iter()
@@ -1133,25 +1188,7 @@ impl Fold<'_> {
             .flat_map(|id| self.log.of_subject(Kind::Retraction, id))
             .collect();
         retracting.sort_by_key(|e| e.seq);
-        // What the batch reads, each item by seq and id: the same items
-        // give the same batch, so a fold one item at a time keeps the place.
-        let keep = !self.scratch;
-        let read_items: Vec<(u64, String)> = std::iter::once((r.seq, rid.to_string()))
-            .chain(
-                claims
-                    .iter()
-                    .chain(&retracting)
-                    .map(|e| (e.seq, e.id.clone())),
-            )
-            .collect();
-        if keep {
-            if let Some((was, placed)) = runs.placed.get(rid) {
-                if *was == read_items {
-                    return Ok(Some(placed.clone()));
-                }
-            }
-        }
-        runs.built[0] += 1;
+        runs.work.places += 1;
         let address = texts(default.inline(), "address");
         let [place] = address.as_slice() else {
             return Err(Refusal::at(
@@ -1214,7 +1251,7 @@ impl Fold<'_> {
         let period = self.period_at(read);
         let shipped = self.shipped;
         let order = self.order;
-        let got = memo(&mut runs.place, &batch, read, (keep, order), |v| {
+        let got = memo(&mut runs.place, &batch, read, (!self.scratch, order), |v| {
             let facts = shipped
                 .place_facts(&in_order(order, v))
                 .map_err(|e| refused("place", e))?;
@@ -1230,7 +1267,7 @@ impl Fold<'_> {
                 "the place set placed no record",
             ));
         };
-        let placed = Placed {
+        Ok(Some(Placed {
             place: d.place.clone(),
             also: d.also.clone(),
             source: d.source.clone(),
@@ -1239,50 +1276,50 @@ impl Fold<'_> {
                 .iter()
                 .map(|c| (c.claim.clone(), c.state))
                 .collect(),
-        };
-        if keep {
-            runs.placed
-                .insert(rid.to_string(), (read_items, placed.clone()));
-        }
-        Ok(Some(placed))
+        }))
     }
 
     // -- Standing (section 6)
 
+    /// The records the standing batch lists for the supersessions `sups`
+    /// and the log's contradictions: each supersession and its target,
+    /// each contradiction's target and note.
+    pub fn involved(&self, sups: &[String], recs: &BTreeMap<String, Rec>) -> BTreeSet<String> {
+        let mut involved: BTreeSet<String> = BTreeSet::new();
+        for rid in sups {
+            involved.insert(rid.clone());
+            if let Some(t) = recs.get(rid).and_then(|r| r.target.as_ref()) {
+                involved.insert(t.clone());
+            }
+        }
+        for e in self.log.of(Kind::Contradiction) {
+            involved.insert(e.subject().to_string());
+            if let Some(note) = text(e.inline(), "note") {
+                involved.insert(note.to_string());
+            }
+        }
+        involved
+    }
+
     /// The standing set's run as of the head over every supersession and
-    /// contradiction.
-    fn standing(
+    /// contradiction, `sups` the supersessions in log order.
+    pub fn standing(
         &self,
-        order: &[String],
+        sups: &[String],
         recs: &BTreeMap<String, Rec>,
         tallies: &BTreeMap<String, Tally>,
         caps: &BTreeMap<String, bool>,
-        memo_of: &mut BTreeMap<String, Result<Decision<Standings>, Failure>>,
+        runs: &mut Runs,
     ) -> Result<StandingRun, Refusal> {
         let contradictions: Vec<&Entry> = self.log.of(Kind::Contradiction).collect();
-        let sups: Vec<&String> = order
-            .iter()
-            .filter(|rid| recs[*rid].kind == Kind::Supersession)
-            .collect();
         if sups.is_empty() && contradictions.is_empty() {
             return Ok(StandingRun::default());
         }
-        let mut involved: BTreeSet<&str> = BTreeSet::new();
-        for rid in &sups {
-            involved.insert(rid.as_str());
-            if let Some(t) = &recs[*rid].target {
-                involved.insert(t.as_str());
-            }
-        }
-        for e in &contradictions {
-            involved.insert(e.subject());
-            if let Some(note) = text(e.inline(), "note") {
-                involved.insert(note);
-            }
-        }
+        runs.work.standing += 1;
+        let involved = self.involved(sups, recs);
         let mut involved: Vec<(&str, &Rec)> = involved
-            .into_iter()
-            .filter_map(|rid| recs.get(rid).map(|r| (rid, r)))
+            .iter()
+            .filter_map(|rid| recs.get(rid).map(|r| (rid.as_str(), r)))
             .collect();
         involved.sort_by_key(|(_, r)| r.seq);
         let mut seqs = Vec::new();
@@ -1329,29 +1366,30 @@ impl Fold<'_> {
         });
         let cs: Vec<Value> = cs.collect();
         seqs.extend(contradictions.iter().map(|e| e.seq));
-        let mut made: BTreeSet<&str> = sups.iter().map(|rid| rid.as_str()).collect();
+        let mut made: BTreeSet<&str> = sups.iter().map(String::as_str).collect();
         made.extend(contradictions.iter().map(|e| e.id.as_str()));
         let mut retractions = Vec::new();
-        for e in self.log.of(Kind::Retraction) {
-            if made.contains(e.subject()) {
-                retractions.push(obj([("seq", n(e.seq)), ("of", s(e.subject()))]));
+        for id in &made {
+            for e in self.log.of_subject(Kind::Retraction, id) {
+                retractions.push((e.seq, obj([("seq", n(e.seq)), ("of", s(e.subject()))])));
                 seqs.push(e.seq);
             }
         }
+        retractions.sort_by_key(|(seq, _)| *seq);
         seqs.extend(self.taint_list(None).iter().map(|t| t.seq));
         let read = seqs.into_iter().max().unwrap_or_default();
         let batch = obj([
             ("read_seq", n(read)),
             ("records", list(records)),
             ("contradictions", list(cs)),
-            ("retractions", list(retractions)),
+            ("retractions", list(retractions.into_iter().map(|(_, v)| v))),
             ("taints", self.taints(None)),
         ]);
         let period = self.period_at(read);
         let shipped = self.shipped;
         let order = self.order;
         let got = memo(
-            memo_of,
+            &mut runs.standing,
             &batch,
             self.log.head(),
             (!self.scratch, order),
@@ -1576,42 +1614,67 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_item_s_seq_takes_what_was_kept_whole_from_it() {
-        let kept = |batch: usize, first: u64, last: u64| KeptBatch {
-            batch,
-            first,
-            last,
-            decided: None,
-            added: Vec::new(),
+    fn a_batch_taken_out_takes_its_decision_and_the_citations_it_counted() {
+        let judged = |state| pneuma_decide::Judged {
+            state,
+            by: Vec::new(),
         };
-        let placed = |read: &[u64]| {
-            (
-                read.iter().map(|q| (*q, format!("r{q}"))).collect(),
-                Placed {
-                    place: "b1".to_string(),
-                    also: Vec::new(),
-                    source: "default".to_string(),
-                    claims: Vec::new(),
-                },
-            )
+        let used = |reply: &str, record: &str| pneuma_decide::Admission {
+            reply: reply.to_string(),
+            record: record.to_string(),
+            how: How::Quote,
+            citation: judged(Outcome::Admitted),
+            later_citation: judged(Outcome::Admitted),
+            quote_constraint: None,
         };
-        let mut runs = Runs {
-            batches: vec![kept(0, 1, 2), kept(1, 3, 5), kept(2, 6, 6)],
-            ..Runs::default()
+        let decided = |uses| Admissions {
+            uses,
+            copies: Vec::new(),
+            items: Vec::new(),
         };
-        runs.placed.insert("a".to_string(), placed(&[1, 4]));
-        runs.placed.insert("b".to_string(), placed(&[2, 5]));
-        runs.placed.insert("c".to_string(), placed(&[3, 6]));
-        // Seq 5 came off: the batch that ends at it and every one after go,
-        // and each place that read it or a later item.
-        runs.forget_from(5);
-        let left: Vec<_> = runs.batches.iter().map(|k| (k.first, k.last)).collect();
-        assert_eq!(left, [(1, 2)]);
-        assert_eq!(runs.placed.keys().collect::<Vec<_>>(), ["a"]);
-        assert_eq!(runs.kept(), [1, 1, 0]);
-        // Past every kept seq, nothing goes.
-        runs.forget_from(7);
-        assert_eq!(runs.kept(), [1, 1, 0]);
+        let pair = |r: &str, f: &str| (r.to_string(), f.to_string());
+        let mut ev = Evidence::default();
+        ev.insert(
+            0,
+            3,
+            Some((decided(vec![used("b", "a")]), vec![pair("a", "s1")])),
+        );
+        // A batch with nothing to decide keeps nothing.
+        ev.insert(1, 5, None);
+        ev.insert(
+            2,
+            9,
+            Some((
+                decided(vec![used("c", "a"), used("c", "b")]),
+                vec![pair("b", "s2"), pair("a", "s2")],
+            )),
+        );
+        let batches = |ev: &Evidence, rid: &str| {
+            ev.naming(rid)
+                .map(|(b, read, _)| (b, read))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(batches(&ev, "a"), [(0, 3), (2, 9)]);
+        assert_eq!(batches(&ev, "c"), [(2, 9)]);
+        let a = "a".to_string();
+        let b = "b".to_string();
+        let known = BTreeSet::from([&a, &b]);
+        // In the order they were counted, whatever the record.
+        assert_eq!(
+            ev.counted_of(&known),
+            [("a", "s1"), ("b", "s2"), ("a", "s2")]
+        );
+        assert!(ev.has_counted("a", "s2") && !ev.has_counted("b", "s1"));
+        // Taken out, the batch's decision and what it counted go, and the
+        // records it named are given.
+        let named: Vec<String> = ev.remove(2).into_iter().collect();
+        assert_eq!(named, ["a", "b", "c"]);
+        assert_eq!(batches(&ev, "a"), [(0, 3)]);
+        assert!(batches(&ev, "c").is_empty());
+        assert_eq!(ev.counted_of(&known), [("a", "s1")]);
+        assert!(!ev.has_counted("a", "s2"));
+        assert!(ev.remove(1).is_empty() && ev.remove(2).is_empty());
+        assert_eq!(ev.batches.keys().collect::<Vec<_>>(), [&0]);
     }
 
     #[test]
