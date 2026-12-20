@@ -13,6 +13,13 @@ fields each message carries, the host's name and version, the session ids
 this probe mints, and for each capture the sha256 and byte count of its
 text, never the text. `compare.py` reads the folder.
 
+A host may start more than one process for one chat: Claude Desktop starts
+one for the chat window, which gets `capture-mode` and the view's
+`card_shown`, and another for the model's tool calls, which gets
+`capture_answer`. So a session id or capture id this process does not hold
+is looked up in the other processes' files in DIR before it is called
+unknown, and a session's turns are numbered across all of them.
+
 The probe only checks hosts; the server that ships is Epic 24's.
 """
 
@@ -131,6 +138,7 @@ class Log:
         os.makedirs(folder, mode=0o700, exist_ok=True)
         stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
         safe = re.sub(r"[^A-Za-z0-9_.-]", "-", label or "run")
+        self.folder = folder
         self.path = os.path.join(folder, "%s-%s-%d.jsonl" % (safe, stamp, os.getpid()))
         self.file = open(self.path, "a", encoding="utf-8")
 
@@ -143,6 +151,29 @@ class Log:
     def close(self):
         self.file.close()
 
+    def siblings(self):
+        """The events in the other processes' files in this folder, in file
+        name order. A line still being written, or one that is not JSON, is
+        skipped."""
+        events = []
+        for name in sorted(os.listdir(self.folder)):
+            path = os.path.join(self.folder, name)
+            if not name.endswith(".jsonl") or os.path.abspath(path) == os.path.abspath(self.path):
+                continue
+            try:
+                with open(path, encoding="utf-8") as f:
+                    lines = f.readlines()
+            except OSError:
+                continue
+            for line in lines:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(e, dict):
+                    events.append(e)
+        return events
+
 
 class Probe:
     """The server's state: the host it serves, the sessions it minted and
@@ -152,8 +183,30 @@ class Probe:
         self.log = log
         self.ui = False
         self.client = {}
-        self.sessions = {}  # session id -> turns written
-        self.captures = {}  # capture id -> {session_id, text_sha256, known}
+        self.sessions = {}  # session id minted here -> turns written here
+        self.written = {}  # session id minted here or in another process -> turns written here
+        self.captures = {}  # capture id written here -> {session_id, text_sha256, known}
+
+    # -- the other processes ----------------------------------------------
+
+    def sibling_session(self, sid):
+        """Whether another process minted sid, and the turns it and any
+        other process wrote for it."""
+        minted, turns = False, 0
+        for e in self.log.siblings():
+            if e.get("event") == "capture_mode" and e.get("session_id") == sid:
+                minted = True
+            elif e.get("event") == "call" and e.get("session_known") and e.get("session_id") == sid:
+                turns += 1
+        return minted, turns
+
+    def sibling_capture(self, cid):
+        """The capture another process wrote under cid, or None."""
+        for e in self.log.siblings():
+            if e.get("event") == "call" and e.get("outcome") == "written" and e.get("capture_id") == cid:
+                return {"session_id": e.get("session_id", ""), "text_sha256": e.get("text_sha256", ""),
+                        "known": bool(e.get("session_known"))}
+        return None
 
     # -- requests ---------------------------------------------------------
 
@@ -251,12 +304,19 @@ class Probe:
         if not isinstance(text, str) or not isinstance(sid, str):
             self.log.write("call", outcome="bad-arguments", **carried)
             return result({"why": "session_id and text are strings.", "why_not": ["bad-arguments"]}, error=True)
-        known = sid in self.sessions
+        # A session minted here or in another process is known. Its turns
+        # are numbered across every process that wrote one.
+        minted_here = sid in self.sessions
+        minted_there, turns_there = self.sibling_session(sid)
+        known = minted_here or minted_there
         if known:
-            self.sessions[sid] += 1
-            turn = self.sessions[sid]
+            self.written[sid] = self.written.get(sid, 0) + 1
+            if minted_here:
+                self.sessions[sid] = self.written[sid]
+            turn = self.written[sid] + turns_there
         else:
             turn = 0
+        session_from = "this" if minted_here else "sibling" if minted_there else ""
         cid = secrets.token_hex(6)
         digest = sha256_hex(text)
         self.captures[cid] = {"session_id": sid, "text_sha256": digest, "known": known}
@@ -266,6 +326,7 @@ class Probe:
             capture_id=cid,
             session_id=sid if known else "",
             session_known=known,
+            session_from=session_from,
             turn=turn,
             text_sha256=digest,
             text_stripped_sha256=sha256_hex(text.strip()),
@@ -287,6 +348,10 @@ class Probe:
         got = args.get("sha256")
         view = args.get("view") if isinstance(args.get("view"), dict) else {}
         cap = self.captures.get(cid) if isinstance(cid, str) else None
+        capture_from = "this" if cap is not None else ""
+        if cap is None and isinstance(cid, str):
+            cap = self.sibling_capture(cid)
+            capture_from = "sibling" if cap is not None else ""
         seen = dict(
             view_keys=keys(view),
             view_host={"name": str(view.get("host_name", "")), "version": str(view.get("host_version", ""))},
@@ -305,7 +370,8 @@ class Probe:
         if not cap["known"]:
             why_not.append("session-unknown")
         grade = "thin" if not why_not else "collapsed"
-        self.log.write("card_shown", outcome="shown", capture_id=cid, matches=matches, grade=grade, **dict(carried, **seen))
+        self.log.write("card_shown", outcome="shown", capture_id=cid, capture_from=capture_from, matches=matches, grade=grade,
+                       **dict(carried, **seen))
         out = {
             "grade": grade,
             "why": "The card's hash matches the capture: its witness."

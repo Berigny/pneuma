@@ -80,9 +80,11 @@ class Host:
         self.sessions = set()
         self.calls = 0
         self.unknown_session_calls = 0
+        self.sibling_session_calls = 0
         self.card_reads = 0
         self.card_shown = 0
         self.card_matches = 0
+        self.sibling_cards = 0
         self.view_context_keys = set()
         self.view_tool_info_keys = set()
         self.view_hosts = set()
@@ -147,11 +149,13 @@ def read_cards(folder):
                 h.call_id_like.update(e.get("id_like", []))
                 if e.get("session_known"):
                     calls.setdefault(e["session_id"], []).append(e)
+                    h.sibling_session_calls += 1 if e.get("session_from") == "sibling" else 0
                 else:
                     h.unknown_session_calls += 1
             elif ev == "card_shown":
                 h.card_shown += 1
                 h.card_matches += 1 if e.get("matches") else 0
+                h.sibling_cards += 1 if e.get("capture_from") == "sibling" else 0
                 h.view_context_keys.update(e.get("view_context_keys", []))
                 h.view_tool_info_keys.update(e.get("view_tool_info_keys", []))
                 vh = e.get("view_host") or {}
@@ -272,12 +276,14 @@ def report(hosts):
             out.append("  host's session id in the environment: %d of %d chats" % (h.host_session_passed, h.host_session_checked))
         out.append("  capture-mode: listed in %d of %d chats, reached the server in %d, sessions minted %d, captures of its own reply %d"
                    % (h.capture_mode_listed, h.chats, h.capture_mode_reached, len(h.sessions), h.capture_mode_calls))
-        out.append("  capture_answer calls: %d (with an unknown session id: %d)" % (h.calls, h.unknown_session_calls))
+        out.append("  capture_answer calls: %d (with an unknown session id: %d; with a session minted by another process: %d)"
+                   % (h.calls, h.unknown_session_calls, h.sibling_session_calls))
         out.append("  tools/call params: %s" % names(h.call_param_keys))
         out.append("  tools/call _meta: %s" % names(h.call_meta_keys))
         out.append("  id-like names in calls: %s" % names(h.call_id_like))
         out.append("  view resource read: %d times" % h.card_reads)
-        out.append("  view reached the server (card_shown): %d calls, %d hashes matched" % (h.card_shown, h.card_matches))
+        out.append("  view reached the server (card_shown): %d calls, %d hashes matched, %d of captures another process wrote"
+                   % (h.card_shown, h.card_matches, h.sibling_cards))
         if h.card_shown:
             out.append("  view's host: %s; host context fields: %s; toolInfo fields: %s"
                        % (names(h.view_hosts), names(h.view_context_keys), names(h.view_tool_info_keys)))
