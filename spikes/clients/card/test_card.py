@@ -73,8 +73,8 @@ class Temp(unittest.TestCase):
             log.close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def probe(self, caps=None, name="synthetic-host"):
-        p = probe.Probe(probe.Log(self.cards, "test"))
+    def probe(self, caps=None, name="synthetic-host", label="test"):
+        p = probe.Probe(probe.Log(self.cards, label))
         self.logs.append(p.log)
         probe.handle(p, rpc(1, "initialize", init(caps, name)))
         return p
@@ -124,6 +124,19 @@ class TestStdio(Temp):
         self.assertEqual(answers[0]["error"]["code"], -32700)
         self.assertEqual(answers[1]["error"]["code"], -32601)
         self.assertEqual(answers[2]["result"], {})
+
+    def test_a_session_minted_by_one_process_is_known_to_the_next(self):
+        # As Claude Desktop runs it: the chat window's process gets
+        # capture-mode, the model's tool process gets capture_answer.
+        minted = self.run_probe([rpc(1, "initialize", init(UI_CAPS, name="synthetic-window")),
+                                 rpc(2, "prompts/get", {"name": "capture-mode"})])
+        sid = re.search(r"session id is ([0-9a-f]+)", minted[1]["result"]["messages"][0]["content"]["text"]).group(1)
+        written = self.run_probe([rpc(1, "initialize", init(name="synthetic-tools")),
+                                  rpc(2, "tools/call", {"name": "capture_answer", "arguments": {"session_id": sid, "text": ANSWER}})])
+        got = written[1]["result"]["structuredContent"]
+        self.assertNotIn("why_not", got)
+        self.assertIn("turn 1", got["why"])
+        self.assertEqual(len(os.listdir(self.cards)), 2)
 
     def test_usage_errors_exit_2(self):
         out = subprocess.run([sys.executable, str(HERE / "probe.py")], capture_output=True, text=True, timeout=60)
@@ -199,6 +212,76 @@ class TestCapture(Temp):
         self.assertEqual(e["env_id_sha256"]["SYNTHETIC_CHAT_ID"], sha("synthetic-chat-qz7"))
         raw = "".join(Path(self.cards, f).read_text(encoding="utf-8") for f in os.listdir(self.cards))
         self.assertNotIn("synthetic-chat-qz7", raw)
+
+
+class TestProcesses(Temp):
+    """One chat served by two processes over one folder, as Claude Desktop
+    starts them: the window's process mints the session and gets the view's
+    calls; the tool process gets capture_answer."""
+
+    def two(self):
+        window = self.probe(UI_CAPS, name="synthetic-window", label="window")
+        tools = self.probe(name="synthetic-tools", label="tools")
+        probe.handle(window, rpc(2, "prompts/get", {"name": "capture-mode"}))
+        return window, tools, next(iter(window.sessions))
+
+    def test_the_tool_process_knows_the_windows_session(self):
+        window, tools, sid = self.two()
+        a = self.call(tools, "capture_answer", {"session_id": sid, "text": ANSWER})["structuredContent"]
+        b = self.call(tools, "capture_answer", {"session_id": sid, "text": "Second synthetic answer."})["structuredContent"]
+        self.assertNotIn("why_not", a)
+        self.assertIn("turn 1", a["why"])
+        self.assertIn("turn 2", b["why"])
+        call = next(e for e in read_log(self.cards) if e["event"] == "call")
+        self.assertEqual((call["session_id"], call["session_known"], call["session_from"]), (sid, True, "sibling"))
+
+    def test_turns_are_numbered_across_processes(self):
+        window, tools, sid = self.two()
+        self.call(tools, "capture_answer", {"session_id": sid, "text": "One."})
+        self.call(tools, "capture_answer", {"session_id": sid, "text": "Two."})
+        third = self.call(window, "capture_answer", {"session_id": sid, "text": "Three."})["structuredContent"]
+        fourth = self.call(tools, "capture_answer", {"session_id": sid, "text": "Four."})["structuredContent"]
+        self.assertIn("turn 3", third["why"])
+        self.assertIn("turn 4", fourth["why"])
+        own = [e for e in read_log(self.cards) if e["event"] == "call" and e["session_from"] == "this"]
+        self.assertEqual(len(own), 1)
+
+    def test_the_windows_card_finds_the_tool_processs_capture(self):
+        window, tools, sid = self.two()
+        cid = self.call(tools, "capture_answer", {"session_id": sid, "text": ANSWER})["structuredContent"]["capture_id"]
+        good = self.call(window, "card_shown", {"capture_id": cid, "sha256": sha(ANSWER)})["structuredContent"]
+        self.assertEqual(good["grade"], "thin")
+        self.assertNotIn("why_not", good)
+        bad = self.call(window, "card_shown", {"capture_id": cid, "sha256": sha(ANSWER + "!")})["structuredContent"]
+        self.assertEqual((bad["grade"], bad["why_not"]), ("collapsed", ["hash-differs"]))
+        shown = [e for e in read_log(self.cards) if e["event"] == "card_shown"]
+        self.assertEqual([e["capture_from"] for e in shown], ["sibling", "sibling"])
+
+    def test_an_unknown_session_stays_unknown_with_siblings(self):
+        window, tools, sid = self.two()
+        cid = self.call(tools, "capture_answer", {"session_id": sid + "0", "text": ANSWER})["structuredContent"]
+        self.assertEqual(cid["why_not"], ["session-unknown"])
+        r = self.call(window, "card_shown", {"capture_id": cid["capture_id"], "sha256": sha(ANSWER)})["structuredContent"]
+        self.assertEqual((r["grade"], r["why_not"]), ("collapsed", ["session-unknown"]))
+        gone = self.call(window, "card_shown", {"capture_id": "nope", "sha256": sha(ANSWER)})
+        self.assertTrue(gone["isError"])
+
+    def test_a_line_being_written_and_other_files_are_skipped(self):
+        window, tools, sid = self.two()
+        Path(self.cards, "partial.jsonl").write_text('{"event": "capture_mode", "session_id": "half', encoding="utf-8")
+        Path(self.cards, "notes.txt").write_text(json.dumps({"event": "capture_mode", "session_id": "other"}) + "\n",
+                                                 encoding="utf-8")
+        Path(self.cards, "list.jsonl").write_text("[1, 2]\n", encoding="utf-8")
+        self.assertNotIn("why_not", self.call(tools, "capture_answer", {"session_id": sid, "text": ANSWER})["structuredContent"])
+        r = self.call(tools, "capture_answer", {"session_id": "other", "text": ANSWER})["structuredContent"]
+        self.assertEqual(r["why_not"], ["session-unknown"])
+
+    def test_the_log_still_keeps_no_text(self):
+        window, tools, sid = self.two()
+        cid = self.call(tools, "capture_answer", {"session_id": sid, "text": ANSWER})["structuredContent"]["capture_id"]
+        self.call(window, "card_shown", {"capture_id": cid, "sha256": sha(ANSWER)})
+        raw = "".join(Path(self.cards, f).read_text(encoding="utf-8") for f in os.listdir(self.cards))
+        self.assertNotIn("qz7-kettle", raw)
 
 
 VIEW_HARNESS = r"""
@@ -363,7 +446,8 @@ class TestCompare(Temp):
             self.assertIn(reason, out)
         self.assertIn("single writes byte-equal before trimming: 0", out)
         self.assertIn("tools/call _meta: progressToken", out)
-        self.assertIn("view reached the server (card_shown): 0 calls", out)
+        self.assertIn("view reached the server (card_shown): 0 calls, 0 hashes matched, 0 of captures another process wrote", out)
+        self.assertIn("with a session minted by another process: 0", out)
 
     def test_a_full_run_meets_the_threshold(self):
         texts = ["Synthetic answer %d." % i for i in range(60)]
@@ -386,6 +470,17 @@ class TestCompare(Temp):
         self.assertIn("turns run: 3", out)
         self.assertIn("single writes: 2", out)
         self.assertIn("turns matched by hash alone: 3; calls beyond the turns: 0", out)
+
+    def test_calls_and_cards_through_another_process_are_counted(self):
+        window = self.probe(UI_CAPS, name="synthetic-window", label="window")
+        tools = self.probe(name="synthetic-tools", label="tools")
+        probe.handle(window, rpc(2, "prompts/get", {"name": "capture-mode"}))
+        sid = next(iter(window.sessions))
+        cid = self.call(tools, "capture_answer", {"session_id": sid, "text": ANSWER})["structuredContent"]["capture_id"]
+        self.call(window, "card_shown", {"capture_id": cid, "sha256": sha(ANSWER)})
+        out = self.run_compare()
+        self.assertIn("capture_answer calls: 1 (with an unknown session id: 0; with a session minted by another process: 1)", out)
+        self.assertIn("view reached the server (card_shown): 1 calls, 1 hashes matched, 1 of captures another process wrote", out)
 
     def test_sessions_are_listed_for_the_owner(self):
         self.write_cards("s4", [])

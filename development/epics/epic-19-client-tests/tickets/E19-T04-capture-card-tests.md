@@ -101,13 +101,17 @@ Nothing else failed: every call carried the chat's session id, every single writ
 
 | Check | Command | Outcome |
 |---|---|---|
-| Probe | `python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v` | pass, 24 tests, also with `CI` set and with `-W error::ResourceWarning` |
+| Probe | `python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v` | pass, 24 tests, also with `CI` set and with `-W error::ResourceWarning`; 32 tests on 2026-12-21, also on the Mac's Python 3.9 |
 | Probe on the Mac's Python | `/usr/bin/python3 spikes/clients/card/probe.py` driven by hand, and `compare.py` on its log | pass (3.9.6) |
 | The eval | `drive.py` as the README gives it, then `compare.py --cards` | 10 invocations, 60 turns; the output above |
 | Workflow | `python3 -B tools/toolchain.py jobs`, `python3 -I tools/check_workflow.py`, `cargo test -p pneuma-scan --test workflows`, `test_toolchain.py` | pass |
 | Report | `tools/test_report.py run` over the probe's tests, then `write --job macos` | 24 tests, ids `test_card.<Class>.<name>` |
 | Scans | `cargo run -p pneuma-scan -- leak` and the commit scan | no findings |
 | Plans | `spl_lint`, `plan_walk.py --no-hence --offline --strict development/epics/*/*.spl` | pass |
+
+**Claude Desktop, a first try on 2026-12-20.** The owner added the probe to Claude Desktop and ran `capture-mode` and two turns by hand; its version was not noted, and the try is not part of the eval. The probe's log showed two server processes started from the one config entry at the same moment: `claude-ai` 0.1.0, which read the view, got `prompts/get` and minted the chat's session, then got the view's six `card_shown` calls; and `local-agent-mode-pneuma-card-probe` 1.0.0, which got both `capture_answer` calls. Each process held its sessions and captures in memory, so both captures were written with `session-unknown`, though they carried the session id the chat was given, and all six `card_shown` calls were answered `capture-unknown`. The prompt reached the chat as an attached file, `capture-mode_text`. Earlier starts in the host's own server log failed with `Operation not permitted` on `probe.py`, macOS keeping the Mac's Python out of the repository's folder.
+
+On 2026-12-21 the probe changed: a process looks up a session id or capture id it does not hold in the other processes' files in `--cards`, and numbers a session's turns across them; the log marks such calls and cards `sibling`, and `compare.py` counts them. Replayed on a copy of that log, a new process wrote a capture with the chat's session id as turn 1, without `session-unknown`. The probe's tests went from 24 to 32, with two processes in one folder over stdio and in process.
 
 **Headless invocations.** 8 on 2026-12-17, each refused at authentication before a model turn, and 10 on 2026-12-18 for the eval.
 

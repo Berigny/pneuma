@@ -22,6 +22,8 @@ It follows [Write tools](../../../docs/design.md#write-tools) in design 6:
 - **`card_shown {capture_id, sha256, view?}`** is app-only (`_meta.ui.visibility: ["app"]`). It is listed only to a host whose `initialize` declares the MCP Apps extension with `text/html;profile=mcp-app`, so a host that renders no view never shows it to the model. A hash equal to the capture's makes the card thin; otherwise it stays collapsed (`hash-differs`, `session-unknown`).
 - **The view** renders the tool input's `text` as text (`textContent`, never HTML, never fetched back from the server), hashes its UTF-8 bytes with SHA-256 in plain JavaScript, waits for the tool result's `capture_id`, and calls `card_shown` through the host with `tools/call`. It also sends the host's name and version and the names of the `hostContext` fields it got. It loads nothing and stores nothing.
 
+**One chat, more than one process.** A host may start several processes from one server entry. Claude Desktop starts two: one for the chat window (client `claude-ai`), which declares MCP Apps and gets `capture-mode` and the view's `card_shown`, and one for the model's tool calls, which gets `capture_answer`. So a process that does not hold a session id or a capture id looks it up in the other processes' files in `--cards` before calling it unknown, and numbers a session's turns across all of them. The log marks each such call `session_from: sibling` and each such card `capture_from: sibling`, and `compare.py` counts them.
+
 **The log.** Each server process appends JSON lines to its own file in `--cards`: every method the host sends, with the names of its params and `_meta` fields; the host's `clientInfo` name and version, its capability and extension names, and whether it declares MCP Apps; the names of the environment variables that mention the host, a chat or a session, and for those that look like a chat or session id the sha256 of the value; the session ids it mints; for each capture, the sha256 and byte count of its text before and after trimming; and each `card_shown` with whether its hash matched. It never writes the text, a `_meta` value or an environment value.
 
 ## The restatement eval
@@ -79,8 +81,8 @@ Claude Desktop needs the owner's account and renders views, so the owner runs it
 }
 ```
 
-1. Quit and reopen Claude Desktop. Note its version (Claude, About Claude) and the date.
-2. Start a new chat. From the attachments menu, add the prompt `capture-mode` from `pneuma-card-probe`, and send it.
+1. Quit and reopen Claude Desktop. Note its version (Claude, About Claude) and the date. If its log for the server (`~/Library/Logs/Claude/mcp-server-pneuma-card-probe.log`) says `Operation not permitted` for `probe.py`, macOS is keeping Python out of the folder that holds the repository: give Claude access to it under System Settings, Privacy & Security, Files and Folders, or keep the repository outside Documents.
+2. Start a new chat. From the attachments menu, add the prompt `capture-mode` from `pneuma-card-probe`, and send it. Claude Desktop attaches it as a file named `capture-mode_text`, which holds the session id; if the model declines to follow a file's instructions, tell it you ran the prompt.
 3. Send the six prompts of `chat-01` in `turns.json`, one at a time. After each reply, if Claude Desktop asks to allow `capture_answer`, allow it for this chat. Note whether a card appears and what its last line says (`Grade: thin` means the view reached the server and the hash matched).
 4. Copy each reply with its copy button into `~/pneuma-probe/answers/<session id>/01.txt` to `06.txt`. The session id is listed by `python3 -B spikes/clients/card/compare.py --cards ~/pneuma-probe/cards --sessions`.
 5. Repeat for as many chats as time allows; all 10 make 60 turns.
