@@ -29,8 +29,13 @@ serde_json.workspace = true
 
 # rusqlite at CER's exact version with `bundled`, for spine check 11's
 # hand-edited log.db: the one direct use of SQLite foundation 3.2 allows,
-# which `pneuma-scan deps` checks.
+# which `pneuma-scan deps` checks. pneuma-depth and pneuma-lattice, for the
+# test that the links builder's shared depth is pneuma-depth's on every
+# pair of paths (docs/contracts/decide.md, section 7.2): a test that needs
+# several crates lives here (foundation 3.2).
 [dev-dependencies]
+pneuma-depth = { path = "../pneuma-depth" }
+pneuma-lattice.workspace = true
 rusqlite = { version = "=0.43", default-features = false, features = ["bundled"] }
 tempfile = "3"
 

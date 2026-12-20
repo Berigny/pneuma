@@ -653,8 +653,10 @@ version = "0.1.0"
 dependencies = [
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-depth",
  "pneuma-evidence",
  "pneuma-grade",
+ "pneuma-lattice",
  "pneuma-log",
  "pneuma-match",
  "pneuma-profile",
