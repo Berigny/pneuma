@@ -45,7 +45,7 @@ There is no generator, Python reference or vector folder: every case is a test o
 
 ### 1.1 Its steps
 
-The job runs on every push and pull request, on `ubuntu-latest`:
+The job uses `ubuntu-latest`. It runs on pull requests, pushes to `main`, manual dispatch, and the nightly schedule:
 
 1. checkout, the pinned toolchain and its check (section 7), Python 3.13 and Node 22, which the codes round trip runs when it is there, as in the `rust` job;
 2. `python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v`: the workflow test and the tests of sections 1 and 2, so the job checks its own shape before it runs, their output kept for the job's test report (section 12);
@@ -71,7 +71,7 @@ Steps 5 to 7 name `bash tools/offline.sh enter {0}` as their shell. GitHub write
 - **J3.** Where a namespace can be made: `enter` fails when the holder has gone.
 - **J46.** `close` with nothing open passes; a stale record and an empty folder are removed; a folder that also holds another file, a hidden one, or a record's name as a folder, and a link to a folder, are refused and kept whole.
 
-J2 and J3 are skipped, saying so, where no namespace can be made; the job's steps 4 to 6 run the same path on every push in any case.
+J2 and J3 are skipped, saying so, where no namespace can be made; the job's steps 4 to 6 run the same path on each main push in any case.
 
 ## 2. The canary
 
@@ -100,7 +100,7 @@ It fails, exit 1, when either succeeds, and when either fails another way, since
 
 | Rule | It requires |
 |---|---|
-| `rule_triggers` | The workflow runs on `push` and `pull_request`. |
+| `rule_triggers` | The workflow has the `push` and `pull_request` triggers. |
 | `rule_job` | A job `no-network` with a list of steps, on an `ubuntu-` runner, with no `if` and no `continue-on-error`. |
 | `rule_fetch` | A step outside the namespace runs exactly `cargo fetch --locked`, before the namespace opens. |
 | `rule_open` | Exactly one step runs exactly `bash tools/offline.sh open`, outside the namespace; no `env` of the workflow, the job or a step sets `PNEUMA_OFFLINE_DIR` or `PNEUMA_OFFLINE_MODE`. |
@@ -265,7 +265,7 @@ Actions, such as checkout and setup-python, may come before or between the two c
 
 ### 8.1 Its steps
 
-`stable` runs on `ubuntu-latest` on every push and pull request, with no `if`. Its `env` sets `RUSTUP_TOOLCHAIN: stable`, which rustup puts before the toolchain file, and its one toolchain action, `dtolnay/rust-toolchain@stable` with `rustfmt` and `clippy`, installs the newest stable release. Then it sets up Python 3.13 and Node 22, prints `rustc -V` and runs `python3 -B tools/toolchain.py report` in one step, and runs the `rust` job's Cargo steps: format, clippy, the debug tests and the release tests, each step equal to the `rust` job's, in the same order. No step in it sets `RUSTUP_TOOLCHAIN`, in its `env` or its commands, or names another toolchain.
+`stable` runs on `ubuntu-latest` on the workflow's triggers, with no `if`. Its `env` sets `RUSTUP_TOOLCHAIN: stable`, which rustup puts before the toolchain file, and its one toolchain action, `dtolnay/rust-toolchain@stable` with `rustfmt` and `clippy`, installs the newest stable release. Then it sets up Python 3.13 and Node 22, prints `rustc -V` and runs `python3 -B tools/toolchain.py report` in one step, and runs the `rust` job's Cargo steps: format, clippy, the debug tests and the release tests, each step equal to the `rust` job's, in the same order. No step in it sets `RUSTUP_TOOLCHAIN`, in its `env` or its commands, or names another toolchain.
 
 ### 8.2 It cannot block a merge
 
@@ -284,7 +284,7 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 
 ### 9.1 Its steps
 
-`macos` runs on `macos-latest`, on every push and pull request, with no `if` and no `continue-on-error`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
+`macos` runs on `macos-latest` on the workflow's triggers, with no `if` and no `continue-on-error`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
 
 1. `cargo check --workspace --all-targets --locked`;
 2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run. The test report's prefix may stand before it (section 12), and in `ci.yml` does.
@@ -301,7 +301,7 @@ Neither step has `if` or `continue-on-error`. There is no network namespace. F4.
 
 | Rule | It requires |
 |---|---|
-| `rule_triggers` | `ci.yml` runs on `push` and `pull_request`, so `stable` and `macos` run on every pull request. |
+| `rule_triggers` | `ci.yml` runs on unfiltered pull requests, pushes to `main` without path filters, and manual and nightly runs. |
 | `rule_pinned` | Every pinned job installs and checks the pin, as section 7.1 says. |
 | `rule_own` | `msrv` and `deny` name their one exact release in every `cargo` command (section 7.2). |
 | `rule_stable` | `stable` runs, on the newest release, the `rust` job's Cargo steps and the report (section 8.1). |
@@ -375,7 +375,7 @@ Foundation 5.11's timings, F6.3's ([synth.md](synth.md), section 10). Question 2
 
 ### 13.1 When it runs
 
-`ci.yml` runs on a schedule, `17 2 * * *`, at 02:17 UTC each night, as well as on each push and pull request and by hand. The `scale` job's `if` is `github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scale)`: nightly, and when started by hand with the input `scale` set, as `gh workflow run ci.yml --ref <branch> -f scale=true`. A push or pull request skips it, which GitHub counts as passing. The other jobs have no `if` and run nightly too, on the default branch; their checks are the same as on a push. The input `sizes`, records at each size, comma-separated, defaults to `2000,4000,8000,16000,50000`; a scheduled run has no inputs and takes that default.
+`ci.yml` runs on a schedule, `17 2 * * *`, at 02:17 UTC each night, as well as on pushes to `main`, pull requests, and manual dispatch. The `scale` job's `if` is `github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scale)`: nightly, and when started by hand with the input `scale` set, as `gh workflow run ci.yml --ref <branch> -f scale=true`. A push or pull request skips it, which GitHub counts as passing. The other jobs have no `if` and run nightly too, on the default branch; their checks are the same as on a main push. The input `sizes`, records at each size, comma-separated, defaults to `2000,4000,8000,16000,50000`; a scheduled run has no inputs and takes that default.
 
 ### 13.2 Its steps
 
@@ -632,7 +632,7 @@ E22-T02 takes no default of foundation section 12; this is its own reading.
 - Every rule of the workflow test fails a case when removed (J17).
 - `python3 tools/toolchain.py check` passes in every pinned job, which prints `rustc -V` first; `python3 tools/toolchain.py jobs` passes on the repository (J30, J33).
 - Every rule for the jobs that use the pin fails a case when removed (J40).
-- `stable` runs on every push and pull request and cannot fail the run; a manual run with `stable_fails` shows its failure leaving the run passing, once.
-- `macos` checks the workspace and runs the spike's tests on `macos-latest`, on every push and pull request.
+- `stable` runs on the workflow's triggers and cannot fail the run; a manual run with `stable_fails` shows its failure leaving the run passing, once.
+- `macos` checks the workspace and runs the spike's tests on `macos-latest` on the workflow's triggers.
 - Each job of 12.1 writes `target/test-report.json` and keeps it as `test-report-<job>`, and a step that runs tests fails exactly when its command does (J47 to J52).
 - Every reading has a default.

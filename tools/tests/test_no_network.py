@@ -357,7 +357,7 @@ FAULTS = {
         "rule_unconditional",
     ),
     "the job runs on macOS": (lambda t: t.replace("  no-network:\n    name: release tests with no network\n    runs-on: ubuntu-latest", "  no-network:\n    name: release tests with no network\n    runs-on: macos-latest"), "rule_job"),
-    "no pull requests": (lambda t: t.replace("on:\n  push:\n  pull_request:\n", "on:\n  push:\n"), "rule_triggers"),
+    "no pull requests": (lambda t: t.replace("\n  pull_request:\n", "\n", 1), "rule_triggers"),
     "the rust job without the toolchain tests": (lambda t: t.replace(GUARD_LINE, ""), "rule_guard"),
 }
 

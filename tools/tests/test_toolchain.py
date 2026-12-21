@@ -577,13 +577,30 @@ class Jobs(unittest.TestCase):
         j["steps"].append({"run": "cargo test --locked -p pneuma-synth --test spine"})
         self.assertEqual(tc.check_flows(f), [])
 
-    def test_j39_the_workflow_runs_on_every_push_and_pull_request(self):
+    def test_j39_the_workflow_keeps_each_trigger(self):
+        for event in ("push", "pull_request", "workflow_dispatch", "schedule"):
+            with self.subTest(event=event):
+                f = flows()
+                del f[tc.CI]["on"][event]
+                self.assertFails(f, f"{tc.CI}: the workflow does not run on {event}")
+
+    def test_j39_only_pushes_to_main_start_ci(self):
+        unapproved = (
+            None,
+            {"branches": ["main", "feature"]},
+            {"branches": ["feature"]},
+            {"branches": ["main"], "paths": ["docs/**"]},
+        )
+        for push in unapproved:
+            with self.subTest(push=push):
+                f = flows()
+                f[tc.CI]["on"]["push"] = push
+                self.assertFails(f, "pushes must run on main only")
+
+    def test_j39_pull_requests_run_without_filters(self):
         f = flows()
-        plant_no_pull_requests(f)
-        self.assertFails(f, f"{tc.CI}: the workflow does not run on pull_request")
-        f = flows()
-        del f[tc.CI]["on"]["push"]
-        self.assertFails(f, f"{tc.CI}: the workflow does not run on push")
+        f[tc.CI]["on"]["pull_request"] = {"paths": ["docs/**"]}
+        self.assertFails(f, "pull requests must run without filters")
 
     def test_j43_each_tool_s_tests_run_in_their_job_after_the_check(self):
         self.assertEqual(

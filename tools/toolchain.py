@@ -314,11 +314,17 @@ def jobs_of(doc):
 
 
 def rule_triggers(flows):
-    """ci.yml runs on every push and pull request, so the stable and macos
-    jobs do too."""
+    """The regular jobs run on pull requests, main pushes, and manual and nightly runs."""
     on = flows[CI].get("on")
-    names = set(on) if isinstance(on, (dict, list)) else {on}
-    return [f"{CI}: the workflow does not run on {t}" for t in ("push", "pull_request") if t not in names]
+    if not isinstance(on, dict):
+        return [f"{CI}: the workflow triggers must be a mapping"]
+    required = ("push", "pull_request", "workflow_dispatch", "schedule")
+    out = [f"{CI}: the workflow does not run on {event}" for event in required if event not in on]
+    if "push" in on and on["push"] != {"branches": ["main"]}:
+        out.append(f"{CI}: pushes must run on main only, without path filters")
+    if on.get("pull_request") not in (None, {}):
+        out.append(f"{CI}: pull requests must run without filters")
+    return out
 
 
 def rule_pinned(flows):
@@ -382,7 +388,7 @@ def rule_own(flows):
 
 
 def rule_stable(flows):
-    """The stable job runs on every push and pull request, on the newest
+    """The stable job runs on the workflow's triggers, on the newest
     release, and runs the rust job's checks."""
     jobs = jobs_of(flows[CI])
     job = jobs.get(STABLE)
@@ -453,7 +459,7 @@ def rule_stable_soft(flows):
 
 
 def rule_macos(flows):
-    """The macos job runs on every push and pull request on macos-latest,
+    """The macos job runs on the workflow's triggers on macos-latest,
     checks the workspace, then runs the spike's tests."""
     job = jobs_of(flows[CI]).get(MACOS)
     where = f"{CI}: job {MACOS}"

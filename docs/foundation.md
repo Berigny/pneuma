@@ -927,6 +927,8 @@ The existing jobs stay (`.github/workflows/ci.yml:13-54`), with `permissions: co
 
 **Toolchain.** The `rust` job now takes a floating stable toolchain (`dtolnay/rust-toolchain@stable`, `.github/workflows/ci.yml:19`). F0.6 adds `rust-toolchain.toml` with an exact release (the stable one current at F0.6), which the `rust`, `vectors`, `no-network` and `scale` jobs use, so a new release can change neither clippy's verdict nor `char::UNICODE_VERSION` under them without a commit. A separate `stable` job runs the same checks on the newest release as an early warning; it may fail without blocking.
 
+In this table, a push means a push to `main`. A standalone branch can run ordinary CI by manual dispatch. [CI trigger decision](decisions.md#ordinary-ci-triggers)
+
 | Job | Trigger | What it runs |
 |---|---|---|
 | `rust` (existing) | push, PR | fmt; clippy `-D warnings`; debug and release tests; the 2,000-record determinism scenario; on the pinned toolchain |
