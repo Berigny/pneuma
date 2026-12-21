@@ -485,3 +485,74 @@ fn ci_s_vectors_job_runs_these_tests_and_the_reference_s_check() {
         }
     }
 }
+
+/// Words a question and a statement may share without giving the answer
+/// away: pronouns, articles, question words and the commonest verbs.
+const COMMON: [&str; 37] = [
+    "i", "my", "me", "am", "is", "are", "was", "the", "a", "an", "of", "to", "in", "on", "at",
+    "for", "what", "which", "who", "where", "do", "does", "did", "have", "has", "your", "you",
+    "it", "and", "or", "with", "as", "be", "by", "from", "this", "that",
+];
+
+/// A text's words, lowercased, letters only, without the common ones.
+fn content_words(text: &str) -> BTreeSet<String> {
+    text.to_lowercase()
+        .split(|c: char| !c.is_ascii_lowercase())
+        .filter(|w| !w.is_empty() && !COMMON.contains(w))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_question_in_other_words_shares_no_word_with_what_was_said() {
+    for seed in SEEDS {
+        let person = generate(&params(seed));
+        let facts = facts(&person);
+        let turns: BTreeMap<&str, &Value> = person
+            .of("turn")
+            .into_iter()
+            .map(|t| (t.str("id"), t))
+            .collect();
+        // Every content word said about each slot, over the whole run.
+        let mut said: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+        for e in person.of("event") {
+            let (Some(fact), Some(turn)) = (facts.get(e.str("fact")), turns.get(e.str("turn")))
+            else {
+                continue;
+            };
+            said.entry(fact.str("slot"))
+                .or_default()
+                .extend(content_words(turn.str("text")));
+        }
+        let slots: BTreeMap<&str, &str> = person
+            .of("key")
+            .into_iter()
+            .map(|k| (k.str("probe"), k.str("slot")))
+            .collect();
+        let (mut other, mut direct, mut direct_sharing) = (0, 0, 0);
+        for p in person.of("probe") {
+            let shared: Vec<String> = said
+                .get(slots[p.str("id")])
+                .map(|w| {
+                    content_words(p.str("text"))
+                        .intersection(w)
+                        .cloned()
+                        .collect()
+                })
+                .unwrap_or_default();
+            if p.str("words") == "paraphrase" {
+                other += 1;
+                assert!(
+                    shared.is_empty(),
+                    "seed {seed}: {} shares {shared:?}",
+                    p.str("text")
+                );
+            } else {
+                direct += 1;
+                direct_sharing += usize::from(!shared.is_empty());
+            }
+        }
+        // The check has teeth: questions in direct words mostly do share.
+        assert!(other > 0 && direct_sharing * 2 > direct, "seed {seed}");
+    }
+}
