@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-22
+
+### Ordinary CI triggers
+
+The owner approved running the full ordinary CI suite on pull requests and pushes to `main`. Use `gh workflow run ci.yml --ref <branch>` when a standalone branch needs CI evidence. The nightly run, manual scale runs and PR mutation checks continue on their own triggers. [CI contract](contracts/ci.md#13-the-scale-job) · [Process tiers decision](../development/epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md)
+
 ## 2026-12-21
 
 ### Exact index snapshot load before Gate C

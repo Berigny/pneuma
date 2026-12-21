@@ -2,6 +2,8 @@ name: ci
 
 on:
   push:
+    branches:
+      - main
   pull_request:
   # Nightly for the scale job, which runs on nothing else but a manual run
   # with scale set; every other job runs nightly too (docs/contracts/ci.md,

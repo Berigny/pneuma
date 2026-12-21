@@ -279,7 +279,7 @@ def runs_tests(step):
 
 
 def rule_triggers(doc, job, steps):
-    """The workflow runs on every push and pull request."""
+    """The workflow has push and pull request triggers."""
     on = doc.get("on")
     names = set(on) if isinstance(on, (dict, list)) else {on}
     return [f"the workflow does not run on {t}" for t in ("push", "pull_request") if t not in names]
