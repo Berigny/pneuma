@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-48-01
+    epic: PNEUMA-EPIC-48
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A layout change alters a hit, its order, an explanation or an abstention, an older snapshot is misread, or the memory figure comes from a smaller run."
+        mitigating_ticket: E48-T99
+    spl_overturn_rule: d-recall-changed-by-layout
+    tickets: [E48-T01, E48-T02, E48-T03, E48-T99]

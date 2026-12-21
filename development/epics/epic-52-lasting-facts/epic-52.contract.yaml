@@ -1,0 +1,35 @@
+contract_id: epic-52-lasting-facts
+version: 0.1.0
+epic: PNEUMA-EPIC-52
+name: "Lasting facts for a long-lived assistant"
+scope: "Prototype what a long-lived assistant needs, outside the shipped rules: derived facts that cite exact spans, facts with valid time, lasting facts that do not fade, a working set within a budget and a paraphrase bridge, each measured by the Epic 47 eval."
+goals:
+  - "Each prototype has its tests and its measured effect on the Epic 47 measures, and the owner has a recorded decision on which move to the product, with the epic and version change each needs."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/proposed-assistant-eval.md"
+entry_requirements:
+  - "E52-T01 requires E47-T03 accepted."
+  - "E52-T02 requires E52-T01."
+  - "E52-T03 requires E52-T02."
+  - "E52-T04 requires E52-T02."
+  - "E52-T05 requires E52-T02."
+  - "E52-T06 requires E52-T02."
+  - "E52-T07 requires E52-T03, E52-T04, E52-T05, E52-T06."
+  - "E52-T99 requires E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07."
+rules:
+  - RULE-52-01: "A written proposal ties each prototype to a finding of E47-T03, and the owner's decision records which go ahead and their limits."
+  - RULE-52-02: "A derived fact names its subject, a predicate from a closed versioned list, a value and the exact byte spans and hashes of the records it rests on, is held as ordinary evidence, starts at most Thin when a model proposes it, and is refused when any span is erased, withdrawn, tainted or does not match."
+  - RULE-52-03: "A candidate rule set, outside the shipped engine versions, answers what held on a given day as known at a given log position, keeps the older value for the past when a fact changes, removes a retracted value from every later answer, reports two equal values as undecided, and gives the same answer under every order of the same events."
+  - RULE-52-04: "A candidate policy marks facts as lasting by a closed list of predicates or by the person's act. A lasting fact at Established or above takes no fade ticks until it is superseded, withdrawn or erased, and the policy uses integers only."
+  - RULE-52-05: "Given a budget, a candidate assembler fills open conflicts, lasting facts, current project facts and query hits in a fixed order with integer shares, never exceeds the budget, leaves out tainted records and gives the same bytes for the same inputs."
+  - RULE-52-06: "When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives."
+  - RULE-52-07: "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss."
+  - RULE-52-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A prototype changes stored bytes, lets similarity admit a fact, lets a tainted, withdrawn or erased record support a fact, or gives a result that cannot be replayed from the log."
+handoff: "Give E14, E15, E33 and E44 the accepted prototypes, their measures and the version change each needs."

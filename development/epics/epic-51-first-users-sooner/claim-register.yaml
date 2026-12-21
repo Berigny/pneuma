@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-51-01
+    epic: PNEUMA-EPIC-51
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A trial build sends data off the machine, any participant's conversations reach the repository, or a process change lowers the checks on the evidence store, vault, rule engine, grades, verifier or scan."
+        mitigating_ticket: E51-T99
+    spl_overturn_rule: d-trial-breaks-custody
+    tickets: [E51-T01, E51-T02, E51-T03, E51-T04, E51-T05, E51-T99]

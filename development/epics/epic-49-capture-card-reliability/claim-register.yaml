@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-49-01
+    epic: PNEUMA-EPIC-49
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A fold merges two different answers, drops a turn's only capture, or the post-turn check writes a capture the person did not see."
+        mitigating_ticket: E49-T99
+    spl_overturn_rule: d-capture-fold-loses-answer
+    tickets: [E49-T01, E49-T02, E49-T03, E49-T04, E49-T99]

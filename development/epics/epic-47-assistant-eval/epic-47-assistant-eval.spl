@@ -1,0 +1,105 @@
+; PNEUMA-EPIC-47
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-47-01-reviewed.
+; Assert eval-not-reproducible on a demonstrated failure. Record claim-47-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-47")
+  (title "Long-lived assistant eval")
+  (description "Measure whether the vault can serve as a long-lived assistant's memory, against simple baselines, on a seeded synthetic person over simulated years, before any design change is proposed.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-21")
+  (updated "2026-12-21")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-47-assistant-eval/epic-47.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-epic-15-handoff-accepted agent-reviewer-available (not epic-15-handoff-accepted))
+(normally r-pending-epic-16-handoff-accepted agent-reviewer-available (not epic-16-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-47-01-reviewed agent-reviewer-available (not claim-47-01-reviewed))
+(normally r-pending-eval-not-reproducible agent-reviewer-available (not eval-not-reproducible))
+(normally r-pending-claim-47-01-remediation-verified agent-reviewer-available (not claim-47-01-remediation-verified))
+
+(given no-deps-synthetic-person)
+(given task-synthetic-person)
+(meta task-synthetic-person
+  (description "E47-T01 Generate a synthetic person over simulated years, with its key")
+  (acceptance "The generator writes the same chats, events, probes and key for the same seed and parameters, in Rust and in a Python reference. Every fact kind, event kind, noise ratio and injection of the proposal is present, the key comes from the generator's fact table only, and nothing real is used."))
+(normally r-ready-synthetic-person
+  (and task-synthetic-person no-deps-synthetic-person)
+  ready-synthetic-person)
+(normally r-assign-synthetic-person-engineer
+  (and ready-synthetic-person agent-engineer-available)
+  assign-to-synthetic-person-engineer)
+
+(given task-eval-harness)
+(meta task-eval-harness
+  (description "E47-T02 Run the probes against the vault and three baselines")
+  (acceptance "Each probe runs against the vault, a plain similarity store, a recent window and a running profile, each given the same turns. The harness writes only ids, hashes and counts, and the same seed and revision give the same output."))
+(normally r-ready-eval-harness
+  (and task-eval-harness completed-synthetic-person)
+  ready-eval-harness)
+(normally r-assign-eval-harness-engineer
+  (and ready-eval-harness agent-engineer-available)
+  assign-to-eval-harness-engineer)
+
+(given task-first-run)
+(meta task-first-run
+  (description "E47-T03 Run the eval on the foundation as it stands")
+  (acceptance "The measures are reported at a named revision over at least one simulated year, labelled partial wherever recall in full or the idle pass is missing, with the smallest case for each reading of the proposal that the run confirms or refutes."))
+(normally r-ready-first-run
+  (and task-first-run completed-eval-harness)
+  ready-first-run)
+(normally r-assign-first-run-engineer
+  (and ready-first-run agent-engineer-available)
+  assign-to-first-run-engineer)
+
+(given task-full-run)
+(meta task-full-run
+  (description "E47-T04 Run the eval over five simulated years")
+  (acceptance "Every measure of the proposal is reported over five simulated years with its bounds, with recall time and index size per simulated year against Gate C's limits, and with the same results when a second client reads the vault over MCP."))
+(normally r-ready-full-run
+  (and task-full-run epic-15-handoff-accepted epic-16-handoff-accepted completed-first-run)
+  ready-full-run)
+(normally r-assign-full-run-engineer
+  (and ready-full-run agent-engineer-available)
+  assign-to-full-run-engineer)
+
+(given task-eval-findings)
+(meta task-eval-findings
+  (description "E47-T05 Report findings and options to the owner")
+  (acceptance "Each reading of the proposal is confirmed or refuted with numbers and its smallest case. Each option names the ticket that would carry it, and no shipped rule, format or default changes."))
+(normally r-ready-eval-findings
+  (and task-eval-findings completed-full-run)
+  ready-eval-findings)
+(normally r-assign-eval-findings-engineer
+  (and ready-eval-findings agent-engineer-available)
+  assign-to-eval-findings-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E47-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-synthetic-person completed-eval-harness completed-first-run completed-full-run completed-eval-findings)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-15-handoff-accepted epic-16-handoff-accepted completed-synthetic-person completed-eval-harness completed-first-run completed-full-run completed-eval-findings completed-finalise contract-rules-hold review-evidence-recorded claim-47-01-cleared)
+  epic-47-closure-ready)
+(normally r-claim-47-01-reviewed (and claim-47-01-reviewed) claim-47-01-cleared)
+(normally d-eval-not-reproducible (and eval-not-reproducible) (not claim-47-01-cleared))
+(meta d-eval-not-reproducible
+  (description "A result cannot be reproduced from its seed and revision, a key was derived from the system under test, or a baseline was given less of the person's history than the vault.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-47-01-remediated
+  (and claim-47-01-reviewed claim-47-01-remediation-verified)
+  claim-47-01-cleared)
+(prefer d-eval-not-reproducible r-claim-47-01-reviewed)
+(prefer r-claim-47-01-remediated d-eval-not-reproducible)

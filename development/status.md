@@ -4,6 +4,13 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Priority work
+
+From the [second audit](roadmap.md#0-priority-work-from-the-second-audit), planned on 2026-12-21:
+
+1. Take [E48-T01](epics/epic-48-compact-index/tickets/E48-T01-record-handles.md) for index memory, which E09-T03 now waits for, and [E47-T01](epics/epic-47-assistant-eval/tickets/E47-T01-synthetic-person.md) for the eval, on separate branches.
+2. Put the decision tickets [E49-T01](epics/epic-49-capture-card-reliability/tickets/E49-T01-fold-decision.md), [E50-T01](epics/epic-50-browser-capture/tickets/E50-T01-extension-decision.md), [E51-T01](epics/epic-51-first-users-sooner/tickets/E51-T01-trial-decision.md), [E51-T05](epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md) and [E53-T01](epics/epic-53-durable-across-years/tickets/E53-T01-durability-decision.md) to the owner.
+
 ## Next work
 
 1. Use separate branches for [E09-T07](epics/epic-09-scale-and-gate-c/tickets/E09-T07-indexed-verification.md) verification, [E09-T08](epics/epic-09-scale-and-gate-c/tickets/E09-T08-capture-contention.md) contention and [E09-T09](epics/epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md) thin snapshot load. Combine the changes for [E09-T03](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) and compare with the [post-fold measurements](epics/epic-09-scale-and-gate-c/findings/04-after-the-fold.md). Keep reporting missing measures as missing.

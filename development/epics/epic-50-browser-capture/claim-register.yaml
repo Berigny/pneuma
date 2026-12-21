@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-50-01
+    epic: PNEUMA-EPIC-50
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "The native host or the vault opens a network connection, the extension reads pages beyond the sites the decision names, or a capture gets standing above paste without the decision granting it."
+        mitigating_ticket: E50-T99
+    spl_overturn_rule: d-extension-reaches-network
+    tickets: [E50-T01, E50-T02, E50-T03, E50-T99]

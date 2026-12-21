@@ -1,6 +1,6 @@
 # Proposed epic: a long-lived assistant eval
 
-**Status.** Proposed on 2026-12-21. Not accepted, and not an owner decision. It adds no epic folder, plan or ticket yet. If the owner accepts it, it becomes an epic with its own contract, claim register and plan, and each ticket below opens with a record block ([ticket records](../development/ticket-records.md)). The epic number is left open until then. Where this note and the design disagree, the design wins.
+**Status.** Proposed on 2026-12-21 and planned the same day as [Epic 47](../development/epics/epic-47-assistant-eval/README.md), a priority from the second audit. Its tickets and records live there; section 7 below is the sketch they came from. Planning it is not an owner decision on any finding or option. Where this note and the design disagree, the design wins.
 
 ## 1. Why
 

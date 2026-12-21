@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-53-01
+    epic: PNEUMA-EPIC-53
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data."
+        mitigating_ticket: E53-T99
+    spl_overturn_rule: d-durability-spike-leaks
+    tickets: [E53-T01, E53-T02, E53-T03, E53-T99]

@@ -1,0 +1,27 @@
+contract_id: epic-53-durable-across-years
+version: 0.1.0
+epic: PNEUMA-EPIC-53
+name: "Durability across years and devices"
+scope: "Explore an external timestamp for checkpoints and sync across devices without a hosted service, by the owner's decision, keeping the vault itself free of network code."
+goals:
+  - "The owner has a recorded decision on an external timestamp service and on sync before accounts, from spikes that verify offline and bring back no erased data."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/auth.md"
+entry_requirements:
+  - "E53-T01 has no dependency inside or outside this plan."
+  - "E53-T02 requires E53-T01."
+  - "E53-T03 requires E53-T01."
+  - "E53-T99 requires E53-T01, E53-T02, E53-T03."
+rules:
+  - RULE-53-01: "The owner's decision says which external timestamp services to try, whether sync may come before accounts, and exactly what may leave the machine."
+  - RULE-53-02: "A separate opt-in tool sends only a checkpoint root to the chosen service and stores the returned proof beside the checkpoint, and a verifier checks it offline. The vault and every test make no network call."
+  - RULE-53-03: "Two synthetic machines exchange sealed per-device segments through a folder, apply erasure records before indexing anything received, join records by content hash and report conflicting claims as undecided, never letting the last write win."
+  - RULE-53-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data."
+handoff: "Give E39 the timestamp spike and E38 the sync spike, with the decision on whether E38 still waits for E35."

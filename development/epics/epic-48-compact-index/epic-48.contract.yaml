@@ -1,0 +1,27 @@
+contract_id: epic-48-compact-index
+version: 0.1.0
+epic: PNEUMA-EPIC-48
+name: "Compact exact index for Gate C"
+scope: "Bring the exact index's resident memory under Gate C's 300 MB at 50,000 records without changing what recall returns, its order or any record format."
+goals:
+  - "The scale job at 50,000 records reports index memory at most 300 MB, recall's hits, order, explanations and abstentions are byte-equal to the current index on the same vault, and the snapshot loads within 2 s."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/foundation.md"
+entry_requirements:
+  - "E48-T01 has no dependency inside or outside this plan."
+  - "E48-T02 requires E48-T01."
+  - "E48-T03 requires E48-T01."
+  - "E48-T99 requires E48-T01, E48-T02, E48-T03."
+rules:
+  - RULE-48-01: "Postings refer to records by a dense handle, so each record id is held once. Recall's hits, order, explanations and abstentions are byte-equal to the current index on the same vault, and the 50,000-record scale job reports the new memory figure."
+  - RULE-48-02: "If memory after E48-T01 is above 300 MB, postings are packed into one contiguous sorted layout with delta-encoded handles, and terms held by many records as bit sets, in safe Rust, with recall byte-equal. If it is not needed, the ticket records the figure that made it unnecessary."
+  - RULE-48-03: "The sealed snapshot of the compact index loads within 2 s and rebuilds within 60 s at 50,000 records, with peak memory during load reported and within the limit, and the open-time checks of E09-T09 unchanged."
+  - RULE-48-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A layout change alters a hit, its order, an explanation or an abstention, an older snapshot is misread, or the memory figure comes from a smaller run."
+handoff: "Give E09-T03 the revision, the scale job run and the memory figure for the Gate C rerun. E09-T03 now waits for this handoff."

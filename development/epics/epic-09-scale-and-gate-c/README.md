@@ -6,7 +6,7 @@ Build pneuma-similar with the integer test model, the 50,000-record generator an
 
 **Exit check** Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded.
 
-**Entry** Accept [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) for F6.1 and F6.4, [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) for F6.2 and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) for F6.3, and assert each handoff in this plan as it is accepted. Foundation 7.1 lets F6.1 run beside F5.
+**Entry** Accept [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) for F6.1 and F6.4, [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) for F6.2 and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) for F6.3, and assert each handoff in this plan as it is accepted. Foundation 7.1 lets F6.1 run beside F5. E09-T03 also waits for [Epic 48](../epic-48-compact-index/README.md)'s compact index, so the rerun is measured against the 300 MB limit.
 
 **Handoff** Provide `pneuma-similar` with the integer test model, the similar crate contract and its vectors, the 50,000-record generator, the timing binaries and the `scale` job, gate C's record, the model comparison spike note, the `docs/decisions.md` entries for questions 11 and 23 and the ticket Results at the checked revision to Epics 13, 15, 17, 20 and 21. Continue with [Epic 13](../epic-13-quotes/README.md), [Epic 15](../epic-15-recall-in-full/README.md), [Epic 17](../epic-17-freeze-and-hardening/README.md), [Epic 20](../epic-20-mac-timings-and-idle/README.md) and [Epic 21](../epic-21-model-and-quote-limits/README.md) after review.
 
