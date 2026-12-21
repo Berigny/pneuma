@@ -10914,6 +10914,1964 @@
       }
     },
     {
+      "name": "X33-default-0",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x33-default/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"requested_use\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"clean_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"taint_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"trusted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"tainted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"refused_use\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"admitted_use\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"trust-source\", kind = \"default\", head = [\"trusted\", \"?t\"], body = [[\"clean_check\", \"?t\"]] },",
+          "  { id = \"taint-source\", kind = \"default\", head = [\"tainted\", \"?t\"], body = [[\"taint_check\", \"?t\"]] },",
+          "  { id = \"refuse-use\", kind = \"default\", head = [\"refused_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"tainted\", \"?t\"]] },",
+          "  { id = \"admit-use\", kind = \"default\", head = [\"admitted_use\", \"?t\"], body = [[\"requested_use\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"source-trust\", a = \"tainted\", b = \"trusted\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = \"use-admission\", a = \"admitted_use\", b = \"refused_use\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"refuse-use\", lower = \"admit-use\" },",
+          "]"
+        ],
+        "facts": [
+          [
+            "requested_use",
+            "t1"
+          ],
+          [
+            "requested_use",
+            "t2"
+          ],
+          [
+            "requested_use",
+            "t3"
+          ],
+          [
+            "requested_use",
+            "t4"
+          ],
+          [
+            "clean_check",
+            "t1"
+          ],
+          [
+            "taint_check",
+            "t1"
+          ],
+          [
+            "clean_check",
+            "t3"
+          ],
+          [
+            "taint_check",
+            "t4"
+          ]
+        ],
+        "why": [
+          [
+            "undecided:source-trust",
+            "t1"
+          ],
+          [
+            "trusted",
+            "t1"
+          ],
+          [
+            "admitted_use",
+            "t3"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "refuse-use",
+            "head": [
+              "refused_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t4"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x33-default/0",
+        "hash": "sha256:c3000b9feabe7faeca4b82226f267264d891c0c0f8565c3025f807a2e7a0eef6",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "admitted_use",
+              "t1"
+            ],
+            [
+              "admitted_use",
+              "t2"
+            ],
+            [
+              "admitted_use",
+              "t3"
+            ],
+            [
+              "refused_use",
+              "t4"
+            ],
+            [
+              "tainted",
+              "t4"
+            ],
+            [
+              "trusted",
+              "t3"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "source-trust",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "trusted"
+              ],
+              "candidates": [
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "trust-source"
+                  ]
+                },
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "taint-source"
+                  ]
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "tainted",
+                  "t4"
+                ],
+                [
+                  "trusted",
+                  "t3"
+                ]
+              ],
+              "undecided": [
+                {
+                  "conflict": "source-trust",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "tainted",
+                      "t1"
+                    ],
+                    [
+                      "trusted",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "taint-source",
+                    "trust-source"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "admitted_use",
+                "refused_use"
+              ],
+              "candidates": [
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "refuse-use"
+                  ]
+                },
+                {
+                  "rule": "refuse-use",
+                  "kind": "default",
+                  "head": [
+                    "refused_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ],
+                    [
+                      "tainted",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "admitted_use",
+                  "t1"
+                ],
+                [
+                  "admitted_use",
+                  "t2"
+                ],
+                [
+                  "admitted_use",
+                  "t3"
+                ],
+                [
+                  "refused_use",
+                  "t4"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "undecided": {
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          },
+          null,
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "admit-use",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t3"
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "why_not": [
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "tainted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "requested_use",
+                    "t4"
+                  ]
+                ],
+                "fate": "outranked",
+                "outranked_by": [
+                  "refuse-use"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "X33-guarded-0",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x33-guarded/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"requested_use\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"clean_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"taint_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"trusted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"tainted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"refused_use\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"admitted_use\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"trust-source\", kind = \"default\", head = [\"trusted\", \"?t\"], body = [[\"clean_check\", \"?t\"]] },",
+          "  { id = \"taint-source\", kind = \"default\", head = [\"tainted\", \"?t\"], body = [[\"taint_check\", \"?t\"]] },",
+          "  { id = \"refuse-use\", kind = \"default\", head = [\"refused_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"tainted\", \"?t\"]] },",
+          "  { id = \"admit-use\", kind = \"default\", head = [\"admitted_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"trusted\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"source-trust\", a = \"tainted\", b = \"trusted\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "requested_use",
+            "t1"
+          ],
+          [
+            "requested_use",
+            "t2"
+          ],
+          [
+            "requested_use",
+            "t3"
+          ],
+          [
+            "requested_use",
+            "t4"
+          ],
+          [
+            "clean_check",
+            "t1"
+          ],
+          [
+            "taint_check",
+            "t1"
+          ],
+          [
+            "clean_check",
+            "t3"
+          ],
+          [
+            "taint_check",
+            "t4"
+          ]
+        ],
+        "why": [
+          [
+            "undecided:source-trust",
+            "t1"
+          ],
+          [
+            "trusted",
+            "t1"
+          ],
+          [
+            "admitted_use",
+            "t3"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "refuse-use",
+            "head": [
+              "refused_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t4"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t2"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x33-guarded/0",
+        "hash": "sha256:c018fb1795fca0736b3c0292a7557eb71bf69f41b66781a7217ffb8c79e49f69",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "admitted_use",
+              "t3"
+            ],
+            [
+              "refused_use",
+              "t4"
+            ],
+            [
+              "tainted",
+              "t4"
+            ],
+            [
+              "trusted",
+              "t3"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "source-trust",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "trusted"
+              ],
+              "candidates": [
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "trust-source"
+                  ]
+                },
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "taint-source"
+                  ]
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "tainted",
+                  "t4"
+                ],
+                [
+                  "trusted",
+                  "t3"
+                ]
+              ],
+              "undecided": [
+                {
+                  "conflict": "source-trust",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "tainted",
+                      "t1"
+                    ],
+                    [
+                      "trusted",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "taint-source",
+                    "trust-source"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "admitted_use",
+                "refused_use"
+              ],
+              "candidates": [
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t3"
+                    ],
+                    [
+                      "trusted",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "refuse-use",
+                  "kind": "default",
+                  "head": [
+                    "refused_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ],
+                    [
+                      "tainted",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "admitted_use",
+                  "t3"
+                ],
+                [
+                  "refused_use",
+                  "t4"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "undecided": {
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          },
+          null,
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "admit-use",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t3"
+                  ],
+                  [
+                    "trusted",
+                    "t3"
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "why_not": [
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "tainted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t4"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t2"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "X33-default-1",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x33-default/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"requested_use\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"clean_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"taint_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"trusted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"tainted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"refused_use\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"admitted_use\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "  { name = \"check_unknown\", args = [\"enum:thing\"], origin = \"request\" },",
+          "  { name = \"check_unresolved\", args = [\"enum:thing\"], origin = \"request\" },",
+          "]",
+          "rule = [",
+          "  { id = \"trust-source\", kind = \"default\", head = [\"trusted\", \"?t\"], body = [[\"clean_check\", \"?t\"]] },",
+          "  { id = \"taint-source\", kind = \"default\", head = [\"tainted\", \"?t\"], body = [[\"taint_check\", \"?t\"]] },",
+          "  { id = \"refuse-use\", kind = \"default\", head = [\"refused_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"tainted\", \"?t\"]] },",
+          "  { id = \"admit-use\", kind = \"default\", head = [\"admitted_use\", \"?t\"], body = [[\"requested_use\", \"?t\"]] },",
+          "  { id = \"check-unknown\", kind = \"default\", head = [\"check_unknown\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"unknown:trusted\", \"?t\"]] },",
+          "  { id = \"check-unresolved\", kind = \"default\", head = [\"check_unresolved\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"unresolved:trusted\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"source-trust\", a = \"tainted\", b = \"trusted\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = \"use-admission\", a = \"admitted_use\", b = \"refused_use\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"refuse-use\", lower = \"admit-use\" },",
+          "]"
+        ],
+        "facts": [
+          [
+            "requested_use",
+            "t1"
+          ],
+          [
+            "requested_use",
+            "t2"
+          ],
+          [
+            "requested_use",
+            "t3"
+          ],
+          [
+            "requested_use",
+            "t4"
+          ],
+          [
+            "clean_check",
+            "t1"
+          ],
+          [
+            "taint_check",
+            "t1"
+          ],
+          [
+            "clean_check",
+            "t3"
+          ],
+          [
+            "taint_check",
+            "t4"
+          ]
+        ],
+        "why": [
+          [
+            "undecided:source-trust",
+            "t1"
+          ],
+          [
+            "trusted",
+            "t1"
+          ],
+          [
+            "admitted_use",
+            "t3"
+          ],
+          [
+            "check_unresolved",
+            "t1"
+          ],
+          [
+            "check_unknown",
+            "t2"
+          ],
+          [
+            "unresolved:trusted",
+            "t1"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "refuse-use",
+            "head": [
+              "refused_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t4"
+            ]
+          },
+          {
+            "rule": "check-unknown",
+            "head": [
+              "check_unknown",
+              "t1"
+            ]
+          },
+          {
+            "rule": "check-unresolved",
+            "head": [
+              "check_unresolved",
+              "t2"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x33-default/0",
+        "hash": "sha256:32afd00706d573785e8941a36f490188e596a6f2a4d98ccc07d7be08ab9ec8a4",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "admitted_use",
+              "t1"
+            ],
+            [
+              "admitted_use",
+              "t2"
+            ],
+            [
+              "admitted_use",
+              "t3"
+            ],
+            [
+              "check_unknown",
+              "t2"
+            ],
+            [
+              "check_unresolved",
+              "t1"
+            ],
+            [
+              "refused_use",
+              "t4"
+            ],
+            [
+              "tainted",
+              "t4"
+            ],
+            [
+              "trusted",
+              "t3"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "source-trust",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "trusted"
+              ],
+              "candidates": [
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "trust-source"
+                  ]
+                },
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "taint-source"
+                  ]
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "tainted",
+                  "t4"
+                ],
+                [
+                  "trusted",
+                  "t3"
+                ]
+              ],
+              "undecided": [
+                {
+                  "conflict": "source-trust",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "tainted",
+                      "t1"
+                    ],
+                    [
+                      "trusted",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "taint-source",
+                    "trust-source"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "admitted_use",
+                "check_unknown",
+                "check_unresolved",
+                "refused_use"
+              ],
+              "candidates": [
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "refuse-use"
+                  ]
+                },
+                {
+                  "rule": "check-unknown",
+                  "kind": "default",
+                  "head": [
+                    "check_unknown",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t2"
+                    ],
+                    [
+                      "unknown:trusted",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "check-unresolved",
+                  "kind": "default",
+                  "head": [
+                    "check_unresolved",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t1"
+                    ],
+                    [
+                      "unresolved:trusted",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "refuse-use",
+                  "kind": "default",
+                  "head": [
+                    "refused_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ],
+                    [
+                      "tainted",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "admitted_use",
+                  "t1"
+                ],
+                [
+                  "admitted_use",
+                  "t2"
+                ],
+                [
+                  "admitted_use",
+                  "t3"
+                ],
+                [
+                  "check_unknown",
+                  "t2"
+                ],
+                [
+                  "check_unresolved",
+                  "t1"
+                ],
+                [
+                  "refused_use",
+                  "t4"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "undecided": {
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          },
+          null,
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "admit-use",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t3"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "check-unresolved",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t1"
+                  ],
+                  [
+                    "unresolved:trusted",
+                    "t1"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "check-unknown",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t2"
+                  ],
+                  [
+                    "unknown:trusted",
+                    "t2"
+                  ]
+                ]
+              }
+            ]
+          },
+          null
+        ],
+        "why_not": [
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "tainted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "requested_use",
+                    "t4"
+                  ]
+                ],
+                "fate": "outranked",
+                "outranked_by": [
+                  "refuse-use"
+                ]
+              }
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "unknown:trusted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "unresolved:trusted",
+                "t2"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "X33-guarded-1",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x33-guarded/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"requested_use\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"clean_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"taint_check\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"trusted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"tainted\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"refused_use\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"admitted_use\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "  { name = \"check_unknown\", args = [\"enum:thing\"], origin = \"request\" },",
+          "  { name = \"check_unresolved\", args = [\"enum:thing\"], origin = \"request\" },",
+          "]",
+          "rule = [",
+          "  { id = \"trust-source\", kind = \"default\", head = [\"trusted\", \"?t\"], body = [[\"clean_check\", \"?t\"]] },",
+          "  { id = \"taint-source\", kind = \"default\", head = [\"tainted\", \"?t\"], body = [[\"taint_check\", \"?t\"]] },",
+          "  { id = \"refuse-use\", kind = \"default\", head = [\"refused_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"tainted\", \"?t\"]] },",
+          "  { id = \"admit-use\", kind = \"default\", head = [\"admitted_use\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"trusted\", \"?t\"]] },",
+          "  { id = \"check-unknown\", kind = \"default\", head = [\"check_unknown\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"unknown:trusted\", \"?t\"]] },",
+          "  { id = \"check-unresolved\", kind = \"default\", head = [\"check_unresolved\", \"?t\"], body = [[\"requested_use\", \"?t\"], [\"unresolved:trusted\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"source-trust\", a = \"tainted\", b = \"trusted\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "requested_use",
+            "t1"
+          ],
+          [
+            "requested_use",
+            "t2"
+          ],
+          [
+            "requested_use",
+            "t3"
+          ],
+          [
+            "requested_use",
+            "t4"
+          ],
+          [
+            "clean_check",
+            "t1"
+          ],
+          [
+            "taint_check",
+            "t1"
+          ],
+          [
+            "clean_check",
+            "t3"
+          ],
+          [
+            "taint_check",
+            "t4"
+          ]
+        ],
+        "why": [
+          [
+            "undecided:source-trust",
+            "t1"
+          ],
+          [
+            "trusted",
+            "t1"
+          ],
+          [
+            "admitted_use",
+            "t3"
+          ],
+          [
+            "check_unresolved",
+            "t1"
+          ],
+          [
+            "check_unknown",
+            "t2"
+          ],
+          [
+            "unresolved:trusted",
+            "t1"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "refuse-use",
+            "head": [
+              "refused_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t4"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t1"
+            ]
+          },
+          {
+            "rule": "admit-use",
+            "head": [
+              "admitted_use",
+              "t2"
+            ]
+          },
+          {
+            "rule": "check-unknown",
+            "head": [
+              "check_unknown",
+              "t1"
+            ]
+          },
+          {
+            "rule": "check-unresolved",
+            "head": [
+              "check_unresolved",
+              "t2"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x33-guarded/0",
+        "hash": "sha256:fabdfeb4e7be82beb090872de8c9692938a4cda1bacecb9ddb49b461943a8343",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "admitted_use",
+              "t3"
+            ],
+            [
+              "check_unknown",
+              "t2"
+            ],
+            [
+              "check_unresolved",
+              "t1"
+            ],
+            [
+              "refused_use",
+              "t4"
+            ],
+            [
+              "tainted",
+              "t4"
+            ],
+            [
+              "trusted",
+              "t3"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "source-trust",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "trusted"
+              ],
+              "candidates": [
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "trust-source"
+                  ]
+                },
+                {
+                  "rule": "taint-source",
+                  "kind": "default",
+                  "head": [
+                    "tainted",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "taint_check",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "taint-source"
+                  ]
+                },
+                {
+                  "rule": "trust-source",
+                  "kind": "default",
+                  "head": [
+                    "trusted",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "clean_check",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "tainted",
+                  "t4"
+                ],
+                [
+                  "trusted",
+                  "t3"
+                ]
+              ],
+              "undecided": [
+                {
+                  "conflict": "source-trust",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "tainted",
+                      "t1"
+                    ],
+                    [
+                      "trusted",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "taint-source",
+                    "trust-source"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "admitted_use",
+                "check_unknown",
+                "check_unresolved",
+                "refused_use"
+              ],
+              "candidates": [
+                {
+                  "rule": "admit-use",
+                  "kind": "default",
+                  "head": [
+                    "admitted_use",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t3"
+                    ],
+                    [
+                      "trusted",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "check-unknown",
+                  "kind": "default",
+                  "head": [
+                    "check_unknown",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t2"
+                    ],
+                    [
+                      "unknown:trusted",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "check-unresolved",
+                  "kind": "default",
+                  "head": [
+                    "check_unresolved",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t1"
+                    ],
+                    [
+                      "unresolved:trusted",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "refuse-use",
+                  "kind": "default",
+                  "head": [
+                    "refused_use",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "requested_use",
+                      "t4"
+                    ],
+                    [
+                      "tainted",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "admitted_use",
+                  "t3"
+                ],
+                [
+                  "check_unknown",
+                  "t2"
+                ],
+                [
+                  "check_unresolved",
+                  "t1"
+                ],
+                [
+                  "refused_use",
+                  "t4"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "undecided": {
+              "heads": [
+                [
+                  "tainted",
+                  "t1"
+                ],
+                [
+                  "trusted",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "taint-source",
+                "trust-source"
+              ]
+            }
+          },
+          null,
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "admit-use",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t3"
+                  ],
+                  [
+                    "trusted",
+                    "t3"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "check-unresolved",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t1"
+                  ],
+                  [
+                    "unresolved:trusted",
+                    "t1"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "by": [
+              {
+                "rule": "check-unknown",
+                "kind": "default",
+                "body": [
+                  [
+                    "requested_use",
+                    "t2"
+                  ],
+                  [
+                    "unknown:trusted",
+                    "t2"
+                  ]
+                ]
+              }
+            ]
+          },
+          null
+        ],
+        "why_not": [
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "tainted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t4"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "trusted",
+                "t2"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "unknown:trusted",
+                "t1"
+              ]
+            ]
+          },
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "unresolved:trusted",
+                "t2"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "X12-x5",
       "input": {
         "rules": [
