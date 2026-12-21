@@ -85,6 +85,7 @@ impl Bench {
 
     /// The exact index of the whole log, rebuilt from it.
     pub fn index(&self) -> Result<ExactIndex, RunError> {
+        self.vault.check_index_log()?;
         Ok(ExactIndex::rebuild(
             self.vault.facts(),
             self.head()?,

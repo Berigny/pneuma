@@ -9,8 +9,8 @@ license.workspace = true
 
 # pneuma-evidence is in this crate's tree through the profile already; it is
 # named for the recall set's batch, a JSON value (docs/contracts/recall.md,
-# section 5). The similarity half, the sealed snapshot and the views join at
-# F9 with pneuma-similar, pneuma-codes and pneuma-depth (foundation 3.2).
+# section 5). The similarity half and the views join at F9 with
+# pneuma-similar, pneuma-codes and pneuma-depth (foundation 3.2).
 [dependencies]
 pneuma-evidence.workspace = true
 hmac.workspace = true

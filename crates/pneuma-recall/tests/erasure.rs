@@ -14,12 +14,13 @@ use pneuma_profile::{
     seal, Actor, Content, Data, Kind, Period, Record, RecordId, Seq, Subject, SubjectType,
 };
 use pneuma_recall::{
-    answer, Answer, Candidate, ExactIndex, Query, RecallError, Scope, Search, TextSource, Verifier,
+    answer, Answer, Candidate, ExactIndex, OpenedIndex, Query, RecallError, Scope, Search,
+    TextSource, Verifier,
 };
-use pneuma_store::{MemLog, SystemClock};
+use pneuma_store::{LogRead, MemLog, SystemClock};
 use pneuma_vault::{
-    BlobState, CaptureBatch, ErasureReason, IdemKey, MemKeyStore, NoFaults, SeededEntropy,
-    SyncDurable, Vault, X25519Seal,
+    BlobState, CaptureBatch, ErasureReason, ErasureStep, FaultPoint, IdemKey, MemKeyStore,
+    NoFaults, SeededEntropy, Step, SyncDurable, Vault, VaultError, X25519Seal,
 };
 
 /// The person who pastes and asks for the erasure: a made-up id.
@@ -176,6 +177,97 @@ fn hits(a: &Answer) -> Vec<RecordId> {
     a.hits.iter().map(|h| h.record.clone()).collect()
 }
 
+struct CutAtDataKeyDeletion;
+
+impl FaultPoint for CutAtDataKeyDeletion {
+    fn at(&mut self, _: Step) -> Result<(), VaultError> {
+        Ok(())
+    }
+
+    fn erasure(&mut self, step: ErasureStep) -> Result<(), VaultError> {
+        if step == ErasureStep::DataKeyDeleted {
+            return Err(VaultError::Io(std::io::ErrorKind::Interrupted));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn snapshot_rebuilds_after_a_cut_at_data_key_deleted_on_both_reopens() {
+    let dir = tempfile::tempdir().unwrap();
+    let shipped = pneuma_decide::shipped().unwrap();
+    let rules = |s, t| shipped.records(s, t);
+    let seams = pneuma_vault::Seams {
+        keys: Box::new(MemKeyStore::new()),
+        entropy: Box::new(SeededEntropy::new(b"snapshot-cut")),
+        durable: Box::new(SyncDurable),
+        faults: Box::new(CutAtDataKeyDeletion),
+    };
+    let mut v = Vault::<MemLog>::init(
+        dir.path(),
+        seams,
+        Box::new(SystemClock),
+        "snapshot-cut",
+        &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
+        [7; 32],
+        &rules,
+    )
+    .unwrap();
+    let mut batch = CaptureBatch::default();
+    let record = sealed(&mut v, &mut batch, 3, |h| turn(h, 3));
+    v.write_capture(&batch).unwrap();
+    let signer = v.store_signer().unwrap().unwrap();
+    v.checkpoint(&signer).unwrap();
+    v = v.reopen(&rules).unwrap();
+    let index =
+        ExactIndex::rebuild(v.facts(), Seq(u64::MAX), &VaultTexts(&v), v.term_key()).unwrap();
+    index.seal_snapshot(&mut v, shipped).unwrap();
+    let scope = Scope {
+        client: "claude-code".into(),
+        scope: key32(1),
+    };
+    assert!(index
+        .lookup(&scope, &index.term_id("marmalade"))
+        .unwrap()
+        .contains(&record));
+    assert!(matches!(
+        ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
+        OpenedIndex::Loaded(_)
+    ));
+    let head = v.log().head().unwrap();
+    let checked = v.open_check().clone();
+    let generation = v.generation();
+    let snapshot = dir.path().join("exact-index");
+    let sealed_before = std::fs::read(&snapshot).unwrap();
+
+    let why = ErasureReason {
+        by: PERSON.into(),
+        kept: None,
+    };
+    let interrupted = v.erase(&record, &why, &X25519Seal, &mut []);
+    assert_eq!(
+        interrupted.result.unwrap_err(),
+        VaultError::Io(std::io::ErrorKind::Interrupted)
+    );
+    let mut v = interrupted.vault.unwrap();
+    for _ in 0..2 {
+        v = v.reopen(&rules).unwrap();
+        assert_eq!(v.generation(), generation);
+        assert_eq!(v.log().head().unwrap(), head);
+        assert_eq!(v.open_check(), &checked);
+        assert_eq!(std::fs::read(&snapshot).unwrap(), sealed_before);
+        assert_eq!(v.open_blob(&record).unwrap().0, BlobState::Missing);
+        let OpenedIndex::Rebuilt(rebuilt) =
+            ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap()
+        else {
+            panic!("the dropped data key must invalidate the snapshot");
+        };
+        assert!(rebuilt
+            .lookup(&scope, &rebuilt.term_id("marmalade"))
+            .is_none());
+    }
+}
+
 #[test]
 fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
     let dir = tempfile::tempdir().unwrap();
@@ -206,8 +298,16 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
     let hooked = sealed(&mut v, &mut b, 4, |h| turn(h, 4));
     b.records.push(witness(&hooked, &pasted));
     v.write_capture(&b).unwrap();
+    let signer = v.store_signer().unwrap().unwrap();
+    v.checkpoint(&signer).unwrap();
+    v = v.reopen(&rules).unwrap();
     let mut ix =
         ExactIndex::rebuild(v.facts(), Seq(u64::MAX), &VaultTexts(&v), v.term_key()).unwrap();
+    ix.seal_snapshot(&mut v, shipped).unwrap();
+    assert!(matches!(
+        ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
+        OpenedIndex::Loaded(loaded) if loaded == ix
+    ));
     let scope = Scope {
         client: "claude-code".into(),
         scope: key32(1),
@@ -231,6 +331,10 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
     ix.apply(tombstone, &VaultTexts(&v)).unwrap();
     let rebuilt =
         ExactIndex::rebuild(v.facts(), Seq(u64::MAX), &VaultTexts(&v), v.term_key()).unwrap();
+    assert!(matches!(
+        ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
+        OpenedIndex::Rebuilt(after_erasure) if after_erasure == rebuilt
+    ));
     assert_eq!(ix, rebuilt);
     assert_eq!(reached(&ix), Some([pasted.clone()].into()));
     assert_eq!(ix.doc(&hooked), None);

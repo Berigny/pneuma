@@ -28,6 +28,7 @@ use crate::durable::write_file;
 use crate::error::VaultError;
 use crate::idem::{seal_snapshot, IDEM_FILE};
 use crate::ledger::{Ledger, STORE_FILES};
+use crate::reads::EXACT_INDEX_FILE;
 use crate::sweep::record_of_folder;
 use crate::vault::{blob_folder, only_names, Sealed, Vault, BLOBS, STORE};
 
@@ -322,7 +323,14 @@ pub trait Derived {
 
 /// The names a derived store's role may not take: the vault's own files and
 /// folders that a name without a dot could give.
-const RESERVED: [&str; 5] = [IDEM_FILE, KEYS, STORE, BLOBS, "similarity"];
+const RESERVED: [&str; 6] = [
+    IDEM_FILE,
+    KEYS,
+    STORE,
+    BLOBS,
+    "similarity",
+    EXACT_INDEX_FILE,
+];
 
 /// What an erasure did.
 #[derive(Clone, Debug, PartialEq, Eq)]

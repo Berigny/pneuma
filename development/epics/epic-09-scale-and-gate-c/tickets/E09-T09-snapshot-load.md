@@ -14,19 +14,46 @@ id = "rule-09-12a"
 says = "The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot rebuilds on an intact vault, and a damaged log cannot yield a usable index."
 artifacts = [
   { path = "crates/pneuma-recall/src/index.rs" },
+  { path = "crates/pneuma-recall/src/index/snapshot.rs" },
+  { path = "crates/pneuma-recall/src/terms.rs" },
+  { path = "crates/pneuma-recall/tests/erasure.rs" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs" },
   { path = "crates/pneuma-vault/src/reads.rs" },
+  { path = "crates/pneuma-vault/src/hits.rs" },
+  { path = "crates/pneuma-vault/src/idem.rs" },
+  { path = "crates/pneuma-vault/src/erasure.rs" },
+  { path = "crates/pneuma-vault/src/error.rs" },
+  { path = "crates/pneuma-vault/tests/reads.rs" },
+  { path = "crates/pneuma-vault/tests/erasure.rs" },
+  { path = "tools/ref/vault.py" },
   { path = "docs/contracts/recall.md", section = "2.3 Bytes" },
   { path = "docs/contracts/vault.md", section = "11. Hit verification" }
+]
+checks = [
+  { command = "cargo test --locked -j 1 -p pneuma-vault --test reads", by = "local" },
+  { command = "cargo test --locked -j 1 -p pneuma-vault --test erasure an_erasure_is_refused_before_its_first_step", by = "local" },
+  { command = "cargo test --locked -j 1 -p pneuma-recall --test erasure", by = "local" },
+  { command = "cargo test --locked -j 1 -p pneuma-recall --test vectors", by = "local" },
+  { command = "cargo test --locked -j 1 -p pneuma-vault --test vectors the_error_codes_are_the_contracts_in_order", by = "local" },
+  { command = "python3 -B tools/make_vault_vectors.py --check", by = "local" }
 ]
 
 [[claim]]
 id = "rule-09-12b"
 says = "The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."
 artifacts = [
+  { path = "crates/pneuma-synth/Cargo.toml" },
+  { path = "crates/pneuma-synth/src/runner.rs" },
   { path = "crates/pneuma-synth/src/timing/measures.rs" },
   { path = "crates/pneuma-synth/src/timing/scale.rs" },
+  { path = "crates/pneuma-synth/src/timing/vault.rs" },
   { path = "crates/pneuma-synth/tests/timing.rs" },
   { path = "docs/contracts/synth.md", section = "10.2 The measures over a vault" }
+]
+checks = [
+  { command = "cargo test --locked -j 1 -p pneuma-synth --lib snapshot_load", by = "local" },
+  { command = "cargo test --locked --release -j 1 -p pneuma-synth --lib snapshot_load", by = "local" },
+  { command = "cargo test --locked --release -j 1 -p pneuma-synth --test timing the_limits_hold_only_when_each_is_shown_within_at_the_largest_size", by = "local" }
 ]
 ```
 
@@ -59,4 +86,25 @@ Use the existing `rust` report for the round trip, rebuild and refusal cases and
 
 ## Result
 
-Record the tested revision, named CI cases, supported paths and any unrun checks here.
+The thin exact index uses the canonical bytes and the vault's existing snapshot codec. Its authenticated binding includes the checked checkpoint and head, shipped rule hashes and a digest of current data-key ids. A changed key inventory invalidates it even at the same generation and log head. On an intact vault an unusable snapshot falls back to rebuild. A damaged log refuses both. The scale artifact carries separate load and rebuild summaries and verdicts.
+
+The synthetic cut test stops immediately after `DataKeyDeleted` and reopens twice. It checks that the generation, head, checkpoint verdicts and old sealed file still match. The test failed before the inventory binding was added because the old snapshot loaded. With the binding, both opens rebuild without the old postings. The review of the same cut over the E44-T02 repair at `7e888e4` belongs with the independent vault review.
+
+Named cases for the `rust` report:
+
+| Case | What it checks |
+|---|---|
+| `pneuma-vault::reads::an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key` | The binding, missing and corrupt cache, a stale applied seq or checkpoint, the prior key, and refusal of a damaged prefix, tail or missing object on both log kinds |
+| `pneuma-vault::erasure::an_erasure_is_refused_before_its_first_step` | A caller-supplied derived role cannot take the vault's `exact-index` file. |
+| `pneuma-vault::vectors::the_error_codes_are_the_contracts_in_order` | The Rust error list matches the vault contract. The vault vector generator checks the Python list against the same contract. |
+| `pneuma-recall::erasure::snapshot_rebuilds_after_a_cut_at_data_key_deleted_on_both_reopens` | The same-generation cut and two reopens with no old postings |
+| `pneuma-recall::erasure::recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record` | A valid pre-erasure snapshot, followed by a rebuild and the surviving paste's recall after erasure |
+| `pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault` | Real timed opens, identical index bytes and thin recall, intact original fixture and fallback for authenticated malformed or stale index bytes and rule hashes |
+| `pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads` | Fallback and refused opens leave the load sample count at zero |
+| `pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_requires_all_requested_samples_and_uses_its_own_limit` | The load verdict and 2 s limit require the full successful series |
+| `pneuma-synth::timing::the_limits_hold_only_when_each_is_shown_within_at_the_largest_size` | Gate C needs separate load and rebuild verdicts |
+| `pneuma-synth::timing::the_driver_runs_every_measure_at_each_size` | The nested load summary and its table row on two small synthetic vaults |
+
+Local Windows release runs of the write and index binaries at 40 and 80 records returned three rebuild and three genuine load samples at each size. Both carried median and p95, with the source head unchanged. The full timing driver remains a Linux CI case.
+
+E09-T03 owns the Linux 50,000-record result and its 2 s load and 60 s rebuild limits. The load verdict includes actual vault open, so its largest-size cost needs measurement.

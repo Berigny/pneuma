@@ -26,6 +26,7 @@ pneuma-state.workspace = true
 pneuma-vault.workspace = true
 pneuma-verify = { path = "../pneuma-verify" }
 serde_json.workspace = true
+tempfile = "3"
 
 # rusqlite at CER's exact version with `bundled`, for spine check 11's
 # hand-edited log.db: the one direct use of SQLite foundation 3.2 allows,
@@ -37,7 +38,6 @@ serde_json.workspace = true
 pneuma-depth = { path = "../pneuma-depth" }
 pneuma-lattice.workspace = true
 rusqlite = { version = "=0.43", default-features = false, features = ["bundled"] }
-tempfile = "3"
 
 [lints]
 workspace = true

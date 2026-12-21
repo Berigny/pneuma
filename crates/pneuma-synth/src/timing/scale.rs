@@ -33,6 +33,9 @@ pub const SIZES: [u64; 5] = [2_000, 4_000, 8_000, 16_000, 50_000];
 /// The deadline unless told: five hours.
 pub const DEADLINE_SECS: u64 = 5 * 60 * 60;
 
+/// The index load limit includes the vault's open-time check.
+const INDEX_LOAD_LIMIT_US: u64 = 2_000_000;
+
 /// A measure's limit (foundation 5.11): the member of its line compared,
 /// and the most it may be.
 pub fn limit(m: Measure) -> Option<(&'static str, u64)> {
@@ -81,7 +84,65 @@ pub fn judged(m: Measure, mut line: Value) -> Value {
     if line.get("identical").and_then(Value::as_bool) == Some(false) {
         line["verdict"] = json!("lists-differ");
     }
+    if m == Measure::Index {
+        if !line["load"].is_object() {
+            line["load"] = json!({});
+        }
+        judge_index_load(&mut line["load"]);
+    }
     line
+}
+
+fn judge_index_load(load: &mut Value) {
+    let field = |key: &str| load[key].as_str().and_then(decimal);
+    let samples = field("samples").filter(|&n| n > 0);
+    let requested = field("requested_samples");
+    let measured = load["complete"] == true && samples.is_some() && samples == requested;
+    let result = field("p95_us")
+        .filter(|_| measured)
+        .map_or("not-measured", |us| verdict(us, INDEX_LOAD_LIMIT_US));
+    load["limit"] = json!({ "member": "p95_us", "most": INDEX_LOAD_LIMIT_US.to_string() });
+    load["verdict"] = json!(result);
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::{judged, Measure};
+    use serde_json::json;
+
+    #[test]
+    fn snapshot_load_requires_all_requested_samples_and_uses_its_own_limit() {
+        let judged_load = |samples: &str, complete: bool, us: &str| {
+            judged(
+                Measure::Index,
+                json!({
+                    "p95_us": "60000000",
+                    "load": {"samples": samples, "requested_samples": "5", "complete": complete, "p95_us": us},
+                }),
+            )
+        };
+        let within = judged_load("5", true, "2000000");
+        assert_eq!(within["verdict"], "within");
+        assert_eq!(within["load"]["verdict"], "within");
+        assert_eq!(
+            judged_load("5", true, "2000001")["load"]["verdict"],
+            "within-3-times"
+        );
+        assert_eq!(
+            judged_load("5", true, "6000001")["load"]["verdict"],
+            "beyond-3-times"
+        );
+        for (samples, complete) in [("4", false), ("5", false), ("0", true), ("4", true)] {
+            assert_eq!(
+                judged_load(samples, complete, "1")["load"]["verdict"],
+                "not-measured"
+            );
+        }
+        assert_eq!(
+            judged(Measure::Index, json!({"p95_us": "1", "load": "not-timed"}))["load"]["verdict"],
+            "not-measured"
+        );
+    }
 }
 
 /// The driver's arguments.
@@ -294,10 +355,12 @@ pub fn holds(t: &Value) -> bool {
     let lines = t["measures"].as_array().unwrap_or(&empty);
     let largest = t["sizes"].as_array().and_then(|s| s.last());
     let outside = lines.iter().any(|l| {
-        matches!(
-            l["verdict"].as_str(),
-            Some("within-3-times" | "beyond-3-times" | "lists-differ")
-        )
+        [l, &l["load"]].into_iter().any(|result| {
+            matches!(
+                result["verdict"].as_str(),
+                Some("within-3-times" | "beyond-3-times" | "lists-differ")
+            )
+        })
     });
     let shown = Measure::ALL
         .into_iter()
@@ -307,6 +370,7 @@ pub fn holds(t: &Value) -> bool {
                 l["measure"] == m.name()
                     && (!m.at_size() || Some(&l["records"]) == largest)
                     && l["verdict"] == "within"
+                    && (m != Measure::Index || l["load"]["verdict"] == "within")
             })
         });
     !outside && shown
@@ -428,6 +492,25 @@ pub fn table(t: &Value) -> String {
             limit,
             verdict
         ));
+        if l["measure"] == Measure::Index.name() && l["outcome"] == "ran" {
+            let load = &l["load"];
+            let time = |key: &str| {
+                if load["samples"] == "0" {
+                    ""
+                } else {
+                    load[key].as_str().unwrap_or("")
+                }
+            };
+            out.push_str(&format!(
+                "| index-load | {} | {} | {} | {} | p95_us ≤ {} | {} |\n",
+                get("records"),
+                time("median_us"),
+                time("p95_us"),
+                time("total_us"),
+                INDEX_LOAD_LIMIT_US,
+                load["verdict"].as_str().unwrap_or("not-measured")
+            ));
+        }
     }
     out
 }

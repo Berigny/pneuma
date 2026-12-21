@@ -2,11 +2,12 @@
 //! opens the vault a `write` run built under its root, does what is not
 //! the measure, then times the measure alone.
 
+use std::path::Path;
 use std::time::Instant;
 
 use pneuma_capture::Capturer;
 use pneuma_profile::{FactLog, Kind, RecordId, Seq};
-use pneuma_recall::{Caller, ExactIndex, Query, Reply, LIMIT};
+use pneuma_recall::{Caller, ExactIndex, OpenedIndex, Query, Reply, LIMIT};
 use pneuma_similar::{SimilarIndex, TestModel};
 use pneuma_state::State;
 use pneuma_store::{ScriptClock, SqliteLog};
@@ -17,7 +18,7 @@ use serde_json::{json, Value};
 use super::vault::{items, Bench};
 use super::{line, Args, Measure, Summary};
 use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
-use crate::runner::{advance, micros, Runner};
+use crate::runner::{advance, copy_dir, micros, Runner, KEK, VAULT};
 use crate::texts::VaultTexts;
 use crate::words::Words;
 use crate::RunError;
@@ -67,28 +68,219 @@ pub fn write(a: &Args) -> Result<Value, RunError> {
     ))
 }
 
-/// Index: the exact index rebuilt from the whole log, its texts read from
-/// the blobs; no snapshot is written yet, so none is loaded.
+/// Index rebuild over the original vault, with separate load timings over
+/// a checkpointed copy. Preparing that copy happens outside both timers.
 pub fn index(a: &Args) -> Result<Value, RunError> {
     let b = open(a)?;
     let mut samples = Vec::new();
     let mut bytes = 0;
-    for _ in 0..a.runs {
+    let mut prepared_index = None;
+    for run in 1..=a.runs {
         let t = Instant::now();
         let ix = b.index()?;
         samples.push(micros(t.elapsed()));
         bytes = ix.bytes().len();
+        if run == a.runs {
+            prepared_index = Some(ix);
+        }
     }
+    let ix = prepared_index.ok_or_else(|| RunError::run("no-index-samples"))?;
+    let plan = b.plan.clone();
+    let head = b.head()?;
+    drop(b);
+    let load = match snapshot_loads(a, &plan, ix) {
+        Ok(load) => load,
+        Err(e) => json!({
+            "samples": "0",
+            "requested_samples": a.runs.to_string(),
+            "complete": false,
+            "setup_refusal": e.to_string()
+        }),
+    };
     Ok(line(
         Measure::Index,
         a.records,
         &Summary::of(samples),
         json!({
-            "head": b.head()?.0.to_string(),
+            "head": head.0.to_string(),
             "index_bytes": bytes.to_string(),
-            "load": "not-timed: no index snapshot is written yet",
+            "load": load,
         }),
     ))
+}
+
+fn snapshot_loads(a: &Args, plan: &Plan, ix: ExactIndex) -> Result<Value, RunError> {
+    let scratch = tempfile::tempdir_in(&a.root)?;
+    let root = scratch.path();
+    for dir in [VAULT, KEK] {
+        copy_dir(&a.root.join(dir), &root.join(dir))?;
+    }
+    let mut b = Bench::open(root, plan.clone())?;
+    let signer = b
+        .vault
+        .store_signer()?
+        .ok_or_else(|| RunError::run("no-store-signer"))?;
+    b.tick();
+    b.vault.checkpoint(&signer)?;
+    drop(b);
+
+    // A reopen checks the checkpoint we just wrote. The snapshots model
+    // a clean close with the idempotency map already persisted.
+    let mut b = Bench::open(root, plan.clone())?;
+    b.vault.seal_map()?;
+    ix.seal_snapshot(&mut b.vault, b.shipped)?;
+    drop(ix);
+    drop(b);
+    Ok(time_snapshot_opens(root, plan, a.runs))
+}
+
+fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
+    let mut loaded = Vec::new();
+    let mut rebuilt = Vec::new();
+    let mut refused = Vec::new();
+    for _ in 0..runs {
+        let plan = plan.clone();
+        let t = Instant::now();
+        let opened = Bench::open(root, plan);
+        let index = match &opened {
+            Ok(b) => ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault))
+                .map_err(|e| e.to_string()),
+            Err(e) => Err(e.to_string()),
+        };
+        let took = micros(t.elapsed());
+        match index {
+            Ok(OpenedIndex::Loaded(_)) => loaded.push(took),
+            Ok(OpenedIndex::Rebuilt(_)) => rebuilt.push(took),
+            Err(e) => refused.push(e),
+        }
+    }
+    let mut load = Summary::of(loaded).to_value();
+    load["requested_samples"] = json!(runs.to_string());
+    load["complete"] = json!(runs > 0 && rebuilt.is_empty() && refused.is_empty());
+    load["rebuilt"] = Summary::of(rebuilt).to_value();
+    load["refused"] = json!(refused);
+    load
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::{index, queries, time_snapshot_opens, write, Args, Bench, Measure};
+    use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
+    use crate::texts::VaultTexts;
+    use pneuma_recall::{recall, Caller, ExactIndex, OpenedIndex, Reply};
+    use serde_json::json;
+
+    fn built() -> (tempfile::TempDir, Args) {
+        let dir = tempfile::tempdir().expect("a scratch vault");
+        let root = dir.path().join("source");
+        let flags = [
+            "--root",
+            root.to_str().expect("a UTF-8 path"),
+            "--records",
+            "40",
+            "--runs",
+            "2",
+        ]
+        .map(str::to_string);
+        let a = super::super::parse(Measure::Index, &flags).expect("valid timing arguments");
+        assert_eq!(write(&a).expect("a generated vault")["complete"], true);
+        (dir, a)
+    }
+
+    #[test]
+    fn snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault() {
+        let (_dir, a) = built();
+        let result = index(&a).expect("real rebuild and snapshot load timings");
+        let load = &result["load"];
+        assert_eq!(result["samples"], "2");
+        assert_eq!(load["samples"], "2", "{load}");
+        assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
+        assert_eq!(load["refused"], json!([]), "{load}");
+
+        let plan = Plan::new(a.seed, a.records).expect("a plan");
+        let mut b = Bench::open(&a.root, plan.clone()).expect("an untouched vault");
+        assert!(b.vault.open_check().checkpoint.is_none());
+        assert_eq!(b.head().unwrap().0.to_string(), result["head"]);
+        let ix = b.index().unwrap();
+        let signer = b.vault.store_signer().unwrap().unwrap();
+        b.tick();
+        let cp = b.vault.checkpoint(&signer).unwrap();
+        drop(b);
+        let mut b = Bench::open(&a.root, plan).unwrap();
+        assert_eq!(b.vault.open_check().checkpoint, Some(cp.size));
+        assert!(b.vault.open_check().root);
+        assert!(b.vault.open_check().tail > 0);
+        ix.seal_snapshot(&mut b.vault, b.shipped).unwrap();
+        let OpenedIndex::Loaded(loaded) =
+            ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap()
+        else {
+            panic!("the checked snapshot should load");
+        };
+        assert_eq!(loaded.bytes(), ix.bytes());
+        let state = b.fold().unwrap();
+        let caller = Caller {
+            client: CLIENT.into(),
+            scope: SCOPE.into(),
+            session: CALLER.into(),
+        };
+        let now = b.vault.last_received();
+        let mut hits = 0;
+        for q in queries(&b.plan, 5).unwrap() {
+            let want = recall(&ix, &state, &b.vault, &q, &caller, now).unwrap();
+            let got = recall(&loaded, &state, &b.vault, &q, &caller, now).unwrap();
+            assert_eq!(got, want);
+            if let Reply::Answered(a) = got {
+                hits += a.answer.hits.len();
+            }
+        }
+        assert!(hits > 0);
+
+        // Seal invalid bytes with the current key and a valid log binding,
+        // so the decoder itself must send each case to the rebuild.
+        let bytes = String::from_utf8(ix.bytes()).unwrap();
+        let first_doc = bytes.lines().find(|line| line.starts_with("doc ")).unwrap();
+        let rules = b.shipped.sets().map(|set| set.hash());
+        let invalid = [
+            bytes.replacen("pneuma-exact-index/0", "pneuma-exact-index/9", 1),
+            bytes.replacen(&format!("seq {}\n", ix.seq().0), "seq 0\n", 1),
+            bytes.replacen(first_doc, &format!("{first_doc}\n{first_doc}"), 1),
+            bytes.trim_end_matches('\n').to_string(),
+        ];
+        for bad in invalid {
+            b.vault
+                .seal_index_snapshot(ix.seq(), &rules, bad.into_bytes())
+                .unwrap();
+            assert!(matches!(
+                ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap(),
+                OpenedIndex::Rebuilt(rebuilt) if rebuilt == ix
+            ));
+        }
+        let mut stale_rules = rules;
+        stale_rules[0] = "previous rule hash";
+        b.vault
+            .seal_index_snapshot(ix.seq(), &stale_rules, ix.bytes())
+            .unwrap();
+        assert!(matches!(
+            ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap(),
+            OpenedIndex::Rebuilt(rebuilt) if rebuilt == ix
+        ));
+    }
+
+    #[test]
+    fn snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads() {
+        let (dir, a) = built();
+        let plan = Plan::new(a.seed, a.records).unwrap();
+        let rebuilt = time_snapshot_opens(&a.root, &plan, 2);
+        assert_eq!(rebuilt["samples"], "0");
+        assert_eq!(rebuilt["complete"], false);
+        assert_eq!(rebuilt["rebuilt"]["samples"], "2");
+        assert_eq!(rebuilt["refused"], json!([]));
+        let refused = time_snapshot_opens(&dir.path().join("missing"), &plan, 2);
+        assert_eq!(refused["samples"], "0");
+        assert_eq!(refused["complete"], false);
+        assert_eq!(refused["rebuilt"]["samples"], "0");
+        assert_eq!(refused["refused"].as_array().unwrap().len(), 2);
+    }
 }
 
 /// The whole words of a text: all but the last, which a reply's cut may

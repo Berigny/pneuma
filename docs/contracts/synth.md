@@ -354,7 +354,8 @@ Each measure that reads a vault opens it as `pneuma-synth-vault` left it, with t
 | Measure | What one sample times | Samples | Limit (foundation 5.11) |
 |---|---|---|---|
 | `write` | One batch of the plan's capture, from its closing event's delivery to the capturer's receipt, the capturer's fold of the batch included, through `Runner::deliver_timed`; the vault is built under the root, with syncs | each batch | report only |
-| `index` | The exact index rebuilt from the whole log, its texts read from the blobs | 5 | rebuild ≤ 60 s |
+| `index` | The exact index rebuilt from the whole log, its texts read from the blobs | 5 | rebuild p95 ≤ 60 s |
+| `index` load | A vault open including its checked root and tail, followed by reading, authenticating and decoding the saved exact index | 5 | load p95 ≤ 2 s |
 | `recall` | One query answered by `pneuma_recall::recall` in the vault's scope, each hit's verification included, over a fold and an index built first | 200 | p95 ≤ 50 ms |
 | `verify` | `verify_vault` at the head: the store's check and pneuma's replay | 1 | ≤ 60 s |
 | `memory` | The resident memory the exact and similarity indexes add to a process holding the open vault | 1 | ≤ 300 MB |
@@ -364,7 +365,7 @@ Each measure that reads a vault opens it as `pneuma-synth-vault` left it, with t
 | `erase` | One turn record erased through the vault's steps, then the exact index and the similarity index rebuilt | 5 | ≤ 5 s |
 
 - **Queries.** `recall`'s queries come from the plan: query k has k mod 3 + 1 words, each the middle whole word of a reply drawn with seed 1, and its filter is in turn none, the place `b1`, mode `includes` under `b1`, and citing at least 1. The line gives `answered`, `hits`, and `fold_us`, the fold's time, which is not a sample.
-- **Index load.** No index snapshot is written yet, so `index` gives `load` as `not-timed`, and the limit of 2 s is not measured.
+- **Index load.** Before timing, `index` signs a checkpoint on a separate copy of the generated vault and seals the exact index and idempotency map. Each timed attempt opens the copy through the same vault path and loads the thin exact index. The line's `load` object gives the summary of successful loads, the requested sample count and whether it was met. `rebuilt` summarizes the fallback attempts and `refused` gives the refusal codes. A preparation error gives `setup_refusal`. The top-level timings report rebuild on the original vault.
 - **Memory.** Read from `VmRSS` in `/proc/self/status` on Linux, elsewhere from `ps`; the line gives both readings, `indexes_bytes`, their difference, and the size of each index's file.
 - **Capture wait.** Further sessions of the 50,000-record plan's seed, past the plan's own, are captured into the vault, with a capture seed of their own so their salts are new. Before each batch they write, the events the capturer's fold lists as due, up to 200, are written as one batch at the next millisecond, as the idle pass's writer would. When fewer than 200 are due, the batch is what is due; the line gives `idle_events` and `full_batches`, and the parts' medians and p95s, `idle`, `fold` and `capture`.
 - **Recount.** The fold is `pneuma-state`'s `State::apply` over each item from a new state; the due events are those of `due_events` at the head's period. The line gives `items`, `fold_us`, `due` and `batches`.
@@ -403,7 +404,7 @@ The line's `cases` give each case's `n`, `facts`, `held`, `undecided` and `run_u
 - `lists-differ` for similarity whose two runs differ, `identical` set on both lines;
 - `report-only` for a measure with no limit.
 
-`--summary` writes the same as a Markdown table. Once `timings.json` is written, the driver exits 0 when every limit held, 1 when a measure failed, and 3 when a limit did not hold, as foundation 4.5's `scale` job "fails outside gate C's limits"; it exits 2 on an argument it does not take or a run that failed. A limit holds when no line is `within-3-times`, `beyond-3-times` or `lists-differ`, and at the largest size each measure with a limit ran and is `within`, similarity wherever it ran (`holds`). A measure not reached at the largest size, or whose load is not timed, so does not show the limit held; `index`'s limit is its rebuild's.
+`--summary` writes the same as a Markdown table, with a separate `index-load` row. Once `timings.json` is written, the driver exits 0 when every limit held, 1 when a measure failed, and 3 when a limit did not hold, as foundation 4.5's `scale` job "fails outside gate C's limits"; it exits 2 on an argument it does not take or a run that failed. A limit holds when no line is `within-3-times`, `beyond-3-times` or `lists-differ`, and at the largest size each measure with a limit ran and is `within`, similarity wherever it ran (`holds`). Both index verdicts must hold. `load` is `not-measured` unless every requested attempt supplies a true load timing.
 
 ### 10.6 Tests
 
@@ -421,6 +422,8 @@ The line's `cases` give each case's `n`, `facts`, `held`, `undecided` and `run_u
 | `the_limits_hold_only_when_each_is_shown_within_at_the_largest_size` | `holds`: each limited measure needed at the largest size, each verdict outside a limit failing it |
 | `recall_s_queries_come_from_the_plan_s_replies`, `erasures_spread_across_the_turns` | The 40-record plan's first five queries, word for word with their filters; the step between erasures |
 | `the_scale_job_runs_only_nightly_and_by_hand` | [ci.md](ci.md), section 13.3 |
+
+The load verdict test lives in `timing::scale::snapshot_tests`. It judges a complete load series separately from the rebuild. Short series and missing load reports remain unmeasured.
 
 The binaries time; the tests check only what each measure does and writes, never a time.
 
@@ -609,7 +612,7 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 40. **What a sample is.** Foundation 5.11 asks for the median and p95 of each measure. Reading: a measure taken once per run, such as `verify` or `recount`, has one sample per run, and its median and p95 are that one time; the limits of a whole run, recount's "in all", verify's and the index rebuild's, are read against it. Recall, similarity and the capture wait take 200 samples, `index`, `checkpoint` and `erase` 5, as long runs allow.
 41. **Similarity in whole counts.** Foundation 5.11 searches "seeded 384-float vectors". `pneuma-similar` compares whole counts exactly, and its float form waits for the real model's runtime (Epics 21 and 28). Reading: entries of 384 whole counts below 2^14, through the crate's own brute-force search; the time is that search's, and its lists are compared across two processes by their sha256.
 42. **The idle batch.** Foundation 5.11 times capture "during an idle batch of 200 events". The idle pass's own writer arrives with F10. Reading: before each of the extra sessions' batches, the events the capturer's fold lists as due are written as one batch of up to 200 by the vault's one writer, and the capture waits for it, then folds what the log gained, then writes its own batch; when fewer are due, the batch is smaller, and the line says how many were full.
-43. **No index snapshot.** Question 11's default seals the index to a snapshot, and foundation 5.11 limits its load to 2 s. No snapshot is written yet. Reading: `index` times the rebuild from the log and names the load `not-timed`; gate C records the load as not measured.
+43. **Index snapshot.** Question 11's default seals the index to a snapshot, and foundation 5.11 limits its load to 2 s. E09-T09 measures checked opens of the thin exact index on a prepared copy and retains the separate rebuild timing.
 44. **Erase.** Foundation 5.11 limits "erase one, including both index rebuilds" to 5 s. Reading: one run erases one turn record, a reply or its display copy, through `Vault::erase`, then rebuilds the exact index from the log and the similarity index over the records it holds, all timed as one, and the limit is read against the p95 of five such runs, each of another record.
 
 ## Done when

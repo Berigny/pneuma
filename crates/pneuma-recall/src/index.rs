@@ -1,7 +1,6 @@
 //! The exact index (contract, section 2): each record's term ids under the
 //! scope its record names, rebuilt from the log one item at a time, kept
-//! in memory, and written as bytes that the sealed snapshot of F9.1a will
-//! carry.
+//! in memory, and written as canonical bytes for a sealed snapshot.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,6 +10,9 @@ use pneuma_vault::Key;
 
 use crate::error::RecallError;
 use crate::terms::{record_terms, TermId, NORMALISER};
+
+mod snapshot;
+pub use snapshot::OpenedIndex;
 
 /// The first line of the index's bytes.
 pub const INDEX_FORMAT: &str = "pneuma-exact-index/0";
@@ -138,36 +140,19 @@ impl ExactIndex {
             if let Some(id) = RecordId::parse(&r.subject.key) {
                 self.drop_record(&id);
             }
-        } else if let (true, Content::Blob { .. }, Some(client), Some(scope)) = (
-            INDEXED.contains(&r.kind),
-            &r.content,
-            text_of(&r.data, "client"),
-            text_of(&r.data, "scope"),
-        ) {
-            let scope = Scope {
-                client: client.to_string(),
-                scope: scope.to_string(),
-            };
+        } else if let Some(doc) = document(item) {
             let parts = texts.parts(&item.id)?.unwrap_or_default();
             let borrowed: Vec<(Form, &str)> = parts.iter().map(|(f, t)| (*f, t.as_str())).collect();
             let terms: BTreeSet<String> = record_terms(&borrowed).into_iter().collect();
             if !terms.is_empty() {
-                let rows = self.postings.entry(scope.clone()).or_default();
+                let rows = self.postings.entry(doc.scope.clone()).or_default();
                 for term in terms {
                     rows.entry(TermId::of(&self.key, &term))
                         .or_default()
                         .insert(item.id.clone());
                 }
             }
-            self.docs.insert(
-                item.id.clone(),
-                Doc {
-                    seq: item.seq,
-                    kind: r.kind,
-                    path: text_of(&r.data, "path").map(str::to_string),
-                    scope,
-                },
-            );
+            self.docs.insert(item.id.clone(), doc);
         }
         self.seq = item.seq;
         Ok(())
@@ -216,12 +201,7 @@ impl ExactIndex {
     /// and each scope's term ids in order with the records holding each.
     /// ASCII, every line ending in LF; no word appears, only term ids.
     pub fn bytes(&self) -> Vec<u8> {
-        let (major, minor, update) = char::UNICODE_VERSION;
-        let mut out = format!(
-            "{INDEX_FORMAT}\nnormaliser {NORMALISER}\ntext-view {TEXT_VIEW_VERSION}\n\
-             lowercase {major}.{minor}.{update}\nseq {}\n",
-            self.seq.0
-        );
+        let mut out = header(self.seq);
         for (id, d) in &self.docs {
             out.push_str(&format!(
                 "doc {} {} {} {} {} {}\n",
@@ -250,6 +230,31 @@ impl ExactIndex {
         }
         out.into_bytes()
     }
+}
+
+fn header(seq: Seq) -> String {
+    let (major, minor, update) = char::UNICODE_VERSION;
+    format!(
+        "{INDEX_FORMAT}\nnormaliser {NORMALISER}\ntext-view {TEXT_VIEW_VERSION}\n\
+         lowercase {major}.{minor}.{update}\nseq {}\n",
+        seq.0
+    )
+}
+
+fn document(item: &LogItem) -> Option<Doc> {
+    let r = &item.record;
+    if !INDEXED.contains(&r.kind) || !matches!(r.content, Content::Blob { .. }) {
+        return None;
+    }
+    Some(Doc {
+        seq: item.seq,
+        kind: r.kind,
+        path: text_of(&r.data, "path").map(str::to_string),
+        scope: Scope {
+            client: text_of(&r.data, "client")?.to_string(),
+            scope: text_of(&r.data, "scope")?.to_string(),
+        },
+    })
 }
 
 /// A text member of profile data.

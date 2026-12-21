@@ -65,6 +65,26 @@ impl TermId {
     pub fn to_hex(&self) -> String {
         self.0.iter().map(|b| format!("{b:02x}")).collect()
     }
+
+    /// Read the canonical lowercase hex of a term id.
+    pub(crate) fn from_hex(hex: &str) -> Option<Self> {
+        fn nibble(b: u8) -> Option<u8> {
+            match b {
+                b'0'..=b'9' => Some(b - b'0'),
+                b'a'..=b'f' => Some(b - b'a' + 10),
+                _ => None,
+            }
+        }
+        if hex.len() != TERM_ID_LEN * 2 {
+            return None;
+        }
+        let mut bytes = [0; TERM_ID_LEN];
+        let (pairs, _) = hex.as_bytes().as_chunks::<2>();
+        for (out, pair) in bytes.iter_mut().zip(pairs) {
+            *out = (nibble(pair[0])? << 4) | nibble(pair[1])?;
+        }
+        Some(Self(bytes))
+    }
 }
 
 /// A term id is formatted as its hex, which names no word.
