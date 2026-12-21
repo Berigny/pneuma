@@ -95,11 +95,11 @@ A tombstone (`erasure`) adds its subject to `erased` on the way. A vault's blob 
 
 ### 5.1 The fold
 
-The fact log is folded as of the seq checked with `pneuma_state::State::as_of`, and every written event is replayed with `pneuma_state::verify_written` against the shipped rule sets. A vault's fact log skips the seqs of CER's own lines, which the fold takes since [state.md](state.md)'s reading 54.
+The fact log is folded as of the seq checked with `pneuma_state::fold_and_verify_written`. It replays every written event against the shipped rule sets and uses the same layered fold for the report when it applied the exact logged records. For each read seq, it indexes due events by kind and full subject, keeping their order within each group and counting the earlier written events in that group. It discards the groups after the last event that reads at that seq. A vault's fact log skips the seqs of CER's own lines, which the fold takes since [state.md](state.md)'s reading 54.
 
 ### 5.2 An item the fold refuses
 
-When the fold or the replay refuses an item, the verifier reports it as `profile-invalid` naming the refusal's code (`unknown-record`, `refused-batch`), leaves it out of the fact log, and folds again, until the fold takes every item left, at most once more than the log holds items; so one bad item does not hide the findings after it (reading 8). A refusal that names no item the log holds is `VerifyError::Refused`.
+When replay substitutes an item or refuses, the verifier runs the original fold separately. Its first refusal takes precedence and its state supplies the report if both folds succeed. When the fold or the replay refuses an item, the verifier reports it as `profile-invalid` naming the refusal's code (`unknown-record`, `refused-batch`), leaves it out of the fact log, and folds again, until the fold takes every item left, at most once more than the log holds items; so one bad item does not hide the findings after it (reading 8). A refusal that names no item the log holds is `VerifyError::Refused`.
 
 ### 5.3 Grade events
 
