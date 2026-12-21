@@ -193,19 +193,34 @@ fn an_erasure_removes_the_content_and_lists_the_copies_on_disk() {
 fn crash_on<L: Ledger>() {
     for (i, &step) in ErasureStep::ALL.iter().enumerate() {
         let rig = Rig::new();
-        let (v, s) = scene::<L>(&rig);
+        let (mut v, s) = scene::<L>(&rig);
+        v.checkpoint(&signer()).unwrap();
+        let anchor = v.anchor_file().unwrap();
+        let before = lines(v.log());
         let mut ids = ids_of(&s);
         s.halt.at(step);
         let (v, result) = erase_turn(v, &s, &mut ids, None);
         assert_eq!(result.unwrap_err(), STOPPED, "{step:?}");
         assert_eq!(s.halt.take(), ErasureStep::ALL[..=i].to_vec(), "{step:?}");
 
-        // What the crash left opens and verifies, and every other blob is
-        // live.
-        let v = restart(&rig, &s.halt, v);
-        check_vault(&rig, &v, &s.kept);
+        let interrupted = lines(v.log());
         let tombstoned = step == ErasureStep::Tombstoned;
-        assert_eq!(v.is_erased(&s.turn), tombstoned, "{step:?}");
+        assert_eq!(&interrupted[..before.len()], before.as_slice());
+        assert_eq!(interrupted.len(), before.len() + usize::from(tombstoned));
+        let mut v = v;
+        for _ in 0..2 {
+            v = restart(&rig, &s.halt, v);
+            check_vault(&rig, &v, &s.kept);
+            assert_eq!(v.is_erased(&s.turn), tombstoned, "{step:?}");
+            let state = if tombstoned {
+                BlobState::Erased
+            } else {
+                BlobState::Missing
+            };
+            assert_eq!(v.open_blob(&s.turn).unwrap(), (state, None), "{step:?}");
+            assert_eq!(lines(v.log()), interrupted, "{step:?}");
+            assert_eq!(v.anchor_file().unwrap(), anchor, "{step:?}");
+        }
 
         // Erasing again finishes the erasure, or is refused once it is
         // done.

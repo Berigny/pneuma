@@ -133,7 +133,7 @@ Draft PR #46 at `e60621d` passed ordinary CI. The mutation run reported 14 survi
 | 7 | `crates/pneuma-synth/src/timing/scale.rs:125:50: replace > with >= in judge_index_load` | Caught |
 | 7 | `crates/pneuma-synth/src/timing/scale.rs:539:36: replace == with != in table` | Caught |
 
-The equivalent patch changes OR to XOR in `TermId::from_hex`. Each successful nibble decode yields a value in 0 through 15. The shift puts the high nibble in bits 4 through 7, and the low nibble occupies bits 0 through 3. Their bitwise intersection is always zero, so OR and XOR produce identical bytes on all 256 nibble pairs. Both expressions preserve the same rejection behavior for invalid hex.
+The equivalent patch changes OR to XOR in `TermId::from_hex`. Each successful nibble decode yields a value in 0 through 15. The shift puts the high nibble in bits 4 through 7, and the low nibble occupies bits 0 through 3. Their bitwise intersection is always zero, so OR and XOR produce identical bytes on all 256 nibble pairs. Both expressions preserve the same rejection behavior for invalid hex. The integration revision adds the two disjoint nibble values after the shift, preserving the decoded bytes and the rejection checks.
 
 #### Rust report cases
 

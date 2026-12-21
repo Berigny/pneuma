@@ -10,6 +10,10 @@ The owner moved the thin exact index's sealed snapshot path and its load timing 
 
 [E15-T01](../development/epics/epic-15-recall-in-full/tickets/E15-T01-exact-half.md) takes the snapshot path from the Epic 09 handoff and checks it with full recall after its existing handoffs.
 
+### Acceptance scope for E44-T04
+
+The owner approved the wording at `56e45e2` on 2026-12-21. The guarded synthetic cases require a held trust conclusion in both engine versions. The shipped evidence batch has its own criterion for verified matches, refusal explanations and the effects of a person's taint clearance. The approval concerns the ticket's acceptance wording. [E44-T04](../development/epics/epic-44-replay-and-admission/tickets/E44-T04-admission-cases.md#acceptance-criteria) · [Earlier disputed criterion](../development/epics/epic-44-replay-and-admission/findings/01-admission.md#earlier-disputed-criterion)
+
 ## 2026-12-18
 
 ### Owner's decisions: `rustix`, the test signing identity and the old tokens

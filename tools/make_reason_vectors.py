@@ -470,6 +470,35 @@ X32_LINES = ruleset("x32", given("a") + derived("b"), [rule("rb", ["b", "?t"], [
 X32 = edit_line(X32_LINES, f"engine = {q(reason.ENGINE)}", f"engine = {q(reason.ENGINE_STATUS)}")
 
 
+def trust_diamond(engine, require_trust):
+    """Audit R-T1 with a checked request in place of an empty admission body."""
+    predicates = (given("requested_use", "clean_check", "taint_check")
+                  + derived("trusted", "tainted", "refused_use")
+                  + derived("admitted_use", counted=True))
+    admit_body = [["requested_use", "?t"]]
+    if require_trust:
+        admit_body.append(["trusted", "?t"])
+    rules = [
+        rule("trust-source", ["trusted", "?t"], ["clean_check", "?t"]),
+        rule("taint-source", ["tainted", "?t"], ["taint_check", "?t"]),
+        rule("refuse-use", ["refused_use", "?t"], ["requested_use", "?t"], ["tainted", "?t"]),
+        rule("admit-use", ["admitted_use", "?t"], *admit_body),
+    ]
+    if engine == reason.ENGINE_STATUS:
+        predicates += request("check_unknown", "check_unresolved")
+        rules += [
+            rule("check-unknown", ["check_unknown", "?t"], ["requested_use", "?t"], ["unknown:trusted", "?t"]),
+            rule("check-unresolved", ["check_unresolved", "?t"], ["requested_use", "?t"], ["unresolved:trusted", "?t"]),
+        ]
+    conflicts = [pair("source-trust", "tainted", "trusted", undecided=True)]
+    outranks = []
+    if not require_trust:
+        conflicts.append(pair("use-admission", "admitted_use", "refused_use"))
+        outranks = ranks(("refuse-use", "admit-use"))
+    policy = "guarded" if require_trust else "default"
+    return ruleset(f"x33-{policy}", predicates, rules, conflicts=conflicts, outranks=outranks, engine=engine)
+
+
 def A(*atom):
     return tuple(atom)
 
@@ -498,6 +527,44 @@ X11_JOIN_FACTS = [A("a", "t1"), A("a", "t2"), A("a", "t3"), A("b", "t1"), A("b",
                   A("c", "t1", "t4")]
 X11_OVERTURN_FACTS = [A("a", "t1", "t1"), A("a", "t1", "t2"), A("a", "t2", "t1"), A("b", "t1"), A("b", "t2"),
                       A("b", "t3"), A("b", "t4"), A("c", "t1", "t4")]
+
+
+def trust_cases():
+    # Four checked requests with tied, missing, clean and tainted evidence.
+    facts = [A("requested_use", t) for t in ("t1", "t2", "t3", "t4")]
+    facts += [A("clean_check", "t1"), A("taint_check", "t1"),
+              A("clean_check", "t3"), A("taint_check", "t4")]
+    for version, engine in enumerate((reason.ENGINE, reason.ENGINE_STATUS)):
+        for require_trust in (False, True):
+            policy = "guarded" if require_trust else "default"
+            expected = {A("trusted", "t3"), A("tainted", "t4"), A("admitted_use", "t3"), A("refused_use", "t4")}
+            why = [A("undecided:source-trust", "t1"), A("trusted", "t1"), A("admitted_use", "t3")]
+            why_expected = [("undecided", 1, ("taint-source", "trust-source")), None, why_by(2, "admit-use")]
+            why_not = [("refuse-use", A("refused_use", "t1")), ("admit-use", A("admitted_use", "t4"))]
+            refused_expected = [{"reason": "missing", "missing": [["tainted", "t1"]]}]
+            if require_trust:
+                why_not += [("admit-use", A("admitted_use", t)) for t in ("t1", "t2")]
+                refused_expected += [{"reason": "missing", "missing": [["trusted", t]]} for t in ("t4", "t1", "t2")]
+            else:
+                expected.update(A("admitted_use", t) for t in ("t1", "t2"))
+                refused_expected.append(refusal(("outranked", "outranked_by", ["refuse-use"])))
+            if engine == reason.ENGINE_STATUS:
+                expected.update([A("check_unresolved", "t1"), A("check_unknown", "t2")])
+                why += [A("check_unresolved", "t1"), A("check_unknown", "t2"), A("unresolved:trusted", "t1")]
+                why_expected += [why_by(2, "check-unresolved"), why_by(2, "check-unknown"), None]
+                why_not += [("check-unknown", A("check_unknown", "t1")),
+                            ("check-unresolved", A("check_unresolved", "t2"))]
+                refused_expected += [
+                    {"reason": "missing", "missing": [["unknown:trusted", "t1"]]},
+                    {"reason": "missing", "missing": [["unresolved:trusted", "t2"]]},
+                ]
+            yield (f"X33-{policy}-{version}", trust_diamond(engine, require_trust), facts, why, why_not, {
+                "held": expected,
+                "undecided": [undecided("source-trust", ["t1"], ["taint-source", "trust-source"],
+                                       [A("tainted", "t1"), A("trusted", "t1")])],
+                "why": why_expected,
+                "why_not": refused_expected,
+            })
 
 
 # Each case: name, rule set lines, facts, why atoms, why-not queries, and its
@@ -710,6 +777,7 @@ CASES = [
                   {"reason": "missing", "missing": [["unresolved:q", "t3", "one"]]}]}),
     ("X32", X32_LINES, [A("a", "t1")], [], [], held(A("b", "t1"))),
     ("X32-status", X32, [A("a", "t1")], [], [], held(A("b", "t1"))),
+    *trust_cases(),
 ]
 
 # X12: the removal of each part, recorded for two sets.

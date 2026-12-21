@@ -607,6 +607,8 @@ def anchor_cases():
         check_case("A15-other-entries-after-growth", grown, other_anchor),
         parse_case("A16-not-json", data[:-1], "bad-format"),
         parse_case("A17-other-format", layout(v="pneuma-anchor/9"), "bad-format"),
+        parse_case("A17-version-array", layout(v=[]), "bad-format"),
+        parse_case("A17-version-object", layout(v={}), "bad-format"),
         parse_case("A18-not-canonical", data.replace(b'","head"', b'", "head"', 1), "bad-layout"),
         parse_case("A19-extra-member", layout(more="none"), "bad-layout"),
         parse_case("A20-size-with-a-leading-zero", layout(size="0" + str(a.size)), "bad-layout"),

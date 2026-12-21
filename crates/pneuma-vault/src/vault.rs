@@ -35,7 +35,7 @@ use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::reapply::{RestoreCheck, Unchecked};
 use crate::store::KeyStore;
-use crate::sweep::{record_of_folder, sweep};
+use crate::sweep::{record_of_folder, Sweep};
 
 /// An anchor file to compare the log with at start-up, the recovery seal a
 /// re-applied erasure's change writes under, and the derived stores it
@@ -555,24 +555,25 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// The start-up sweep, after the log is read and only when the
-    /// open-time check found no damage, then the orphans' data keys
-    /// dropped from the key file.
+    /// open-time check found no damage. Make the key file durable before
+    /// removing any orphan folder that identified keys to drop.
     fn sweep(&mut self) -> Result<(), VaultError> {
-        let hits = &self.hits;
-        let removed = sweep(
-            &self.dir.join(BLOBS),
-            &|record| hits.holds(record),
-            self.seams.durable.as_ref(),
-        )?;
-        let mut next = self.keys.clone();
-        let mut dropped = false;
-        for id in removed {
-            dropped |= next.data.remove(&id).is_some();
+        let blobs = self.dir.join(BLOBS);
+        let sweep = Sweep::scan(&blobs, &|record| self.hits.holds(record))?;
+        if sweep.has_orphans() {
+            let mut next = self.keys.clone();
+            next.data.retain(|id, _| !sweep.orphan_keys.contains(id));
+            if next.data.len() != self.keys.data.len() {
+                self.rewrite(next)?;
+            } else {
+                // A previous sweep may have renamed the rewritten key file
+                // and stopped before its directory sync.
+                self.seams
+                    .durable
+                    .sync(&crate::open_for_sync(&self.dir)?, &self.dir)?;
+            }
         }
-        if dropped {
-            self.rewrite(next)?;
-        }
-        Ok(())
+        sweep.remove(&blobs, self.seams.durable.as_ref())
     }
 
     /// Write, in one batch, the record of every rule set whose hash the

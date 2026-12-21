@@ -129,6 +129,8 @@ Each hit's `why` is a list of typed tokens through one template, joined by `; ` 
 
 Plain code checks; the recall set decides (design 9; [decide.md](decide.md), reading 40). Every candidate goes into one batch of the recall set with `in_scope` true (the index key is the scope), `matches` and `verifies` as plain code found them, its kind, path, `matched`, write period, final grade, ticks and erasure; the query carries its `place` and `includes` as given, `out_of_scope` false (the thin query names no other client or scope) and `unknown_terms` when any distinct term is unknown; `open` is empty and `now` the query's period. A hit is a record the run holds `hit` for. The abstain reason is the decision's, and the run's `has-hit` overturns every reason when a hit survives (Q3-unknown-terms-with-hit).
 
+The set ranks `out-of-scope`, `unknown-place`, `unknown-terms`, `none-verified` and `no-match` in that order. When all five reasons apply, the decision is `out-of-scope` and the explanation includes every reason in that order ([decide.md](decide.md), L8-all-five). The all-five case supplies query scope directly to the decide batch. Q5 exercises overlapping causes within the thin query's own scope.
+
 ### 5.2 `why_not`
 
 `why_not` lists the decision's abstain reasons in the set's order (the held one first), then each skip reason a matching candidate was skipped for, in the order of the set's enum `state` (`collapsed`, `rolled-off`, `expired`, `faded`, `unmatched-paste`, `erased`, `withdrawn`), each once (Q10). A skipped record that does not match lists nothing (Q10-skip-not-matched-not-listed). A skip reason is listed beside a hit too (Q10-skip-beside-hit), as spine check 8 asks.

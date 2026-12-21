@@ -200,7 +200,9 @@ The vault folder holds `keys`, the key file, and during a change `keys.next`; `k
 
 Until KEK n is deleted it still opens `keys`, its own file; no point holds more than two generations, two key files or two recovery copies. The recovery copy of the new KEK is written before that KEK is put, as foundation 3.3's erasure step 2 says, and so before KEK n and its copy are deleted (reading 33). `rotate` lets its caller change the next generation's data keys, as an erasure removes one (F5).
 
-`resume`: with two generations held, the next file and its recovery copy were written before its key was put, so it deletes the older key; then, when `keys.next` is of the newest generation, it renames `keys.recovery.next`, if it is there, over `keys.recovery`, and `keys.next` over `keys`. A `keys.next` and a `keys.recovery.next` whose key was never put are left for the next change to overwrite. `resume` seals nothing, so a start-up needs no recovery seal.
+`resume` authenticates the newest generation's key file before retiring a previous held key or promoting `keys.next`. When `keys.next` matches the newest generation and authenticates, `resume` renames `keys.recovery.next`, if still present, over `keys.recovery`, then `keys.next` over `keys`. If the newest file is missing, of the wrong generation or invalid, the refusal preserves the held keys and the files. `resume` needs only the held KEK to authenticate the file. Opening a recovery copy still takes the recovery secret (section 16.4).
+
+An open can leave an unregistered staged pair. A subsequent rotation can overwrite it. Before rewriting the active generation, the vault removes `keys.recovery.next` and syncs the vault folder, then removes `keys.next` and syncs the folder again. If the first sync refuses after the copy's name disappears, the staged key file still names the work to finish and the next rewrite retries the sync. Once that sync succeeds, the staged pair stays unusable for secret-based recovery even during a cut at the second sync. The vault then writes the active key file through the usual temporary-file rename. A staged file of the active generation must go through `resume` and a rewrite refuses it with `wrong-generation`.
 
 ### 6.2 Tests
 
@@ -288,9 +290,15 @@ After each `commit` and before any receipt is returned, the vault opens `store/l
 
 **One flush per batch for the vault's own files** (E09-T05; the owner's decision of 2026-12-17, `docs/decisions.md`). A capture batch's blobs are not flushed one by one: each blob file and each blob record's folder is handed to the drive with `write_out` once in the batch, `blobs/` once, and the full flush of step 6, the key file's, flushes the drive's cache once for all of them, since `F_FULLFSYNC` is `fsync` followed by a flush of everything the drive holds in its cache. The key file keeps both its full flushes: its temporary file's before its rename, so the rename never lands before its bytes, and the vault folder's after it, so the commit never lands before the rename (reading 82). So no `commit`, and no receipt, comes before the batch's blobs, folders and data keys are durable, and no receipt before its entries are. A capture of n blobs on `SqliteLog` makes 2n + 1 write-outs and three full flushes, the key file's two then the log's, the log last; of two blobs, five write-outs and three full flushes, where each was a full flush before, nine in all. On Linux a write-out is `fsync` too, so a batch of two blobs syncs eight times where it synced nine. Rule-set and event batches have no blob and sync the log alone, as before; the start-up sweep, rotation, erasure, the map's file, exports and the anchor file keep their full flushes.
 
+A capture that rewrites the active generation after an unregistered rotation adds the two retirement syncs of section 6.1.
+
 ### 8.5 The start-up sweep
 
-At every start-up, `init`'s included, after the log is read (section 9.3), `sweep` reads `blobs/`: a record folder whose record no object entry of the log names is an orphan from a crash before `commit`, and is removed with its files; in a held record's folder, any file that is not a blob file (a cut write's temporary file) is removed. Each removed folder syncs `blobs/`, and a folder that lost a file is synced. An entry whose name is not 64 lowercase hex digits is not a record folder and is left. The data keys of the blobs removed are then dropped from the key file, written again at its generation, except a key whose blob id a held record's folder also holds: a copy of a live blob in a stray folder is removed, and the live blob keeps its key (reading 17). A record is held by its entry's ref, as the open-time check reads the entries, never by its object row: a missing or changed row is damage for the verifier to report, not a sign of an orphan. When the open-time check finds any damage (the stored entries do not give the checkpoint's root, the chain breaks, or a line gives no entry, or an object entry whose stored bytes are missing or do not hash to its ref), the sweep removes nothing at all, so nothing is destroyed until the damage is gone; the next start-up without it sweeps as before. The sweep is in `crates/pneuma-vault/src/sweep.rs`, which `pneuma-scan deletes` does not read ([scan.md](scan.md), section 12); its removals carry `DELETE-OK` with their reasons all the same.
+At every start-up, `init`'s included, after the log is read (section 9.3), the sweep scans `blobs/` for record folders named with 64 lowercase hex digits. A folder is an orphan when no log object entry names its record. A record is held by the entry's ref. A missing or changed object row is damage for the verifier to report. When the open-time check finds damage in the entries, root, chain or object rows, the sweep leaves all files and keys in place. An undamaged start-up can then sweep.
+
+The sweep first drops the orphans' data keys by rewriting the key file at its generation. A blob id also named in a held record's folder keeps its key (reading 17). If the scan sees orphans whose keys are already absent, the vault syncs its folder before deleting any orphan. A previous attempt can have renamed the key file and stopped before that directory sync. Until the key removal is durable, the orphan folder remains available to identify the key on retry.
+
+The sweep then removes the orphan folders and syncs `blobs/` after each. It removes the temporary files in held folders and syncs each folder it cleaned. Other entries remain. The removals in `crates/pneuma-vault/src/sweep.rs` carry their `DELETE-OK` reasons ([scan.md](scan.md), section 12).
 
 ### 8.6 Fault points and retries
 
@@ -476,7 +484,7 @@ After a change the map's file, sealed under snapshot key n, no longer opens: the
 
 A stop after any step of section 6.1, and a crash between two of them, leaves:
 
-- before `KekPut`, a store that holds KEK n alone. The start-up's `resume` leaves `keys.next` and any `keys.recovery.next` for the next change to overwrite, and the vault opens at generation n.
+- before `KekPut`, a store that holds KEK n alone. The start-up's `resume` leaves `keys.next` and any `keys.recovery.next`, and the vault opens at generation n. The next rotation can overwrite the pair. A rewrite at generation n retires the pair first (section 6.1).
 - from `KekPut`, the new KEK put and its recovery copy already written. `resume` deletes KEK n if the store still holds it, renames what is left of the two files into place, and the vault opens at n + 1.
 
 Either way every blob opens under its data key, which both generations hold, and the log is as it was. After an error, a stop or a seal or write that fails, the caller opens the vault again (reading 36).
@@ -841,6 +849,16 @@ A stop at any step makes `open_with_anchor_file` give the error and no vault, so
 | `anchor_file::*`, `canary::*` | As sections 14.6 and 15.8, on both logs, with the anchor file listing the tombstones. |
 
 [synth.md](synth.md)'s `restore-after-erase` scenario plays the same through the runner (section 6.4).
+
+### 17.7 Interruption checks for E44-T02
+
+The synthetic checks stop after each named rotation, capture, erasure and anchored erasure step. They also refuse each of the eight sync calls in a file-backed rotation and each of the eight calls in a two-blob SQLite capture. The file-backed rotation includes the temporary KEK file and the key store directory. At a directory sync refusal after a rename, the new name is already visible to the process. The named `OldDeleted` cut follows removal of the previous KEK from the file key store.
+
+The two recovery opens compare log lines, checkpoint anchors, readable records and store findings. Ordinary opening reports `missing` when both key files are absent, `wrong-generation` when the registered newest key has no matching file, `bad-format` for an unknown header, `bad-layout` for a truncated next file, and `open-failed` when the matching file fails authentication. The anchored cases check the erased record, surviving records, unique tombstone and replay event, and stable replay of withdrawal and restore acts.
+
+The [E44-T02 result](../../development/epics/epic-44-replay-and-admission/tickets/E44-T02-recovery-cuts.md#result) preserves the original failures and the remedy. The two staging tests refuse each retirement and active rewrite sync during a capture or erasure. They then retry, restore from the secret and reopen. The sweep test refuses each key-file sync and the sync after orphan folder removal. It also refuses the directory sync again on retry after a key-file rename, with the orphan still there.
+
+These tests use errors returned from the vault's seams, followed by controlled writer closure. The observed filesystem state is the state visible to the process. Power-loss ordering on internal and external Apple storage, drive cache behaviour across files, and Windows directory and WAL durability remain platform measurements for E45-T02 and E32-T01. On Windows the restore test scans the closed vault because the store's live writer lease holds a mandatory byte-range lock.
 
 ## Cases
 

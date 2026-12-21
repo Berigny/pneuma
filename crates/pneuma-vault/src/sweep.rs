@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::blob::BlobId;
 use crate::durable::Durable;
@@ -20,52 +20,70 @@ pub(crate) fn record_of_folder(name: &str) -> Option<String> {
     digits.then(|| format!("sha256:{name}"))
 }
 
-/// Sweep `blobs`: remove every record folder whose record no object entry
-/// names (`held` false), and in a held record's folder every file that is not a blob file
-/// (a temporary file a cut write left). Each folder removed syncs `blobs`
-/// once. Returns the blob ids removed that no held record's folder also
-/// holds, whose data keys the vault then drops: a copy of a live blob in
-/// a stray folder is removed, but its data key is the live blob's.
-/// Entries that are not record folders are left alone.
-pub(crate) fn sweep(
-    blobs: &Path,
-    held: &dyn Fn(&str) -> bool,
-    d: &dyn Durable,
-) -> Result<Vec<BlobId>, VaultError> {
-    let mut removed = Vec::new();
-    let mut live = BTreeSet::new();
-    for entry in fs::read_dir(blobs)? {
-        let entry = entry?;
-        let Some(record) = entry.file_name().to_str().and_then(record_of_folder) else {
-            continue;
-        };
-        if !entry.file_type()?.is_dir() {
-            continue;
-        }
-        let folder = entry.path();
-        let held = held(&record);
-        let mut cut = false;
-        for file in fs::read_dir(&folder)? {
-            let file = file?;
-            let blob = file.file_name().to_str().and_then(BlobId::parse);
-            match (held, blob) {
-                (true, Some(id)) => {
-                    live.insert(id);
+/// Orphan folders and temporary files found before any removal. The
+/// orphan folders remain reachable until their key removals are durable.
+#[derive(Default)]
+pub(crate) struct Sweep {
+    pub(crate) orphan_keys: BTreeSet<BlobId>,
+    orphan_folders: Vec<PathBuf>,
+    temporary: Vec<(PathBuf, Vec<PathBuf>)>,
+}
+
+impl Sweep {
+    /// Collect orphan keys, keeping any key also named by a held folder.
+    /// In a held folder, collect temporary files left by a cut write.
+    pub(crate) fn scan(blobs: &Path, held: &dyn Fn(&str) -> bool) -> Result<Self, VaultError> {
+        let mut sweep = Self::default();
+        let mut live = BTreeSet::new();
+        for entry in fs::read_dir(blobs)? {
+            let entry = entry?;
+            let Some(record) = entry.file_name().to_str().and_then(record_of_folder) else {
+                continue;
+            };
+            if !entry.file_type()?.is_dir() {
+                continue;
+            }
+            let folder = entry.path();
+            let held = held(&record);
+            let mut temporary = Vec::new();
+            for file in fs::read_dir(&folder)? {
+                let file = file?;
+                let blob = file.file_name().to_str().and_then(BlobId::parse);
+                match (held, blob) {
+                    (true, Some(id)) => {
+                        live.insert(id);
+                    }
+                    (true, None) => temporary.push(file.path()),
+                    (false, id) => sweep.orphan_keys.extend(id),
                 }
-                (true, None) => {
-                    fs::remove_file(file.path())?; // DELETE-OK(sweep: a cut write's temporary file)
-                    cut = true;
-                }
-                (false, id) => removed.extend(id),
+            }
+            if !held {
+                sweep.orphan_folders.push(folder);
+            } else if !temporary.is_empty() {
+                sweep.temporary.push((folder, temporary));
             }
         }
-        if !held {
+        sweep.orphan_keys.retain(|id| !live.contains(id));
+        Ok(sweep)
+    }
+
+    pub(crate) fn has_orphans(&self) -> bool {
+        !self.orphan_folders.is_empty()
+    }
+
+    /// Remove the scanned files after the caller has made the key file
+    /// durable. Sync the parent directory after each removal pass.
+    pub(crate) fn remove(self, blobs: &Path, d: &dyn Durable) -> Result<(), VaultError> {
+        for folder in self.orphan_folders {
             fs::remove_dir_all(&folder)?; // DELETE-OK(sweep: an orphan blob from a crash before commit)
             d.sync(&crate::open_for_sync(blobs)?, blobs)?;
-        } else if cut {
+        }
+        for (folder, files) in self.temporary {
+            for file in files {
+                fs::remove_file(file)?; // DELETE-OK(sweep: a cut write's temporary file)
+            }
             d.sync(&crate::open_for_sync(&folder)?, &folder)?;
         }
+        Ok(())
     }
-    removed.retain(|id| !live.contains(id));
-    Ok(removed)
 }

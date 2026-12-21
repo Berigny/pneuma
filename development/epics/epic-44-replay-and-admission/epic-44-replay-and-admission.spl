@@ -63,7 +63,7 @@
 (given task-admission-cases)
 (meta task-admission-cases
   (description "E44-T04 Check rule conflicts and evidence admission")
-  (acceptance "The two implementations agree for the applicable versions. Unresolved trust cannot admit use, fixed conflicts fail, and a personal clearance grants no retrospective downstream clearance. Refusal reasons are deterministic."))
+  (acceptance "RULE-44-04-GUARDED-TRUST. In the guarded synthetic R-T1 cases, use requires a checked request and a held positive trust conclusion. Both engine versions withhold admission when trust is unresolved or missing. In the second version, those states can request a check. Rust and Python agree on the decisions and explanations across the tested permutations. Conflicting fixed candidates fail the run without a partial result. RULE-44-04-SHIPPED-EVIDENCE. In the shipped evidence batch decision, both implementations require a checked quote or id match and verification of the cited record at the reply's write for citation items. A tainted reply gives neither record any citation items. The person's clearance lifts taint on the named reply and preserves received taint already recorded downstream. Refusal explanations and the order of recall abstention reasons agree across implementations."))
 (normally r-ready-admission-cases
   (and task-admission-cases no-deps-admission-cases)
   ready-admission-cases)
@@ -117,3 +117,15 @@
   claim-44-01-cleared)
 (prefer d-replay-or-admission-differs r-claim-44-01-reviewed)
 (prefer r-claim-44-01-remediated d-replay-or-admission-differs)
+
+(claims agent:engineer
+  :at "2026-12-21T06:59:08Z"
+  (given completed-recovery-cuts))
+
+(claims agent:engineer
+  :at "2026-12-21T08:24:42Z"
+  (given completed-format-inventory))
+
+(claims agent:engineer
+  :at "2026-12-21T08:24:42Z"
+  (given completed-admission-cases))

@@ -81,7 +81,7 @@ impl TermId {
         let mut bytes = [0; TERM_ID_LEN];
         let (pairs, _) = hex.as_bytes().as_chunks::<2>();
         for (out, pair) in bytes.iter_mut().zip(pairs) {
-            *out = (nibble(pair[0])? << 4) | nibble(pair[1])?;
+            *out = (nibble(pair[0])? << 4) + nibble(pair[1])?;
         }
         Some(Self(bytes))
     }
