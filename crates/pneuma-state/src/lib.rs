@@ -50,11 +50,15 @@ mod order;
 mod replay;
 mod state;
 
+#[cfg(test)]
+extern crate self as pneuma_state;
+
 pub use counted::Counted;
 pub use error::{Refusal, StateError};
 pub use fold::MadeState;
 pub use order::Order;
 pub use replay::{
-    replay, verify_written, verify_written_without, Mismatch, Replayed, WrittenFinding, NOTHING_DUE,
+    fold_and_verify_written, replay, verify_written, verify_written_without, Mismatch, Replayed,
+    WrittenFinding, NOTHING_DUE,
 };
 pub use state::{PlaceView, RecordView, State};
