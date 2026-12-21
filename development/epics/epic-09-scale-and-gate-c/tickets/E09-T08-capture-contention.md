@@ -24,6 +24,7 @@ artifacts = [
 checks = [
   { command = "hence query explain ready-capture-contention development/epics/epic-09-scale-and-gate-c/epic-09-scale-and-gate-c.spl", by = "local" },
   { command = "gh run download 50599938838 -n timings", by = "local" },
+  { command = "gh run download 50720675690 -n timings", by = "local" },
   { command = "cargo clippy --locked -p pneuma-synth --test timing -- -D warnings", by = "local" },
   { command = "cargo fmt --all --check", by = "local" },
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
@@ -80,4 +81,6 @@ The full 200-event batches spent 565 ms at p95 in the queue at 16,000 and 811 ms
 
 ### Gate C
 
-[E09-T03](E09-T03-timings-and-gate-c.md) owns the combined Linux result with indexed verification. The earlier [post-fold run](../findings/04-after-the-fold.md) missed the index-memory limit and did not measure snapshot load. A short 200-event series cannot establish a pass. The Linux rerun of this ticket's revision covers 16,000 and 50,000 records. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50720675690/job/156511937039)
+The standalone Linux rerun at `397a375` observed 242.428 ms p95 at 16,000 records over 25 full batches and 177.850 ms p95 at 50,000 over 93 full batches. Each run attempted 200 captures. The report marks both capture cells `not-measured` because the full series was short. The largest observed waits behind full batches were 252.635 ms and 382.432 ms, respectively. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50720675690/job/156511937039) · [Timing artifact](https://github.com/Berigny/pneuma/actions/runs/50720675690/artifacts/17405862166)
+
+At 50,000, full verification took 12.065 s and recount took 3.771 s. Index memory reached 442,089,472 bytes against the 300,000,000-byte limit. Snapshot load stayed unmeasured. The scale job failed. [E09-T03](E09-T03-timings-and-gate-c.md) owns the combined result with indexed verification.
