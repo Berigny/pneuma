@@ -1,6 +1,6 @@
 # Recall: contract
 
-This contract fixes the thin exact half of design 7 ("Recall") and foundation section 3.3's `pneuma-recall` as step F4.5 builds it: term normaliser v1 over the text view, keyed term ids in their own keyspace, an exact index rebuilt from the log and kept in memory, the place, includes and cites filters, the tier order with the record id last, each hit checked through the vault, abstention through the recall set, the refusals, and use facts that hold ids only. The order's other positions, the work budget, siblings, the sealed snapshot, the similarity half, `get`, the brief and the views arrive with F9 (foundation 7.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the thin exact half of design 7 ("Recall") and foundation section 3.3's `pneuma-recall` as step F4.5 builds it: term normaliser v1 over the text view, keyed term ids in their own keyspace, an exact index rebuilt from the log and kept in memory, the place, includes and cites filters, the tier order with the record id last, each hit checked through the vault, abstention through the recall set, the refusals, and use facts that hold ids only. The order's other positions, the work budget, siblings, the similarity half, `get`, the brief and the views arrive with F9 (foundation 7.2). [E09-T09](../../development/epics/epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md) adds the thin sealed snapshot path for the load measure in F6.3. The design governs this contract.
 
 **Sources.** Design sections 3 ("Words are never primes", the queries), 7 ("Recall": the query, steps 1 to 9, use facts) and 9 (similarity is never evidence; plain code checks, the rule engine decides); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies), 3.3 (`pneuma-recall`, and `pneuma-vault`'s "Hit verification"), 5.10 ("Recall"), 6.1 (spine checks 7 to 9), 7.1 (F4.5) and 12 (questions 10 and 18). [decide.md](decide.md), section 6 and readings 40 to 46, for the recall set and its batch; [match.md](match.md), sections 1 and 4, for words and the text view; [state.md](state.md) for the views a candidate is read from; [profile.md](profile.md), section 10, for the term key and the `use` kind; [vault.md](vault.md), sections 10 and 11, for the term key's accessor and `verify_hit`; `docs/decisions.md`, 2026-12-06, "Codes-and-walks readings", for the cap of 16 and the core as an unknown place. No CER code is used beyond what the vault and the profile already use.
 
@@ -62,7 +62,7 @@ doc <record id> <seq> <kind> <path or -> <client> <scope key>      one per recor
 term <client> <scope key> <term id hex> <record id> ...             one per row, by scope then term id; ids by bytes
 ```
 
-No word appears in it, only term ids. It is the form that F9.1a's `pneuma-snapshot/0` file will seal, and the form the byte-identical checks compare.
+The byte-identical checks compare this form, which carries term ids. E09-T09 seals it with `pneuma-snapshot/0` for the thin exact index. F9.1a reuses the snapshot path with full recall.
 
 ### 2.4 Lookup
 

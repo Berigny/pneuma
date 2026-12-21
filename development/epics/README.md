@@ -8,7 +8,7 @@ The two groups above the app establish the evidence required for the first slice
 
 | Epic | Entry | Exit check |
 |---|---|---|
-| [09 · Scale and gate C](epic-09-scale-and-gate-c/README.md) (F6) | E09-T07 and E09-T08 follow E09-T06. Both feed the E09-T03 rerun. | Repeat the complete Linux scale run and account for every limit under foundation 5.11. |
+| [09 · Scale and gate C](epic-09-scale-and-gate-c/README.md) (F6) | E09-T07 and E09-T08 follow E09-T06. E09-T09 supplies the thin snapshot path. All three feed the E09-T03 rerun. | Repeat the complete Linux scale run and account for every limit under foundation 5.11. |
 | [44 · Replay and evidence admission](epic-44-replay-and-admission/README.md) | Four independent synthetic checks. E16-T99 and E21-T99 before finalisation. | Version compatibility, recovery, replay, grade choices and all 17 audit examples reviewed before Gate D. |
 
 ## Finish the foundation and review it

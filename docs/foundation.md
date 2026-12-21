@@ -1178,6 +1178,8 @@ Release builds on the CI runner (4 cores, Linux); median and p95 written to `tim
 
 Before the idle pass exists (F10), the recount is timed as a `pneuma-state` fold from scratch that writes its due events in batches, and the capture wait against a writer of 200-event batches. Recall is timed first with the thin exact half (F4.5) and again with the full one (F9.1a), which must stay inside the same limit. Per push, a 2,000-record vault checks that two runs give identical outputs; it never times. The CER numbers are from a probe of CER's own benchmark on Linux, not macOS.
 
+F6.3 uses the thin exact index's sealed snapshot path for the first load timing. The sample includes the vault's actual open-time root and tail check, snapshot read, authentication and decode. Report a rebuild separately. F9.1a reuses that path and rechecks it with full recall. The [owner's decision](decisions.md#exact-index-snapshot-load-before-gate-c) records the order.
+
 ---
 ## 6. Scenarios and the spine
 
@@ -1313,7 +1315,7 @@ Every step ends with CI green, its generator's `--check` passing, cargo-mutants 
 |---|---|---|
 | F6.1 | `pneuma-similar` with the test model | Vectors agree with Python; ties by id; failure gives an empty list and a notice; build beside and swap |
 | F6.2 | The 50,000-record generator, with the shape of section 3.3 (`pneuma-synth`); the 2,000-record determinism check per push | Two runs, in two processes, give identical outputs; the generated vault's length, session and period statistics match the stated shape |
-| F6.3 | Timing binaries for section 5.11 except the quote check; the `scale` job; gate C | Those measures within their limits, or gate C's amendment recorded |
+| F6.3 | Thin exact index snapshot load, timing binaries for section 5.11 except the quote check, the `scale` job and gate C | Those measures within their limits, or gate C's amendment recorded |
 | F6.4 | A spike outside CI and the workspace: the two candidate similarity models of design 12, item 3, on synthetic text | Build time, query time at 50,000 entries, added size and identical lists across two runs on one machine, for each model, recorded in a spike note and `docs/decisions.md`; the floor and the 0.01 step stay open; if the models' files cannot be fetched, the note says so and section 11's row stands |
 
 **F7. Quotes.**
@@ -1337,7 +1339,7 @@ Every step ends with CI green, its generator's `--check` passing, cargo-mutants 
 
 | Step | Delivers | Acceptance |
 |---|---|---|
-| F9.1a | The exact half in full: order key, budgets, scope, siblings joined, snapshot and index identity, hit verification, the Unicode-version test | MVP (d), (i), (m), (n); the recall measure re-timed in the `scale` job within gate C's limit |
+| F9.1a | The exact half in full: order key, budgets, scope, siblings joined, reuse of the F6.3 snapshot path with full recall, hit verification, the Unicode-version test | MVP (d), (i), (m), (n); the recall measure re-timed in the `scale` job within gate C's limit |
 | F9.1b | The similarity half in recall: `inferred[]`, labels, notice, taint kept out | MVP (o), (r) with the test model, (v); a planted token reaches no similarity entry |
 | F9.2 | `get`, the brief, `why`; the known-and-unknown harness; `two-clients` | MVP (a) with synthetic clients; the read side of (w); the harness's counts per class as section 5.10 states |
 | F9.3 | Views: `lineage`, `history`, `places`, `session` | The view vectors pass; `lineage` shows `supersede-chain`'s supersessions beside their targets (MVP (b)); codes are decimal strings; no view writes a use fact |

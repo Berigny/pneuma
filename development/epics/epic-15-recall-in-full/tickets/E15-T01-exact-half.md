@@ -9,7 +9,7 @@
 1. Build the full order key: tier, shared depth with `near`, terms matched, rarest matched term, fade ticks, similarity in hundredths, unused count, checkpointed first, seq, then record id.
 2. Add budgets, which return what a query has with `truncated: true` and `why_not: budget`, never an abstain reason. Enforce scope as a key range.
 3. Join records linked by sibling or witness events into one hit at query time, with a `siblings` count and an `unfolded` token, until the idle pass writes a fold.
-4. Seal the index to `pneuma-snapshot/0` with a header of last applied seq, index identity (normaliser and text-view versions, `char::UNICODE_VERSION`) and rule-set hashes. Rebuild on a stale header or a changed identity.
+4. Reuse the `pneuma-snapshot/0` path from [E09-T09](../../epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md) with the full exact index. Recheck the applied seq, index identity (normaliser and text-view versions, `char::UNICODE_VERSION`) and rule-set hashes. Confirm that full recall rebuilds on a stale header or a changed identity.
 5. Verify hits through the vault, and add the Unicode-version test.
 6. Write `queries.json`, `order.json` and `abstain.json` from `tools/ref/recall.py`, and re-time recall in the `scale` job.
 7. Record gate C's recall re-check in `docs/decisions.md`.

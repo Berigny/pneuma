@@ -2,6 +2,14 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-21
+
+### Exact index snapshot load before Gate C
+
+The owner moved the thin exact index's sealed snapshot path and its load timing to [E09-T09](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md). [E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) measures that path on the 50,000-record Linux run, including the actual open-time root check. It keeps the 2 s load limit and the separate 60 s rebuild limit.
+
+[E15-T01](../development/epics/epic-15-recall-in-full/tickets/E15-T01-exact-half.md) takes the snapshot path from the Epic 09 handoff and checks it with full recall after its existing handoffs.
+
 ## 2026-12-18
 
 ### Owner's decisions: `rustix`, the test signing identity and the old tokens

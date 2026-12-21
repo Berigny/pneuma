@@ -630,14 +630,16 @@
     "id": "F6.3",
     "title": "Timing binaries, scale job and gate C",
     "crates": [
-      "pneuma-synth"
+      "pneuma-synth",
+      "pneuma-recall",
+      "pneuma-vault"
     ],
     "depends_on": [
       "F6.2",
       "F5.4"
     ],
-    "deliverables": "Release timing binaries for every measure in docs/foundation.md 5.11 except the quote check (write, exact recall, full recount, capture wait during an idle batch, checkpoint, erase one, index load and rebuild, verify, brute-force similarity, memory); the recount timed as a pneuma-state fold from scratch writing due events in batches, and the capture wait against a writer of 200-event batches; nightly scale job writing timings.json; gate C note in docs/decisions.md.",
-    "tests": "Median and p95 per measure at 50,000 records on the CI runner.",
+    "deliverables": "The thin exact index's sealed pneuma-snapshot/0 path with applied seq, index identity, rule hashes and checkpoint binding. Release timing binaries for every measure in docs/foundation.md 5.11 except the quote check (write, exact recall, full recount, capture wait during an idle batch, checkpoint, erase one, index load and rebuild, verify, brute-force similarity, memory). Time load with the open-time root and tail check, recount as a pneuma-state fold from scratch writing due events in batches, and capture wait against a writer of 200-event batches. Nightly scale job writing timings.json and gate C note in docs/decisions.md.",
+    "tests": "Thin snapshot bytes and recall agree with rebuild. Unusable snapshots fall back on an intact vault, and a damaged log yields no usable index. Median and p95 per measure at 50,000 records on the CI runner, with load and rebuild reported separately.",
     "acceptance": "Those measures within their limits, or within 3 times with gate C's amendment recorded; beyond 3 times, wider work stops until the owner picks the amendment."
   },
   {
@@ -760,7 +762,7 @@
       "F8.3",
       "F6.3"
     ],
-    "deliverables": "Full order key, budgets with truncated and why_not budget, scope as a key range, siblings and copies joined into one hit at query time (with siblings count and unfolded), sealed pneuma-snapshot/0 with header and index identity (normaliser and text-view versions, char::UNICODE_VERSION, rule hashes), hit verification through the vault, SkipReason::ALL, OrderKey::ALL, the Unicode-version test.",
+    "deliverables": "Full order key, budgets with truncated and why_not budget, scope as a key range, siblings and copies joined into one hit at query time (with siblings count and unfolded), reuse of the F6.3 sealed snapshot path and index identity with full recall, hit verification through the vault, SkipReason::ALL, OrderKey::ALL, the Unicode-version test.",
     "tests": "queries.json, order.json, abstain.json from tools/ref/recall.py; insertion-order property; unknown terms leave the index byte-identical; stale header and changed identity rebuild; FactorIndex query equals query_by_division; a term in 75% of records matches; three siblings before and after the fold; a JSON tool payload indexed by its string values only; recall re-timed in the scale job.",
     "acceptance": "MVP (d), (i), (m), (n); the recall measure re-timed in the scale job within gate C's limit; zero unexplained mutants."
   },
