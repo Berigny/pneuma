@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-46-01
+    epic: PNEUMA-EPIC-46
+    kind: default
+    text: "All checks required for E30-T01 are reproducible and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A candidate passes with no use, loses coverage without disclosure, changes existing addresses or cannot be replayed within budget."
+        mitigating_ticket: E46-T99
+    spl_overturn_rule: d-unsafe-category-recommendation
+    tickets: [E46-T01, E46-T02, E46-T03, E46-T04, E46-T99]

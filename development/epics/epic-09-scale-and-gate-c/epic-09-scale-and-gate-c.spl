@@ -1,5 +1,5 @@
 ; PNEUMA-EPIC-09
-; Scale and gate C, milestone F6. Planned: no task has started.
+; Scale and gate C, milestone F6. See the recorded completions below.
 ; Assert epic-04-handoff-accepted after accepting E04-T99. similar-test-model is the
 ; root task, with no-deps-similar-test-model. Assert epic-07-handoff-accepted and
 ; epic-08-handoff-accepted as E07-T99 and E08-T99 are accepted.
@@ -9,7 +9,7 @@
 ; layered-fold (E09-T06) comes from the owner's decision of 2026-12-18 on gate C's
 ; amendment. It needs the generator and the timing binaries' fold, and
 ; timings-and-gate-c waits for it: gate C is measured again at 50,000 records once
-; the layered fold lands.
+; indexed verification and capture contention have been checked.
 ; Handoffs are whole-epic: F6.1 needs only F3.2 of epic 04 and can run beside F5.
 ; Gate C: after timings-and-gate-c, the reviewer asserts gate-c-recorded once the
 ; result is in docs/decisions.md. If a measure is outside its limit, assert
@@ -31,7 +31,7 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-18")
+  (updated "2026-12-21")
   (author "pneuma maintainers")
   (spec "development/epics/epic-09-scale-and-gate-c/epic-09.contract.yaml"))
 
@@ -84,7 +84,7 @@
   (description "E09-T03 F6.3 Timing binaries, scale job and gate C")
   (acceptance "The measures of foundation 5.11, except the quote check, are within their limits, or within 3 times with gate C's amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment."))
 (normally r-ready-timings-and-gate-c
-  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold)
+  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold completed-indexed-verification completed-capture-contention)
   ready-timings-and-gate-c)
 (normally r-assign-timings-and-gate-c-engineer
   (and ready-timings-and-gate-c agent-engineer-available)
@@ -123,19 +123,41 @@
   (and ready-layered-fold agent-engineer-available)
   assign-to-layered-fold-engineer)
 
+(given task-indexed-verification)
+(meta task-indexed-verification
+  (description "E09-T07 Verify the complete log with bounded lookups")
+  (acceptance "On valid logs one layered replay with indexed earlier-event lookups replaces repeated prefix scans. At every tested cut the reference and candidate agree on canonical findings, refusals and counts, including invalid histories. A work counter fails on a reintroduced prefix scan."))
+(normally r-ready-indexed-verification
+  (and task-indexed-verification completed-layered-fold)
+  ready-indexed-verification)
+(normally r-assign-indexed-verification-engineer
+  (and ready-indexed-verification agent-engineer-available)
+  assign-to-indexed-verification-engineer)
+
+(given task-capture-contention)
+(meta task-capture-contention
+  (description "E09-T08 Explain and bound the wait behind idle writes")
+  (acceptance "The harness always measures 200-event contention separately and reports median, p95 and completed work. Tests preserve ordering, progress and durable receipts under interleaving. Smaller batches cannot satisfy the 200-event measure."))
+(normally r-ready-capture-contention
+  (and task-capture-contention completed-batch-vault-syncs completed-layered-fold)
+  ready-capture-contention)
+(normally r-assign-capture-contention-engineer
+  (and ready-capture-contention agent-engineer-available)
+  assign-to-capture-contention-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E09-T99 Finalise and hand off")
   (acceptance "Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's result at F6.3 is recorded in docs/decisions.md."))
 (normally r-ready-finalise
-  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold)
+  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
+  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
   epic-09-closure-ready)
 (meta r-closure
   (description "Epic 09 closes when every F6 task, gate C, the review facts and the two claims hold")

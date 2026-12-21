@@ -1,0 +1,26 @@
+contract_id: epic-45-rigour-review
+version: 0.1.0
+epic: PNEUMA-EPIC-45
+name: "Independent review before the app"
+scope: "Prove that the frozen foundation and the selected client and platform behaviours are supported at the revision handed to the app."
+goals:
+  - "Check findings 02 to 04 against the exact revisions. Separate limitations assigned to later platforms from failures on the selected Mac paths. Require an independently reproducible evidence table before recommending the app start."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E45-T01 requires E21-T99 accepted."
+  - "E45-T02 requires E19-T99 accepted, E20-T99 accepted, E22-T99 accepted."
+  - "E45-T03 requires E17-T99 accepted, E45-T01, E45-T02."
+  - "E45-T99 requires E45-T01, E45-T02, E45-T03."
+rules:
+  - RULE-45-01: "The evaluation can be reproduced from aggregate counts and synthetic checks. Unsupported limits cannot pass as calibrated. The chosen model and thresholds trace to E21 with explicit repeatability scope."
+  - RULE-45-02: "Every proposed first-slice path has measured support or a tested fallback and explicit exclusion. The matrix separates simulated recovery, platform measurements and release trust. Windows support and production signing cannot be inferred from trial results."
+  - RULE-45-03: "The reviewed revision resolves every relied-on claim to matching evidence. Missing coverage, outstanding amendments without successful retest, disputed claims and unapproved changes block the app handoff."
+  - RULE-45-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A claim relies on stale evidence, a missing measure, an untested client or an assumption about hardware or trust."
+handoff: "Provide the checked revision, the evidence for each rule, unresolved limits and replay instructions to E23-T01."

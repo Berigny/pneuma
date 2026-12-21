@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-44-01
+    epic: PNEUMA-EPIC-44
+    kind: default
+    text: "All checks required for E17-T01 are reproducible and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A record changes meaning on replay, an unsupported source is admitted, or a required audit example has no reproducible disposition."
+        mitigating_ticket: E44-T99
+    spl_overturn_rule: d-replay-or-admission-differs
+    tickets: [E44-T01, E44-T02, E44-T03, E44-T04, E44-T05, E44-T06, E44-T99]

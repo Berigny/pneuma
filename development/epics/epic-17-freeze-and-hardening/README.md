@@ -1,12 +1,12 @@
 # Epic 17 · Freeze and hardening
 
-**Status** Planned. Starts after acceptance of [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md); F11.1 also needs [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md). Milestone F11 has not started.
+The [roadmap](../../roadmap.md) also requires [E44-T99](../epic-44-replay-and-admission/tickets/E44-T99-finalise.md). Accept the reviewed Result and record `epic-44-handoff-accepted` before the first task.
 
 Freeze the profile at gate D as a checklist CI runs, then run the content canary, workspace mutants and the MVP suite. This ends the foundation.
 
 **Exit check** Gate D holds as a checklist CI runs, the content canary finds nothing, no mutant is unexplained, and every CI-runnable MVP check passes on both log kinds.
 
-**Entry** Accept [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md), [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md) and [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md), and assert each handoff in this plan. E17-T01 (F11.1) is the root task inside it.
+**Entry** In addition to [E44-T99](../epic-44-replay-and-admission/tickets/E44-T99-finalise.md), accept [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md), [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md) and [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md), and assert each handoff in this plan. E17-T01 (F11.1) is the root task inside it.
 
 **Handoff** Provide the frozen profile and gate D's record, the checklist job in CI, the content canary, the workspace mutants run, the MVP suite on both log kinds, the owner's review of questions 2 and 5 in `docs/decisions.md` and the ticket Results at the checked revision to Epic 23. This ends the foundation. Continue with [Epic 23](../epic-23-app-and-ingester/README.md) after review.
 
@@ -42,7 +42,7 @@ Run the MVP suite on MemLog and SqliteLog, and the freeze checklist in CI.
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E17-T01 · F11.1 Contract freeze (gate D) as a checklist CI runs](tickets/E17-T01-contract-freeze-gate-d.md) | engineer | [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md), [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Planned |
+| [E17-T01 · F11.1 Contract freeze (gate D) as a checklist CI runs](tickets/E17-T01-contract-freeze-gate-d.md) | engineer | [E16-T99](../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md), [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) and [E44-T99](../epic-44-replay-and-admission/tickets/E44-T99-finalise.md) | Planned |
 | [E17-T02 · F11.2a Content canary over everything the vault produces](tickets/E17-T02-content-canary.md) | engineer | [E17-T01](tickets/E17-T01-contract-freeze-gate-d.md) | Planned |
 | [E17-T03 · F11.2b Mutants across the workspace](tickets/E17-T03-workspace-mutants.md) | engineer | [E17-T01](tickets/E17-T01-contract-freeze-gate-d.md) | Planned |
 | [E17-T04 · F11.2c The MVP suite](tickets/E17-T04-mvp-suite.md) | engineer | [E17-T01](tickets/E17-T01-contract-freeze-gate-d.md) | Planned |

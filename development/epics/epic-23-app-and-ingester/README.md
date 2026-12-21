@@ -1,12 +1,12 @@
 # Epic 23 · App binary and ingester
 
-**Status** Planned. Starts after acceptance of [E17-T99](../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md). Idle scheduling also waits for [E20-T99](../epic-20-mac-timings-and-idle/tickets/E20-T99-finalise.md). Nothing has started.
+The [roadmap](../../roadmap.md) also requires [E45-T99](../epic-45-rigour-review/tickets/E45-T99-finalise.md). Accept the reviewed Result and record `epic-45-handoff-accepted` before the first task.
 
 Build the macOS app binary with its ingester process over the foundation's crates, spool hook deliveries, schedule the idle pass and ship licence notices. No account and no network.
 
 **Exit check** One macOS binary runs the ingester as the vault's only writer, spools hook deliveries, schedules the idle pass and ships every licence notice, with no network connection.
 
-**Entry** Accept [E17-T99](../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md), and assert both handoffs in this plan. E23-T03 also needs [E20-T99](../epic-20-mac-timings-and-idle/tickets/E20-T99-finalise.md), asserted as `epic-20-handoff-accepted`. E23-T01 is the root task inside it.
+**Entry** In addition to [E45-T99](../epic-45-rigour-review/tickets/E45-T99-finalise.md), accept [E17-T99](../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md), and assert all handoffs in this plan. E23-T03 also needs [E20-T99](../epic-20-mac-timings-and-idle/tickets/E20-T99-finalise.md), asserted as `epic-20-handoff-accepted`. E23-T01 is the root task inside it.
 
 **Handoff** Provide the macOS app binary with its ingester as the vault's only writer, the hook spool, idle scheduling by OS idle time with the daily fallback, licence notices shipped with every binary, and the ticket Results at the checked revision to Epics 24 to 29. Continue with [Epic 24](../epic-24-mcp-server/README.md), [Epic 25](../epic-25-keys-and-signing/README.md), [Epic 26](../epic-26-capture-paths/README.md), [Epic 27](../epic-27-viewer/README.md), [Epic 28](../epic-28-similarity-runtime/README.md) and [Epic 29](../epic-29-first-slice-acceptance/README.md) after review.
 
@@ -40,7 +40,7 @@ Stop the ingester, deliver a hook event, restart it: the capture is written once
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E23-T01 · Build the app binary and its ingester](tickets/E23-T01-app-binary.md) | engineer | [E17-T99](../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
+| [E23-T01 · Build the app binary and its ingester](tickets/E23-T01-app-binary.md) | engineer | [E17-T99](../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E45-T99](../epic-45-rigour-review/tickets/E45-T99-finalise.md) | Planned |
 | [E23-T02 · Spool hook deliveries while the ingester is down](tickets/E23-T02-hook-spool.md) | engineer | [E23-T01](tickets/E23-T01-app-binary.md) | Planned |
 | [E23-T03 · Schedule the idle pass by OS idle time](tickets/E23-T03-idle-scheduling.md) | engineer | [E23-T01](tickets/E23-T01-app-binary.md) and [E20-T99](../epic-20-mac-timings-and-idle/tickets/E20-T99-finalise.md) | Planned |
 | [E23-T04 · Ship licence notices with the binary](tickets/E23-T04-licence-notices.md) | engineer | [E23-T01](tickets/E23-T01-app-binary.md) | Planned |

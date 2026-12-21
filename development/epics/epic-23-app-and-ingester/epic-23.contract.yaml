@@ -11,6 +11,7 @@ governed_by:
   - "../../../docs/auth.md"
   - "../../../docs/decisions.md"
 entry_requirements:
+  - "The reviewer accepts E45-T99 and records epic-45-handoff-accepted for this plan before E23-T01."
   - "Reviewers accept E17-T99 and E18-T99 and record both handoff facts. E23-T01 is the root task inside this plan, so it gives no-deps-app-binary."
   - "E23-T03 also needs epic-20-handoff-accepted, so the owner's idle-pass settings are recorded first."
   - "The binary holds no account and opens no network connection (auth.md section 2)."

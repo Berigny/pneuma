@@ -42,4 +42,4 @@ artifacts = [{path="spikes/mcp-thin/src/server.rs"}, {path="spikes/mcp-thin/src/
 checks = [{command="cargo test --locked --manifest-path spikes/mcp-thin/Cargo.toml",by="local"}, {command="python -B spikes/mcp-thin/desktop_trial.py --codex <native-executable>",by="local"}]
 ```
 
-Each claim is an acceptance criterion. This trial extends E24-T06 independently of the full server handoff. The store changes cover Windows sync handles and lock diagnostics. The record formats and the single writer lease stay unchanged.
+Each claim is an acceptance criterion. This trial extends E24-T06 independently of the full server handoff. For a new exercise the reviewer records `stretch-desktop-memory-selected` in the plan. The store changes cover Windows sync handles and lock diagnostics. The record formats and the single writer lease stay unchanged.

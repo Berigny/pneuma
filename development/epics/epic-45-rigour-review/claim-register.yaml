@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-45-01
+    epic: PNEUMA-EPIC-45
+    kind: default
+    text: "All checks required for E23-T01 are reproducible and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A claim relies on stale evidence, a missing measure, an untested client or an assumption about hardware or trust."
+        mitigating_ticket: E45-T99
+    spl_overturn_rule: d-unsupported-app-claim
+    tickets: [E45-T01, E45-T02, E45-T03, E45-T99]
