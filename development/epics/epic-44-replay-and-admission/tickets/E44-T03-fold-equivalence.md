@@ -13,9 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-44-03"
 says = "All tested prefixes agree exactly on grades, places, links, standing, access, due events and ordering. A deliberately missed wake-up fails comparison and settled records keep the existing work bound."
 artifacts = [
+  { path = "crates/pneuma-state/src/layers.rs" },
   { path = "crates/pneuma-state/tests/layered.rs" },
   { path = "crates/pneuma-state/tests/generated.rs" },
-  { path = "docs/contracts/state.md" }
+  { path = "docs/contracts/state.md" },
+  { path = "tools/hand_mutants.toml" }
 ]
 checks = [
   { command = "hence plan validate development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl --strict", by = "local" },
@@ -28,6 +30,8 @@ checks = [
   { command = "cargo test --locked --release -p pneuma-state --test layered --test generated --test vectors", by = "local", note = "Combined tree 572681bce87bb49dac3bc421a32352a67144dbd0 from E44-T03 28ea1a14a79697183cc514fdec390b7d2c66490c and E09-T07 b9588c989081ef39c98015e3f61df037fcbcf35c. Passed 8 layered, 3 generated and 7 vector tests. The report parser confirmed all three planned case IDs after normalizing the Windows test binary paths to the CI path format." },
   { command = "cargo test --locked -p pneuma-state --test layered e44_t03_a_thin_record_wakes_at_the_rolloff_boundary -- --exact", by = "local", note = "With the wake-up delayed, failed the view comparison at seq 8." },
   { command = "cargo test --locked -p pneuma-state --test layered e44_t03_mixed_history_matches_fresh_recount_at_every_prefix -- --exact", by = "local", note = "With only the first fade tick scheduled, failed the view comparison at rotation 0, seq 250." },
+  { command = "python3 -B tools/hand_mutants.py --check", by = "local", note = "Validated all 268 entries." },
+  { command = "python3 -B tools/hand_mutants.py E44-T03", by = "local", note = "The original tests passed and the hand list killed both scheduler mutants on the local retry." },
   { command = "python3 -I development/tools/plan_walk.py --no-hence --offline --strict development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
 ]
@@ -80,6 +84,12 @@ Apply each replacement independently in `crates/pneuma-state/src/layers.rs` and 
 |---|---|
 | `if at > now.0 {` to `if at >= now.0 {` | The eight-item roll-off case. The Thin turn stays in recall at the first instant of the next period. |
 | `multiple_from(start.max(1).max(age.saturating_add(1)), every)` to `multiple_from(start.max(1), every)` | Rotation 0 at seq 250. The Established turn misses its second fade tick. |
+
+The hand list runs both replacements against the focused layered tests. For closure, pin the scheduler source and the hand list with the tests, then cite the passing `hand-mutants` job alongside the named `rust` cases at the pin. [Hand list](../../../../tools/hand_mutants.toml)
+
+```sh
+python3 -B tools/hand_mutants.py E44-T03
+```
 
 The local checks used pinned Rust 1.100.1 on Windows and Hence 0.7.0 in Ubuntu on WSL. The local dev profile disabled debug information and incremental compilation and used optimization level 1 to limit build artifacts.
 
