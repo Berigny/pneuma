@@ -76,7 +76,15 @@ A count's level is 0 for 0; 1 for 1 or 2; 2 for 3 to 5; 3 for 6 or more (design 
 - Display values: intact (0, 2, 4, 6), linked (0, 2, 4, 7), constraint-and-adaptation (0, 2, 5, 8), by level.
 - The score is the three display values multiplied. It is shown only: no rule reads it and no order uses it (design 5). Over the 64 triples it takes 24 values, and is the full score, 6 × 7 × 8 = 336, only at (3, 3, 3).
 
-### 2.2 Tests
+### 2.2 The score beside the stored product
+
+`product` and `display::score` are computed separately, each from the three levels alone: neither reads the other's result. Over every triple of levels they relate as follows.
+
+- **Each display value is its factor's top value times the level, divided by 3 and rounded down.** The top values are 6, 7 and 8. This holds of 2.1's table as written: DSS gives the table, not this rule, and the code holds the table.
+- **The score is never above the full score, 336, times the stored product.** That number is the three values of the rule above before rounding, multiplied; the score rounds each down first. The two are equal at 40 of the 64 triples, exactly where some level is 0 or linked and constraint-and-adaptation are both 3; at the other 24 the score is lower, by 32 at most, at (3, 2, 3): 192 against 224.
+- **Neither number is ordered like the grade.** The lowest level sets the grade (section 3), and the score and the product are carried beside it; the score "never sets a grade or order" (design 5). Between two triples of different counted grades, the higher grade has the higher score and the higher product, except in these pairs, where it has the lower of both: Established (2, 2, 2), with score 80 and product `"8/27"`, against Thin (1, 3, 3), (3, 1, 3) and (3, 3, 1), with scores 112, 96 and 84 and product `"1/3"`. T8 is the first of them. It needs intact at level 1, which no record's checks give (reading 8); the other two need no such level.
+
+### 2.3 Tests
 
 - **T1.** `levels.json` and `scores.json`: every one of the 64 triples, its lowest level, counted grade, product, display values, score and whether it is the full score; `claims.json` holds the tallies.
 - **T3.** `levels.json`: the products `"1/27"`, `"1/1"` and `"0/1"`; counts (2, 4, 7), that is intact 2, linked 4 and constraint 3 with adaptation 4, give levels (1, 2, 3) and `"2/9"`; levels (1, 1, 2) give `"2/27"`.
