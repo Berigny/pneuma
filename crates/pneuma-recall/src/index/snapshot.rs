@@ -138,3 +138,120 @@ impl ExactIndex {
 fn rule_hashes(shipped: &Shipped) -> [&str; 6] {
     shipped.sets().map(|set| set.hash())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{header, ExactIndex, FactLog, Key, RecordId, Seq};
+    use crate::MemTexts;
+    use pneuma_match::Form;
+    use pneuma_profile::{Actor, Content, Data, Kind, LogItem, Record, Subject, SubjectType};
+
+    // The decoder only reads the checked facts. Give it two documents in
+    // one scope and a third in another, all containing the same term.
+    struct Facts([LogItem; 3]);
+
+    impl Facts {
+        fn new() -> Self {
+            Self(std::array::from_fn(|i| {
+                let seq = u64::try_from(i + 1).expect("three document seqs");
+                LogItem {
+                    seq: Seq(seq),
+                    received_at: pneuma_evidence::time::parse("2026-12-01T00:00:00Z")
+                        .expect("a fixture time"),
+                    id: RecordId::parse(&format!("sha256:{seq:064x}")).expect("a record id"),
+                    record: Record {
+                        kind: Kind::Turn,
+                        subject: Subject {
+                            kind: SubjectType::SelfKey,
+                            key: format!("{seq:032x}"),
+                        },
+                        actor: Actor::Service,
+                        at: "2026-12-01T00:00:00.000Z".into(),
+                        prev: Vec::new(),
+                        content: Content::Blob {
+                            hash: format!("sha256:{:064x}", 0),
+                        },
+                        data: Data::map([
+                            ("client", Data::text("desktop")),
+                            (
+                                "scope",
+                                Data::text(format!("{:032x}", if i < 2 { 1 } else { 2 })),
+                            ),
+                            ("path", Data::text("hook-stop")),
+                        ]),
+                    },
+                }
+            }))
+        }
+
+        fn index(&self) -> ExactIndex {
+            let key = Key::new(&[7; 32]).expect("a synthetic term key");
+            let mut texts = MemTexts::new();
+            for item in &self.0 {
+                texts.insert(item.id.clone(), vec![(Form::Text, "almond".into())]);
+            }
+            ExactIndex::rebuild(self, Seq(3), &texts, &key).expect("an index of three documents")
+        }
+    }
+
+    impl FactLog for Facts {
+        fn upto(&self, seq: Seq) -> &[LogItem] {
+            &self.0[..self.0.partition_point(|item| item.seq <= seq)]
+        }
+
+        fn by_id(&self, id: &RecordId) -> Option<&LogItem> {
+            self.0.iter().find(|item| &item.id == id)
+        }
+    }
+
+    #[test]
+    fn snapshot_decoder_requires_canonical_document_and_posting_rows() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        let canonical = String::from_utf8(ix.bytes()).unwrap();
+        assert_eq!(
+            ExactIndex::decode(canonical.as_bytes(), ix.seq, &ix.key, &facts),
+            Some(ix.clone())
+        );
+        let prefix = header(ix.seq);
+        let rows: Vec<_> = canonical.strip_prefix(&prefix).unwrap().lines().collect();
+        let [first, second, third, term, other] = rows[..] else {
+            panic!("the fixture gives three documents and two postings");
+        };
+        let wrong_metadata = first.replace("hook-stop", "paste");
+        let (term_key, _) = term.rsplit_once(' ').unwrap();
+        let (term_key, _) = term_key.rsplit_once(' ').unwrap();
+        let [one, two, three] = facts.0.each_ref().map(|item| item.id.as_str());
+        let foreign_document = format!("{term_key} {three}");
+        let reversed_ids = format!("{term_key} {two} {one}");
+        let cases: [(&str, &[&str]); 8] = [
+            (
+                "document metadata",
+                &[&wrong_metadata, second, third, term, other],
+            ),
+            ("document order", &[second, first, third, term, other]),
+            (
+                "document after a posting",
+                &[first, second, term, third, other],
+            ),
+            ("scope order", &[first, second, third, other, term]),
+            (
+                "posting in another scope",
+                &[first, second, third, &foreign_document, other],
+            ),
+            (
+                "posting record order",
+                &[first, second, third, &reversed_ids, other],
+            ),
+            ("empty posting", &[first, second, third, term_key, other]),
+            ("duplicate term", &[first, second, third, term, term, other]),
+        ];
+        for (case, rows) in cases {
+            let bytes = format!("{prefix}{}\n", rows.join("\n"));
+            assert!(
+                ExactIndex::decode(bytes.as_bytes(), ix.seq, &ix.key, &facts).is_none(),
+                "{case}"
+            );
+        }
+    }
+}

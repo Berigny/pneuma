@@ -33,6 +33,7 @@ checks = [
   { command = "cargo test --locked -j 1 -p pneuma-vault --test reads", by = "local" },
   { command = "cargo test --locked -j 1 -p pneuma-vault --test erasure an_erasure_is_refused_before_its_first_step", by = "local" },
   { command = "cargo test --locked -j 1 -p pneuma-recall --test erasure", by = "local" },
+  { command = "cargo test --locked -j 1 -p pneuma-recall --lib snapshot", by = "local" },
   { command = "cargo test --locked -j 1 -p pneuma-recall --test vectors", by = "local" },
   { command = "cargo test --locked -j 1 -p pneuma-vault --test vectors the_error_codes_are_the_contracts_in_order", by = "local" },
   { command = "python3 -B tools/make_vault_vectors.py --check", by = "local" }
@@ -110,3 +111,37 @@ Named cases for the `rust` report:
 Local Windows release runs of the write and index binaries at 40 and 80 records returned three rebuild and three genuine load samples at each size. Both carried median and p95, with the source head unchanged. The full timing driver remains a Linux CI case.
 
 E09-T03 owns the Linux 50,000-record result and its 2 s load and 60 s rebuild limits. The load verdict includes actual vault open, so its largest-size cost needs measurement.
+
+### Mutation follow-up
+
+Draft PR #46 at `e60621d` passed ordinary CI. The mutation run reported 14 survivors. Local tests caught each of the 13 behavior-changing patches when reapplied individually from the shard artifacts. The baseline tests passed with the original source restored. [Mutation run 50746199580](https://github.com/Berigny/pneuma/actions/runs/50746199580)
+
+| Shard | Artifact row | Local result |
+|---|---|---|
+| 1 | `crates/pneuma-recall/src/index/snapshot.rs:127:13: replace \|\| with && in ExactIndex::decode_posting` | Caught |
+| 1 | `crates/pneuma-vault/src/reads.rs:249:9: replace Vault<L>::check_index_log -> Result<(), VaultError> with Ok(())` | Caught |
+| 2 | `crates/pneuma-recall/src/index/snapshot.rs:92:13: replace \|\| with && in ExactIndex::decode_doc` | Caught |
+| 3 | `crates/pneuma-recall/src/index/snapshot.rs:91:13: replace \|\| with && in ExactIndex::decode_doc` | Caught |
+| 3 | `crates/pneuma-recall/src/index/snapshot.rs:139:5: replace rule_hashes -> [&str; 6] with [""; 6]` | Caught |
+| 4 | `crates/pneuma-recall/src/index/snapshot.rs:113:43: replace > with < in ExactIndex::decode_posting` | Caught |
+| 4 | `crates/pneuma-recall/src/index/snapshot.rs:139:5: replace rule_hashes -> [&str; 6] with ["xyzzy"; 6]` | Caught |
+| 5 | `crates/pneuma-recall/src/terms.rs:84:44: replace \| with ^ in TermId::from_hex` | Equivalent |
+| 6 | `crates/pneuma-recall/src/index/snapshot.rs:70:36: replace match guard ix.postings.is_empty() with true in ExactIndex::decode` | Caught |
+| 6 | `crates/pneuma-recall/src/index/snapshot.rs:120:51: replace \|\| with && in ExactIndex::decode_posting` | Caught |
+| 6 | `crates/pneuma-synth/src/timing/measures.rs:86:16: replace == with != in index` | Caught |
+| 6 | `crates/pneuma-vault/src/reads.rs:172:38: replace && with \|\| in Vault<L>::read_line` | Caught |
+| 7 | `crates/pneuma-synth/src/timing/scale.rs:125:50: replace > with >= in judge_index_load` | Caught |
+| 7 | `crates/pneuma-synth/src/timing/scale.rs:539:36: replace == with != in table` | Caught |
+
+The equivalent patch changes OR to XOR in `TermId::from_hex`. Each successful nibble decode yields a value in 0 through 15. The shift puts the high nibble in bits 4 through 7, and the low nibble occupies bits 0 through 3. Their bitwise intersection is always zero, so OR and XOR produce identical bytes on all 256 nibble pairs. Both expressions preserve the same rejection behavior for invalid hex.
+
+#### Rust report cases
+
+- `pneuma-recall::lib::index::snapshot::tests::snapshot_decoder_requires_canonical_document_and_posting_rows` checks document metadata and order, document rows after a posting, scope order, posting membership and order, empty postings, and duplicate terms.
+- `pneuma-recall::erasure::recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record` checks that the vault and recall entry points agree on the actual shipped hashes.
+- `pneuma-vault::reads::the_index_check_refuses_entries_with_the_wrong_seq_or_log_id` checks fact admission and the index log verdict after each distinct tail entry edit.
+- `pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_prepares_the_index_with_one_requested_run` checks that one rebuild supplies a real load.
+- `pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_requires_all_requested_samples_and_uses_its_own_limit` refuses a zero-sample load verdict even when the requested count is zero.
+- `pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_table_shows_times_only_when_there_are_load_samples` checks the timed and empty rows.
+
+CI for the follow-up and the official E09-T03 scale run remain pending.

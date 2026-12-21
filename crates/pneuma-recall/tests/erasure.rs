@@ -303,7 +303,14 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
     v = v.reopen(&rules).unwrap();
     let mut ix =
         ExactIndex::rebuild(v.facts(), Seq(u64::MAX), &VaultTexts(&v), v.term_key()).unwrap();
+    // The vault and recall entry points must agree on the shipped hashes.
+    // A round trip through recall alone could use the same wrong hashes twice.
+    let hashes = shipped.sets().map(|set| set.hash());
     ix.seal_snapshot(&mut v, shipped).unwrap();
+    let sealed_index = v.open_index_snapshot(&hashes).unwrap().unwrap();
+    assert_eq!(sealed_index.as_slice(), ix.bytes());
+    v.seal_index_snapshot(ix.seq(), &hashes, ix.bytes())
+        .unwrap();
     assert!(matches!(
         ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
         OpenedIndex::Loaded(loaded) if loaded == ix

@@ -134,40 +134,70 @@ fn judge_index_load(load: &mut Value) {
 
 #[cfg(test)]
 mod snapshot_tests {
-    use super::{judged, Measure};
+    use super::{judged, table, Measure};
     use serde_json::json;
 
     #[test]
     fn snapshot_load_requires_all_requested_samples_and_uses_its_own_limit() {
-        let judged_load = |samples: &str, complete: bool, us: &str| {
+        let judged_load = |samples: &str, requested: &str, complete: bool, us: &str| {
             judged(
                 Measure::Index,
                 json!({
                     "p95_us": "60000000",
-                    "load": {"samples": samples, "requested_samples": "5", "complete": complete, "p95_us": us},
+                    "load": {"samples": samples, "requested_samples": requested, "complete": complete, "p95_us": us},
                 }),
             )
         };
-        let within = judged_load("5", true, "2000000");
+        let within = judged_load("5", "5", true, "2000000");
         assert_eq!(within["verdict"], "within");
         assert_eq!(within["load"]["verdict"], "within");
         assert_eq!(
-            judged_load("5", true, "2000001")["load"]["verdict"],
+            judged_load("5", "5", true, "2000001")["load"]["verdict"],
             "within-3-times"
         );
         assert_eq!(
-            judged_load("5", true, "6000001")["load"]["verdict"],
+            judged_load("5", "5", true, "6000001")["load"]["verdict"],
             "beyond-3-times"
         );
         for (samples, complete) in [("4", false), ("5", false), ("0", true), ("4", true)] {
             assert_eq!(
-                judged_load(samples, complete, "1")["load"]["verdict"],
+                judged_load(samples, "5", complete, "1")["load"]["verdict"],
                 "not-measured"
             );
         }
         assert_eq!(
+            judged_load("0", "0", true, "1")["load"]["verdict"],
+            "not-measured"
+        );
+        assert_eq!(
             judged(Measure::Index, json!({"p95_us": "1", "load": "not-timed"}))["load"]["verdict"],
             "not-measured"
+        );
+    }
+    #[test]
+    fn snapshot_load_table_shows_times_only_when_there_are_load_samples() {
+        let render = |records: &str, samples: &str, median: &str, p95: &str, total: &str| {
+            table(&json!({"measures": [{
+                "measure": "index",
+                "records": records,
+                "outcome": "ran",
+                "load": {
+                    "samples": samples,
+                    "median_us": median,
+                    "p95_us": p95,
+                    "total_us": total
+                },
+            }]}))
+        };
+        let ran = render("40", "2", "11", "19", "30");
+        assert!(
+            ran.contains("| index-load | 40 | 11 | 19 | 30 | p95_us ≤ 2000000 |"),
+            "{ran}"
+        );
+        let fallback = render("80", "0", "0", "0", "0");
+        assert!(
+            fallback.contains("| index-load | 80 |  |  |  | p95_us ≤ 2000000 |"),
+            "{fallback}"
         );
     }
 }

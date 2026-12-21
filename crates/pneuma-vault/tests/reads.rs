@@ -795,6 +795,36 @@ fn an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key() {
     snapshot_on::<SqliteLog>();
 }
 
+#[test]
+fn the_index_check_refuses_entries_with_the_wrong_seq_or_log_id() {
+    let rig = Rig::new();
+    let (mut v, cp, batches) = checked::<MemLog>(&rig);
+    let h = v.log().handle();
+    let record = &batches[2].blobs[0].0;
+    let at = seq_of(v.log(), record);
+    assert!(at > cp.size);
+    assert_eq!(v.check_index_log(), Ok(()));
+    assert!(v.facts().by_id(record).is_some());
+
+    let line = line_at(v.log(), at);
+    let entry = entry_of(&line);
+    let mut wrong_seq = pneuma_log::Entry::parse(entry.as_bytes()).unwrap();
+    wrong_seq.seq = if at.is_multiple_of(10) {
+        at + 1
+    } else {
+        at - 1
+    };
+    let wrong_log = bump_after(entry, "\"log\":\"sha256:");
+    for (field, edited) in [("seq", wrong_seq.canonical()), ("log id", wrong_log)] {
+        h.edit(entry, &edited);
+        v = v.reopen(&shipped).unwrap();
+        assert!(v.open_check().root, "{field}");
+        assert!(v.facts().by_id(record).is_none(), "{field}");
+        assert_eq!(v.check_index_log(), Err(VaultError::DamagedLog), "{field}");
+        h.clear();
+    }
+}
+
 fn hidden_row_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<Edited<L>>(Ticks::default());

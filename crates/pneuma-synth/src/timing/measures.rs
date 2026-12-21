@@ -270,6 +270,17 @@ mod snapshot_tests {
     }
 
     #[test]
+    fn snapshot_load_prepares_the_index_with_one_requested_run() {
+        let (_dir, mut a) = built();
+        a.runs = 1;
+        let result = index(&a).expect("one rebuild supplies the index to seal");
+        assert_eq!(result["samples"], "1");
+        assert_eq!(result["load"]["samples"], "1", "{}", result["load"]);
+        assert_eq!(result["load"]["requested_samples"], "1");
+        assert_eq!(result["load"]["complete"], true);
+    }
+
+    #[test]
     fn snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads() {
         let (dir, a) = built();
         let plan = Plan::new(a.seed, a.records).unwrap();
