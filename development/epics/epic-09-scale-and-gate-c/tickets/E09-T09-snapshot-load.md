@@ -7,27 +7,28 @@ trace = "ticket-walk/0"
 subject = "task:snapshot-load"
 context = "epic-09"
 goal = "Foundation §5.11 and the owner's decision of 2026-12-21. Load and measure the thin exact index snapshot before Gate C."
+commit = "d13246f8ac9dcf0c5d58ea8c613171069d1a85bf"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-12a"
 says = "The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild."
 artifacts = [
-  { path = "crates/pneuma-recall/src/index.rs" },
-  { path = "crates/pneuma-recall/src/index/snapshot.rs" },
-  { path = "crates/pneuma-recall/src/terms.rs" },
-  { path = "crates/pneuma-recall/tests/erasure.rs" },
-  { path = "crates/pneuma-synth/src/timing/measures.rs" },
-  { path = "crates/pneuma-vault/src/reads.rs" },
-  { path = "crates/pneuma-vault/src/hits.rs" },
-  { path = "crates/pneuma-vault/src/idem.rs" },
-  { path = "crates/pneuma-vault/src/erasure.rs" },
-  { path = "crates/pneuma-vault/src/error.rs" },
-  { path = "crates/pneuma-vault/tests/reads.rs" },
-  { path = "crates/pneuma-vault/tests/erasure.rs" },
-  { path = "tools/ref/vault.py" },
-  { path = "docs/contracts/recall.md", section = "2.3 Bytes" },
-  { path = "docs/contracts/vault.md", section = "11. Hit verification" }
+  { path = "crates/pneuma-recall/src/index.rs", sha256 = "89ebc15ba6e8cdafe9eaf9a63b616e24647c1842d2dce882ed2a6b77c5f05d6b" },
+  { path = "crates/pneuma-recall/src/index/snapshot.rs", sha256 = "2a6049b6624bd53714787b82358679451ad022af8bc1620a51c9002332693195" },
+  { path = "crates/pneuma-recall/src/terms.rs", sha256 = "9322248ea3af584db6b39f6b209a2341bfc010ecf3454ccf271e5c189e301252" },
+  { path = "crates/pneuma-recall/tests/erasure.rs", sha256 = "f4888e38604eeb8a49eaf36827d45543195abf327b24cf097ef9d5bf1f616a8b" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "c066f68923aee1339f0d277bfaf5a0a68b8f6a6195db06d05d26f34e57649284" },
+  { path = "crates/pneuma-vault/src/reads.rs", sha256 = "6a651ff610a27e13b10173d16a44730ce2119f20f58383e666ad59ff81378a2d" },
+  { path = "crates/pneuma-vault/src/hits.rs", sha256 = "1800d9aa7d623255647aecaeebf5e3ebd9fe6b90a3ae8dde75bdd9e2df0c54e6" },
+  { path = "crates/pneuma-vault/src/idem.rs", sha256 = "96a225cef9eb721c7467339dd3877dac09fbaf50450309e37c1ea9d2aa5143f1" },
+  { path = "crates/pneuma-vault/src/erasure.rs", sha256 = "80820cd933308ff281041cc038786f24a2a9071d156522550146c56185b5a0ab" },
+  { path = "crates/pneuma-vault/src/error.rs", sha256 = "2e809b51dda1a06a358bcae1762a88a64f564ef6bc90b30f6a72da17ba2e9f71" },
+  { path = "crates/pneuma-vault/tests/reads.rs", sha256 = "0f56091a63c922f7e5aa02c12e9e39111d94db9007e4c68320ef846965bea8fb" },
+  { path = "crates/pneuma-vault/tests/erasure.rs", sha256 = "84d2a7239c239eb9300166be3d5f86c926a568b73d960ae28734b2efea1ad12e" },
+  { path = "tools/ref/vault.py", sha256 = "5f3b21506987c5ae1f574880a513a2ebd684ab129e52376c1fbc7430165d8033" },
+  { path = "docs/contracts/recall.md", section = "2.3 Bytes", sha256 = "7628302473045d4e51a2f7f5fedc75bbcf5c16c512ee592e9d2a4d72a0518459" },
+  { path = "docs/contracts/vault.md", section = "11. Hit verification", sha256 = "13c4d29e01498782eec1c8b7bd7b0a7cec1061bfb1d1399536e574819454d429" }
 ]
 checks = [
   { command = "cargo test --locked -j 1 -p pneuma-vault --test reads", by = "local" },
@@ -38,23 +39,42 @@ checks = [
   { command = "cargo test --locked -j 1 -p pneuma-vault --test vectors the_error_codes_are_the_contracts_in_order", by = "local" },
   { command = "python3 -B tools/make_vault_vectors.py --check", by = "local" }
 ]
+captured = [
+  { run = "50761977960", job = "rust", test = "pneuma-recall::erasure::recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-recall::erasure::snapshot_rebuilds_after_a_cut_at_data_key_deleted_on_both_reopens", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-recall::lib::index::snapshot::tests::snapshot_decoder_requires_canonical_document_and_posting_rows", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::erasure::an_erasure_is_refused_before_its_first_step", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::reads::an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::reads::the_index_check_refuses_entries_with_the_wrong_seq_or_log_id", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::the_error_codes_are_the_contracts_in_order", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" }
+]
 
 [[claim]]
 id = "rule-09-12b"
 says = "The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."
 artifacts = [
-  { path = "crates/pneuma-synth/Cargo.toml" },
-  { path = "crates/pneuma-synth/src/runner.rs" },
-  { path = "crates/pneuma-synth/src/timing/measures.rs" },
-  { path = "crates/pneuma-synth/src/timing/scale.rs" },
-  { path = "crates/pneuma-synth/src/timing/vault.rs" },
-  { path = "crates/pneuma-synth/tests/timing.rs" },
-  { path = "docs/contracts/synth.md", section = "10.2 The measures over a vault" }
+  { path = "crates/pneuma-synth/Cargo.toml", sha256 = "99145dd7ba2322b918f5035bb29738e43b3561efd2ad96870a679db7bc56d1b2" },
+  { path = "crates/pneuma-synth/src/runner.rs", sha256 = "624d93ce1188cfc3d45022c94207ecbc66688f692383c2eef7c7746f21d038b8" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "c066f68923aee1339f0d277bfaf5a0a68b8f6a6195db06d05d26f34e57649284" },
+  { path = "crates/pneuma-synth/src/timing/scale.rs", sha256 = "1fdb9340f997e6af69eb6d3ed7f01b768da691c4c15fb6a4487ce24b079eed84" },
+  { path = "crates/pneuma-synth/src/timing/vault.rs", sha256 = "cfe6133fc43180170809d7cea08810e2c5e540351ecdcf665bc5098585ad5d22" },
+  { path = "crates/pneuma-synth/tests/timing.rs", sha256 = "50d83bb4031b04b678730bbf149551eff5e1683691afe4673733f08d05910e1e" },
+  { path = "docs/contracts/synth.md", section = "10.2 The measures over a vault", sha256 = "9dec636a45ef2cb9eb1f0fc86f494e63280e9ff71d6aff6812d4a2371bc2b886" }
 ]
 checks = [
   { command = "cargo test --locked -j 1 -p pneuma-synth --lib snapshot_load", by = "local" },
   { command = "cargo test --locked --release -j 1 -p pneuma-synth --lib snapshot_load", by = "local" },
   { command = "cargo test --locked --release -j 1 -p pneuma-synth --test timing the_limits_hold_only_when_each_is_shown_within_at_the_largest_size", by = "local" }
+]
+captured = [
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_prepares_the_index_with_one_requested_run", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_requires_all_requested_samples_and_uses_its_own_limit", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_table_shows_times_only_when_there_are_load_samples", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::timing::the_driver_runs_every_measure_at_each_size", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::timing::the_limits_hold_only_when_each_is_shown_within_at_the_largest_size", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" }
 ]
 ```
 
@@ -145,3 +165,7 @@ The equivalent patch changes OR to XOR in `TermId::from_hex`. Each successful ni
 - `pneuma-synth::lib::timing::scale::snapshot_tests::snapshot_load_table_shows_times_only_when_there_are_load_samples` checks the timed and empty rows.
 
 CI for the follow-up and the official E09-T03 scale run remain pending.
+
+### Captured snapshot integration
+
+At `d13246f`, the Rust report confirms the decoder, vault refusals, two-open erasure case, snapshot and rebuild equivalence, and full-series timing verdicts. The pull request mutation workflow passed all eight shards and the hand list. E09-T03 owns the official 50,000-record Linux measurements. [CI run 50761977960](https://github.com/Berigny/pneuma/actions/runs/50761977960) · [Mutation run 50761985413](https://github.com/Berigny/pneuma/actions/runs/50761985413)

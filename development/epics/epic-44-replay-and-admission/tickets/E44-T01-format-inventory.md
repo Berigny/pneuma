@@ -7,7 +7,7 @@ trace = "ticket-walk/0"
 subject = "task:format-inventory"
 context = "epic-44"
 goal = "Audit §§1.1–1.2, 7.3 and design §§6, 7, 9, 12. Reconcile the design and versioned readers."
-commit = "b09ef17d4852b989104db5a3da11f5425e287361"
+commit = "d13246f8ac9dcf0c5d58ea8c613171069d1a85bf"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
@@ -22,7 +22,7 @@ artifacts = [
   { path = "docs/contracts/similar.md", section = "1. The model", sha256 = "0d4fc87e5c94818aad4ec2f8159ae0f36b8d8a69ff3673e5aaab9b5d694ea149" },
   { path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations", sha256 = "f87ac9c895161cdb6ac22199e57f46443b3e5080778c64e363f59995bb3c9b6d" },
   { path = "tools/ref/tests/test_profile_inventory.py", sha256 = "039a57a83f1c3c6454bc3f4567317ca3b7a28462ec1f2be246a14e2ed60d816f" },
-  { path = "tools/ref/vault.py", sha256 = "63b5679fc04044c0ddf812542ffbbefb554f2d8d2e87807d4ae48eaef1fd0ea1" },
+  { path = "tools/ref/vault.py", sha256 = "5f3b21506987c5ae1f574880a513a2ebd684ab129e52376c1fbc7430165d8033" },
   { path = "tools/make_vault_vectors.py", sha256 = "61adde8981984b13df964c82b80632533d28cb905c36a08b247605ed6f1ece89" },
   { path = "spikes/vectors/vault/anchor-file.json", sha256 = "e3fcd0d56310ecf21cf98bc74da033adda038bb54c652a119eb2adcec8bc22d7" },
   { path = "crates/pneuma-vault/tests/vectors.rs", sha256 = "1ffd22afe077ba5b3da3269d8c24dd0474c75a9d2b60ab313b18a2d683ec53db" },
@@ -39,25 +39,25 @@ checks = [
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
 ]
 captured = [
-  { run = "50742556064", job = "rust", test = "pneuma-rules::vectors::every_conformance_set_gives_its_id_hash_and_lints", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-rules::vectors::every_load_case_gives_its_codes", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::new_key_files_reproduce_from_their_seed", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::v23_and_v41_are_the_next_generation_and_what_rotate_writes", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::key_file_refusals_give_their_codes", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::anchor_files_reproduce_from_their_scripted_logs", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::anchor_file_checks_give_each_vector_s_verdict", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-vault::vectors::anchor_file_refusals_give_their_codes", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-similar::vectors::the_default_limit_and_model", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-similar::vectors::every_model_case", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-similar::vectors::every_ties_case", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-screen::vectors::every_case", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "rust", test = "pneuma-capture::vectors::screened_streams", report = "babaff4781a1b71995fdd0085abf960880c55cc906011178aa41f4674d75d350" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_engine_versions_and_unknown_id", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_key_versions_and_unknown_id", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_anchor_versions_and_unknown_id", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_malformed_anchor_versions_are_bad_format", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_similarity_identity_bounds_and_order", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" },
-  { run = "50742556064", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_screen_version_classes_and_exclusions", report = "5456654a1314474e5212fdff1901fdc1446478f2756275da868dfd3e87a469f7" }
+  { run = "50761977960", job = "rust", test = "pneuma-capture::vectors::screened_streams", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-rules::vectors::every_conformance_set_gives_its_id_hash_and_lints", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-rules::vectors::every_load_case_gives_its_codes", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-screen::vectors::every_case", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-similar::vectors::every_model_case", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-similar::vectors::every_ties_case", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-similar::vectors::the_default_limit_and_model", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::anchor_file_checks_give_each_vector_s_verdict", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::anchor_file_refusals_give_their_codes", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::anchor_files_reproduce_from_their_scripted_logs", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::key_file_refusals_give_their_codes", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::new_key_files_reproduce_from_their_seed", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::vectors::v23_and_v41_are_the_next_generation_and_what_rotate_writes", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_anchor_versions_and_unknown_id", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_engine_versions_and_unknown_id", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_key_versions_and_unknown_id", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_malformed_anchor_versions_are_bad_format", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_screen_version_classes_and_exclusions", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" },
+  { run = "50761977960", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_similarity_identity_bounds_and_order", report = "eb789a389bdcd0716a2987614a0ebfdff05829c73750698e30b289ce693e4444" }
 ]
 ```
 
@@ -90,3 +90,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 At `b09ef17`, the `rust` and `vectors` reports confirm the recorded reader, writer and refusal cases. Both readers refuse array and object anchor versions as `bad-format`. Regeneration preserves the earlier anchor cases and key formats. The run covers the listed synthetic cases and versions. [CI run 50742556064](https://github.com/Berigny/pneuma/actions/runs/50742556064)
+
+### Recheck with snapshot load
+
+The snapshot branch adds a vault error code to the reference reader. At `d13246f`, all 19 named format inventory cases passed in the Rust and vectors reports. [CI run 50761977960](https://github.com/Berigny/pneuma/actions/runs/50761977960)

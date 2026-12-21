@@ -7,18 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:capture-contention"
 context = "epic-09"
 goal = "E09-T06 Mac measurements and audit §8.3 item 9. Explain and bound the wait behind idle writes."
-commit = "4cd0d8a88dd4acc8c9d9d64b703444031076f1b8"
+commit = "d13246f8ac9dcf0c5d58ea8c613171069d1a85bf"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-11"
 says = "The harness always measures 200-event contention separately and reports median, p95 and completed work. Tests preserve ordering, progress and durable receipts under interleaving. Smaller batches cannot satisfy the 200-event measure."
 artifacts = [
-  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "4b015901f6373bfff1c5acc86409e9f16d746381e206190d160e332fa53e66df" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "c066f68923aee1339f0d277bfaf5a0a68b8f6a6195db06d05d26f34e57649284" },
   { path = "crates/pneuma-synth/src/timing/mod.rs", sha256 = "80a0f8a00dedaf5c526af4a09fe04374f8152ac1b3247347f0aeff79313b6210" },
-  { path = "crates/pneuma-synth/src/timing/scale.rs", sha256 = "42ce1ca77e8187e417493d4873d56bb48f93b5e5b804d8206b55ce189cd55fba" },
-  { path = "crates/pneuma-synth/tests/timing.rs", sha256 = "19e3cda011e65317bbe9a9d1ceff35f29ccae9e849396c6b08050bdc416390af" },
-  { path = "docs/contracts/synth.md", sha256 = "587ac8177f6907f910e0d73df08a4cb9b28f6f473e2507f0fdc1f8d1bc588f21" },
+  { path = "crates/pneuma-synth/src/timing/scale.rs", sha256 = "1fdb9340f997e6af69eb6d3ed7f01b768da691c4c15fb6a4487ce24b079eed84" },
+  { path = "crates/pneuma-synth/tests/timing.rs", sha256 = "50d83bb4031b04b678730bbf149551eff5e1683691afe4673733f08d05910e1e" },
+  { path = "docs/contracts/synth.md", sha256 = "2c1ffd38c662bf19e958c6be3e3f01d27578580bad573dfcf14df364b1fdd77c" },
   { path = "development/epics/epic-09-scale-and-gate-c/findings/04-after-the-fold.md", sha256 = "5c411edf86dd52bd598659bd00265115663796f0edd803cea1e4ba996036b57d" },
   { path = ".cargo/mutants.toml", sha256 = "7b53b7b20a16df731812798528f4181601f43c91722970c6c8408a6d7e417c5b" }
 ]
@@ -36,11 +36,10 @@ checks = [
   { command = "git merge-tree --write-tree d9a19ac b9588c9; hence query explain ready-timings-and-gate-c on a scratch plan with both appended claims", by = "local" }
 ]
 captured = [
-  { run = "50736184052", job = "rust", test = "pneuma-synth::lib::timing::measures::tests::capture_wait_requires_complete_new_and_strictly_ordered_receipts", report = "2b81c8a7da64420bf4ab3ef580c465ea4f67c169d44142059b197d13c0897e3f" },
-  { run = "50736184052", job = "rust", test = "pneuma-synth::lib::timing::tests::only_capture_wait_accepts_and_advertises_the_idle_batch_option", report = "2b81c8a7da64420bf4ab3ef580c465ea4f67c169d44142059b197d13c0897e3f" },
-  { run = "50736184052", job = "rust", test = "pneuma-synth::lib::timing::scale::tests::the_table_reports_full_capture_samples_and_leaves_missing_times_blank", report = "2b81c8a7da64420bf4ab3ef580c465ea4f67c169d44142059b197d13c0897e3f" },
-  { run = "50736184052", job = "no-network", test = "pneuma-synth::timing::the_driver_runs_every_measure_at_each_size", report = "2307c876a47fd3eb222050d36b4738b0afc491060c661925b68d78fac674c724" },
-  { run = "50736189179", workflow = "mutants", job = "mutants" }
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::measures::tests::capture_wait_requires_complete_new_and_strictly_ordered_receipts", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::scale::tests::the_table_reports_full_capture_samples_and_leaves_missing_times_blank", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-synth::lib::timing::tests::only_capture_wait_accepts_and_advertises_the_idle_batch_option", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "no-network", test = "pneuma-synth::timing::the_driver_runs_every_measure_at_each_size", report = "4431e7ba501621b8d5bf19de282c52f1d0ca0ea7c134b86076b822aeff91d10e" }
 ]
 ```
 
@@ -116,3 +115,7 @@ The follow-up is pinned at `4cd0d8a`. The eight pull request shards caught 32 mu
 - **Index memory.** The Linux measure subtracts open-vault RSS, 188,477,440 bytes, from RSS after both indexes, 630,566,912 bytes. Its 442,089,472-byte increase includes any allocator pages retained during build. The file sizes of 199,853,717 bytes exact and 2,093,724 bytes similarity describe serialization. The exact index clones a heap-backed record id into every term posting. The similarity builder first collects joined document texts in a vector. On the same Linux workload, record RSS after opening, after exact build and after similarity build, with an exact-only process as a cross-check. Count distinct terms and postings without serializing before the RSS readings. If exact postings dominate, try compact references to one stored record id per document. If similarity temporaries dominate, feed its builder incrementally. Keep the canonical index bytes, query order and erasure checks, then rerun the unchanged two-index RSS measure against 300 MB.
 - **Snapshot load.** The existing timing binary reports that no exact-index snapshot is written. The snapshot codec can seal the idempotency map and the thin exact index can serialize its bytes. The exact index still needs a loader and a vault-owned seal and open path. Bring that slice of E15-T01 forward as a prerequisite for the Gate C measure. Build the checkpoint and sealed snapshot on a separate copy outside the timer. Seal the applied seq, index identity, rule hashes and checkpoint binding. On open check the newest signed root and tail using the normal vault path, authenticate and decode the snapshot, and rebuild on mismatch. Time disk read, authentication, decode and the actual open-time root check inside the same 2 s measurement. Give load and rebuild separate verdicts and require both in the scale driver's pass condition. Match the loaded index against rebuild bytes and recall vectors. Exercise stale snapshots and damaged roots separately. [Foundation §5.11](../../../../docs/foundation.md#511-scale-and-timings-gate-c) · [E15-T01](../../epic-15-recall-in-full/tickets/E15-T01-exact-half.md)
 - **Plan integration.** A dry merge of `d9a19ac` and #44 at `b9588c9` conflicts only where both append to the Epic 09 plan. A scratch plan with both original `claims` blocks and their timestamps passed strict validation in Hence. Its explanation of `ready-timings-and-gate-c` cited both completion facts. Preserve those blocks in the real merge. E09-T03 owns the combined Linux run after both PRs are accepted.
+
+### Recheck with snapshot load
+
+At `d13246f`, the three named Rust cases and the no-network scale-driver case passed with snapshot load in the same timing harness. The earlier mutation follow-up covers the contention changes at `4cd0d8a`. The combined 50,000-record result still belongs to E09-T03. [CI run 50761977960](https://github.com/Berigny/pneuma/actions/runs/50761977960)
