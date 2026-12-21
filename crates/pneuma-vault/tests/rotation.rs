@@ -7,14 +7,18 @@
 
 mod common;
 
+use std::fs;
+use std::io::ErrorKind;
+
 use common::rotation::*;
 use common::writes::*;
+use common::SyncCut;
 use pneuma_log::VerifyOptions;
 use pneuma_profile::RecordId;
-use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
+use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog, SqliteReader};
 use pneuma_vault::{
-    BlobState, CaptureBatch, HitCheck, Key, KeyFile, KeyStore, Ledger, Step, Vault, VaultError,
-    KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT, STORE,
+    BlobState, CaptureBatch, FileKeyStore, HitCheck, Key, KeyFile, KeyStore, Ledger, Step, Vault,
+    VaultError, KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT, STORE,
 };
 
 const K: &str = KEYS;
@@ -147,7 +151,10 @@ fn crash_on<L: Ledger>() {
         let rig = Rig::new();
         let watch = Watch::over(&rig);
         let (mut v, mut batches) = at_generation_2::<L>(&rig, &watch);
-        let seq = head(v.log());
+        v.checkpoint(&signer()).unwrap();
+        let before = lines(v.log());
+        let anchor = v.anchor_file().unwrap();
+        let blobs = blob_files(&rig.dir());
         watch.stop_at(step);
         assert_eq!(
             v.rotate(&TestSeal),
@@ -169,24 +176,27 @@ fn crash_on<L: Ledger>() {
             );
         }
 
-        let mut v = restart(&rig, &watch, v, b"after");
         let want = if put { 3 } else { 2 };
-        assert_eq!(v.generation(), want, "{step:?}");
-        assert_eq!(rig.keys().generation, want, "{step:?}");
-        assert_eq!(rig.store().generations().unwrap(), vec![want], "{step:?}");
         let (keys, copies) = match step {
             Step::NextWritten => (vec![K, KN], vec![COPY]),
             Step::RecoveryWritten => (vec![K, KN], vec![COPY, COPY_NEXT]),
             _ => (vec![K], vec![COPY]),
         };
-        assert_eq!(key_files(&rig.dir()), keys, "{step:?}");
-        assert_eq!(recovery_files(&rig.dir()), copies, "{step:?}");
-        assert_eq!(copy_generation(&rig, COPY), want, "{step:?}");
-        assert_eq!(keys_opens(&rig), Some(want), "{step:?}");
-        // A rotation writes nothing to the log.
-        assert_eq!(head(v.log()), seq, "{step:?}");
-        check_vault(&rig, &v, &batches);
-        assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some(), "{step:?}");
+        for seed in [b"after", b"again"] {
+            v = restart(&rig, &watch, v, seed);
+            assert_eq!(v.generation(), want, "{step:?}");
+            assert_eq!(rig.keys().generation, want, "{step:?}");
+            assert_eq!(rig.store().generations().unwrap(), vec![want], "{step:?}");
+            assert_eq!(key_files(&rig.dir()), keys, "{step:?}");
+            assert_eq!(recovery_files(&rig.dir()), copies, "{step:?}");
+            assert_eq!(copy_generation(&rig, COPY), want, "{step:?}");
+            assert_eq!(keys_opens(&rig), Some(want), "{step:?}");
+            assert_eq!(lines(v.log()), before, "{step:?}");
+            assert_eq!(v.anchor_file().unwrap(), anchor, "{step:?}");
+            assert_eq!(blob_files(&rig.dir()), blobs, "{step:?}");
+            check_vault(&rig, &v, &batches);
+            assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some(), "{step:?}");
+        }
 
         // The vault writes on, and the next change runs to its end.
         let batch = capture(&mut v, 4);
@@ -208,6 +218,114 @@ fn crash_on<L: Ledger>() {
 fn a_crash_at_each_rotation_step_leaves_a_vault_that_opens() {
     crash_on::<MemLog>();
     crash_on::<SqliteLog>();
+}
+
+fn open_disk(rig: &Rig) -> Result<Vault<SqliteLog>, VaultError> {
+    let clock = Ticks::default();
+    clock.now_from(100);
+    Vault::open(&rig.dir(), rig.seams(b"reopen"), Box::new(clock), &shipped)
+}
+
+#[test]
+fn a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice() {
+    for cut_at in 0..8 {
+        let rig = Rig::new();
+        let cut = SyncCut::default();
+        let mut seams = rig.seams(b"sync cuts");
+        seams.durable = Box::new(cut.clone());
+        seams.keys = Box::new(FileKeyStore::open(&rig.kek(), &[], cut.clone()).unwrap());
+        let mut v = Vault::<SqliteLog>::init(
+            &rig.dir(),
+            seams,
+            Box::new(Ticks::default()),
+            NAME,
+            &store_seed(),
+            RECOVERY,
+            &shipped,
+        )
+        .unwrap();
+        let batch = capture(&mut v, 1);
+        v.write_capture(&batch).unwrap();
+        v.checkpoint(&signer()).unwrap();
+        let anchor = v.anchor_file().unwrap();
+        let before = lines(v.log());
+        let vault = rig.dir();
+        let keys = fs::canonicalize(rig.kek()).unwrap();
+        let paths = [
+            vault.join(".keys.next.tmp"),
+            vault.clone(),
+            vault.join(".keys.recovery.next.tmp"),
+            vault.clone(),
+            keys.join(".kek-2.tmp"),
+            keys,
+            vault.clone(),
+            vault,
+        ];
+        cut.arm(cut_at);
+        assert_eq!(
+            v.rotate(&TestSeal),
+            Err(VaultError::Io(ErrorKind::Interrupted))
+        );
+        assert_eq!(cut.paths(), paths[..=cut_at]);
+        drop(v);
+
+        // The key-store directory sync comes after the registration rename.
+        // A failed sync leaves the name visible to this process.
+        let generation = if cut_at < 5 { 1 } else { 2 };
+        for _ in 0..2 {
+            let v = open_disk(&rig).unwrap();
+            assert_eq!(v.generation(), generation, "sync {cut_at}");
+            assert_eq!(rig.store().generations().unwrap(), [generation]);
+            assert_eq!(keys_opens(&rig), Some(generation));
+            assert_eq!(copy_generation(&rig, COPY), generation);
+            assert_eq!(lines(v.log()), before);
+            assert_eq!(v.anchor_file().unwrap(), anchor);
+            check_vault(&rig, &v, std::slice::from_ref(&batch));
+        }
+    }
+}
+
+#[test]
+fn a_held_new_generation_that_cannot_open_refuses_twice() {
+    use VaultError::{BadLayout, OpenFailed, WrongGeneration};
+
+    for problem in [WrongGeneration, BadLayout, OpenFailed] {
+        let rig = Rig::new();
+        let watch = Watch::over(&rig);
+        let mut v = watched_init::<SqliteLog>(&rig, &watch);
+        let batch = capture(&mut v, 1);
+        v.write_capture(&batch).unwrap();
+        v.checkpoint(&signer()).unwrap();
+        let before = lines(v.log());
+        let blobs = blob_files(&rig.dir());
+        watch.stop_at(Step::KekPut);
+        assert_eq!(
+            v.rotate(&TestSeal),
+            Err(VaultError::Io(ErrorKind::Interrupted))
+        );
+        drop(v);
+        let next = rig.dir().join(KEYS_NEXT);
+        let mut bytes = fs::read(&next).unwrap();
+        match problem {
+            WrongGeneration => fs::remove_file(next).unwrap(),
+            BadLayout => {
+                bytes.truncate(bytes.len() / 2);
+                fs::write(next, bytes).unwrap();
+            }
+            OpenFailed => {
+                *bytes.last_mut().unwrap() ^= 1;
+                fs::write(next, bytes).unwrap();
+            }
+            _ => unreachable!(),
+        }
+        for _ in 0..2 {
+            assert_eq!(open_disk(&rig).err(), Some(problem));
+            assert_eq!(rig.store().current().unwrap().0, 2);
+            assert_eq!(blob_files(&rig.dir()), blobs);
+            let log = SqliteReader::open(&rig.dir().join(STORE)).unwrap();
+            assert_eq!(lines(&log), before);
+        }
+    }
 }
 
 fn custody_on<L: Ledger>() {

@@ -7,7 +7,7 @@
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -96,6 +96,48 @@ impl Durable for Recording {
     fn sync(&self, f: &File, path: &Path) -> io::Result<()> {
         self.0.borrow_mut().push(path.to_path_buf());
         pneuma_vault::sync_durable(f)
+    }
+}
+
+/// Refuse the next sync after allowing a given number of calls. Paths are
+/// recorded up to and including the refused call.
+#[derive(Clone, Default)]
+pub struct SyncCut {
+    remaining: Rc<Cell<Option<usize>>>,
+    paths: Rc<RefCell<Vec<PathBuf>>>,
+}
+
+impl SyncCut {
+    pub fn arm(&self, after: usize) {
+        self.paths.borrow_mut().clear();
+        self.remaining.set(Some(after));
+    }
+
+    pub fn paths(&self) -> Vec<PathBuf> {
+        self.paths.borrow().clone()
+    }
+
+    fn check(&self, path: &Path) -> io::Result<()> {
+        if let Some(remaining) = self.remaining.get() {
+            self.paths.borrow_mut().push(path.to_path_buf());
+            self.remaining.set(remaining.checked_sub(1));
+            if remaining == 0 {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Durable for SyncCut {
+    fn sync(&self, f: &File, path: &Path) -> io::Result<()> {
+        self.check(path)?;
+        pneuma_vault::sync_durable(f)
+    }
+
+    fn write_out(&self, f: &File, path: &Path) -> io::Result<()> {
+        self.check(path)?;
+        pneuma_vault::write_out(f)
     }
 }
 

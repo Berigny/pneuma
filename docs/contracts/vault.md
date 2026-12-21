@@ -837,6 +837,16 @@ A stop at any step makes `open_with_anchor_file` give the error and no vault, so
 
 [synth.md](synth.md)'s `restore-after-erase` scenario plays the same through the runner (section 6.4).
 
+### 17.7 Interruption checks for E44-T02
+
+The synthetic checks stop after each named rotation, capture, erasure and anchored erasure step. They also refuse each of the eight sync calls in a file-backed rotation and each of the eight calls in a two-blob SQLite capture. The file-backed rotation includes the temporary KEK file and the key store directory. At a directory sync refusal after a rename, the new name is already visible to the process. The named `OldDeleted` cut follows removal of the previous KEK from the file key store.
+
+The two recovery opens compare log lines, checkpoint anchors, readable records and store findings. Ordinary opening reports `wrong-generation` when the registered newest key has no matching file, `bad-layout` for a truncated next file, and `open-failed` when the matching file fails authentication. The anchored cases check the erased record, surviving records, unique tombstone and replay event, and stable replay of withdrawal and restore acts.
+
+The [E44-T02 result](../../development/epics/epic-44-replay-and-admission/tickets/E44-T02-recovery-cuts.md#result) records open gaps. After a cut at `RecoveryWritten`, ordinary opening leaves the staged pair. If the current generation is then rewritten, recovery from the secret can select a stale staged pair. An interrupted sweep can also leave a key whose orphan folder is already gone.
+
+These tests use errors returned from the vault's seams, followed by controlled writer closure. The observed filesystem state is the state visible to the process. Power-loss ordering on internal and external Apple storage, drive cache behaviour across files, and Windows directory and WAL durability remain platform measurements for E45-T02 and E32-T01. On Windows the restore test scans the closed vault because the store's live writer lease holds a mandatory byte-range lock.
+
 ## Cases
 
 Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`.

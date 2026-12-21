@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use common::writes::*;
+use common::SyncCut;
 use pneuma_log::VerifyOptions;
 use pneuma_profile::{Record, Seq, Timestamp};
 use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
@@ -568,19 +569,22 @@ fn faults_on<L: Ledger>() {
             "{step:?}"
         );
         let committed = matches!(step, BatchStep::Committed | BatchStep::Synced);
-        let v = v.reopen(&shipped).unwrap();
-        assert_eq!(
-            head(v.log()),
-            before + if committed { 3 } else { 0 },
-            "{step:?}"
-        );
-        check_after_stop(&rig, &v, committed, &batch);
+        let interrupted = lines(v.log());
+        for _ in 0..2 {
+            v = v.reopen(&shipped).unwrap();
+            assert_eq!(
+                head(v.log()),
+                before + if committed { 3 } else { 0 },
+                "{step:?}"
+            );
+            assert_eq!(lines(v.log()), interrupted, "{step:?}");
+            check_after_stop(&rig, &v, committed, &batch);
+        }
         // The same batch again succeeds: written, or, once committed, its
         // original receipts from the idempotency map. A reopened vault has
         // synced nothing past seq 0, so on disk the log is synced once
         // before those receipts are returned, and not again for the same
         // receipts, nor for a lookup of them.
-        let mut v = v;
         rig.syncs.take();
         let again = v.write_capture(&batch).unwrap();
         assert_eq!(matches!(again, Written::Already(_)), committed, "{step:?}");
@@ -1070,6 +1074,130 @@ fn init_with<L: Ledger>(rig: &Rig, durable: Box<dyn Durable>) -> Vault<L> {
         &shipped,
     )
     .unwrap()
+}
+
+#[test]
+fn a_cut_at_each_capture_sync_preserves_acknowledged_blobs_on_two_opens() {
+    for cut_at in 0..8 {
+        let rig = Rig::new();
+        let cut = SyncCut::default();
+        let mut v = init_with::<SqliteLog>(&rig, Box::new(cut.clone()));
+        let kept = capture(&mut v, 1);
+        let receipts = v.write_capture(&kept).unwrap().into_receipts();
+        v.checkpoint(&signer()).unwrap();
+        let anchor = v.anchor_file().unwrap();
+        let before = lines(v.log());
+        let batch = capture(&mut v, 2);
+        let wants: Vec<_> = capture_syncs(&rig.dir(), &batch, Some(0))
+            .into_iter()
+            .map(|call| match call {
+                Synced::File(path) | Synced::Out(path) => path,
+                Synced::Wal(_) => rig.dir().join(STORE).join("log.db-wal"),
+            })
+            .collect();
+        cut.arm(cut_at);
+        assert_eq!(
+            v.write_capture(&batch).err(),
+            Some(VaultError::Io(io::ErrorKind::Interrupted))
+        );
+        assert_eq!(cut.paths(), wants[..=cut_at]);
+        let committed = cut_at == wants.len() - 1;
+        let interrupted = lines(v.log());
+        assert_eq!(&interrupted[..before.len()], before.as_slice());
+        assert_eq!(
+            interrupted.len(),
+            before.len() + if committed { 3 } else { 0 }
+        );
+        drop(v);
+
+        for _ in 0..2 {
+            let clock = Ticks::default();
+            clock.now_from(100);
+            let v = Vault::<SqliteLog>::open(
+                &rig.dir(),
+                rig.seams(b"reopen capture"),
+                Box::new(clock),
+                &shipped,
+            )
+            .unwrap();
+            assert_eq!(lines(v.log()), interrupted, "sync {cut_at}");
+            assert_eq!(v.anchor_file().unwrap(), anchor);
+            let recovered = v.lookup(&[idem(1, 0)]).unwrap().unwrap();
+            for (found, written) in recovered.iter().zip(&receipts) {
+                assert_eq!(
+                    (&found.reference, found.seq),
+                    (&written.reference, written.seq)
+                );
+            }
+            assert_eq!(recovered.len(), receipts.len());
+            let batches = if committed {
+                vec![&kept, &batch]
+            } else {
+                vec![&kept]
+            };
+            let folders = blob_files(&rig.dir());
+            assert_eq!(folders.len(), 2 * batches.len());
+            assert_eq!(rig.keys().data.len(), folders.len());
+            for (n, written) in (1..).zip(batches) {
+                for (i, (record, _)) in written.blobs.iter().enumerate() {
+                    let (state, bytes) = v.open_blob(record).unwrap();
+                    assert_eq!(state, pneuma_vault::BlobState::Live);
+                    assert_eq!(
+                        bytes.unwrap().as_slice(),
+                        format!("synthetic text {n}.{i}").as_bytes()
+                    );
+                }
+            }
+            let report = verify_store(&rig.dir().join(STORE), VerifyOptions::default()).unwrap();
+            assert!(
+                report.findings.is_empty(),
+                "sync {cut_at}: {:?}",
+                report.findings
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "E44-T02 interrupted sweep can retain the removed orphan's data key"]
+fn a_sweep_cut_after_removing_the_orphan_folder_also_drops_its_key() {
+    let rig = Rig::new();
+    let mut v = rig.init::<SqliteLog>(Ticks::default());
+    let mut batch = capture(&mut v, 1);
+    batch.blobs.truncate(1);
+    batch.records.truncate(1);
+    let before = lines(v.log());
+    rig.stop.at(BatchStep::KeysWritten);
+    assert_eq!(
+        v.write_capture(&batch).err(),
+        Some(VaultError::Io(io::ErrorKind::Interrupted))
+    );
+    drop(v);
+
+    let cut = SyncCut::default();
+    cut.arm(0);
+    let mut seams = rig.seams(b"cut sweep");
+    seams.durable = Box::new(cut.clone());
+    assert_eq!(
+        Vault::<SqliteLog>::open(&rig.dir(), seams, Box::new(Ticks::default()), &shipped).err(),
+        Some(VaultError::Io(io::ErrorKind::Interrupted))
+    );
+    assert_eq!(cut.paths(), [rig.dir().join(BLOBS)]);
+    assert!(blob_files(&rig.dir()).is_empty());
+    let mut key_counts = [0; 2];
+    for count in &mut key_counts {
+        let v = Vault::<SqliteLog>::open(
+            &rig.dir(),
+            rig.seams(b"resume sweep"),
+            Box::new(Ticks::default()),
+            &shipped,
+        )
+        .unwrap();
+        assert_eq!(lines(v.log()), before);
+        assert!(blob_files(&rig.dir()).is_empty());
+        *count = rig.keys().data.len();
+    }
+    assert_eq!(key_counts, [0; 2], "the removed orphan's key survived");
 }
 
 fn no_receipt_before_on<L: Ledger>() {

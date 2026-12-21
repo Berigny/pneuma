@@ -11,7 +11,7 @@ mod common;
 
 use std::path::Path;
 
-use common::erasure::PERSON;
+use common::erasure::{halt_seams, reason, Halt, PERSON};
 use common::files_under;
 use common::rotation::{key_files, recovery_files, watched_seams, Seen, Watch};
 use common::writes::*;
@@ -20,8 +20,8 @@ use pneuma_profile::RecordId;
 use pneuma_store::{verify_store, Signer, SqliteLog};
 use pneuma_vault::{
     blob_folder, open_blob, open_keys, open_recovery, restore, BlobId, BlobState, CaptureBatch,
-    ErasureReason, FileKeyStore, HitCheck, KeyStore, MemKeyStore, RecoverySecret, Restored,
-    SeededEntropy, Step, SyncDurable, Vault, VaultError, X25519Seal, KEYS, KEYS_RECOVERY,
+    ErasureReason, ErasureStep, FileKeyStore, HitCheck, KeyStore, MemKeyStore, RecoverySecret,
+    Restored, SeededEntropy, Step, SyncDurable, Vault, VaultError, X25519Seal, KEYS, KEYS_RECOVERY,
     KEYS_RECOVERY_NEXT, STORE,
 };
 
@@ -309,6 +309,9 @@ fn a_restore_at_each_step_of_a_change_opens_the_vault() {
                 assert_eq!(v.rotate(&X25519Seal).unwrap(), 2);
             }
         }
+        v.checkpoint(&signer()).unwrap();
+        let anchor = v.anchor_file().unwrap();
+        let before = lines(v.log());
         watch.take();
         watch.stop_at(step);
         assert!(v.rotate(&X25519Seal).is_err(), "{step:?}");
@@ -322,14 +325,114 @@ fn a_restore_at_each_step_of_a_change_opens_the_vault() {
         let mut store = FileKeyStore::open(&fresh, &[], SyncDurable).unwrap();
         let got = restore(&rig.dir(), &recovery_secret(), &mut store).unwrap();
         assert_eq!(got, restored_at(step), "{step:?}");
-        let v = open_with(&rig, &fresh, b"after");
-        assert_eq!(v.generation(), got.generation, "{step:?}");
-        assert_eq!(
-            key_files(&rig.dir()).len(),
-            1 + usize::from(step == Step::NextWritten)
-        );
-        check_live(&rig, &v, &blob_records(&batches));
+        let live = blob_records(&batches);
+        for seed in [b"after", b"again"] {
+            let v = open_with(&rig, &fresh, seed);
+            assert_eq!(v.generation(), got.generation, "{step:?}");
+            assert_eq!(
+                key_files(&rig.dir()).len(),
+                1 + usize::from(step == Step::NextWritten)
+            );
+            assert_eq!(lines(v.log()), before, "{step:?}");
+            assert_eq!(v.anchor_file().unwrap(), anchor, "{step:?}");
+            check_live(&rig, &v, &live);
+        }
     }
+}
+
+/// Leave both next files in place with only the current generation held.
+fn stop_before_registration(rig: &Rig) -> CaptureBatch {
+    let watch = Watch::over(rig);
+    let mut v = common::rotation::watched_init::<SqliteLog>(rig, &watch);
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    watch.stop_at(Step::RecoveryWritten);
+    assert_eq!(
+        v.rotate(&X25519Seal),
+        Err(VaultError::Io(std::io::ErrorKind::Interrupted))
+    );
+    assert_eq!(rig.store().generations().unwrap(), [1]);
+    batch
+}
+
+fn restore_to_fresh_store(rig: &Rig) -> V {
+    let fresh = rig.root.path().join("restored");
+    let mut store = FileKeyStore::open(&fresh, &[], SyncDurable).unwrap();
+    restore(&rig.dir(), &recovery_secret(), &mut store).unwrap();
+    open_with(rig, &fresh, b"restore pending")
+}
+
+#[test]
+#[ignore = "E44-T02 pending recovery copy omits a later acknowledged capture"]
+fn recovery_after_an_unregistered_rotation_keeps_a_later_acknowledged_capture() {
+    let rig = Rig::new();
+    stop_before_registration(&rig);
+    let mut v = open_with(&rig, &rig.kek(), b"write after cut");
+    let batch = capture(&mut v, 2);
+    assert!(!v.write_capture(&batch).unwrap().receipts()[0].duplicate);
+    let before = lines(v.log());
+    drop(v);
+
+    let v = restore_to_fresh_store(&rig);
+    assert_eq!(lines(v.log()), before);
+    let first: Vec<_> = batch
+        .blobs
+        .iter()
+        .map(|(record, _)| v.open_blob(record).unwrap())
+        .collect();
+    let v = v.reopen(&shipped).unwrap();
+    assert_eq!(lines(v.log()), before);
+    for (i, (record, _)) in batch.blobs.iter().enumerate() {
+        let opened = v.open_blob(record).unwrap();
+        assert_eq!(first[i], opened);
+        let (state, bytes) = opened;
+        assert_eq!(
+            state,
+            BlobState::Live,
+            "restored generation {}",
+            v.generation()
+        );
+        assert_eq!(bytes.unwrap().as_slice(), words(2, i));
+    }
+}
+
+#[test]
+#[ignore = "E44-T02 pending recovery copy retains a data key dropped by erasure"]
+fn recovery_after_an_unregistered_rotation_keeps_an_erasure_data_key_deleted() {
+    let rig = Rig::new();
+    let batch = stop_before_registration(&rig);
+    let record = &batch.blobs[1].0;
+    let halt = Halt::default();
+    let clock = Ticks::default();
+    clock.now_from(1000);
+    let v = Vault::<SqliteLog>::open(
+        &rig.dir(),
+        halt_seams(&rig, &halt, b"erase after cut"),
+        Box::new(clock),
+        &shipped,
+    )
+    .unwrap();
+    halt.at(ErasureStep::DataKeyDeleted);
+    let erased = v.erase(record, &reason(None), &X25519Seal, &mut []);
+    assert_eq!(
+        erased.result.unwrap_err(),
+        VaultError::Io(std::io::ErrorKind::Interrupted)
+    );
+    drop(erased.vault);
+    let v = open_with(&rig, &rig.kek(), b"ordinary open");
+    assert_eq!(v.open_blob(record).unwrap(), (BlobState::Missing, None));
+    let before = lines(v.log());
+    drop(v);
+
+    let v = restore_to_fresh_store(&rig);
+    assert_eq!(lines(v.log()), before);
+    let first = v.open_blob(record).unwrap().0;
+    let v = v.reopen(&shipped).unwrap();
+    assert_eq!(lines(v.log()), before);
+    assert_eq!(
+        [first, v.open_blob(record).unwrap().0],
+        [BlobState::Missing; 2]
+    );
 }
 
 #[test]
