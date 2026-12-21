@@ -454,6 +454,31 @@ fn check_retirement_cut(rig: &Rig, cut: &SyncCut, before: usize, at: usize, old_
 }
 
 #[test]
+fn a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed() {
+    let rig = Rig::new();
+    let kept = stop_before_registration(&rig);
+    let mut v = open_with(&rig, &rig.kek(), b"blocked retirement");
+    let dir = rig.dir();
+    let copy = dir.join(KEYS_RECOVERY_NEXT);
+    fs::remove_file(&copy).unwrap();
+    fs::create_dir(&copy).unwrap();
+    // The error kind for removing a directory as a file depends on the platform.
+    let refusal = fs::remove_file(&copy).unwrap_err().kind();
+    assert_ne!(refusal, ErrorKind::NotFound);
+
+    let keys = fs::read(dir.join(KEYS)).unwrap();
+    let staged = fs::read(dir.join(KEYS_NEXT)).unwrap();
+    let before = lines(v.log());
+    let batch = capture(&mut v, 2);
+    assert_eq!(v.write_capture(&batch).err(), Some(VaultError::Io(refusal)));
+    assert!(copy.is_dir());
+    assert_eq!(fs::read(dir.join(KEYS)).unwrap(), keys);
+    assert_eq!(fs::read(dir.join(KEYS_NEXT)).unwrap(), staged);
+    assert_eq!(lines(v.log()), before);
+    check_live(&rig, &v, &blob_records(&[kept]));
+}
+
+#[test]
 fn a_staging_retirement_cut_before_a_capture_keeps_acknowledged_blobs_recoverable() {
     for at in 0..4 {
         let rig = Rig::new();

@@ -43,7 +43,9 @@ checks = [
   { command = "cargo run --locked -p pneuma-scan -- deletes", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
   { command = "python3 -I development/tools/spl_lint.py --root . development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
-  { command = "target/debug/pneuma-scan.exe leak", by = "local" }
+  { command = "target/debug/pneuma-scan.exe leak", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test recovery a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed -- --exact", by = "local" },
+  { command = "python3 -B tools/hand_mutants.py --check", by = "local" }
 ]
 captured = [
   { run = "50742556474", job = "rust", test = "pneuma-vault::rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens", report = "655b1deef01714b2096ee772f9a86e7205191277cc93ad6ba3121c497a27278c" },
@@ -177,3 +179,9 @@ The captured runs use injected faults and controlled closure. Persistence of dir
 PR #45's mutation shard 7 reported a survivor in `retire_staged`. The tests allow a mutation that ignores removal errors other than `NotFound`. The sweep and staging cuts in the cited report inject sync failures. A synthetic case can occupy `keys.recovery.next` with a directory while `keys.next` is unregistered and check that the rewrite refuses before changing the active key file. [Mutation shard 7](https://github.com/Berigny/pneuma/actions/runs/50745325124/job/156589697735)
 
 The hand list stopped during validation. Its rotation entry 245 matches the former indentation of the recovery-copy promotion guard in `custody.rs`. [Hand list job](https://github.com/Berigny/pneuma/actions/runs/50745325124/job/156589697480)
+
+### Local follow-up to the mutation failures
+
+`pneuma-vault::recovery::a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed` replaces the unregistered staged copy with a directory. It checks the platform's removal error, both key files, the log and the earlier acknowledged capture. On Windows the fixture returns `PermissionDenied`. The guard mutation reported success for the same capture and failed the refusal assertion.
+
+Entry 245 now matches the current promotion guard. Its named case, `pneuma-vault::rotation::a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice`, failed at the recovery-copy generation assertion with the hand mutation applied. The installed copy stayed at generation 1 while reopening required generation 2. Local mutation checks restored the original source bytes. The pin remains at `7e888e4`. The two named cases and mutation checks on the follow-up revision still need CI evidence.
