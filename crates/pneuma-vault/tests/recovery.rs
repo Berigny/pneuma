@@ -9,20 +9,23 @@
 
 mod common;
 
+use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 
-use common::erasure::PERSON;
+use common::erasure::{halt_seams, reason, Halt, PERSON};
 use common::files_under;
 use common::rotation::{key_files, recovery_files, watched_seams, Seen, Watch};
 use common::writes::*;
+use common::SyncCut;
 use pneuma_log::VerifyOptions;
 use pneuma_profile::RecordId;
 use pneuma_store::{verify_store, Signer, SqliteLog};
 use pneuma_vault::{
     blob_folder, open_blob, open_keys, open_recovery, restore, BlobId, BlobState, CaptureBatch,
-    ErasureReason, FileKeyStore, HitCheck, KeyStore, MemKeyStore, RecoverySecret, Restored,
-    SeededEntropy, Step, SyncDurable, Vault, VaultError, X25519Seal, KEYS, KEYS_RECOVERY,
-    KEYS_RECOVERY_NEXT, STORE,
+    ErasureReason, ErasureStep, FileKeyStore, HitCheck, KeyStore, MemKeyStore, RecoverySecret,
+    Restored, SeededEntropy, Step, SyncDurable, Vault, VaultError, X25519Seal, KEYS, KEYS_NEXT,
+    KEYS_RECOVERY, KEYS_RECOVERY_NEXT, STORE,
 };
 
 type V = Vault<SqliteLog>;
@@ -309,6 +312,9 @@ fn a_restore_at_each_step_of_a_change_opens_the_vault() {
                 assert_eq!(v.rotate(&X25519Seal).unwrap(), 2);
             }
         }
+        v.checkpoint(&signer()).unwrap();
+        let anchor = v.anchor_file().unwrap();
+        let before = lines(v.log());
         watch.take();
         watch.stop_at(step);
         assert!(v.rotate(&X25519Seal).is_err(), "{step:?}");
@@ -322,13 +328,254 @@ fn a_restore_at_each_step_of_a_change_opens_the_vault() {
         let mut store = FileKeyStore::open(&fresh, &[], SyncDurable).unwrap();
         let got = restore(&rig.dir(), &recovery_secret(), &mut store).unwrap();
         assert_eq!(got, restored_at(step), "{step:?}");
-        let v = open_with(&rig, &fresh, b"after");
-        assert_eq!(v.generation(), got.generation, "{step:?}");
+        let live = blob_records(&batches);
+        for seed in [b"after", b"again"] {
+            let v = open_with(&rig, &fresh, seed);
+            assert_eq!(v.generation(), got.generation, "{step:?}");
+            assert_eq!(
+                key_files(&rig.dir()).len(),
+                1 + usize::from(step == Step::NextWritten)
+            );
+            assert_eq!(lines(v.log()), before, "{step:?}");
+            assert_eq!(v.anchor_file().unwrap(), anchor, "{step:?}");
+            check_live(&rig, &v, &live);
+        }
+    }
+}
+
+/// Leave both next files in place with only the current generation held.
+fn stop_before_registration(rig: &Rig) -> CaptureBatch {
+    let watch = Watch::over(rig);
+    let mut v = common::rotation::watched_init::<SqliteLog>(rig, &watch);
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    watch.stop_at(Step::RecoveryWritten);
+    assert_eq!(
+        v.rotate(&X25519Seal),
+        Err(VaultError::Io(std::io::ErrorKind::Interrupted))
+    );
+    assert_eq!(rig.store().generations().unwrap(), [1]);
+    batch
+}
+
+fn restore_to_fresh_store(rig: &Rig) -> V {
+    let fresh = rig.root.path().join("restored");
+    let mut store = FileKeyStore::open(&fresh, &[], SyncDurable).unwrap();
+    restore(&rig.dir(), &recovery_secret(), &mut store).unwrap();
+    open_with(rig, &fresh, b"restore pending")
+}
+
+#[test]
+fn recovery_after_an_unregistered_rotation_keeps_a_later_acknowledged_capture() {
+    let rig = Rig::new();
+    stop_before_registration(&rig);
+    let mut v = open_with(&rig, &rig.kek(), b"write after cut");
+    let batch = capture(&mut v, 2);
+    assert!(!v.write_capture(&batch).unwrap().receipts()[0].duplicate);
+    let before = lines(v.log());
+    drop(v);
+
+    let v = restore_to_fresh_store(&rig);
+    assert_eq!(lines(v.log()), before);
+    let first: Vec<_> = batch
+        .blobs
+        .iter()
+        .map(|(record, _)| v.open_blob(record).unwrap())
+        .collect();
+    let v = v.reopen(&shipped).unwrap();
+    assert_eq!(lines(v.log()), before);
+    for (i, (record, _)) in batch.blobs.iter().enumerate() {
+        let opened = v.open_blob(record).unwrap();
+        assert_eq!(first[i], opened);
+        let (state, bytes) = opened;
         assert_eq!(
-            key_files(&rig.dir()).len(),
-            1 + usize::from(step == Step::NextWritten)
+            state,
+            BlobState::Live,
+            "restored generation {}",
+            v.generation()
         );
-        check_live(&rig, &v, &blob_records(&batches));
+        assert_eq!(bytes.unwrap().as_slice(), words(2, i));
+    }
+}
+
+#[test]
+fn recovery_after_an_unregistered_rotation_keeps_an_erasure_data_key_deleted() {
+    let rig = Rig::new();
+    let batch = stop_before_registration(&rig);
+    let record = &batch.blobs[1].0;
+    let halt = Halt::default();
+    let clock = Ticks::default();
+    clock.now_from(1000);
+    let v = Vault::<SqliteLog>::open(
+        &rig.dir(),
+        halt_seams(&rig, &halt, b"erase after cut"),
+        Box::new(clock),
+        &shipped,
+    )
+    .unwrap();
+    halt.at(ErasureStep::DataKeyDeleted);
+    let erased = v.erase(record, &reason(None), &X25519Seal, &mut []);
+    assert_eq!(
+        erased.result.unwrap_err(),
+        VaultError::Io(std::io::ErrorKind::Interrupted)
+    );
+    drop(erased.vault);
+    let v = open_with(&rig, &rig.kek(), b"ordinary open");
+    assert_eq!(v.open_blob(record).unwrap(), (BlobState::Missing, None));
+    let before = lines(v.log());
+    drop(v);
+
+    let v = restore_to_fresh_store(&rig);
+    assert_eq!(lines(v.log()), before);
+    let first = v.open_blob(record).unwrap().0;
+    let v = v.reopen(&shipped).unwrap();
+    assert_eq!(lines(v.log()), before);
+    assert_eq!(
+        [first, v.open_blob(record).unwrap().0],
+        [BlobState::Missing; 2]
+    );
+}
+
+fn open_for_retirement(rig: &Rig, cut: &SyncCut, halt: &Halt) -> V {
+    let mut seams = halt_seams(rig, halt, b"retire staging");
+    seams.durable = Box::new(cut.clone());
+    let clock = Ticks::default();
+    clock.now_from(1000);
+    Vault::open(&rig.dir(), seams, Box::new(clock), &shipped).unwrap()
+}
+
+fn check_retirement_cut(rig: &Rig, cut: &SyncCut, before: usize, at: usize, old_keys: &[u8]) {
+    let dir = rig.dir();
+    let paths = [dir.clone(), dir.clone(), dir.join(".keys.tmp"), dir.clone()];
+    assert_eq!(cut.paths()[before..], paths[..=at]);
+    assert!(!dir.join(KEYS_RECOVERY_NEXT).exists(), "sync {at}");
+    assert_eq!(dir.join(KEYS_NEXT).exists(), at == 0);
+    assert_eq!(fs::read(dir.join(KEYS)).unwrap() == old_keys, at < 3);
+}
+
+#[test]
+fn a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed() {
+    let rig = Rig::new();
+    let kept = stop_before_registration(&rig);
+    let mut v = open_with(&rig, &rig.kek(), b"blocked retirement");
+    let dir = rig.dir();
+    let copy = dir.join(KEYS_RECOVERY_NEXT);
+    fs::remove_file(&copy).unwrap();
+    fs::create_dir(&copy).unwrap();
+    // The error kind for removing a directory as a file depends on the platform.
+    let refusal = fs::remove_file(&copy).unwrap_err().kind();
+    assert_ne!(refusal, ErrorKind::NotFound);
+
+    let keys = fs::read(dir.join(KEYS)).unwrap();
+    let staged = fs::read(dir.join(KEYS_NEXT)).unwrap();
+    let before = lines(v.log());
+    let batch = capture(&mut v, 2);
+    assert_eq!(v.write_capture(&batch).err(), Some(VaultError::Io(refusal)));
+    assert!(copy.is_dir());
+    assert_eq!(fs::read(dir.join(KEYS)).unwrap(), keys);
+    assert_eq!(fs::read(dir.join(KEYS_NEXT)).unwrap(), staged);
+    assert_eq!(lines(v.log()), before);
+    check_live(&rig, &v, &blob_records(&[kept]));
+}
+
+#[test]
+fn a_staging_retirement_cut_before_a_capture_keeps_acknowledged_blobs_recoverable() {
+    for at in 0..4 {
+        let rig = Rig::new();
+        let kept = stop_before_registration(&rig);
+        let cut = SyncCut::default();
+        let mut v = open_for_retirement(&rig, &cut, &Halt::default());
+        let before = lines(v.log());
+        let keys = fs::read(rig.dir().join(KEYS)).unwrap();
+        let batch = capture(&mut v, 2);
+        // The blob files and their folders precede the first retirement sync.
+        let write_outs = 2 * batch.blobs.len() + 1;
+        cut.arm(write_outs + at);
+        assert_eq!(
+            v.write_capture(&batch).err(),
+            Some(VaultError::Io(ErrorKind::Interrupted)),
+            "sync {at}"
+        );
+        check_retirement_cut(&rig, &cut, write_outs, at, &keys);
+        assert_eq!(lines(v.log()), before);
+        drop(v);
+
+        let mut v = open_with(&rig, &rig.kek(), b"retry capture");
+        check_live(&rig, &v, &blob_records(std::slice::from_ref(&kept)));
+        let receipts = v.write_capture(&batch).unwrap().into_receipts();
+        let after = lines(v.log());
+        drop(v);
+        let live = blob_records(&[kept, batch]);
+
+        let v = restore_to_fresh_store(&rig);
+        assert_eq!(v.generation(), 1);
+        assert_eq!(lines(v.log()), after);
+        check_live(&rig, &v, &live);
+        let v = v.reopen(&shipped).unwrap();
+        assert_eq!(lines(v.log()), after);
+        check_live(&rig, &v, &live);
+        let recovered = v.lookup(&[idem(2, 0)]).unwrap().unwrap();
+        assert_eq!(recovered.len(), receipts.len());
+        for (found, written) in recovered.iter().zip(&receipts) {
+            assert_eq!(
+                (found.seq, &found.reference),
+                (written.seq, &written.reference)
+            );
+        }
+    }
+}
+
+#[test]
+fn a_staging_retirement_cut_before_erasure_keeps_the_deleted_key_out_of_restore() {
+    for at in 0..4 {
+        let rig = Rig::new();
+        let batch = stop_before_registration(&rig);
+        let record = &batch.blobs[1].0;
+        let cut = SyncCut::default();
+        let halt = Halt::default();
+        let v = open_for_retirement(&rig, &cut, &halt);
+        let before = lines(v.log());
+        let keys = fs::read(rig.dir().join(KEYS)).unwrap();
+        cut.arm(at);
+        let interrupted = v.erase(record, &reason(None), &X25519Seal, &mut []);
+        let stopped = VaultError::Io(ErrorKind::Interrupted);
+        assert_eq!(interrupted.result.unwrap_err(), stopped, "sync {at}");
+        assert!(halt.take().is_empty());
+        check_retirement_cut(&rig, &cut, 0, at, &keys);
+        let mut v = interrupted.vault.unwrap();
+
+        if at == 0 {
+            // Repeat the refusal with the copy absent and the key file
+            // still staged. The copy's removal still needs the sync.
+            cut.arm(0);
+            let repeated = v.erase(record, &reason(None), &X25519Seal, &mut []);
+            assert_eq!(repeated.result.unwrap_err(), stopped);
+            assert!(halt.take().is_empty());
+            check_retirement_cut(&rig, &cut, 0, at, &keys);
+            v = repeated.vault.unwrap();
+        }
+        drop(v);
+
+        let v = open_for_retirement(&rig, &cut, &halt);
+        assert_eq!(lines(v.log()), before);
+        halt.at(ErasureStep::DataKeyDeleted);
+        let interrupted = v.erase(record, &reason(None), &X25519Seal, &mut []);
+        assert_eq!(interrupted.result.unwrap_err(), stopped);
+        assert_eq!(halt.take(), [ErasureStep::DataKeyDeleted]);
+        drop(interrupted.vault);
+
+        let v = restore_to_fresh_store(&rig);
+        assert_eq!(v.generation(), 1);
+        assert_eq!(lines(v.log()), before);
+        assert_eq!(v.open_blob(record).unwrap(), (BlobState::Missing, None));
+        let v = v.reopen(&shipped).unwrap();
+        assert_eq!(lines(v.log()), before);
+        assert_eq!(v.open_blob(record).unwrap(), (BlobState::Missing, None));
+        let v = erase(v, record);
+        assert_eq!(v.open_blob(record).unwrap(), (BlobState::Erased, None));
+        let v = v.reopen(&shipped).unwrap();
+        assert_eq!(v.open_blob(record).unwrap(), (BlobState::Erased, None));
+        check_live(&rig, &v, &blob_records(&[batch])[..1]);
     }
 }
 

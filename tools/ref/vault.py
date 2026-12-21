@@ -535,8 +535,8 @@ def _tombstone_list(value, size):
 
 
 def parse_anchor(data):
-    """Read an anchor file: bad-format unless it is a JSON object whose v is
-    pneuma-anchor/2, /1 or /0; bad-layout unless it is canonical with
+    """Read an anchor file: bad-format unless its JSON object has a string
+    v of pneuma-anchor/2, /1 or /0; bad-layout unless it is canonical with
     exactly its format's members, each a string but tombstones and acts,
     the hashes and key in their forms, size a decimal from 1 to 2^53 - 1
     with no leading zero, the tombstones in /2 and /1 and the acts in /2
@@ -546,9 +546,10 @@ def parse_anchor(data):
     except (UnicodeDecodeError, ValueError):
         raise VaultError("bad-format") from None
     formats = {ANCHOR_FORMAT: ANCHOR_MEMBERS, ANCHOR_FORMAT_1: ANCHOR_MEMBERS_1, ANCHOR_FORMAT_0: ANCHOR_MEMBERS_0}
-    if not isinstance(value, dict) or value.get("v") not in formats:
+    version = value.get("v") if isinstance(value, dict) else None
+    if not isinstance(version, str) or version not in formats:
         raise VaultError("bad-format")
-    members = formats[value["v"]]
+    members = formats[version]
     if cerlog.canonical(value).encode("utf-8") != data or tuple(value) != members:
         raise VaultError("bad-layout")
     if not all(isinstance(value[m], str) for m in ANCHOR_MEMBERS_0):
