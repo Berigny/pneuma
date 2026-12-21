@@ -2,7 +2,12 @@
 
 #![allow(clippy::unwrap_used)]
 
-use pneuma_verify::Finding;
+mod common;
+
+use pneuma_profile::{Content, Data, FactLog, Kind, Record, RecordId, Seq};
+use pneuma_state::{verify_written, Mismatch, State};
+use pneuma_store::MemLog;
+use pneuma_verify::{codes_as_of, verify_vault, Finding, Found, Report};
 
 const CONTRACT: &str = include_str!("../../../docs/contracts/verify.md");
 
@@ -90,4 +95,83 @@ fn a_finding_reads_as_its_code_seq_record_and_factor() {
         found(None, None).to_string(),
         "grade-mismatch: inline.counts.linked"
     );
+}
+
+/// Reference for the original two-fold verifier over a synthetic session
+/// whose items all pass the store, profile and log rules.
+fn separate_fold_report(session: &common::Session<MemLog>, at: Seq) -> Report {
+    let facts = session.vault.facts();
+    let shipped = pneuma_decide::shipped().unwrap();
+    let state = State::as_of(facts, at, shipped).unwrap();
+    let mut findings = Vec::new();
+    let mut deferred = Vec::new();
+    for finding in verify_written(facts, at, shipped).unwrap() {
+        if finding.finding == Mismatch::Grade {
+            findings.push(Found {
+                finding: Finding::GradeMismatch,
+                seq: Some(finding.seq),
+                record: Some(finding.subject),
+                factor: finding.field,
+            });
+        } else {
+            deferred.push(finding);
+        }
+    }
+    findings.sort();
+    findings.dedup();
+    let items = facts.upto(at);
+    Report {
+        as_of: at,
+        findings,
+        erased: Vec::new(),
+        unsigned_tail: at.0,
+        records: items.len() as u64,
+        events: items
+            .iter()
+            .filter(|item| item.record.kind == Kind::Grade)
+            .count() as u64,
+        codes: codes_as_of(facts, at)
+            .unwrap()
+            .values()
+            .map(|codes| codes.len() as u64)
+            .sum(),
+        grades: state
+            .records()
+            .iter()
+            .map(|view| {
+                (
+                    RecordId::parse(&view.record).unwrap(),
+                    view.graded.grade.name().to_string(),
+                )
+            })
+            .collect(),
+        deferred,
+    }
+}
+
+fn change_grade_counts(record: &mut Record) {
+    let Content::Inline(Data::Map(fields)) = &mut record.content else {
+        panic!("grade has inline fields");
+    };
+    let Some(Data::Map(counts)) = fields.get_mut("counts") else {
+        panic!("grade has counts");
+    };
+    let linked = counts["linked"].as_text().unwrap().parse::<u64>().unwrap();
+    counts.insert("linked".into(), Data::decimal(linked + 1));
+}
+
+#[test]
+fn canonical_reports_match_the_separate_folds_at_every_cut() {
+    let clean = common::Session::<MemLog>::new();
+    let edited = common::Session::<MemLog>::forged(&change_grade_counts);
+    assert!(verify_vault(&clean.vault, clean.head()).unwrap().passed());
+    assert!(!verify_vault(&edited.vault, edited.head()).unwrap().passed());
+    for session in [clean, edited] {
+        for seq in 1..=session.head().0 {
+            let at = Seq(seq);
+            let expected = separate_fold_report(&session, at);
+            let actual = verify_vault(&session.vault, at).unwrap();
+            assert_eq!(actual.to_json(), expected.to_json(), "seq {seq}");
+        }
+    }
 }
