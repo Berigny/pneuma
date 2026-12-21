@@ -117,3 +117,7 @@
   claim-44-01-cleared)
 (prefer d-replay-or-admission-differs r-claim-44-01-reviewed)
 (prefer r-claim-44-01-remediated d-replay-or-admission-differs)
+
+(claims agent:engineer
+  :at "2026-12-21T08:24:42Z"
+  (given completed-format-inventory))

@@ -42,7 +42,7 @@ The test model's version text is `pneuma-similar-test/1 unicode=17.0.0 buckets=6
 
 ### 1.5 The limit on words
 
-The test model refuses a text of more than its limit with `too-many-words` and takes a text of exactly the limit (L4, L5). The limit is `MAX_WORDS`, 2^24, unless a smaller one is set with `TestModel::with_max_words`, and it is part of the version. The bound keeps section 2 exact in 128-bit integers: each count, square and dot product is below 2^48, and each side of the inequality below 2^111.
+The test model refuses a text of more than its limit with `too-many-words` and takes a text of exactly the limit (L4, L5). The limit is `MAX_WORDS`, 2^24, unless a smaller one is set with `TestModel::with_max_words`, and it is part of the version. The bound keeps section 2 exact in 128-bit integers: each entry's total count is at most 2^24, and the squared norms and dot product are at most 2^48. Each side of the inequality is below 2^111.
 
 ### 1.6 Errors
 
