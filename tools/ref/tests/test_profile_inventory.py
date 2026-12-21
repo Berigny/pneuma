@@ -75,6 +75,15 @@ class Inventory(unittest.TestCase):
             vault.parse_anchor(b'{"v":"pneuma-anchor/3"}')
         self.assertEqual(error.exception.code, "bad-format")
 
+    def test_malformed_anchor_versions_are_bad_format(self):
+        for name in ("A17-version-array", "A17-version-object"):
+            with self.subTest(case=name):
+                case = fixture("vault/anchor-file.json", name)
+                self.assertEqual(case["error"], "bad-format")
+                with self.assertRaises(vault.VaultError) as error:
+                    vault.parse_anchor(case["input"]["file"].encode("utf-8"))
+                self.assertEqual(error.exception.code, case["error"])
+
     def test_similarity_identity_bounds_and_order(self):
         self.assertEqual(self.versions("Similarity"), ("pneuma-similar-test/1", "pneuma-similar-index/1"))
         model, index = self.versions("Similarity")

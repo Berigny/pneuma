@@ -584,7 +584,7 @@ fn anchor_file_refusals_give_their_codes() {
         let want = error(&case).unwrap();
         assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
     }
-    assert_eq!(seen, 21);
+    assert_eq!(seen, 23);
 }
 
 /// A list of strings.

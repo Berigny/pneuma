@@ -21,6 +21,10 @@ artifacts = [
   { path = "docs/contracts/similar.md", section = "1. The model" },
   { path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations" },
   { path = "tools/ref/tests/test_profile_inventory.py" },
+  { path = "tools/ref/vault.py" },
+  { path = "tools/make_vault_vectors.py" },
+  { path = "spikes/vectors/vault/anchor-file.json" },
+  { path = "crates/pneuma-vault/tests/vectors.rs" },
   { path = "development/epics/epic-44-replay-and-admission/findings/04-formats.md" }
 ]
 checks = [
@@ -28,6 +32,9 @@ checks = [
   { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_profile_inventory.py -v", by = "local" },
   { command = "cargo test --locked -p pneuma-vault -p pneuma-similar -p pneuma-screen --test vectors", by = "local" },
   { command = "cargo test --locked -p pneuma-vault --test e44_anchor_probe (temporary test described in the findings)", by = "local" },
+  { command = "python3 -B tools/make_vault_vectors.py --check", by = "local" },
+  { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_anchor_file.py -v", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test vectors --test anchor_file", by = "local" },
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
 ]
 ```
