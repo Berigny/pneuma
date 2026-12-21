@@ -385,7 +385,13 @@ fn the_vault_checks_each_hit_and_gives_the_term_key_and_texts() {
         client: "claude-code".into(),
         scope: key32(1),
     };
-    let found = |t: &str| ix.lookup(&scope, &ix.term_id(t)).cloned();
+    let found = |t: &str| {
+        ix.lookup(&scope, &ix.term_id(t)).map(|ids| {
+            ids.into_iter()
+                .cloned()
+                .collect::<std::collections::BTreeSet<RecordId>>()
+        })
+    };
     assert_eq!(found("kilo"), Some([ids[0].clone()].into()));
     assert_eq!(found("lima"), Some(ids.iter().cloned().collect()));
     assert_eq!(found("november"), None);

@@ -68,7 +68,7 @@ The byte-identical checks compare this form, which carries term ids. E09-T09 sea
 
 ### 2.4 Lookup
 
-`ExactIndex::lookup(scope, term)` gives the records of that read scope holding the term, or none. It creates nothing: a lookup of an unknown term leaves the index's bytes as they were (I6, `props::a_lookup_leaves_the_index_as_it_was`). A term held only in another scope is unknown to the caller (I2, I6), since the scope is the first part of every key (design 7, step 1).
+`ExactIndex::lookup(scope, term)` gives the records of that read scope holding the term, in id order, or none. In memory the index holds each record's id once: a posting names its records by handles given in the order records were applied, and neither a lookup nor the bytes depend on that order ([E48-T01](../../development/epics/epic-48-compact-index/tickets/E48-T01-record-handles.md); `handles::postings_by_handle_give_what_postings_by_id_gave`, `handles::records_applied_against_id_order_come_back_in_id_order`). It creates nothing: a lookup of an unknown term leaves the index's bytes as they were (I6, `props::a_lookup_leaves_the_index_as_it_was`). A term held only in another scope is unknown to the caller (I2, I6), since the scope is the first part of every key (design 7, step 1).
 
 ## 3. The query
 

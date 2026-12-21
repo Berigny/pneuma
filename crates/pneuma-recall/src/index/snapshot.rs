@@ -1,7 +1,5 @@
 //! Load the thin exact index through the vault's checked snapshot.
 
-use std::collections::BTreeSet;
-
 use pneuma_decide::Shipped;
 use pneuma_profile::{FactLog, RecordId, Seq};
 use pneuma_vault::{Key, Ledger, Vault, VaultError};
@@ -44,7 +42,8 @@ impl ExactIndex {
         let facts = vault.facts();
         let last = facts.items().last().map_or(Seq(0), |item| item.seq);
         if let Some(bytes) = vault.open_index_snapshot(&rule_hashes(shipped))? {
-            if let Some(index) = Self::decode(&bytes, last, vault.term_key(), facts) {
+            if let Some(mut index) = Self::decode(&bytes, last, vault.term_key(), facts) {
+                index.shrink();
                 return Ok(OpenedIndex::Loaded(index));
             }
         }
@@ -96,7 +95,7 @@ impl ExactIndex {
         {
             return None;
         }
-        self.docs.insert(id, doc);
+        self.hold(&id, doc);
         Some(())
     }
 
@@ -114,23 +113,27 @@ impl ExactIndex {
         {
             return None;
         }
-        let mut ids = BTreeSet::new();
+        let mut last: Option<RecordId> = None;
+        let mut handles = Vec::new();
         for field in fields {
             let id = RecordId::parse(field)?;
-            if self.docs.get(&id)?.scope != scope || ids.last().is_some_and(|last| last >= &id) {
+            let held = self.docs.get(&id)?;
+            if held.doc.scope != scope || last.as_ref().is_some_and(|last| last >= &id) {
                 return None;
             }
-            ids.insert(id);
+            handles.push(held.handle);
+            last = Some(id);
         }
+        handles.sort_unstable();
         let terms = self.postings.entry(scope).or_default();
-        if ids.is_empty()
+        if handles.is_empty()
             || terms
                 .last_key_value()
                 .is_some_and(|(last, _)| last >= &term)
         {
             return None;
         }
-        terms.insert(term, ids);
+        terms.insert(term, handles);
         Some(())
     }
 }
@@ -202,6 +205,57 @@ mod tests {
         fn by_id(&self, id: &RecordId) -> Option<&LogItem> {
             self.0.iter().find(|item| &item.id == id)
         }
+    }
+
+    /// The fixture's three documents and a fourth after them, whose id
+    /// sorts before theirs.
+    struct Four(Vec<LogItem>);
+
+    impl FactLog for Four {
+        fn upto(&self, seq: Seq) -> &[LogItem] {
+            &self.0[..self.0.partition_point(|item| item.seq <= seq)]
+        }
+
+        fn by_id(&self, id: &RecordId) -> Option<&LogItem> {
+            self.0.iter().find(|item| &item.id == id)
+        }
+    }
+
+    #[test]
+    fn a_loaded_index_takes_later_records_as_a_rebuild_does() {
+        let mut items = Facts::new().0.to_vec();
+        let mut fourth = items[0].clone();
+        fourth.seq = Seq(4);
+        fourth.id = RecordId::parse(&format!("sha256:{:064x}", 0)).expect("a record id");
+        items.push(fourth.clone());
+        let log = Four(items);
+        let key = Key::new(&[7; 32]).expect("a synthetic term key");
+        let mut texts = MemTexts::new();
+        for item in &log.0 {
+            texts.insert(item.id.clone(), vec![(Form::Text, "almond".into())]);
+        }
+        let three = ExactIndex::rebuild(&log, Seq(3), &texts, &key).expect("three documents");
+        let mut loaded = ExactIndex::decode(&three.bytes(), Seq(3), &key, &log)
+            .expect("the canonical bytes decode");
+        loaded.apply(&fourth, &texts).expect("the fourth applies");
+        let rebuilt = ExactIndex::rebuild(&log, Seq(4), &texts, &key).expect("four documents");
+        assert_eq!(loaded.bytes(), rebuilt.bytes());
+        let scope = super::Scope {
+            client: "desktop".into(),
+            scope: format!("{:032x}", 1),
+        };
+        let almond = loaded.term_id("almond");
+        assert_eq!(
+            loaded.lookup(&scope, &almond),
+            rebuilt.lookup(&scope, &almond)
+        );
+        assert_eq!(
+            loaded
+                .lookup(&scope, &almond)
+                .expect("almond is held")
+                .first(),
+            Some(&&fourth.id)
+        );
     }
 
     #[test]

@@ -75,14 +75,28 @@ pub struct Doc {
     pub scope: Scope,
 }
 
+/// A held record and the handle its postings name it by.
+#[derive(Clone, Debug)]
+struct Held {
+    doc: Doc,
+    handle: usize,
+}
+
 /// The exact index: every held record, and for each scope and term id the
 /// records holding that term. Kept in memory and rebuilt from the log.
+///
+/// Each held record gets a handle, the next unused position in `ids`, so
+/// its id is held once however many terms it has. A posting is the sorted
+/// handles of the records holding its term. Handles follow the order
+/// records were applied, not id order; [`ExactIndex::lookup`] and
+/// [`ExactIndex::bytes`] give ids in id order.
 #[derive(Clone)]
 pub struct ExactIndex {
     key: Key,
     seq: Seq,
-    docs: BTreeMap<RecordId, Doc>,
-    postings: BTreeMap<Scope, BTreeMap<TermId, BTreeSet<RecordId>>>,
+    docs: BTreeMap<RecordId, Held>,
+    ids: Vec<Option<RecordId>>,
+    postings: BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>,
 }
 
 impl PartialEq for ExactIndex {
@@ -109,6 +123,7 @@ impl ExactIndex {
             key: key.clone(),
             seq: Seq(0),
             docs: BTreeMap::new(),
+            ids: Vec::new(),
             postings: BTreeMap::new(),
         }
     }
@@ -124,7 +139,30 @@ impl ExactIndex {
         for item in log.upto(at) {
             ix.apply(item, texts)?;
         }
+        ix.shrink();
         Ok(ix)
+    }
+
+    /// Give back the spare capacity postings grew while being built.
+    fn shrink(&mut self) {
+        for rows in self.postings.values_mut() {
+            for handles in rows.values_mut() {
+                handles.shrink_to_fit();
+            }
+        }
+        self.ids.shrink_to_fit();
+    }
+
+    /// Hold `id`, or keep it, and give its handle.
+    fn hold(&mut self, id: &RecordId, doc: Doc) -> usize {
+        if let Some(held) = self.docs.get_mut(id) {
+            held.doc = doc;
+            return held.handle;
+        }
+        let handle = self.ids.len();
+        self.ids.push(Some(id.clone()));
+        self.docs.insert(id.clone(), Held { doc, handle });
+        handle
     }
 
     /// Apply the next log item (section 2.2): a record of an indexed kind
@@ -144,15 +182,17 @@ impl ExactIndex {
             let parts = texts.parts(&item.id)?.unwrap_or_default();
             let borrowed: Vec<(Form, &str)> = parts.iter().map(|(f, t)| (*f, t.as_str())).collect();
             let terms: BTreeSet<String> = record_terms(&borrowed).into_iter().collect();
+            let scope = doc.scope.clone();
+            let handle = self.hold(&item.id, doc);
             if !terms.is_empty() {
-                let rows = self.postings.entry(doc.scope.clone()).or_default();
+                let rows = self.postings.entry(scope).or_default();
                 for term in terms {
-                    rows.entry(TermId::of(&self.key, &term))
-                        .or_default()
-                        .insert(item.id.clone());
+                    let handles = rows.entry(TermId::of(&self.key, &term)).or_default();
+                    if let Err(at) = handles.binary_search(&handle) {
+                        handles.insert(at, handle);
+                    }
                 }
             }
-            self.docs.insert(item.id.clone(), doc);
         }
         self.seq = item.seq;
         Ok(())
@@ -160,18 +200,33 @@ impl ExactIndex {
 
     /// Take a record and its rows out.
     fn drop_record(&mut self, id: &RecordId) {
-        let Some(doc) = self.docs.remove(id) else {
+        let Some(Held { doc, handle }) = self.docs.remove(id) else {
             return;
         };
+        if let Some(slot) = self.ids.get_mut(handle) {
+            *slot = None;
+        }
         if let Some(rows) = self.postings.get_mut(&doc.scope) {
-            rows.retain(|_, ids| {
-                ids.remove(id);
-                !ids.is_empty()
+            rows.retain(|_, handles| {
+                if let Ok(at) = handles.binary_search(&handle) {
+                    handles.remove(at);
+                }
+                !handles.is_empty()
             });
             if rows.is_empty() {
                 self.postings.remove(&doc.scope);
             }
         }
+    }
+
+    /// The ids a posting's handles name, in id order.
+    fn ids_of(&self, handles: &[usize]) -> Vec<&RecordId> {
+        let mut ids: Vec<&RecordId> = handles
+            .iter()
+            .filter_map(|h| self.ids.get(*h)?.as_ref())
+            .collect();
+        ids.sort_unstable();
+        ids
     }
 
     /// The last seq applied, 0 before the first.
@@ -181,7 +236,7 @@ impl ExactIndex {
 
     /// A held record.
     pub fn doc(&self, id: &RecordId) -> Option<&Doc> {
-        self.docs.get(id)
+        self.docs.get(id).map(|held| &held.doc)
     }
 
     /// A term's id under this index's key.
@@ -189,10 +244,10 @@ impl ExactIndex {
         TermId::of(&self.key, term)
     }
 
-    /// The records of `scope` holding the term, or none when the scope
-    /// holds no such term. Nothing is created by a lookup.
-    pub fn lookup(&self, scope: &Scope, term: &TermId) -> Option<&BTreeSet<RecordId>> {
-        self.postings.get(scope)?.get(term)
+    /// The records of `scope` holding the term, in id order, or none when
+    /// the scope holds no such term. Nothing is created by a lookup.
+    pub fn lookup(&self, scope: &Scope, term: &TermId) -> Option<Vec<&RecordId>> {
+        Some(self.ids_of(self.postings.get(scope)?.get(term)?))
     }
 
     /// The index as bytes (section 2.3): the format line, the normaliser
@@ -202,7 +257,7 @@ impl ExactIndex {
     /// ASCII, every line ending in LF; no word appears, only term ids.
     pub fn bytes(&self) -> Vec<u8> {
         let mut out = header(self.seq);
-        for (id, d) in &self.docs {
+        for (id, Held { doc: d, .. }) in &self.docs {
             out.push_str(&format!(
                 "doc {} {} {} {} {} {}\n",
                 id.as_str(),
@@ -214,14 +269,14 @@ impl ExactIndex {
             ));
         }
         for (scope, rows) in &self.postings {
-            for (term, ids) in rows {
+            for (term, handles) in rows {
                 out.push_str(&format!(
                     "term {} {} {}",
                     scope.client,
                     scope.scope,
                     term.to_hex()
                 ));
-                for id in ids {
+                for id in self.ids_of(handles) {
                     out.push(' ');
                     out.push_str(id.as_str());
                 }

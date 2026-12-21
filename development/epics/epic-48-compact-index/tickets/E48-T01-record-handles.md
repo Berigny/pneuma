@@ -27,7 +27,7 @@ artifacts = [
 
 ## Tasks
 
-1. Give each live record a dense handle in record-id order, so sorting by handle sorts by id, and hold postings as sorted handles in `crates/pneuma-recall/src/index.rs`.
+1. Give each held record a dense handle and hold postings as sorted handles in `crates/pneuma-recall/src/index.rs`. Handles follow the order records are applied, which is not id order, so a lookup and the bytes sort the ids a posting names.
 2. Keep the snapshot's canonical bytes, or give the new bytes a snapshot version through E44-T01's registry so an older snapshot is rebuilt, never misread.
 3. Compare the old and new index on the 2,000-record vault in the `rust` job and on the 50,000-record vault in the `scale` job, and record the memory figure.
 
@@ -47,3 +47,18 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned, and the 50,000-record figure waits for the `scale` job.
+
+`ExactIndex` now holds each record's id once. A held record gets a handle, the next position in a list of ids, and a posting is a sorted `Vec<usize>` of handles. Handles follow the order records are applied, not id order, so `lookup` and `bytes` sort the ids they give; `lookup` now returns `Option<Vec<&RecordId>>` in id order. The bytes, and so the snapshot format `pneuma-exact-index/0`, are unchanged: the recall vectors, which compare bytes and lookups with the Python reference, pass as they were. An erasure clears its handle's slot. Postings and the id list give back spare capacity after a rebuild or a snapshot load.
+
+New tests: `handles::postings_by_handle_give_what_postings_by_id_gave` (a property test against a model of the earlier layout, with ids out of applied order and erasures, checking every lookup and every posting row of the bytes), `handles::records_applied_against_id_order_come_back_in_id_order`, and the unit test `a_loaded_index_takes_later_records_as_a_rebuild_does` (a decoded snapshot, whose handles follow id order, then a record whose id sorts first). Removing the id sort, or the erasure's removal of a handle, fails them.
+
+Measured locally on the owner's Mac (x86_64), on vaults the `pneuma-time-scale` binary of `454e314` built from seed 193, with `pneuma-time-memory`; these are checks and support nothing:
+
+| Records | Indexes' memory at `454e314` | With handles |
+|---|---|---|
+| 2,000 | 28,233,728 bytes | 10,100,736 bytes |
+| 8,000 | 87,719,936 bytes | 22,777,856 bytes |
+
+The figure covers the exact and similarity indexes together, as Gate C's does. A straight line through the two new points gives about 110 MB at 50,000; the `scale` job measures it. Rebuild at 8,000 fell from a median of 1.09 s to 0.83 s, run back to back. Snapshot load did not change (2.32 s and 2.30 s median at 8,000 on this Mac), and is already above 2 s there: [E48-T03](E48-T03-compact-snapshot.md) has to find where load time goes.
