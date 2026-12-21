@@ -25,6 +25,7 @@ checks = [
   { command = "cargo clippy --locked -p pneuma-state --test layered -- -D warnings", by = "local" },
   { command = "cargo test --locked -p pneuma-state --test layered --test generated --test vectors --test props", by = "local" },
   { command = "cargo test --locked --release -p pneuma-state --test layered --test generated --test vectors --test props", by = "local" },
+  { command = "cargo test --locked --release -p pneuma-state --test layered --test generated --test vectors", by = "local", note = "Combined tree 572681bce87bb49dac3bc421a32352a67144dbd0 from E44-T03 28ea1a14a79697183cc514fdec390b7d2c66490c and E09-T07 b9588c989081ef39c98015e3f61df037fcbcf35c. Passed 8 layered, 3 generated and 7 vector tests. The report parser confirmed all three planned case IDs after normalizing the Windows test binary paths to the CI path format." },
   { command = "cargo test --locked -p pneuma-state --test layered e44_t03_a_thin_record_wakes_at_the_rolloff_boundary -- --exact", by = "local", note = "With the wake-up delayed, failed the view comparison at seq 8." },
   { command = "cargo test --locked -p pneuma-state --test layered e44_t03_mixed_history_matches_fresh_recount_at_every_prefix -- --exact", by = "local", note = "With only the first fade tick scheduled, failed the view comparison at rotation 0, seq 250." },
   { command = "python3 -I development/tools/plan_walk.py --no-hence --offline --strict development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
