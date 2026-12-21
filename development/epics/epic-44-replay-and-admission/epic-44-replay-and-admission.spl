@@ -120,4 +120,8 @@
 
 (claims agent:engineer
   :at "2026-12-21T08:24:42Z"
+  (given completed-format-inventory))
+
+(claims agent:engineer
+  :at "2026-12-21T08:24:42Z"
   (given completed-admission-cases))
