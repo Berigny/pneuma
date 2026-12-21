@@ -2138,3 +2138,20 @@ file = "crates/pneuma-capture/src/capturer/gaps.rs"
 old = "after: m.after.as_ref().and_then(|a| session.turns.get(a)).cloned(),"
 new = "after: None,"
 test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+# E44-T03 repeats two scheduler mutations with the focused boundary and
+# mixed-history tests.
+
+[[mutant]]
+name = "state: a Thin record misses its roll-off wake-up (E44-T03)"
+file = "crates/pneuma-state/src/layers.rs"
+old = "if at > now.0 {"
+new = "if at >= now.0 {"
+test = { package = "pneuma-state", target = "layered", name = "e44_t03_a_thin_record_wakes_at_the_rolloff_boundary" }
+
+[[mutant]]
+name = "state: an Established record misses its second fade tick (E44-T03)"
+file = "crates/pneuma-state/src/layers.rs"
+old = "multiple_from(start.max(1).max(age.saturating_add(1)), every)"
+new = "multiple_from(start.max(1), every)"
+test = { package = "pneuma-state", target = "layered", name = "e44_t03_mixed_history_matches_fresh_recount_at_every_prefix" }
