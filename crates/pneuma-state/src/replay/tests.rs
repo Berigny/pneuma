@@ -4,7 +4,9 @@
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
-use pneuma_profile::MemFactLog;
+use std::cell::Cell;
+
+use pneuma_profile::{Content, MemFactLog};
 
 use super::*;
 
@@ -121,6 +123,57 @@ impl FactLog for Items<'_> {
     }
 }
 
+struct CountedReads<'a> {
+    facts: Items<'a>,
+    reads: Cell<usize>,
+}
+
+impl FactLog for CountedReads<'_> {
+    fn upto(&self, at: Seq) -> &[LogItem] {
+        self.reads.set(self.reads.get() + 1);
+        self.facts.upto(at)
+    }
+
+    fn by_id(&self, id: &RecordId) -> Option<&LogItem> {
+        self.facts.by_id(id)
+    }
+}
+
+#[test]
+fn a_clean_log_folds_once_and_a_repaired_event_uses_the_original_fold() {
+    let items = common::log(&common::session("H1-spine"));
+    let at = items.last().unwrap().seq;
+    let counted = CountedReads {
+        facts: Items(&items),
+        reads: Cell::new(0),
+    };
+    let shipped = common::shipped();
+    let (_, findings) = fold_and_verify_written(&counted, at, shipped).unwrap();
+    assert!(findings.is_empty());
+    assert_eq!(counted.reads.get(), 1);
+
+    let mut edited = items;
+    let grade = edited
+        .iter_mut()
+        .find(|item| item.record.kind == Kind::Grade)
+        .unwrap();
+    let Content::Inline(Data::Map(fields)) = &mut grade.record.content else {
+        panic!("grade has inline fields");
+    };
+    let Some(Data::Map(counts)) = fields.get_mut("counts") else {
+        panic!("grade has counts");
+    };
+    let linked = counts["linked"].as_text().unwrap().parse::<u64>().unwrap();
+    counts.insert("linked".into(), Data::decimal(linked + 1));
+    grade.id = seal(&grade.record).unwrap().0;
+    let at = grade.seq;
+    let facts = Items(&edited);
+    let original = State::as_of(&facts, at, shipped).unwrap();
+    let (state, findings) = fold_and_verify_written(&facts, at, shipped).unwrap();
+    assert!(!findings.is_empty());
+    assert_eq!(state, original);
+}
+
 #[test]
 fn indexed_replay_matches_prefix_scans_at_every_cut() {
     for file in ["sessions.json", "refused.json"] {
@@ -215,12 +268,36 @@ fn written_replay_counts_index_work_instead_of_inspecting_prefixes() {
         assert!(scan.lookups > 0);
         assert_eq!(index.work, scan.lookups + scan.due_events);
         assert!(index.work <= 2 * len, "index inspected {}", index.work);
+        assert!(index.due.is_empty());
         assert!(
             scan.prefix_items > 2 * len,
             "reference inspected {}",
             scan.prefix_items
         );
     }
+}
+
+#[test]
+fn an_event_reading_its_own_seq_leaves_no_cached_due_events() {
+    let mut items = common::log(&common::session("H1-spine"));
+    let grade = items
+        .iter_mut()
+        .find(|item| item.record.kind == Kind::Grade)
+        .unwrap();
+    let at = grade.seq;
+    let mut stamp = RunStamp::from_data(&grade.record.data).unwrap();
+    stamp.read = at;
+    grade.record.data = stamp.to_data();
+    grade.id = seal(&grade.record).unwrap().0;
+
+    let mut index = EarlierEvents::default();
+    let judge = Judge {
+        shipped: common::shipped(),
+        without: None,
+    };
+    let actual = written_indexed(&Items(&items), at, &judge, &mut index).unwrap();
+    assert_eq!(actual.findings[0].field, "data.read");
+    assert!(index.due.is_empty());
 }
 
 #[test]

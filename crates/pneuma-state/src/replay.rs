@@ -333,7 +333,7 @@ fn written_indexed(
         if id != item.id {
             renamed.insert(item.id.clone(), id.clone());
         }
-        as_logged &= id == item.id && folded == item.record;
+        as_logged &= folded == item.record;
         fold.apply(&LogItem {
             seq: item.seq,
             received_at: item.received_at,
@@ -442,11 +442,10 @@ fn sealed(rec: &Record, seq: u64) -> Result<RecordId, Refusal> {
 /// record: a link proposal, which the idle pass writes, or a link whose
 /// stamp names no set (contract, reading 41).
 fn run_event(rec: &Record) -> Option<Option<RunStamp>> {
+    let stamp = RunStamp::from_data(&rec.data);
     match rec.kind {
-        Kind::Grade => Some(RunStamp::from_data(&rec.data)),
-        Kind::Link => RunStamp::from_data(&rec.data)
-            .filter(|stamp| !stamp.rules.is_empty())
-            .map(Some),
+        Kind::Grade => Some(stamp),
+        Kind::Link if stamp.as_ref().is_some_and(|s| !s.rules.is_empty()) => Some(stamp),
         _ => None,
     }
 }
