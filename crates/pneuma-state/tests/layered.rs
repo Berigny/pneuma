@@ -4,6 +4,9 @@
 //! and does not grow with the log. The work is counted, never timed. A long
 //! log is made of the scripted sessions laid end to end, one period apart,
 //! each with its own ids, keys and content hashes.
+//!
+//! E44-T03 compares mixed histories with a fresh recount at each prefix,
+//! including log reopens and decay boundaries.
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -12,9 +15,11 @@ mod common;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use common::{log, session, shipped};
+use common::{fact_log, log, session, shipped};
+use pneuma_grade::RecallState;
 use pneuma_profile::{
-    seal, Content, Data, Kind, LogItem, Period, RecordId, RunStamp, Seq, Timestamp, PERIOD_SECS,
+    deterministic_at, period_of, seal, Actor, Content, Data, Kind, LogItem, Period, Record,
+    RecordId, RunStamp, Seq, Timestamp, PERIOD_SECS,
 };
 use pneuma_state::{Counted, Order, State};
 
@@ -101,6 +106,47 @@ fn later(t: Timestamp, secs: i64) -> Timestamp {
     }
 }
 
+/// Give a fixture item its own keys, prevs, seq and time in the mixed log.
+/// A run keeps its rule and model versions and reads at the moved seq.
+fn remap_record(
+    r: &Record,
+    ids: &BTreeMap<String, String>,
+    tile: u64,
+    shift: impl Fn(Timestamp) -> Timestamp,
+    read_seq: impl FnOnce(Seq) -> Seq,
+    periods: i64,
+) -> Record {
+    let mut r = r.clone();
+    let at = pneuma_evidence::time::parse(&r.at).unwrap();
+    r.at = deterministic_at(shift(at), &[]);
+    r.subject.key = remap(&r.subject.key, ids, tile);
+    if let Actor::Agent { id, .. } = &mut r.actor {
+        let session = id.strip_prefix("agent:").unwrap();
+        *id = format!("agent:{}", remap(session, ids, tile));
+    }
+    r.prev = r
+        .prev
+        .iter()
+        .map(|p| RecordId::parse(&ids[p.as_str()]).unwrap())
+        .collect();
+    r.content = match &r.content {
+        Content::Blob { hash } => Content::Blob {
+            hash: remap(hash, ids, tile),
+        },
+        Content::Inline(d) => Content::Inline(remap_data(d, ids, tile)),
+        other => other.clone(),
+    };
+    r.data = match RunStamp::from_data(&r.data) {
+        Some(mut stamp) => {
+            stamp.read = read_seq(stamp.read);
+            stamp.period = Period(stamp.period.0 + periods);
+            stamp.to_data()
+        }
+        None => remap_data(&r.data, ids, tile),
+    };
+    r
+}
+
 /// The sessions laid end to end, `n` tiles in all: tile `k` moved `k`
 /// periods on, its seqs after the last tile's, its stamps read at the
 /// moved seq and period, every key and hash its own, and every id the
@@ -110,46 +156,269 @@ fn long_log(n: u64) -> Vec<LogItem> {
     let mut out: Vec<LogItem> = Vec::new();
     for k in 0..n {
         let tile = &sessions[usize::try_from(k).unwrap() % sessions.len()];
-        let shift = i64::try_from(k).unwrap() * PERIOD_SECS;
+        let periods = i64::try_from(k).unwrap();
+        let shift = |t| later(t, periods * PERIOD_SECS);
         let base = out.last().map_or(0, |i| i.seq.0);
         let mut ids: BTreeMap<String, String> = BTreeMap::new();
         for item in tile {
-            let mut r = item.record.clone();
-            let at = pneuma_evidence::time::parse(&r.at).unwrap();
-            let at = pneuma_evidence::time::format_secs(at.secs + shift);
-            r.at = at.replace('Z', ".000Z");
-            r.subject.key = remap(&r.subject.key, &ids, k);
-            r.prev = r
-                .prev
-                .iter()
-                .map(|p| RecordId::parse(&ids[p.as_str()]).unwrap())
-                .collect();
-            r.content = match &r.content {
-                Content::Blob { hash } => Content::Blob {
-                    hash: remap(hash, &ids, k),
-                },
-                Content::Inline(d) => Content::Inline(remap_data(d, &ids, k)),
-                other => other.clone(),
-            };
-            r.data = match RunStamp::from_data(&r.data) {
-                Some(mut stamp) => {
-                    stamp.read = Seq(stamp.read.0 + base);
-                    stamp.period = Period(stamp.period.0 + i64::try_from(k).unwrap());
-                    stamp.to_data()
-                }
-                None => remap_data(&r.data, &ids, k),
-            };
+            let r = remap_record(&item.record, &ids, k, shift, |s| Seq(s.0 + base), periods);
             let (id, _) = seal(&r).unwrap();
             ids.insert(item.id.to_string(), id.to_string());
             out.push(LogItem {
                 seq: Seq(item.seq.0 + base),
-                received_at: later(item.received_at, shift),
+                received_at: shift(item.received_at),
                 id,
                 record: r,
             });
         }
     }
     out
+}
+
+const MIXED_CASES: [&str; 9] = [
+    "H17-chain",
+    "H19-contradiction",
+    "H25-link-moved",
+    "H30-expiry",
+    "H37-later-witness",
+    "H42-linked-then-erased",
+    "H55-cleared-turn",
+    "H58-resume-counts-with-parent",
+    "H61-withdrawn-turn",
+];
+const START_AGES: [i64; MIXED_CASES.len()] = [0, 0, 1, 2, 6, 7, 13, 14, 21];
+
+/// An idle event that advances the head without naming any graded record.
+fn idle_at(template: &Record, seq: Seq, at: Timestamp) -> LogItem {
+    let mut record = template.clone();
+    record.at = deterministic_at(at, &[]);
+    record.subject.key = mixed(&record.subject.key, seq.0);
+    let (id, _) = seal(&record).unwrap();
+    LogItem {
+        seq,
+        received_at: at,
+        id,
+        record,
+    }
+}
+
+/// Keep H28's original writes and advance its clock around the boundaries.
+/// Merge the other sessions by received time at a rotating selection of
+/// start ages. The millisecond offset keeps each original batch together
+/// and distinct from other batches at that second.
+fn mixed_history(rotation: usize, split_grade_write: bool) -> (Vec<LogItem>, RecordId) {
+    let mut fade = log(&session("H28-fade"));
+    let idle = fade[19].record.clone();
+    fade.truncate(19);
+    if split_grade_write {
+        // Split the final, two-grade write into two batches in the same
+        // period. Both grades still read at the same earlier seq.
+        assert_eq!(fade[17].received_at, fade[18].received_at);
+        assert_eq!(fade[17].record.kind, Kind::Grade);
+        assert_eq!(fade[18].record.kind, Kind::Grade);
+        fade[18].received_at.nanos += 25_000_000;
+    }
+    let written = period(&fade[8]);
+    for age in [1, 2, 7, 14, 21, 210] {
+        let boundary = (written + age) * PERIOD_SECS;
+        for at in [
+            Timestamp {
+                secs: boundary - 1,
+                nanos: 999_000_000,
+            },
+            Timestamp {
+                secs: boundary,
+                nanos: 0,
+            },
+        ] {
+            fade.push(idle_at(&idle, Seq(fade.last().unwrap().seq.0 + 1), at));
+        }
+    }
+    let fade_source = fade[8].id.clone();
+    let tiles: Vec<_> = std::iter::once(fade)
+        .chain(MIXED_CASES.iter().map(|name| log(&session(name))))
+        .collect();
+    let mut ordered = Vec::new();
+    for (tile, items) in tiles.iter().enumerate() {
+        let periods = if tile == 0 {
+            0
+        } else {
+            START_AGES[(tile - 1 + rotation) % START_AGES.len()]
+        };
+        let shift = move |t: Timestamp| {
+            let nanos = t.nanos + u32::try_from(tile).unwrap() * 1_000_000;
+            assert!(
+                nanos < 1_000_000_000,
+                "fixture offset must stay within its second"
+            );
+            Timestamp {
+                secs: t.secs + periods * PERIOD_SECS,
+                nanos,
+            }
+        };
+        ordered.extend(
+            items
+                .iter()
+                .map(|i| (shift(i.received_at), tile, periods, shift, i)),
+        );
+    }
+    ordered.sort_by_key(|(time, _, _, _, item)| (time.secs, time.nanos, item.seq));
+
+    let mut ids = vec![BTreeMap::new(); tiles.len()];
+    let mut seqs = vec![BTreeMap::new(); tiles.len()];
+    let mut out = Vec::with_capacity(ordered.len());
+    for (received_at, tile, periods, shift, item) in ordered {
+        let seq = Seq(u64::try_from(out.len()).unwrap() + 1);
+        let record = remap_record(
+            &item.record,
+            &ids[tile],
+            u64::try_from(tile).unwrap(),
+            shift,
+            |read| seqs[tile][&read],
+            periods,
+        );
+        let (id, _) = seal(&record).unwrap();
+        ids[tile].insert(item.id.to_string(), id.to_string());
+        seqs[tile].insert(item.seq, seq);
+        out.push(LogItem {
+            seq,
+            received_at,
+            id,
+            record,
+        });
+    }
+    (out, RecordId::parse(&ids[0][fade_source.as_str()]).unwrap())
+}
+
+fn due_bytes(state: &State) -> Vec<Vec<u8>> {
+    state
+        .due_events(state.head_period().unwrap())
+        .unwrap()
+        .iter()
+        .map(|event| seal(event).unwrap().1)
+        .collect()
+}
+
+fn same_prefix(layered: &State, scratch: &State, expected_due: &[Vec<u8>], label: &str) {
+    let seq = scratch.head();
+    assert_eq!(
+        layered.records().len(),
+        scratch.records().len(),
+        "{label} at {seq}"
+    );
+    for (actual, expected) in layered.records().iter().zip(scratch.records()) {
+        assert_eq!(actual, expected, "{label} at seq {seq}");
+    }
+    assert_eq!(layered.made(), scratch.made(), "{label} at seq {seq}");
+    assert!(
+        layered == scratch,
+        "{label} at seq {seq}: log, grade history or moves"
+    );
+    assert!(
+        due_bytes(layered) == expected_due,
+        "{label} at seq {seq}: ordered due event bytes differ"
+    );
+}
+
+#[test]
+fn e44_t03_mixed_history_matches_fresh_recount_at_every_prefix() {
+    let sh = shipped();
+    for (rotation, split_grade_write) in [(0, false), (2, false), (5, true), (7, true)] {
+        let (items, fade) = mixed_history(rotation, split_grade_write);
+        let log = fact_log(&items);
+        let same_batch = |i: usize| items[i - 1].received_at == items[i].received_at;
+        let cuts = [
+            (items.len() / 3..items.len())
+                .find(|&i| !same_batch(i))
+                .unwrap(),
+            (2 * items.len() / 3..items.len())
+                .find(|&i| same_batch(i))
+                .unwrap(),
+        ];
+        let mut layered = State::new(sh);
+        let mut scratch = State::scratch(sh);
+        let mut resumed = None;
+        let label = format!("mixed rotation {rotation}");
+        let resumed_label = format!("{label}, reopened");
+        for (i, item) in items.iter().enumerate() {
+            if cuts.contains(&i) {
+                // Reopen from the fact log at the cut, including within a
+                // single stored write batch, then continue with its suffix.
+                let reopened = State::as_of(&log, scratch.head(), sh).unwrap();
+                same_prefix(&reopened, &scratch, &due_bytes(&scratch), &resumed_label);
+                resumed = Some(reopened);
+            }
+            for state in [&mut layered, &mut scratch] {
+                state.apply(item).unwrap_or_else(|e| panic!("{label}: {e}"));
+            }
+            let expected_due = due_bytes(&scratch);
+            same_prefix(&layered, &scratch, &expected_due, &label);
+            if let Some(state) = &mut resumed {
+                state.apply(item).unwrap();
+                same_prefix(state, &scratch, &expected_due, &resumed_label);
+            }
+            // H28's clock probes use either the exact start or the last
+            // millisecond of a period. Its Established turn is never named
+            // again, so every seventh period must count even after fading.
+            if item.record.kind == Kind::IdleRun
+                && matches!(item.received_at.nanos, 0 | 999_000_000)
+            {
+                let turn = layered.record(&fade).unwrap();
+                let age = period(item) - turn.written.0;
+                assert_eq!(
+                    turn.ticks,
+                    u64::try_from(age / 7).unwrap(),
+                    "{label} at age {age}"
+                );
+                let expected_state = if age < 21 {
+                    RecallState::In
+                } else {
+                    RecallState::Faded
+                };
+                assert_eq!(turn.state, expected_state, "{label} at age {age}");
+            }
+        }
+    }
+}
+
+#[test]
+fn e44_t03_a_thin_record_wakes_at_the_rolloff_boundary() {
+    let sh = shipped();
+    let items = log(&session("H29-roll-off"));
+    let turn = &items[2];
+    let boundary = (period(turn) + 1) * PERIOD_SECS;
+    let just_before = idle_at(
+        &items[6].record,
+        Seq(7),
+        Timestamp {
+            secs: boundary - 1,
+            nanos: 999_000_000,
+        },
+    );
+    let at_boundary = idle_at(
+        &items[6].record,
+        Seq(8),
+        Timestamp {
+            secs: boundary,
+            nanos: 0,
+        },
+    );
+    let mut layered = State::new(sh);
+    let mut scratch = State::scratch(sh);
+    for item in items[..6].iter().chain([&just_before, &at_boundary]) {
+        layered.apply(item).unwrap();
+        scratch.apply(item).unwrap();
+        let expected_due = due_bytes(&scratch);
+        same_prefix(&layered, &scratch, &expected_due, "thin roll-off");
+        if item.seq == just_before.seq {
+            assert_eq!(layered.record(&turn.id).unwrap().state, RecallState::In);
+            assert!(expected_due.is_empty());
+        }
+    }
+    assert_eq!(
+        layered.record(&turn.id).unwrap().state,
+        RecallState::RolledOff
+    );
 }
 
 /// Each item's work as the fold takes it, folded one item at a time. At
@@ -184,7 +453,7 @@ fn most(counts: &[[usize; 7]]) -> [usize; 7] {
 
 /// A period's item.
 fn period(i: &LogItem) -> i64 {
-    pneuma_profile::period_of(i.received_at).0
+    period_of(i.received_at).0
 }
 
 /// T27: over sixty periods of sessions, the most work any one item does
