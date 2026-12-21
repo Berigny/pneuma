@@ -247,6 +247,15 @@ jobs:
       # owner's Claude Code login and never run here (spikes/clients).
       - name: The client probe's tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v
+      # E47-T01: the synthetic person, outside the workspace with its own
+      # lock file and no dependencies. Its tests run the Python reference
+      # and compare bytes; the reference then checks its own output against
+      # golden.txt. Synthetic data only, and nothing reaches the network
+      # (spikes/assistant-eval/README.md).
+      - name: The synthetic person's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test person
+      - name: The synthetic person's Python reference against golden.txt
+        run: python3 -I tools/test_report.py run python3 -I spikes/assistant-eval/ref/person.py --seed 47 --check
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.
