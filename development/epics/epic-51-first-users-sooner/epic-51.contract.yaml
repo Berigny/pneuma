@@ -1,0 +1,31 @@
+contract_id: epic-51-first-users-sooner
+version: 0.1.0
+epic: PNEUMA-EPIC-51
+name: "A first user sooner"
+scope: "Put a thin local build in front of a few people sooner, with plain provenance wording, and lighten process for code outside the trust core, each only by the owner's decision."
+goals:
+  - "Either the owner has declined an early trial, or a recorded trial has run with its scope, exclusions and second-week return; and the process split is decided either way."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "E51-T01 has no dependency inside or outside this plan."
+  - "E51-T02 requires E51-T01."
+  - "E51-T03 requires E51-T01, E51-T02, E09-T99 accepted."
+  - "E51-T04 requires E51-T03."
+  - "E51-T05 has no dependency inside or outside this plan."
+  - "E51-T99 requires E51-T01, E51-T02, E51-T03, E51-T04, E51-T05."
+rules:
+  - RULE-51-01: "The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back."
+  - RULE-51-02: "A contract lists what is shown first, the quote, the source client and date, the standing and any taint warning, each mapped to the design's grades and labels, with codes, rule hashes, proofs and overturn conditions behind a detail view, and every word passes the leak scan."
+  - RULE-51-03: "A local build of hook capture, the vault, MCP recall and `brief://` over stdio, and a minimal record view installs, uninstalls and erases on a clean Mac, passes the `no-network` job, and is the exact revision the trial uses."
+  - RULE-51-04: "The trial's participant count, dates, questions and second-week return are recorded with none of their content in the repository, and each problem is filed against its owning epic."
+  - RULE-51-05: "The owner's decision says whether code outside the evidence store, vault, rule engine, grades, verifier and scan may close tickets on batched records at a milestone, and which CI path rules enforce the split. The trust core keeps every current check."
+  - RULE-51-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A trial build sends data off the machine, any participant's conversations reach the repository, or a process change lowers the checks on the evidence store, vault, rule engine, grades, verifier or scan."
+handoff: "Give E23, E24 and E27 the trial's findings and the plain wording. Give `development/INITIATION.md` and CI the process decision if it is approved."

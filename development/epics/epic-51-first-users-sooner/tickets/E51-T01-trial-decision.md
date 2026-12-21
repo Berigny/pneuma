@@ -1,0 +1,46 @@
+# E51-T01 · Decide whether a thin build goes to a few people early
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:trial-decision"
+context = "epic-51"
+goal = "Roadmap recommendation and second audit section 3.3. Decide whether a thin build goes to a few people early."
+path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
+
+[[claim]]
+id = "rule-51-01"
+says = "The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back."
+artifacts = [
+  { path = "docs/decisions.md" }
+]
+```
+
+## Summary
+
+**Role** reviewer. **Depends on** none.
+
+**Origin** Roadmap recommendation and second audit section 3.3. Read the [contract](../epic-51.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
+
+## Tasks
+
+1. Put the proposal, the risks and the roadmap's reasons for waiting to the owner.
+2. Record the decision and assert `early-trial-approved` once it is in `docs/decisions.md`.
+
+## Acceptance criteria
+
+- [ ] RULE-51-01. The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back.
+
+## Verification
+
+```sh
+hence query explain ready-trial-decision development/epics/epic-51-first-users-sooner/epic-51-first-users-sooner.spl
+hence task assert '(given early-trial-approved)' development/epics/epic-51-first-users-sooner/epic-51-first-users-sooner.spl --agent reviewer --task trial-decision
+```
+
+Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before putting the question. Record the owner's words in `docs/decisions.md` and pin this record at the commit that adds them. A decision is not evidence that anything works: the tickets it unblocks carry that.
+
+## Result
+
+Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.

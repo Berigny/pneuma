@@ -4,6 +4,20 @@ Start with the [roadmap](../roadmap.md) and [ticket procedure](../INITIATION.md)
 
 The two groups above the app establish the evidence required for the first slice. Work within each group follows the SPL dependencies. A reviewer accepts each incoming handoff. Read a ticket's record before relying on its claims.
 
+## Priority work from the second audit
+
+Planned on 2026-12-21. See the roadmap's [section 0](../roadmap.md#0-priority-work-from-the-second-audit) for the order and the audit's disposition. Decision tickets need the owner.
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [47 · Long-lived assistant eval](epic-47-assistant-eval/README.md) | E47-T01 now. E47-T04 needs E15 and E16. | Each question of the proposal answered with numbers for the vault and three baselines, rerunnable from its seed. |
+| [48 · Compact exact index for Gate C](epic-48-compact-index/README.md) | E48-T01 now. Hands to E09-T03. | Index memory at most 300 MB at 50,000 records, with recall byte-equal and the snapshot loading within 2 s. |
+| [49 · Capture-card reliability](epic-49-capture-card-reliability/README.md) | The owner's decision on folding repeats. | Each host's single-capture rate recorded against 95% after folding and the post-turn check. |
+| [50 · Browser capture with no network](epic-50-browser-capture/README.md) | The owner's decision to explore. | A recorded decision on an extension capture path from synthetic spikes. |
+| [51 · A first user sooner](epic-51-first-users-sooner/README.md) | Owner decisions on an early trial and on process tiers. The build also needs E09. | A trial run or declined, and the process split decided. |
+| [52 · Lasting facts for a long-lived assistant](epic-52-lasting-facts/README.md) | E47-T03's findings and the owner's decision. | Each prototype tested and measured by Epic 47, with the owner's decision on which move to the product. |
+| [53 · Durability across years and devices](epic-53-durable-across-years/README.md) | The owner's decision. | A recorded decision on an external timestamp service and on sync before accounts, from offline-verified spikes. |
+
 ## Restore scale and check evidence
 
 | Epic | Entry | Exit check |

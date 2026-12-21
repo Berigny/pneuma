@@ -1,0 +1,26 @@
+contract_id: epic-50-browser-capture
+version: 0.1.0
+epic: PNEUMA-EPIC-50
+name: "Browser capture with no network"
+scope: "Find out whether a browser extension with a local native host can capture claude.ai and ChatGPT replies with no network, and with what standing, before any change to the first slice."
+goals:
+  - "The owner has a recorded decision on whether the extension becomes a capture path, its standing against paste and its phase, from spikes that show the framing, the size limits and the two copies agreeing on a synthetic page."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E50-T01 has no dependency inside or outside this plan."
+  - "E50-T02 requires E50-T01."
+  - "E50-T03 requires E50-T02."
+  - "E50-T99 requires E50-T01, E50-T02, E50-T03."
+rules:
+  - RULE-50-01: "The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow."
+  - RULE-50-02: "A host on standard input and output reads and writes length-prefixed frames, refuses oversized, truncated and malformed frames, works in binary mode on each platform, and makes no network call, shown in the `no-network` job."
+  - RULE-50-03: "On a synthetic local page, the extension reads the completed reply from the response and from the rendered text, the two copies are compared as the design compares witnesses, and the host hands both to a test vault. No real site or account is used."
+  - RULE-50-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. The native host or the vault opens a network connection, the extension reads pages beyond the sites the decision names, or a capture gets standing above paste without the decision granting it."
+handoff: "Give E26 or E31 the spike results and the decision. E37's relay stays as planned unless the decision replaces it."

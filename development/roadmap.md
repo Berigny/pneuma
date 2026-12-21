@@ -2,9 +2,32 @@
 
 Baseline [4357604](https://github.com/Berigny/pneuma/tree/4357604) · [Next tickets](status.md) · [Epic index](epics/README.md) · [Archive](archive/README.md) · [Working procedure](INITIATION.md)
 
-**Recommendation.** Keep the 50,000-record target. Establish replay, durability and evidence quality before freezing behaviour. Require an independent check of the frozen revision and selected clients before starting the production app. Then ship the local Mac slice before expanding automatic categories, platforms or hosted features.
+**Recommendation.** Keep the 50,000-record target. Establish replay, durability and evidence quality before freezing behaviour. Require an independent check of the frozen revision and selected clients before starting the production app. Then ship the local Mac slice before expanding automatic categories, platforms or hosted features. On 2026-12-21 the owner made the second audit's recommendations priority work: [section 0](#0-priority-work-from-the-second-audit).
 
 The [audit](../docs/audit.md) guides the questions. Its author reports partial source access. Some formulae and algorithms are missing, and some benchmark results have no reproducible inputs. Use the [design](../docs/design.md), [foundation](../docs/foundation.md), [decisions](../docs/decisions.md) and pinned tests to resolve them. None of the proposed thresholds or new rule semantics is an owner decision.
+
+## 0. Priority work from the second audit
+
+A second audit, received on 2026-12-21, proposes how to clear Gate C and capture reach sooner and how pneuma could become a long-lived assistant's memory. Its text is not in the repository: it uses internal terms and model names that the scan refuses. Most of its figures come from its author's own models, not from runs of this repository. The epics below measure them. None of its thresholds, rule semantics, capture paths or process changes is an owner decision until a decision ticket records one.
+
+| Order | Work and dependencies | Why it comes first |
+|---|---|---|
+| P1 | [E48-T01](epics/epic-48-compact-index/tickets/E48-T01-record-handles.md) and [E47-T01](epics/epic-47-assistant-eval/tickets/E47-T01-synthetic-person.md) start now. E09-T03 waits for [Epic 48](epics/epic-48-compact-index/README.md)'s handoff. | Index memory is Gate C's only measured miss. The eval measures before anything is built for it. |
+| P2 | The owner takes [E49-T01](epics/epic-49-capture-card-reliability/tickets/E49-T01-fold-decision.md), [E50-T01](epics/epic-50-browser-capture/tickets/E50-T01-extension-decision.md), [E51-T01](epics/epic-51-first-users-sooner/tickets/E51-T01-trial-decision.md), [E51-T05](epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md) and [E53-T01](epics/epic-53-durable-across-years/tickets/E53-T01-durability-decision.md). | Each changes a standing plan, a capture path or a rule. A declined decision withdraws the tickets that wait on it. |
+| P3 | [Epic 49](epics/epic-49-capture-card-reliability/README.md) after its decision. [E47-T02](epics/epic-47-assistant-eval/tickets/E47-T02-eval-harness.md) and [E47-T03](epics/epic-47-assistant-eval/tickets/E47-T03-first-run.md). | The capture card is below 95%, and the first run gives Epic 52 its findings. |
+| P4 | [Epic 52](epics/epic-52-lasting-facts/README.md) after E47-T03. [E51-T03](epics/epic-51-first-users-sooner/tickets/E51-T03-trial-build.md) after E09. [E47-T04](epics/epic-47-assistant-eval/tickets/E47-T04-full-run.md) after E15 and E16. The [Epic 50](epics/epic-50-browser-capture/README.md) and [Epic 53](epics/epic-53-durable-across-years/README.md) spikes after their decisions. | These need a finding, a gate or a decision first. |
+
+| Audit section | Disposition |
+|---|---|
+| 1, baseline | Matches the workspace's lints, formats and CI. No action. |
+| 2, index memory and snapshot | [Epic 48](epics/epic-48-compact-index/README.md). The 50,000-record run at `fa99c75` measured 441,995,264 bytes. The audit's 487.8 MB, and its 40.5 MB after the change, are modelled. The cause it names, a record id copied into every posting, matches `ExactIndex`. Its 8-bit similarity vectors are E21's choice. |
+| 3.1, capture card | [Epic 49](epics/epic-49-capture-card-reliability/README.md). E19-T04's misses were six repeated calls and two answers given only in the call, not contention. A single writer is already the design's one ingester (E23) and E09-T08's work. The Desktop failure was the probe's two processes not sharing session ids, fixed at `b26440d`. |
+| 3.2, browser capture | [Epic 50](epics/epic-50-browser-capture/README.md), decision first. The design ships paste for claude.ai and ChatGPT. The export watcher is E31's import work. |
+| 3.3, early users, wording and process | [Epic 51](epics/epic-51-first-users-sooner/README.md), decisions first. The audit's 116 open tickets are the tickets without a record at the last baseline, out of 252. |
+| 4, derived facts and valid time | [E52-T02](epics/epic-52-lasting-facts/tickets/E52-T02-derived-facts.md) and [E52-T03](epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md), as candidates outside the shipped engine versions. |
+| 5, lasting facts, brief and paraphrase | [E52-T04 to T06](epics/epic-52-lasting-facts/README.md), measured by [Epic 47](epics/epic-47-assistant-eval/README.md). Similarity still only proposes. |
+| 6, timestamps and sync | [Epic 53](epics/epic-53-durable-across-years/README.md), decision first. E39 and E38 keep their place unless it changes them. |
+| 7 and 8, the eval | [Epic 47](epics/epic-47-assistant-eval/README.md), from the [proposal](../docs/proposed-assistant-eval.md). Its tickets replace the audit's sketch of an Epic 47. The audit's prototype results are not reproduced. A model-answer stage runs by hand only. |
 
 ## 1. Establish rigour
 

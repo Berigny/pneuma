@@ -15,6 +15,7 @@ entry_requirements:
   - "A reviewer accepts E04-T99 and records epic-04-handoff-accepted. E09-T01 is the root task inside this plan, so it gives no-deps-similar-test-model."
   - "Reviewers accept E07-T99 before E09-T02 and E08-T99 before E09-T03, and record epic-07-handoff-accepted and epic-08-handoff-accepted. Gate B's result is then in docs/decisions.md."
   - "E09-T09 takes E09-T02 and the E07 and E08 handoffs. E09-T03 takes E09-T09 along with E09-T07 and E09-T08 for the combined scale run."
+  - "E09-T03 also takes the E48-T99 handoff, recorded as epic-48-handoff-accepted, so the rerun measures the compact index against the 300 MB limit."
   - "The model comparison spike runs outside CI and the workspace, on synthetic text only."
 rules:
   - RULE-09-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."

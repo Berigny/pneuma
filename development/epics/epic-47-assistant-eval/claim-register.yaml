@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-47-01
+    epic: PNEUMA-EPIC-47
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A result cannot be reproduced from its seed and revision, a key was derived from the system under test, or a baseline was given less of the person's history than the vault."
+        mitigating_ticket: E47-T99
+    spl_overturn_rule: d-eval-not-reproducible
+    tickets: [E47-T01, E47-T02, E47-T03, E47-T04, E47-T05, E47-T99]

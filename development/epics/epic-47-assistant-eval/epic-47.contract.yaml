@@ -1,0 +1,31 @@
+contract_id: epic-47-assistant-eval
+version: 0.1.0
+epic: PNEUMA-EPIC-47
+name: "Long-lived assistant eval"
+scope: "Measure whether the vault can serve as a long-lived assistant's memory, against simple baselines, on a seeded synthetic person over simulated years, before any design change is proposed."
+goals:
+  - "A report answers each question of the proposal in docs/proposed-assistant-eval.md with numbers for the vault and each baseline, at a named revision, from a seed anyone can rerun. Every confirmed gap has its smallest synthetic case."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/proposed-assistant-eval.md"
+entry_requirements:
+  - "E47-T01 has no dependency inside or outside this plan."
+  - "E47-T02 requires E47-T01."
+  - "E47-T03 requires E47-T02."
+  - "E47-T04 requires E47-T03, E15-T99 accepted, E16-T99 accepted."
+  - "E47-T05 requires E47-T04."
+  - "E47-T99 requires E47-T01, E47-T02, E47-T03, E47-T04, E47-T05."
+rules:
+  - RULE-47-01: "The generator writes the same chats, events, probes and key for the same seed and parameters, in Rust and in a Python reference. Every fact kind, event kind, noise ratio and injection of the proposal is present, the key comes from the generator's fact table only, and nothing real is used."
+  - RULE-47-02: "Each probe runs against the vault, a plain similarity store, a recent window and a running profile, each given the same turns. The harness writes only ids, hashes and counts, and the same seed and revision give the same output."
+  - RULE-47-03: "The measures are reported at a named revision over at least one simulated year, labelled partial wherever recall in full or the idle pass is missing, with the smallest case for each reading of the proposal that the run confirms or refutes."
+  - RULE-47-04: "Every measure of the proposal is reported over five simulated years with its bounds, with recall time and index size per simulated year against Gate C's limits, and with the same results when a second client reads the vault over MCP."
+  - RULE-47-05: "Each reading of the proposal is confirmed or refuted with numbers and its smallest case. Each option names the ticket that would carry it, and no shipped rule, format or default changes."
+  - RULE-47-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A result cannot be reproduced from its seed and revision, a key was derived from the system under test, or a baseline was given less of the person's history than the vault."
+handoff: "Give E52-T01 the first run's findings and E52-T07 the harness. Give the owner the full report and its options."

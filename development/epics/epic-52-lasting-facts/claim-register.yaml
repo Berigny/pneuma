@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-52-01
+    epic: PNEUMA-EPIC-52
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A prototype changes stored bytes, lets similarity admit a fact, lets a tainted, withdrawn or erased record support a fact, or gives a result that cannot be replayed from the log."
+        mitigating_ticket: E52-T99
+    spl_overturn_rule: d-prototype-breaks-evidence
+    tickets: [E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07, E52-T99]

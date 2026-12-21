@@ -47,6 +47,7 @@
 (normally r-pending-epic-04-handoff-accepted agent-reviewer-available (not epic-04-handoff-accepted))
 (normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
 (normally r-pending-epic-08-handoff-accepted agent-reviewer-available (not epic-08-handoff-accepted))
+(normally r-pending-epic-48-handoff-accepted agent-reviewer-available (not epic-48-handoff-accepted))
 (normally r-pending-gate-c-recorded agent-reviewer-available (not gate-c-recorded))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
@@ -84,7 +85,7 @@
   (description "E09-T03 F6.3 Timing binaries, scale job and gate C")
   (acceptance "The measures of foundation 5.11, except the quote check, are within their limits, or within 3 times with gate C's amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment."))
 (normally r-ready-timings-and-gate-c
-  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load)
+  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load epic-48-handoff-accepted)
   ready-timings-and-gate-c)
 (normally r-assign-timings-and-gate-c-engineer
   (and ready-timings-and-gate-c agent-engineer-available)
@@ -168,7 +169,7 @@
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
+  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted epic-48-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
   epic-09-closure-ready)
 (meta r-closure
   (description "Epic 09 closes when every F6 task, gate C, the review facts and the two claims hold")

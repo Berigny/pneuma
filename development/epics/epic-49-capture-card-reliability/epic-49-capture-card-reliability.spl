@@ -1,0 +1,93 @@
+; PNEUMA-EPIC-49
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-49-01-reviewed.
+; Assert capture-fold-loses-answer on a demonstrated failure. Record claim-49-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-49")
+  (title "Capture-card reliability")
+  (description "Raise the capture card's single-capture rate towards the design's 95% by making repeated calls harmless and catching answers that miss the card, measured in each host.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-21")
+  (updated "2026-12-21")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-49-capture-card-reliability/epic-49.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-capture-fold-approved agent-reviewer-available (not capture-fold-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-49-01-reviewed agent-reviewer-available (not claim-49-01-reviewed))
+(normally r-pending-capture-fold-loses-answer agent-reviewer-available (not capture-fold-loses-answer))
+(normally r-pending-claim-49-01-remediation-verified agent-reviewer-available (not claim-49-01-remediation-verified))
+
+(given no-deps-fold-decision)
+(given task-fold-decision)
+(meta task-fold-decision
+  (description "E49-T01 Decide what the 95% measures when repeats fold")
+  (acceptance "The owner's decision in `docs/decisions.md` says whether a repeated call with the same session and text in one turn folds into one capture, what happens to a repeat with different text, and whether the rate counts stored captures or model calls."))
+(normally r-ready-fold-decision
+  (and task-fold-decision no-deps-fold-decision)
+  ready-fold-decision)
+(normally r-assign-fold-decision-reviewer
+  (and ready-fold-decision agent-reviewer-available)
+  assign-to-fold-decision-reviewer)
+
+(given task-fold-repeats)
+(meta task-fold-repeats
+  (description "E49-T02 Fold repeated calls in the probe and replay the recorded eval")
+  (acceptance "The probe folds repeats as decided, answering a repeat with the first capture's id, and a replay of the recorded eval's logs gives the folded rate. No fold joins different text unless the decision says so."))
+(normally r-ready-fold-repeats
+  (and task-fold-repeats completed-fold-decision capture-fold-approved)
+  ready-fold-repeats)
+(normally r-assign-fold-repeats-engineer
+  (and ready-fold-repeats agent-engineer-available)
+  assign-to-fold-repeats-engineer)
+
+(given task-post-turn-check)
+(meta task-post-turn-check
+  (description "E49-T03 Check after each turn that one capture landed")
+  (acceptance "In hosts with a post-turn hook, one check per turn finds a turn with no capture and records it as missed, or writes the displayed answer if the decision allows, never twice. Hosts without such a hook are listed as uncovered."))
+(normally r-ready-post-turn-check
+  (and task-post-turn-check completed-fold-decision capture-fold-approved)
+  ready-post-turn-check)
+(normally r-assign-post-turn-check-engineer
+  (and ready-post-turn-check agent-engineer-available)
+  assign-to-post-turn-check-engineer)
+
+(given task-host-rerun)
+(meta task-host-rerun
+  (description "E49-T04 Rerun the restatement eval in each host")
+  (acceptance "The 60-turn eval runs again in headless Claude Code and in Claude Desktop with the folding probe, and each host's rate and lower bound are recorded against 95%, with every miss classified."))
+(normally r-ready-host-rerun
+  (and task-host-rerun completed-fold-repeats completed-post-turn-check)
+  ready-host-rerun)
+(normally r-assign-host-rerun-engineer
+  (and ready-host-rerun agent-engineer-available)
+  assign-to-host-rerun-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E49-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-fold-decision completed-fold-repeats completed-post-turn-check completed-host-rerun capture-fold-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-fold-decision completed-fold-repeats completed-post-turn-check completed-host-rerun completed-finalise contract-rules-hold review-evidence-recorded claim-49-01-cleared)
+  epic-49-closure-ready)
+(normally r-claim-49-01-reviewed (and claim-49-01-reviewed) claim-49-01-cleared)
+(normally d-capture-fold-loses-answer (and capture-fold-loses-answer) (not claim-49-01-cleared))
+(meta d-capture-fold-loses-answer
+  (description "A fold merges two different answers, drops a turn's only capture, or the post-turn check writes a capture the person did not see.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-49-01-remediated
+  (and claim-49-01-reviewed claim-49-01-remediation-verified)
+  claim-49-01-cleared)
+(prefer d-capture-fold-loses-answer r-claim-49-01-reviewed)
+(prefer r-claim-49-01-remediated d-capture-fold-loses-answer)

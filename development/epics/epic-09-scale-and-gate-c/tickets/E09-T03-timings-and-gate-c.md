@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** engineer. **Target** release timing binaries in `pneuma-synth`, the nightly `scale` job writing `timings.json`, and gate C's note in `docs/decisions.md`. **Depends on** [E09-T02](E09-T02-record-generator.md) and [E08-T99](../../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md).
+**Role** engineer. **Target** release timing binaries in `pneuma-synth`, the nightly `scale` job writing `timings.json`, and gate C's note in `docs/decisions.md`. **Depends on** [E09-T02](E09-T02-record-generator.md) and [E08-T99](../../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md), and on [E48-T99](../../epic-48-compact-index/tickets/E48-T99-finalise.md) for the compact index (planned 2026-12-21, after the 50,000-record run at `fa99c75` measured index memory at 441,995,264 bytes).
 
 The scale rerun and final review also require [E09-T07](E09-T07-indexed-verification.md), [E09-T08](E09-T08-capture-contention.md) and [E09-T09](E09-T09-snapshot-load.md). Keep the original 200-event comparison. Report index load with the actual open-time check and index rebuild as separate measures. Reuse the [measurement findings](../findings/04-after-the-fold.md).
 
