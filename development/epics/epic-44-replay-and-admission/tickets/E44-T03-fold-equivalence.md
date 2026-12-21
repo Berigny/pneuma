@@ -85,4 +85,8 @@ The local checks used pinned Rust 1.100.1 on Windows and Hence 0.7.0 in Ubuntu o
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+CI passed at `55edbc27c338bd47c3b6be0da63abd7d4d3da933` (tree `63b257d91335e9e8c401f9b268c22645becf44b3`). The `rust` report records `ok` in both debug and release for each of the three named cases above. [CI run 50742567079](https://github.com/Berigny/pneuma/actions/runs/50742567079)
+
+The report's `test-report.json` has SHA-256 `9e71736f7e9bed4a17e472d31c235501b5fd47f1d4b59c57818e978845fc73ba`. The downloaded archive matched GitHub's SHA-256 `a485401d07224590d7e226acbe4d9a351502b30200afa21551d60977f616a22d`. [Rust report](https://github.com/Berigny/pneuma/actions/runs/50742567079/artifacts/17414843004)
+
+The hand list at `b9588c9` caught both scheduler replacements. The capture check rejects that run for `55edbc2` because `crates/pneuma-state/tests/layered.rs` differs. RULE-44-03 still needs a passing `hand-mutants` job at the intended pin or an eligible ancestor with matching artifact bytes. That evidence is required before pinning the claim and completing the plan task. [Earlier hand list job](https://github.com/Berigny/pneuma/actions/runs/50727416814/job/156533313860)
