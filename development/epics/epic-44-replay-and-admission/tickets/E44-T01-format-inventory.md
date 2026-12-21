@@ -13,13 +13,22 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-44-01"
 says = "The published inventory agrees with readers and writers, including legacy vectors, unknown versions, similarity bounds and redaction exceptions. No format bytes or frozen identifiers change."
 artifacts = [
-  { path = "docs/design.md" },
-  { path = "docs/contracts/reason.md" },
-  { path = "docs/contracts/vault.md" },
-  { path = "docs/contracts/similar.md" },
-  { path = "docs/contracts/screen.md" },
-  { path = "tools/tests/test_profile_inventory.py" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "docs/design.md", section = "6. Capture, writing and shown" },
+  { path = "docs/design.md", section = "How a decision is recorded and replayed" },
+  { path = "docs/design.md", section = "Versioned readers and bounds" },
+  { path = "docs/contracts/reason.md", section = "1. Loading" },
+  { path = "docs/contracts/vault.md", section = "Cases" },
+  { path = "docs/contracts/similar.md", section = "1. The model" },
+  { path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations" },
+  { path = "tools/ref/tests/test_profile_inventory.py" },
+  { path = "development/epics/epic-44-replay-and-admission/findings/04-formats.md" }
+]
+checks = [
+  { command = "python3 -I development/tools/plan_walk.py --no-hence --strict --offline development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
+  { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_profile_inventory.py -v", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault -p pneuma-similar -p pneuma-screen --test vectors", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test e44_anchor_probe (temporary test described in the findings)", by = "local" },
+  { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
 ]
 ```
 
@@ -42,10 +51,12 @@ artifacts = [
 
 ```sh
 hence query explain ready-format-inventory development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl
-python3 -B -m unittest discover -s tools/tests -t tools -p test_profile_inventory.py
+python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_profile_inventory.py
 ```
 
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
+
+[Format inventory findings](../findings/04-formats.md) map the checked versions to readers, writers, fixtures and existing CI reports.
 
 ## Result
 
