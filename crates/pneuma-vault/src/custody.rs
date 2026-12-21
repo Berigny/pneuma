@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::{fs, io};
 
 use crate::anchor_file::AnchorStep;
 use crate::blob::BlobId;
@@ -211,27 +212,36 @@ pub fn open_keys(dir: &Path, store: &dyn KeyStore) -> Result<KeyFile, VaultError
     })
 }
 
-/// Finish a change that a crash cut short: with two generations held, the
-/// next file and its recovery copy were written before its key was put, so
-/// delete the previous key; then, when `keys.next` is of the newest
-/// generation, rename `keys.recovery.next`, if it is still there, over
-/// `keys.recovery`, and `keys.next` over `keys`. A `keys.next` and a
-/// `keys.recovery.next` whose key was never put are left for the next
-/// change to overwrite. Nothing is sealed, so no recovery seam is needed.
+/// Finish a change that a crash cut short. Authenticate the newest file
+/// before retiring a previous key or promoting `keys.next`. Promote the
+/// recovery copy first when it still has its staging name. Unregistered
+/// staging stays in place until the active file changes.
 pub fn resume(dir: &Path, store: &mut dyn KeyStore, d: &dyn Durable) -> Result<(), VaultError> {
     let held = store.generations()?;
+    let next = dir.join(KEYS_NEXT);
+    let promote = match read_if_any(&next)? {
+        Some(file) => {
+            let staged = KeyFile::generation_of(&file)?;
+            let (generation, kek) = store.current()?;
+            if staged == generation {
+                KeyFile::open(&file, generation, &kek)?;
+            }
+            staged == generation
+        }
+        None => false,
+    };
     if let [previous, _] = held[..] {
+        if !promote {
+            open_keys(dir, store)?;
+        }
         store.delete(previous)?;
     }
-    let next = dir.join(KEYS_NEXT);
-    if let Some(file) = read_if_any(&next)? {
-        if KeyFile::generation_of(&file)? == store.current()?.0 {
-            let copy = dir.join(KEYS_RECOVERY_NEXT);
-            if read_if_any(&copy)?.is_some() {
-                rename(dir, &copy, &dir.join(KEYS_RECOVERY), d)?;
-            }
-            rename(dir, &next, &dir.join(KEYS), d)?;
+    if promote {
+        let copy = dir.join(KEYS_RECOVERY_NEXT);
+        if read_if_any(&copy)?.is_some() {
+            rename(dir, &copy, &dir.join(KEYS_RECOVERY), d)?;
         }
+        rename(dir, &next, &dir.join(KEYS), d)?;
     }
     Ok(())
 }
@@ -294,5 +304,30 @@ pub(crate) fn rewrite_keys(
     if generation != keys.generation {
         return Err(VaultError::WrongGeneration);
     }
+    retire_staged(dir, generation, d)?;
     write_file(dir, KEYS, &keys.seal(&kek, e)?, d)
+}
+
+/// Retire an unregistered recovery pair before changing the active file.
+/// The staged key file remains until the copy's removal is synced. If that
+/// sync refuses, a retry still sees the staged key file and repeats the
+/// sync even when the copy's name is gone.
+fn retire_staged(dir: &Path, generation: u64, d: &dyn Durable) -> Result<(), VaultError> {
+    let Some(file) = read_if_any(&dir.join(KEYS_NEXT))? else {
+        return Ok(());
+    };
+    if KeyFile::generation_of(&file)? == generation {
+        return Err(VaultError::WrongGeneration);
+    }
+    let folder = crate::open_for_sync(dir)?;
+    for name in [KEYS_RECOVERY_NEXT, KEYS_NEXT] {
+        let removed = fs::remove_file(dir.join(name)); // DELETE-OK(custody: retires unregistered staging)
+        match removed {
+            Ok(()) => {}
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err.into()),
+        }
+        d.sync(&folder, dir)?;
+    }
+    Ok(())
 }

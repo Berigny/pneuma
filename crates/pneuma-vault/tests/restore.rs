@@ -300,10 +300,14 @@ fn an_erasure_undone_by_a_restore_is_reapplied_before_any_read() {
     // the data key, its wrap or the backup's key-encryption key; every
     // hit of the record id lies in a class the tombstone lists. The
     // backup itself lies outside, as the person's copy does.
-    let hits = search(&rig, &needles(c), &c.turn, &log_lines(v.log()));
-    assert!(hits.iter().all(|h| !h.forbidden), "{hits:#?}");
-    let left = unlisted(&hits, &s.erased.remains);
-    assert!(left.is_empty(), "{left:#?}");
+    // Windows holds a mandatory byte-range lock on the writer lease.
+    // The closed-vault scan below covers its files on every platform.
+    if cfg!(not(windows)) {
+        let hits = search(&rig, &needles(c), &c.turn, &log_lines(v.log()));
+        assert!(hits.iter().all(|h| !h.forbidden), "{hits:#?}");
+        let left = unlisted(&hits, &s.erased.remains);
+        assert!(left.is_empty(), "{left:#?}");
+    }
     assert_eq!(
         KeyStore::generations(&rig.store()).unwrap(),
         vec![c.secrets.generation + 1]
@@ -318,6 +322,7 @@ fn an_erasure_undone_by_a_restore_is_reapplied_before_any_read() {
     let log = log_lines(v.log());
     drop(v);
     let hits = search(&rig, &needles(c), &c.turn, &log);
+    assert!(hits.iter().all(|h| !h.forbidden), "{hits:#?}");
     assert!(unlisted(&hits, &s.erased.remains).is_empty());
     let mut ids = derived(c);
     let v = open_anchored(&rig, &halt, &s.after, 4000, &mut ids).unwrap();
@@ -520,7 +525,31 @@ fn a_reapplication_stopped_at_each_step_finishes_when_opened_again_with_the_anch
             "{step:?}"
         );
         assert_eq!(v.open_blob(&c.turn).unwrap(), (BlobState::Erased, None));
-        let hits = search(&rig, &needles(c), &c.turn, &log_lines(v.log()));
+        let interrupted = log_lines(v.log());
+        let anchor = v.anchor_file().unwrap();
+        let verdict = v.check_anchor_file(&s.after);
+        let generation = v.generation();
+        drop(v);
+
+        let v = open_anchored(&rig, &halt, &s.after, 4000, &mut ids).unwrap();
+        assert!(halt.take().is_empty(), "{step:?}");
+        assert_eq!(v.generation(), generation, "{step:?}");
+        assert_eq!(v.open_blob(&c.turn).unwrap(), (BlobState::Erased, None));
+        for record in [&c.prompt, &c.paste] {
+            assert_eq!(v.open_blob(record).unwrap().0, BlobState::Live, "{step:?}");
+            assert_eq!(
+                v.verify_hit(record).unwrap(),
+                HitCheck::Verified,
+                "{step:?}"
+            );
+        }
+        assert_eq!(log_lines(v.log()), interrupted, "{step:?}");
+        assert_eq!(v.anchor_file().unwrap(), anchor, "{step:?}");
+        assert_eq!(v.check_anchor_file(&s.after), verdict, "{step:?}");
+        if cfg!(windows) {
+            drop(v);
+        }
+        let hits = search(&rig, &needles(c), &c.turn, &interrupted);
         assert!(hits.iter().all(|h| !h.forbidden), "{step:?}: {hits:#?}");
         assert!(unlisted(&hits, &s.erased.remains).is_empty(), "{step:?}");
         let report = verify_store(&rig.dir().join(STORE), VerifyOptions::default()).unwrap();
@@ -789,11 +818,17 @@ fn a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists() {
     }
     let report = verify_store(&rig.dir().join(STORE), VerifyOptions::default()).unwrap();
     assert!(report.findings.is_empty(), "{:?}", report.findings);
+    let after_replay = lines(v.log());
+    let replayed_anchor = v.anchor_file().unwrap();
+    let replayed_generation = v.generation();
     drop(v);
 
     // Opened again with the same file, nothing more is written.
     let mut d = derived(&c);
     let v = open_anchored(&rig, &halt, &anchor, 3000, &mut d).unwrap();
+    assert_eq!(lines(v.log()), after_replay);
+    assert_eq!(v.anchor_file().unwrap(), replayed_anchor);
+    assert_eq!(v.generation(), replayed_generation);
     assert_eq!(of_kind(v.log(), Kind::Act).len(), 3);
     assert!(!matches!(
         v.restore_check(),

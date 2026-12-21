@@ -1968,9 +1968,9 @@ test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_
 [[mutant]]
 name = "vault rotation: the start-up leaves the next recovery copy where a cut change wrote it"
 file = "crates/pneuma-vault/src/custody.rs"
-old = "            if read_if_any(&copy)?.is_some() {"
-new = "            if read_if_any(&copy)?.is_some() && false {"
-test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_rotation_step_leaves_a_vault_that_opens" }
+old = "        if read_if_any(&copy)?.is_some() {"
+new = "        if read_if_any(&copy)?.is_some() && false {"
+test = { package = "pneuma-vault", target = "rotation", name = "a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice" }
 
 # Vault part 3, the erasure steps (docs/contracts/vault.md, "Mutants"): a
 # step dropped from every erasure, which leaving one out through
