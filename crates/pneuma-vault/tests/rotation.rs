@@ -287,9 +287,9 @@ fn a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice() {
 
 #[test]
 fn a_held_new_generation_that_cannot_open_refuses_twice() {
-    use VaultError::{BadLayout, OpenFailed, WrongGeneration};
+    use VaultError::{BadFormat, BadLayout, Missing, OpenFailed, WrongGeneration};
 
-    for problem in [WrongGeneration, BadLayout, OpenFailed] {
+    for problem in [Missing, WrongGeneration, BadFormat, BadLayout, OpenFailed] {
         let rig = Rig::new();
         let watch = Watch::over(&rig);
         let mut v = watched_init::<SqliteLog>(&rig, &watch);
@@ -307,7 +307,15 @@ fn a_held_new_generation_that_cannot_open_refuses_twice() {
         let next = rig.dir().join(KEYS_NEXT);
         let mut bytes = fs::read(&next).unwrap();
         match problem {
+            Missing => {
+                fs::remove_file(&next).unwrap();
+                fs::remove_file(rig.dir().join(KEYS)).unwrap();
+            }
             WrongGeneration => fs::remove_file(next).unwrap(),
+            BadFormat => {
+                bytes[0] ^= 1;
+                fs::write(next, bytes).unwrap();
+            }
             BadLayout => {
                 bytes.truncate(bytes.len() / 2);
                 fs::write(next, bytes).unwrap();
@@ -318,9 +326,17 @@ fn a_held_new_generation_that_cannot_open_refuses_twice() {
             }
             _ => unreachable!(),
         }
+        let files = || {
+            [KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT].map(|name| {
+                let path = rig.dir().join(name);
+                path.exists().then(|| fs::read(path).unwrap())
+            })
+        };
+        let custody = files();
         for _ in 0..2 {
             assert_eq!(open_disk(&rig).err(), Some(problem));
-            assert_eq!(rig.store().current().unwrap().0, 2);
+            assert_eq!(rig.store().generations().unwrap(), [1, 2]);
+            assert_eq!(files(), custody);
             assert_eq!(blob_files(&rig.dir()), blobs);
             let log = SqliteReader::open(&rig.dir().join(STORE)).unwrap();
             assert_eq!(lines(&log), before);

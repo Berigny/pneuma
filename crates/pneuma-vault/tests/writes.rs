@@ -694,19 +694,20 @@ fn sweep_on<L: Ledger>() {
     for (_, blob) in &orphan.blobs {
         assert!(!keys.data.contains_key(&blob.id));
     }
-    // Two orphan folders and one temporary file: a sync of blobs/ each,
-    // one of the live folder, then the key file's two.
+    // The key file's two syncs precede removal: a sync of blobs/ for each
+    // orphan folder and one of the held folder for the temporary file.
     let syncs = rig.syncs.take();
     let blobs = rig.dir().join(BLOBS);
-    let want = |p: &std::path::Path| {
-        syncs
-            .iter()
-            .filter(|s| **s == Synced::File(p.to_path_buf()))
-            .count()
-    };
-    assert_eq!(want(&blobs), 2, "{syncs:?}");
-    assert_eq!(want(&live), 1, "{syncs:?}");
-    assert_eq!(want(&rig.dir()), 1, "{syncs:?}");
+    assert_eq!(
+        syncs,
+        [
+            Synced::File(rig.dir().join(".keys.tmp")),
+            Synced::File(rig.dir()),
+            Synced::File(blobs.clone()),
+            Synced::File(blobs),
+            Synced::File(live)
+        ]
+    );
     drop(v);
 }
 
@@ -1159,45 +1160,65 @@ fn a_cut_at_each_capture_sync_preserves_acknowledged_blobs_on_two_opens() {
 }
 
 #[test]
-#[ignore = "E44-T02 interrupted sweep can retain the removed orphan's data key"]
 fn a_sweep_cut_after_removing_the_orphan_folder_also_drops_its_key() {
-    let rig = Rig::new();
-    let mut v = rig.init::<SqliteLog>(Ticks::default());
-    let mut batch = capture(&mut v, 1);
-    batch.blobs.truncate(1);
-    batch.records.truncate(1);
-    let before = lines(v.log());
-    rig.stop.at(BatchStep::KeysWritten);
-    assert_eq!(
-        v.write_capture(&batch).err(),
-        Some(VaultError::Io(io::ErrorKind::Interrupted))
-    );
-    drop(v);
+    for cut_at in 0..3 {
+        let rig = Rig::new();
+        let mut v = rig.init::<SqliteLog>(Ticks::default());
+        let kept = capture(&mut v, 1);
+        v.write_capture(&kept).unwrap();
+        let mut batch = capture(&mut v, 2);
+        batch.blobs.truncate(1);
+        batch.records.truncate(1);
+        let (record, blob) = &batch.blobs[0];
+        let orphan = blob_folder(&rig.dir(), record);
+        let before = lines(v.log());
+        rig.stop.at(BatchStep::KeysWritten);
+        let stopped = Some(VaultError::Io(io::ErrorKind::Interrupted));
+        assert_eq!(v.write_capture(&batch).err(), stopped);
+        drop(v);
 
-    let cut = SyncCut::default();
-    cut.arm(0);
-    let mut seams = rig.seams(b"cut sweep");
-    seams.durable = Box::new(cut.clone());
-    assert_eq!(
-        Vault::<SqliteLog>::open(&rig.dir(), seams, Box::new(Ticks::default()), &shipped).err(),
-        Some(VaultError::Io(io::ErrorKind::Interrupted))
-    );
-    assert_eq!(cut.paths(), [rig.dir().join(BLOBS)]);
-    assert!(blob_files(&rig.dir()).is_empty());
-    let mut key_counts = [0; 2];
-    for count in &mut key_counts {
-        let v = Vault::<SqliteLog>::open(
-            &rig.dir(),
-            rig.seams(b"resume sweep"),
-            Box::new(Ticks::default()),
-            &shipped,
-        )
-        .unwrap();
-        assert_eq!(lines(v.log()), before);
-        assert!(blob_files(&rig.dir()).is_empty());
-        *count = rig.keys().data.len();
+        let cut = SyncCut::default();
+        let interrupt_open = |after| {
+            cut.arm(after);
+            let mut seams = rig.seams(b"cut sweep");
+            seams.durable = Box::new(cut.clone());
+            assert_eq!(
+                Vault::<SqliteLog>::open(&rig.dir(), seams, Box::new(Ticks::default()), &shipped)
+                    .err(),
+                stopped
+            );
+            cut.paths()
+        };
+        let paths = [
+            rig.dir().join(".keys.tmp"),
+            rig.dir(),
+            rig.dir().join(BLOBS),
+        ];
+        assert_eq!(interrupt_open(cut_at), paths[..=cut_at]);
+        assert_eq!(orphan.exists(), cut_at < 2);
+        assert_eq!(rig.keys().data.contains_key(&blob.id), cut_at == 0);
+
+        if cut_at == 1 {
+            // The renamed key file is visible without the orphan key.
+            // Retry still syncs the vault before removing its folder.
+            assert_eq!(interrupt_open(0), [rig.dir()]);
+            assert!(orphan.exists());
+        }
+
+        for _ in 0..2 {
+            let v = Vault::<SqliteLog>::open(
+                &rig.dir(),
+                rig.seams(b"resume sweep"),
+                Box::new(Ticks::default()),
+                &shipped,
+            )
+            .unwrap();
+            assert_eq!(lines(v.log()), before);
+            assert!(!orphan.exists());
+            assert!(!rig.keys().data.contains_key(&blob.id));
+            check_after_stop(&rig, &v, true, &kept);
+        }
     }
-    assert_eq!(key_counts, [0; 2], "the removed orphan's key survived");
 }
 
 fn no_receipt_before_on<L: Ledger>() {

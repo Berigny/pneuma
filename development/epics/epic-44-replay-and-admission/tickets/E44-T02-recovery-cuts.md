@@ -13,12 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-44-02"
 says = "Every cut recovers idempotently to the contract state or refuses with its specified reason. No acknowledged blob is lost, erased data never reappears and no older key silently takes precedence."
 artifacts = [
+  { path = "crates/pneuma-vault/src/custody.rs" },
+  { path = "crates/pneuma-vault/src/sweep.rs" },
+  { path = "crates/pneuma-vault/src/vault.rs" },
   { path = "crates/pneuma-vault/tests/common/mod.rs" },
   { path = "crates/pneuma-vault/tests/rotation.rs" },
   { path = "crates/pneuma-vault/tests/recovery.rs" },
   { path = "crates/pneuma-vault/tests/writes.rs" },
   { path = "crates/pneuma-vault/tests/erasure.rs" },
   { path = "crates/pneuma-vault/tests/restore.rs" },
+  { path = "crates/pneuma-vault/tests/reads.rs" },
+  { path = "docs/contracts/vault.md", section = "6.1 Files and steps" },
+  { path = "docs/contracts/vault.md", section = "8.5 The start-up sweep" },
   { path = "docs/contracts/vault.md", section = "17.7 Interruption checks for E44-T02" }
 ]
 checks = [
@@ -27,9 +33,13 @@ checks = [
   { command = "cargo test --locked -p pneuma-vault --test recovery recovery_after_an_unregistered_rotation -- --ignored", by = "local" },
   { command = "cargo test --locked -p pneuma-vault --test writes a_sweep_cut_after_removing_the_orphan_folder_also_drops_its_key -- --ignored", by = "local" },
   { command = "cargo clippy --locked -p pneuma-vault --tests -- -D warnings", by = "local" },
-  { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
+  { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test reads the_sweep_removes_nothing_while_the_open_time_check_finds_damage", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test vectors", by = "local" },
+  { command = "cargo test --locked -p pneuma-vault --test rotation --test recovery --test writes --test erasure --test restore --test custody", by = "local" },
+  { command = "cargo run --locked -p pneuma-scan -- deletes", by = "local" }
 ]
-disputed = "Secret-based restore can select stale staged keys after a cut and a current-generation rewrite. A sweep cut can strand an orphan data key."
+disputed = "At 636b0de secret-based restore can select stale staged keys after a cut and a current-generation rewrite, and a sweep cut can strand an orphan data key. See the local review and remedy."
 ```
 
 ## Summary
@@ -98,3 +108,17 @@ The three diagnostic tests are ignored in the ordinary suite. Enable them when t
 ### Platform evidence
 
 The stops and sync refusals leave the process-visible state on the local filesystem and use orderly writer closure. [E45-T02](../../epic-45-rigour-review/tickets/E45-T02-platform-review.md) needs actual interruptions and storage-specific measurements for the Mac, including internal storage and an external enclosure. [E32-T01](../../epic-32-windows-linux-and-mirror/tickets/E32-T01-windows-and-linux-builds.md) needs Windows flush, rename and WAL ordering evidence. On Windows the canary scans the closed vault so it can read the writer lease. Power-loss and platform measurements, mutations, release tests and GitHub runs remain pending.
+
+### Local remedy
+
+The original findings above describe `636b0de`. Before rewriting the active key file, the vault retires unregistered staging by removing the recovery copy and syncing the vault folder, then removing the staged key file and syncing again. The staged key file keeps the first sync retryable. For a registered change, startup authenticates the newest key file before deleting a previous held KEK or renaming the staged files. Two refusals for missing files, wrong generation, bad format, truncated layout and failed authentication preserve both held generations and the existing files.
+
+The sweep keeps orphan folders until it has synced the key-file update. If a prior attempt renamed the key file and stopped before its directory sync, the retry syncs the vault folder even though the key is already absent from the visible file. Shared blob ids and held records retain their keys. The old order could leave a key behind after losing its only folder association. The current file layout gives no association for repairing that historical state.
+
+The original three diagnostics run in the ordinary suite. The new cases cut both staging retirements, both sides of the active key-file rename and the sweep around key update and directory removal. The capture case checks receipt identity after two recovery opens. The erasure case checks both opens after `DataKeyDeleted` and finishes the erasure after recovery. Add these names to the earlier `rust` report list.
+
+- `pneuma-vault::recovery::a_staging_retirement_cut_before_a_capture_keeps_acknowledged_blobs_recoverable`
+- `pneuma-vault::recovery::a_staging_retirement_cut_before_erasure_keeps_the_deleted_key_out_of_restore`
+- `pneuma-vault::reads::the_sweep_removes_nothing_while_the_open_time_check_finds_damage`
+
+The additional Windows custody run reported `UnderBackup` in `no_key_under_a_backup_path` where its path-resolution fixture expects an I/O refusal for a path through a regular file. The failure occurs in the existing `FileKeyStore::open` path check before any key is written. Physical power loss, platform flush guarantees and named GitHub evidence remain pending. The `OldDeleted` cut observes the KEK unlink. The following explicit syncs target the vault folder. Durability of the unlink in the key store directory remains part of platform qualification.
