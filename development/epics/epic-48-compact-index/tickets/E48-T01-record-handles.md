@@ -48,7 +48,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned, and the 50,000-record figure waits for the `scale` job.
+Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned.
 
 `ExactIndex` now holds each record's id once. A held record gets a handle, the next position in a list of ids, and a posting is a sorted `Vec<usize>` of handles. Handles follow the order records are applied, not id order, so `lookup` and `bytes` sort the ids they give; `lookup` now returns `Option<Vec<&RecordId>>` in id order. The bytes, and so the snapshot format `pneuma-exact-index/0`, are unchanged: the recall vectors, which compare bytes and lookups with the Python reference, pass as they were. An erasure clears its handle's slot. Postings and the id list give back spare capacity after a rebuild or a snapshot load.
 
@@ -61,4 +61,13 @@ Measured locally on the owner's Mac (x86_64), on vaults the `pneuma-time-scale` 
 | 2,000 | 28,233,728 bytes | 10,100,736 bytes |
 | 8,000 | 87,719,936 bytes | 22,777,856 bytes |
 
-The figure covers the exact and similarity indexes together, as Gate C's does. A straight line through the two new points gives about 110 MB at 50,000; the `scale` job measures it. Rebuild at 8,000 fell from a median of 1.09 s to 0.83 s, run back to back. Snapshot load did not change (2.32 s and 2.30 s median at 8,000 on this Mac), and is already above 2 s there: [E48-T03](E48-T03-compact-snapshot.md) has to find where load time goes.
+The figure covers the exact and similarity indexes together, as Gate C's does. Rebuild at 8,000 fell from a median of 1.09 s to 0.83 s, run back to back. Snapshot load did not change (2.32 s and 2.30 s median at 8,000 on this Mac), and is already above 2 s there: [E48-T03](E48-T03-compact-snapshot.md) has to find where load time goes.
+
+The `scale` job, started by hand on this branch at `5d6cc6a` ([run 50815339191](https://github.com/Berigny/pneuma/actions/runs/50815339191), Linux), measured:
+
+| Records | Indexes' memory | Exact index file | Snapshot load, median | Rebuild, median |
+|---|---|---|---|---|
+| 8,000 | 21,626,880 bytes | 36,557,924 bytes | 0.89 s | 0.30 s |
+| 50,000 | 97,939,456 bytes | 199,853,717 bytes | 5.57 s | 2.57 s |
+
+At 50,000 records the indexes take 97.9 MB against Gate C's limit of 300 MB, down from the 442 MB E09-T03 measured before this change, so [E48-T02](E48-T02-compact-postings.md) is not needed for the limit. Snapshot load at 50,000 is 5.57 s against Gate C's 2 s, so E48-T03 is. The run failed for two measures this change does not touch: capture wait was not measured at either size, as E09-T03 records, and recall's p95 at 50,000 was 62 ms against 50 ms, within three times the limit.
