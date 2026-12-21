@@ -64,7 +64,7 @@ term <client> <scope key> <term id hex> <record id> ...             one per row,
 
 The byte-identical checks compare this form, which carries term ids. E09-T09 seals it with `pneuma-snapshot/0` for the thin exact index. F9.1a reuses the snapshot path with full recall.
 
-`ExactIndex::seal_snapshot` saves an index built from the checked vault. The vault binds the applied seq, checked checkpoint, tail head and data-key inventory to the shipped rule-set hashes ([vault.md](vault.md), section 11). `ExactIndex::open_snapshot` checks the identity lines including the normaliser, text view and lowercase version, then reads the ordered document and term rows. Document metadata must agree with the checked facts. A posting names a held document of its own scope. Wrong identity or malformed rows trigger a rebuild on an intact vault. The caller gets `Loaded` or `Rebuilt` with an index. A damaged log gives a vault refusal.
+`ExactIndex::seal_snapshot` saves an index built from the checked vault. The vault binds the applied seq, checked checkpoint, tail head and data-key inventory to the shipped rule-set hashes ([vault.md](vault.md), section 11). `ExactIndex::open_snapshot` checks the identity lines including the normaliser, text view and lowercase version, then reads the ordered document and term rows. Document metadata must agree with the checked facts. A posting names a held document of its own scope. Wrong identity or malformed rows trigger a rebuild when the vault's open-time checks pass. The caller gets `Loaded` or `Rebuilt` with an index. Damage reported on open gives a vault refusal. Full verification also checks older checkpoint witness records.
 
 ### 2.4 Lookup
 

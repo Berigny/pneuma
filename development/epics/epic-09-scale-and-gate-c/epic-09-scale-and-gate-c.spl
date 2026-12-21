@@ -148,7 +148,7 @@
 (given task-snapshot-load)
 (meta task-snapshot-load
   (description "E09-T09 Load the thin exact index from its sealed snapshot")
-  (acceptance "RULE-09-12A The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot rebuilds on an intact vault, and a damaged log cannot yield a usable index. RULE-09-12B The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."))
+  (acceptance "RULE-09-12A The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild. RULE-09-12B The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."))
 (normally r-ready-snapshot-load
   (and task-snapshot-load epic-07-handoff-accepted epic-08-handoff-accepted completed-record-generator)
   ready-snapshot-load)

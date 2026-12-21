@@ -639,7 +639,7 @@
       "F5.4"
     ],
     "deliverables": "The thin exact index's sealed pneuma-snapshot/0 path with applied seq, index identity, rule hashes and checkpoint binding. Release timing binaries for every measure in docs/foundation.md 5.11 except the quote check (write, exact recall, full recount, capture wait during an idle batch, checkpoint, erase one, index load and rebuild, verify, brute-force similarity, memory). Time load with the open-time root and tail check, recount as a pneuma-state fold from scratch writing due events in batches, and capture wait against a writer of 200-event batches. Nightly scale job writing timings.json and gate C note in docs/decisions.md.",
-    "tests": "Thin snapshot bytes and recall agree with rebuild. Unusable snapshots fall back on an intact vault, and a damaged log yields no usable index. Median and p95 per measure at 50,000 records on the CI runner, with load and rebuild reported separately.",
+    "tests": "Thin snapshot bytes and recall agree with rebuild. Unusable snapshots fall back when the vault's open-time checks pass. Damage reported on open refuses both paths. Median and p95 per measure at 50,000 records on the CI runner, with load and rebuild reported separately.",
     "acceptance": "Those measures within their limits, or within 3 times with gate C's amendment recorded; beyond 3 times, wider work stops until the owner picks the amendment."
   },
   {

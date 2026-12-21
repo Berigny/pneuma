@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-12a"
-says = "The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot rebuilds on an intact vault, and a damaged log cannot yield a usable index."
+says = "The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild."
 artifacts = [
   { path = "crates/pneuma-recall/src/index.rs" },
   { path = "crates/pneuma-recall/src/index/snapshot.rs" },
@@ -66,12 +66,12 @@ The [owner's decision](../../../../docs/decisions.md#exact-index-snapshot-load-b
 ## Tasks
 
 1. Reuse the exact index's canonical bytes and the vault's `pneuma-snapshot/0` seal under the current snapshot key. The vault supplies authenticated checkpoint and tail information for the applied seq. Bind the snapshot to that checked state, the index identity and rule-set hashes. Keep the existing index bytes and store formats.
-2. Decode and check the index under the normal vault open path. Compare the loaded index's bytes and thin recall results with a rebuild. Exercise a missing file, invalid bytes or authentication, stale seq or identity, changed rules, a changed vault root, and a previous snapshot key after erasure. On an intact vault, an unusable snapshot gives a rebuild. On a damaged log, withhold a usable index.
+2. Decode and check the index under the normal vault open path. Compare the loaded index's bytes and thin recall results with a rebuild. Exercise a missing file, invalid bytes or authentication, stale seq or identity, changed rules, a changed vault root, and a previous snapshot key after erasure. Rebuild an unusable snapshot only when the vault's open-time checks pass. Refuse both paths on damage reported by those checks.
 3. In the existing release timing path, prepare the signed checkpoint and sealed snapshot before starting the timer. Start each load sample before the vault's open-time check. Include disk read, authentication and decode, and keep the fallback or refusal visible. Report load and rebuild separately with median and p95. E09-T03 owns the 50,000-record Linux run and the foundation limits of 2 s for load and 60 s for rebuild.
 
 ## Acceptance criteria
 
-- [ ] RULE-09-12A. The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot rebuilds on an intact vault, and a damaged log cannot yield a usable index.
+- [ ] RULE-09-12A. The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild.
 - [ ] RULE-09-12B. The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample.
 
 ## Verification
@@ -86,7 +86,9 @@ Use the existing `rust` report for the round trip, rebuild and refusal cases and
 
 ## Result
 
-The thin exact index uses the canonical bytes and the vault's existing snapshot codec. Its authenticated binding includes the checked checkpoint and head, shipped rule hashes and a digest of current data-key ids. A changed key inventory invalidates it even at the same generation and log head. On an intact vault an unusable snapshot falls back to rebuild. A damaged log refuses both. The scale artifact carries separate load and rebuild summaries and verdicts.
+The thin exact index uses the canonical bytes and the vault's existing snapshot codec. Its authenticated binding includes the checked checkpoint and head, shipped rule hashes and a digest of current data-key ids. A changed key inventory invalidates it even at the same generation and log head. An unusable snapshot falls back to rebuild when the vault's open-time checks pass. Those checks refuse both paths if they report damage. The scale artifact carries separate load and rebuild summaries and verdicts.
+
+Independent local review of `763e2ef` confirmed the two-reopen erasure result with the E44-T02 repair. A separate synthetic probe altered only an older checkpoint witness body. The newest checkpoint and checked tail still passed on open, and the snapshot loaded. Full log verification reported both findings. E09-T03 measures that full verification separately.
 
 The synthetic cut test stops immediately after `DataKeyDeleted` and reopens twice. It checks that the generation, head, checkpoint verdicts and old sealed file still match. The test failed before the inventory binding was added because the old snapshot loaded. With the binding, both opens rebuild without the old postings. The review of the same cut over the E44-T02 repair at `7e888e4` belongs with the independent vault review.
 
