@@ -12,6 +12,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-44-04"
 says = "The two implementations agree for the applicable versions. Unresolved trust cannot admit use, fixed conflicts fail, and a personal clearance grants no retrospective downstream clearance. Refusal reasons are deterministic."
+disputed = "X33-default-0 and X33-default-1 admit use when clean and taint checks are tied. The guarded cases require held trust. Review the admission premise before relying on the criterion as written."
 artifacts = [
   { path = "docs/contracts/reason.md", section = "Cases" },
   { path = "docs/contracts/recall.md", section = "5. Abstention" },
