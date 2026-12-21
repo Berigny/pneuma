@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use super::measures::{EXPERIMENT_IDLE_BATCH, IDLE_BATCH};
 use super::{decimal, Measure};
 use crate::runner::micros;
 use crate::RunError;
@@ -61,15 +62,41 @@ pub fn verdict(value: u64, most: u64) -> &'static str {
 
 /// A measure's line with its limit and verdict added. A line that says it
 /// is not complete holds a lower bound: it is `beyond-3-times` when even
-/// that is past three times the limit, else `not-measured`. Similarity's
-/// lists must be the same in both runs, else `lists-differ`.
+/// that is past three times the limit, else `not-measured`. Capture
+/// waits are judged on the 200-event samples alone. Similarity's lists
+/// must be the same in both runs, else `lists-differ`.
 pub fn judged(m: Measure, mut line: Value) -> Value {
+    if m == Measure::CaptureWait {
+        let batch = line["idle_batch"].as_str().and_then(decimal);
+        if batch == Some(EXPERIMENT_IDLE_BATCH as u64) {
+            line["verdict"] = json!("report-only");
+            return line;
+        }
+        if batch != Some(IDLE_BATCH as u64) {
+            line["verdict"] = json!("not-measured");
+            return line;
+        }
+    }
     let Some((member, most)) = limit(m) else {
         line["verdict"] = json!("report-only");
         return line;
     };
     let value = line[member].as_str().and_then(decimal);
     line["limit"] = json!({ "member": member, "most": most.to_string() });
+    // The observed p95 of a short capture series is not a lower bound.
+    // Keep an observed miss visible, but require the full series to pass.
+    if m == Measure::CaptureWait {
+        let samples = line["samples"].as_str().and_then(decimal).unwrap_or(0);
+        let requested = line["requested_samples"].as_str().and_then(decimal);
+        line["verdict"] = json!(match value {
+            Some(x) if samples > 0 && x > most => verdict(x, most),
+            Some(x) if samples > 0 && line["complete"] == true && requested == Some(samples) => {
+                verdict(x, most)
+            }
+            _ => "not-measured",
+        });
+        return line;
+    }
     let complete = line.get("complete").and_then(Value::as_bool) != Some(false);
     let v = match value {
         None => "not-measured",
@@ -404,6 +431,14 @@ pub fn table(t: &Value) -> String {
     let empty = Vec::new();
     for l in t["measures"].as_array().unwrap_or(&empty) {
         let get = |k: &str| l[k].as_str().unwrap_or("").to_string();
+        let capture_wait = l["measure"] == Measure::CaptureWait.name();
+        let time = |k: &str| {
+            if capture_wait && l["samples"] == "0" {
+                String::new()
+            } else {
+                get(k)
+            }
+        };
         let limit = l["limit"]["most"]
             .as_str()
             .map(|m| format!("{} ≤ {m}", l["limit"]["member"].as_str().unwrap_or("")))
@@ -411,9 +446,15 @@ pub fn table(t: &Value) -> String {
         let total = if l["measure"] == Measure::Memory.name() {
             format!("{} bytes", get("indexes_bytes"))
         } else {
-            get("total_us")
+            time("total_us")
         };
         let verdict = match l["outcome"].as_str() {
+            Some("ran") if capture_wait => format!(
+                "{} ({}/{} full batches)",
+                get("verdict"),
+                get("full_batches"),
+                get("requested_samples")
+            ),
             Some("ran") => get("verdict"),
             Some(o) => format!("{o} {}", get("why")).trim().to_string(),
             None => String::new(),
@@ -422,8 +463,8 @@ pub fn table(t: &Value) -> String {
             "| {} | {} | {} | {} | {} | {} | {} |\n",
             get("measure"),
             get("records"),
-            get("median_us"),
-            get("p95_us"),
+            time("median_us"),
+            time("p95_us"),
             total,
             limit,
             verdict
@@ -450,5 +491,39 @@ pub fn main() -> ExitCode {
             eprintln!("pneuma-time-scale: {e}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::table;
+    use serde_json::json;
+
+    #[test]
+    fn the_table_reports_full_capture_samples_and_leaves_missing_times_blank() {
+        let measures = [
+            json!({
+                "measure": "capture-wait", "records": "16000", "outcome": "ran",
+                "samples": "0", "median_us": "0", "p95_us": "0", "total_us": "0",
+                "verdict": "not-measured", "full_batches": "0", "requested_samples": "200",
+            }),
+            json!({
+                "measure": "capture-wait", "records": "50000", "outcome": "ran",
+                "samples": "93", "median_us": "150000", "p95_us": "177850", "total_us": "15026993",
+                "verdict": "not-measured", "full_batches": "93", "requested_samples": "200",
+            }),
+            json!({
+                "measure": "recall", "records": "16000", "outcome": "ran",
+                "samples": "0", "median_us": "0", "p95_us": "0", "total_us": "0",
+                "verdict": "not-measured",
+            }),
+        ];
+        let summary = table(&json!({ "measures": measures }));
+        let rows: Vec<_> = summary.lines().skip(2).collect();
+        assert_eq!(rows, [
+            "| capture-wait | 16000 |  |  |  |  | not-measured (0/200 full batches) |",
+            "| capture-wait | 50000 | 150000 | 177850 | 15026993 |  | not-measured (93/200 full batches) |",
+            "| recall | 16000 | 0 | 0 | 0 |  | not-measured |",
+        ]);
     }
 }

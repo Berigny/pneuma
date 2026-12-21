@@ -2,6 +2,7 @@
 //! and 6): the fold as of a seq, every written event replayed, and each
 //! placed record's codes by the walk rule.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -9,7 +10,7 @@ use pneuma_codes::NamedCode;
 use pneuma_decide::Shipped;
 use pneuma_lattice::{Dictionaries, DictionaryName, Place};
 use pneuma_profile::{FactLog, Kind, MemFactLog, RecordId, RunStamp, Seq};
-use pneuma_state::{verify_written, Counted, Mismatch, RecordView, State, WrittenFinding};
+use pneuma_state::{fold_and_verify_written, Counted, Mismatch, RecordView, State, WrittenFinding};
 use pneuma_vault::RecordCodes;
 
 use crate::finding::{Finding, Found, VerifyError};
@@ -46,15 +47,13 @@ pub(crate) struct Recomputed {
 /// events replayed (contract, reading 8).
 pub(crate) fn recompute(facts: &MemFactLog, at: Seq) -> Result<Recomputed, VerifyError> {
     let shipped = shipped()?;
-    let mut log = facts.clone();
+    let mut log = Cow::Borrowed(facts);
     let mut findings = Vec::new();
     let mut done = None;
     // Each pass leaves one item out, so at most one pass more than the
     // log holds items.
     for _ in 0..=facts.items().len() {
-        let refusal = match State::as_of(&log, at, shipped)
-            .and_then(|state| Ok((state, verify_written(&log, at, shipped)?)))
-        {
+        let refusal = match fold_and_verify_written(log.as_ref(), at, shipped) {
             Ok(folded) => {
                 done = Some(folded);
                 break;
@@ -77,7 +76,7 @@ pub(crate) fn recompute(facts: &MemFactLog, at: Seq) -> Result<Recomputed, Verif
             factor: code,
         });
         let gone = item.seq;
-        log = without(&log, gone);
+        log = Cow::Owned(without(&log, gone));
     }
     let Some((state, written)) = done else {
         return Err(VerifyError::Refused("fold".to_string()));

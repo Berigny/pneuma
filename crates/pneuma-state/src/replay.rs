@@ -11,13 +11,17 @@ use std::fmt;
 
 use pneuma_decide::Shipped;
 use pneuma_profile::{
-    seal, Conclusion, Data, FactLog, Kind, LogItem, Record, RecordId, RunStamp, Seq,
+    seal, Conclusion, Data, FactLog, Kind, LogItem, Record, RecordId, RunStamp, Seq, SubjectType,
 };
 
 use crate::due::LINEAGE;
 use crate::error::{Refusal, StateError};
 use crate::log::{inline, text};
 use crate::state::State;
+
+#[cfg(test)]
+#[path = "replay/tests.rs"]
+mod indexed_tests;
 
 /// The field a finding names when the fold lists no event of the written
 /// one's kind and subject in its place.
@@ -201,6 +205,32 @@ pub fn verify_written(
             without: None,
         },
     )
+    .map(|replay| replay.findings)
+}
+
+/// Fold the logged items and verify their written events. When replay
+/// applies the exact logged items, its fold also serves as the original
+/// fold. Otherwise check the original separately, giving its refusals
+/// precedence over any replay refusal.
+pub fn fold_and_verify_written(
+    log: &dyn FactLog,
+    at: Seq,
+    shipped: &'static Shipped,
+) -> Result<(State, Vec<WrittenFinding>), Refusal> {
+    match written(
+        log,
+        at,
+        &Judge {
+            shipped,
+            without: None,
+        },
+    ) {
+        Ok(replay) if replay.as_logged => Ok((replay.state, replay.findings)),
+        replay => {
+            let state = State::as_of(log, at, shipped)?;
+            Ok((state, replay?.findings))
+        }
+    }
 }
 
 /// [`verify_written`] with one check left out: the removal seam
@@ -222,44 +252,68 @@ pub fn verify_written_without(
             without: Some(check),
         },
     )
+    .map(|replay| replay.findings)
 }
 
-fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFinding>, Refusal> {
+struct WrittenReplay {
+    state: State,
+    findings: Vec<WrittenFinding>,
+    as_logged: bool,
+}
+
+fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<WrittenReplay, Refusal> {
+    written_indexed(log, at, judge, &mut EarlierEvents::default())
+}
+
+fn written_indexed(
+    log: &dyn FactLog,
+    at: Seq,
+    judge: &Judge,
+    index: &mut EarlierEvents,
+) -> Result<WrittenReplay, Refusal> {
     let items = log.upto(at);
     let runs: Vec<Option<Option<RunStamp>>> = items.iter().map(|i| run_event(&i.record)).collect();
-    let reads: BTreeSet<u64> = runs.iter().flatten().flatten().map(|s| s.read.0).collect();
+    let reads: BTreeMap<u64, u64> = items
+        .iter()
+        .zip(&runs)
+        .filter_map(|(item, run)| Some((run.as_ref()?.as_ref()?.read.0, item.seq.0)))
+        .collect();
     // The ids of the items after the one being folded.
     let mut later: BTreeSet<&RecordId> = items.iter().map(|i| &i.id).collect();
     let mut fold = State::new(judge.shipped);
-    let mut due: BTreeMap<u64, Vec<Record>> = BTreeMap::new();
     // Each item folded as another record, by its logged id: a later
     // `prev` that names it names the record folded instead.
     let mut renamed: BTreeMap<RecordId, RecordId> = BTreeMap::new();
     let mut out = Vec::new();
-    for (i, item) in items.iter().enumerate() {
+    let mut as_logged = true;
+    for (item, run) in items.iter().zip(&runs) {
         let seq = item.seq.0;
         later.remove(&item.id);
         // Folded as itself now, an item's id names it again.
         renamed.remove(&item.id);
         let logged = chained(&item.record, &renamed);
         let mut folded = logged.clone();
-        if let Some(stamp) = &runs[i] {
-            let replayed = read_seq(stamp.as_ref(), seq).map(|read| {
-                let earlier = items[..i]
-                    .iter()
-                    .zip(&runs)
-                    .map(|(e, r)| (e, r.as_ref().and_then(Option::as_ref).map(|s| s.read.0)));
-                let k = place(earlier, &item.record, read);
-                counterpart(
-                    due.get(&read).map(Vec::as_slice).unwrap_or_default(),
-                    &item.record,
-                    k,
-                )
-            });
+        if let Some(stamp) = run {
+            let replayed = match read_seq(stamp.as_ref(), seq) {
+                Ok(read) => Ok(index.next(read, &item.record)),
+                Err(field) => {
+                    // Even an earlier event with an invalid forward read
+                    // occupies a place for later events at that read.
+                    if let Some(stamp) = stamp {
+                        index.next(stamp.read.0, &item.record);
+                    }
+                    Err(field)
+                }
+            };
             if let Ok(Some(r)) = replayed {
                 folded = r.clone();
             }
             out.extend(judge.finding(seq, &logged, stamp.as_ref(), replayed));
+            if let Some(stamp) = stamp {
+                if reads.get(&stamp.read.0) == Some(&seq) {
+                    index.due.remove(&stamp.read.0);
+                }
+            }
         }
         let mut id = if folded == item.record {
             item.id.clone()
@@ -279,19 +333,82 @@ fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFindi
         if id != item.id {
             renamed.insert(item.id.clone(), id.clone());
         }
+        as_logged &= folded == item.record;
         fold.apply(&LogItem {
             seq: item.seq,
             received_at: item.received_at,
             id,
             record: folded,
         })?;
-        if reads.contains(&seq) {
+        if reads.contains_key(&seq) {
             if let Some(now) = fold.head_period() {
-                due.insert(seq, fold.due_events(now)?);
+                let events = fold.due_events(now)?;
+                if reads.get(&seq).is_some_and(|last| *last > seq) {
+                    index.remember(seq, events);
+                }
             }
         }
     }
-    Ok(out)
+    Ok(WrittenReplay {
+        state: fold,
+        findings: out,
+        as_logged,
+    })
+}
+
+type EventKey = (Kind, SubjectType, String);
+
+fn event_key(event: &Record) -> EventKey {
+    (event.kind, event.subject.kind, event.subject.key.clone())
+}
+
+#[derive(Default)]
+struct DueEvents {
+    events: Vec<Record>,
+    written: usize,
+}
+
+/// Due events at each requested read seq, grouped in their original order
+/// by kind and full subject. For each group, keep the ordinal of the next
+/// written event, including earlier mismatches.
+#[derive(Default)]
+struct EarlierEvents {
+    due: BTreeMap<u64, BTreeMap<EventKey, DueEvents>>,
+    #[cfg(test)]
+    work: usize,
+}
+
+impl EarlierEvents {
+    fn remember(&mut self, seq: u64, events: Vec<Record>) {
+        let groups = self.due.entry(seq).or_default();
+        for event in events {
+            #[cfg(test)]
+            {
+                self.work += 1;
+            }
+            groups
+                .entry(event_key(&event))
+                .or_default()
+                .events
+                .push(event);
+        }
+    }
+
+    fn next(&mut self, read: u64, written: &Record) -> Option<&Record> {
+        #[cfg(test)]
+        {
+            self.work += 1;
+        }
+        let group = self
+            .due
+            .entry(read)
+            .or_default()
+            .entry(event_key(written))
+            .or_default();
+        let ordinal = group.written;
+        group.written += 1;
+        group.events.get(ordinal)
+    }
 }
 
 /// A record whose `prev` names, for each item folded as another record,

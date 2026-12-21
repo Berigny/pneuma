@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-21
+
+### Acceptance scope for E44-T04
+
+The owner approved the wording at `56e45e2` on 2026-12-21. The guarded synthetic cases require a held trust conclusion in both engine versions. The shipped evidence batch has its own criterion for verified matches, refusal explanations and the effects of a person's taint clearance. The approval concerns the ticket's acceptance wording. [E44-T04](../development/epics/epic-44-replay-and-admission/tickets/E44-T04-admission-cases.md#acceptance-criteria) · [Earlier disputed criterion](../development/epics/epic-44-replay-and-admission/findings/01-admission.md#earlier-disputed-criterion)
+
 ## 2026-12-18
 
 ### Owner's decisions: `rustix`, the test signing identity and the old tokens
