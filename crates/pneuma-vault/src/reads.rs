@@ -15,7 +15,8 @@ use pneuma_profile::{
     check_profile, idem_key, Content, Data, FactLog, IdemParts, Kind, LogItem, MemFactLog, Record,
     RecordId, Seq,
 };
-use pneuma_store::{Receipt, DEFAULT_SEGMENT_SIZE};
+use pneuma_store::{Head, Receipt, DEFAULT_SEGMENT_SIZE};
+use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
 use crate::blob::{open_blob, witness_hash, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
@@ -23,7 +24,7 @@ use crate::durable::{read_if_any, write_file};
 use crate::erasure::kept_of;
 use crate::error::VaultError;
 use crate::hits::{Hits, OpenCheck};
-use crate::idem::{IdemMap, IDEM_FILE};
+use crate::idem::{open_snapshot_body, seal_snapshot, IdemMap, IDEM_FILE};
 use crate::key::Key;
 use crate::keyfile::KeyFile;
 use crate::ledger::Ledger;
@@ -35,6 +36,9 @@ const CHUNK: usize = 1024;
 /// The file an export holds beside CER's: the codes and the rule-set
 /// records (contract section 12).
 pub const EXPORT_FILE: &str = "pneuma.json";
+
+/// The thin exact index's snapshot file and its seal's role.
+pub(crate) const EXACT_INDEX_FILE: &str = "exact-index";
 
 /// 2^1024, which every code is below (design 3), in decimal.
 const CODE_LIMIT: &str = "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216";
@@ -163,7 +167,9 @@ impl<L: Ledger> Vault<L> {
 
     fn read_line(&mut self, seq: u64, text: &str) -> Result<(), VaultError> {
         let (entry, body) = split_line(text);
-        let entry = entry.and_then(|e| Entry::parse(e.as_bytes()).ok());
+        let entry = entry
+            .and_then(|e| Entry::parse(e.as_bytes()).ok())
+            .filter(|e| e.seq == seq && e.log == self.log.log_id());
         self.hits.push(seq, entry.as_ref(), self.log.log_id());
         let Some(entry) = entry else {
             self.hits.lose();
@@ -211,12 +217,18 @@ impl<L: Ledger> Vault<L> {
         // A record the fact log refuses (a time before the last, which
         // only damage gives) is left out of it, as one that does not hash
         // to its entry's id is.
-        let _ = self.facts.push(LogItem {
-            seq: Seq(seq),
-            received_at,
-            id,
-            record,
-        });
+        if self
+            .facts
+            .push(LogItem {
+                seq: Seq(seq),
+                received_at,
+                id,
+                record,
+            })
+            .is_err()
+        {
+            self.hits.lose();
+        }
         Ok(())
     }
 
@@ -230,6 +242,11 @@ impl<L: Ledger> Vault<L> {
     /// What the open-time check found.
     pub fn open_check(&self) -> &OpenCheck {
         &self.hits.check
+    }
+
+    /// Check that the log read for this open can supply an index.
+    pub fn check_index_log(&self) -> Result<(), VaultError> {
+        self.checked_index_head().map(|_| ())
     }
 
     /// The key file's term key, under which recall keys its term ids
@@ -285,6 +302,105 @@ impl<L: Ledger> Vault<L> {
             .map
             .seal(&self.keys.snapshot, self.seams.entropy.as_mut())?;
         write_file(&self.dir, IDEM_FILE, &file, self.seams.durable.as_ref())
+    }
+
+    /// Save a thin exact index at the last fact read, under the current
+    /// snapshot key. The newest checkpoint must have passed the open-time
+    /// check and the checked chain must reach the current head.
+    pub fn seal_index_snapshot(
+        &mut self,
+        applied: Seq,
+        rules: &[&str],
+        mut bytes: Vec<u8>,
+    ) -> Result<(), VaultError> {
+        let (seq, binding) = self.index_binding(rules)?.ok_or(VaultError::NoCheckpoint)?;
+        if seq != applied {
+            return Err(VaultError::BadLayout);
+        }
+        bytes.extend_from_slice(&binding);
+        let file = seal_snapshot(
+            EXACT_INDEX_FILE,
+            seq.0,
+            &bytes,
+            &self.keys.snapshot,
+            self.seams.entropy.as_mut(),
+        )?;
+        write_file(
+            &self.dir,
+            EXACT_INDEX_FILE,
+            &file,
+            self.seams.durable.as_ref(),
+        )
+    }
+
+    /// The authenticated exact-index bytes for this checked open. An
+    /// absent or unusable cache on an intact log asks the caller to
+    /// rebuild. Damage in the log refuses both paths.
+    pub fn open_index_snapshot(
+        &self,
+        rules: &[&str],
+    ) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
+        let Some((seq, binding)) = self.index_binding(rules)? else {
+            return Ok(None);
+        };
+        let Ok(Some(file)) = read_if_any(&self.dir.join(EXACT_INDEX_FILE)) else {
+            return Ok(None);
+        };
+        let Ok((applied, mut bytes)) =
+            open_snapshot_body(&file, EXACT_INDEX_FILE, &self.keys.snapshot)
+        else {
+            return Ok(None);
+        };
+        if applied != seq.0 || !bytes.ends_with(&binding) {
+            return Ok(None);
+        }
+        let len = bytes.len() - binding.len();
+        bytes.truncate(len);
+        Ok(Some(bytes))
+    }
+
+    fn index_binding(&self, rules: &[&str]) -> Result<Option<(Seq, Vec<u8>)>, VaultError> {
+        let head = self.checked_index_head()?;
+        let Some(checkpoint) = &self.hits.checkpoint else {
+            return Ok(None);
+        };
+        if self.log.checkpoints()?.last() != Some(checkpoint) {
+            // A checkpoint written after this open has no open-time proof yet.
+            return Ok(None);
+        }
+        let seq = self.facts.items().last().map_or(Seq(0), |item| item.seq);
+        // Erasure can drop a data key before it changes the snapshot key
+        // or writes to the log. Bind the cache to the current key ids too.
+        let mut inventory = Sha256::new();
+        inventory.update(b"pneuma-exact-index-data-keys\0");
+        for id in self.keys.data.keys() {
+            inventory.update(id.as_bytes());
+        }
+        let inventory = format!("sha256:{}", crate::hex::encode(&inventory.finalize()));
+        let binding = Value::Array(vec![
+            Value::String(self.log.log_id().into()),
+            Value::String(checkpoint.id.clone()),
+            Value::String(checkpoint.size.to_string()),
+            Value::String(checkpoint.root.clone()),
+            Value::String(head.seq.to_string()),
+            Value::String(head.entry_hash),
+            Value::String(inventory),
+            Value::Array(
+                rules
+                    .iter()
+                    .map(|hash| Value::String((*hash).into()))
+                    .collect(),
+            ),
+        ]);
+        Ok(Some((seq, canon::canonicalize(&binding).into_bytes())))
+    }
+
+    fn checked_index_head(&self) -> Result<Head, VaultError> {
+        let head = self.log.head()?;
+        if !self.hits.checked_head(&head) {
+            return Err(VaultError::DamagedLog);
+        }
+        Ok(head)
     }
 
     /// The receipts of the batch that wrote `record`: every entry with its

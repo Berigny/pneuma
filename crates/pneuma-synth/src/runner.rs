@@ -374,7 +374,7 @@ pub fn restore_outcome(check: &RestoreCheck) -> Value {
 }
 
 /// Copy a folder and everything in it, as a backup of the vault folder.
-fn copy_dir(from: &Path, to: &Path) -> Result<(), RunError> {
+pub(crate) fn copy_dir(from: &Path, to: &Path) -> Result<(), RunError> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;

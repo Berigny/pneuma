@@ -100,6 +100,7 @@ ERRORS = (
     "wrong-key",
     "bad-role",
     "low-order-key",
+    "damaged-log",
 )
 
 

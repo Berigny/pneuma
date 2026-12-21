@@ -114,11 +114,14 @@ pub enum VaultError {
     /// order: X25519 with it agrees all zeros, a key anyone can compute.
     #[error("low-order-key")]
     LowOrderKey,
+    /// The vault's checked log cannot supply an index.
+    #[error("damaged-log")]
+    DamagedLog,
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 31] = [
+    pub const ALL: [VaultError; 32] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -150,6 +153,7 @@ impl VaultError {
         VaultError::WrongKey,
         VaultError::BadRole,
         VaultError::LowOrderKey,
+        VaultError::DamagedLog,
     ];
 
     /// The stable code.
@@ -186,6 +190,7 @@ impl VaultError {
             VaultError::WrongKey => "wrong-key",
             VaultError::BadRole => "bad-role",
             VaultError::LowOrderKey => "low-order-key",
+            VaultError::DamagedLog => "damaged-log",
         }
     }
 }

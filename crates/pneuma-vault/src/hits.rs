@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use pneuma_log::{Entry, Kind};
-use pneuma_store::{prove, Head, LogRead, StoreError};
+use pneuma_store::{prove, CheckpointInfo, Head, LogRead, StoreError};
 
 /// What the open-time check found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -27,6 +27,7 @@ pub struct OpenCheck {
 #[derive(Debug, Default)]
 pub(crate) struct Hits {
     pub(crate) check: OpenCheck,
+    pub(crate) checkpoint: Option<CheckpointInfo>,
     verdicts: BTreeMap<u64, bool>,
     objects: BTreeMap<String, u64>,
     tip: Option<String>,
@@ -44,7 +45,11 @@ impl Hits {
         let mut hits = Hits::default();
         if let Some(c) = log.checkpoints()?.pop() {
             hits.check.checkpoint = Some(c.size);
-            hits.check.root = prove::inclusion(log, 1, c.size).is_ok();
+            hits.check.root =
+                prove::inclusion(log, 1, c.size).is_ok_and(|proof| proof.checkpoint.is_some());
+            if hits.check.root {
+                hits.checkpoint = Some(c);
+            }
         } else {
             hits.check.root = true;
         }
@@ -106,6 +111,14 @@ impl Hits {
     /// The start-up sweep removes nothing then (contract section 8.5).
     pub(crate) fn damaged(&self) -> bool {
         self.lost || !self.check.root || self.check.broken.is_some()
+    }
+
+    /// Whether the entries checked for this open still give the requested
+    /// head, including every line up to it.
+    pub(crate) fn checked_head(&self, head: &Head) -> bool {
+        !self.damaged()
+            && self.tip.as_deref() == Some(head.entry_hash.as_str())
+            && u64::try_from(self.verdicts.len()).ok() == Some(head.seq)
     }
 
     /// Whether an object entry names this ref: the record is held.

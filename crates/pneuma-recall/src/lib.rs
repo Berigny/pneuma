@@ -19,7 +19,7 @@
 //!   read from the state, the answer, and the [`UseFact`] (sections 6 and
 //!   7). [`Verifier`] is the vault's check of a hit.
 //!
-//! The order's other positions, budgets, siblings, the sealed snapshot,
+//! The order's other positions, budgets, siblings,
 //! the similarity half, `get`, the brief and the views arrive with F9.
 
 // Every crate but the test-data crate denies float arithmetic
@@ -35,7 +35,7 @@ mod terms;
 
 pub use answer::{answer, Answer, Candidate, Hit, Search, Why, SKIPS};
 pub use error::{RecallError, Refusal};
-pub use index::{Doc, ExactIndex, MemTexts, Scope, TextSource, INDEXED, INDEX_FORMAT};
+pub use index::{Doc, ExactIndex, MemTexts, OpenedIndex, Scope, TextSource, INDEXED, INDEX_FORMAT};
 pub use query::{Filter, Query, CITES, LIMIT};
 pub use recall::{recall, use_fact, Answered, Caller, Reply, UseFact, Verifier, CLIENTS};
 pub use terms::{record_terms, terms, TermId, NORMALISER, TERM_ID_LEN, TERM_LABEL};

@@ -9,7 +9,7 @@
 ; layered-fold (E09-T06) comes from the owner's decision of 2026-12-18 on gate C's
 ; amendment. It needs the generator and the timing binaries' fold, and
 ; timings-and-gate-c waits for it: gate C is measured again at 50,000 records once
-; indexed verification and capture contention have been checked.
+; indexed verification, capture contention and the thin snapshot path have been checked.
 ; Handoffs are whole-epic: F6.1 needs only F3.2 of epic 04 and can run beside F5.
 ; Gate C: after timings-and-gate-c, the reviewer asserts gate-c-recorded once the
 ; result is in docs/decisions.md. If a measure is outside its limit, assert
@@ -84,7 +84,7 @@
   (description "E09-T03 F6.3 Timing binaries, scale job and gate C")
   (acceptance "The measures of foundation 5.11, except the quote check, are within their limits, or within 3 times with gate C's amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment."))
 (normally r-ready-timings-and-gate-c
-  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold completed-indexed-verification completed-capture-contention)
+  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load)
   ready-timings-and-gate-c)
 (normally r-assign-timings-and-gate-c-engineer
   (and ready-timings-and-gate-c agent-engineer-available)
@@ -145,19 +145,30 @@
   (and ready-capture-contention agent-engineer-available)
   assign-to-capture-contention-engineer)
 
+(given task-snapshot-load)
+(meta task-snapshot-load
+  (description "E09-T09 Load the thin exact index from its sealed snapshot")
+  (acceptance "RULE-09-12A The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild. RULE-09-12B The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."))
+(normally r-ready-snapshot-load
+  (and task-snapshot-load epic-07-handoff-accepted epic-08-handoff-accepted completed-record-generator)
+  ready-snapshot-load)
+(normally r-assign-snapshot-load-engineer
+  (and ready-snapshot-load agent-engineer-available)
+  assign-to-snapshot-load-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E09-T99 Finalise and hand off")
   (acceptance "Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's result at F6.3 is recorded in docs/decisions.md."))
 (normally r-ready-finalise
-  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention)
+  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
+  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike completed-batch-vault-syncs completed-layered-fold completed-indexed-verification completed-capture-contention completed-snapshot-load gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
   epic-09-closure-ready)
 (meta r-closure
   (description "Epic 09 closes when every F6 task, gate C, the review facts and the two claims hold")
@@ -232,3 +243,7 @@
 (claims agent:engineer
   :at "2026-12-21T04:18:44Z"
   (given completed-indexed-verification))
+
+(claims agent:engineer
+  :at "2026-12-21T09:52:21Z"
+  (given completed-snapshot-load))

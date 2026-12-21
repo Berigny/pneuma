@@ -14,6 +14,7 @@ governed_by:
 entry_requirements:
   - "A reviewer accepts E04-T99 and records epic-04-handoff-accepted. E09-T01 is the root task inside this plan, so it gives no-deps-similar-test-model."
   - "Reviewers accept E07-T99 before E09-T02 and E08-T99 before E09-T03, and record epic-07-handoff-accepted and epic-08-handoff-accepted. Gate B's result is then in docs/decisions.md."
+  - "E09-T09 takes E09-T02 and the E07 and E08 handoffs. E09-T03 takes E09-T09 along with E09-T07 and E09-T08 for the combined scale run."
   - "The model comparison spike runs outside CI and the workspace, on synthetic text only."
 rules:
   - RULE-09-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
@@ -27,6 +28,8 @@ rules:
   - RULE-09-09: "Make the fold layered, as the owner decided on 2026-12-18 after gate C failed: a settled record is left as it is until an item names it, every other record is derived again at the period it next changes by itself, and an item derives only what it can change. Change no outcome: every vector, every generator's --check and the reference stay as they are, and the fold one item at a time equals the fold from scratch at every seq of every vector log. Count each item's work, never time it, against a bound that does not grow with the log."
   - RULE-09-10: "On valid logs one layered replay with indexed earlier-event lookups replaces repeated prefix scans. At every tested cut the reference and candidate agree on canonical findings, refusals and counts, including invalid histories. A work counter fails on a reintroduced prefix scan."
   - RULE-09-11: "The harness always measures 200-event contention separately and reports median, p95 and completed work. Tests preserve ordering, progress and durable receipts under interleaving. Smaller batches cannot satisfy the 200-event measure."
+  - RULE-09-12A: "The thin exact index loads from an authenticated snapshot only when its applied seq, index identity, rule-set hashes and checkpoint binding match the checked vault. Loaded bytes and recall results match a rebuild. A missing or invalid snapshot gives a rebuild when the vault's open-time checks pass. Damage reported by those checks refuses both load and rebuild."
+  - RULE-09-12B: "The release timing path reports snapshot load with the actual open-time checkpoint and tail check, separately from index rebuild. A fallback or refusal cannot supply a successful load sample."
 open_items:
   - owner: "owner"
     decision: "Question 11, index storage. Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file with the store's exact rusqlite only if gate C fails."

@@ -711,6 +711,120 @@ fn an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_che
     hits_on::<SqliteLog>();
 }
 
+fn snapshot_on<L: Ledger>() {
+    let rig = Rig::new();
+    let (mut v, cp, batches) = checked::<L>(&rig);
+    let h = v.log().handle();
+    let rules = ["shipped-rule-hash"];
+    let body = b"synthetic index bytes";
+    let seq = v.facts().items().last().unwrap().seq;
+    let file = v.dir().join("exact-index");
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+    assert_eq!(
+        v.seal_index_snapshot(Seq(seq.0 - 1), &rules, body.to_vec()),
+        Err(VaultError::BadLayout)
+    );
+    v.seal_index_snapshot(seq, &rules, body.to_vec()).unwrap();
+    let original = fs::read(&file).unwrap();
+    v = v.reopen(&shipped).unwrap();
+    let loaded = v.open_index_snapshot(&rules).unwrap().unwrap();
+    assert_eq!(loaded.as_slice(), body);
+    assert!(v
+        .open_index_snapshot(&["changed-rule-hash"])
+        .unwrap()
+        .is_none());
+
+    let mut corrupt = original.clone();
+    *corrupt.last_mut().unwrap() ^= 1;
+    fs::write(&file, corrupt).unwrap();
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+    fs::write(&file, &original).unwrap();
+
+    // One edit before the signed root, one in the checked tail, and
+    // one missing object whose intact entry still gives the signed root.
+    let covered = seq_of(v.log(), &batches[0].blobs[1].0);
+    let tail = seq_of(v.log(), &batches[2].blobs[0].0);
+    assert!(covered <= cp.size && tail > cp.size);
+    for at in [covered, tail] {
+        let entry = entry_of(&line_at(v.log(), at)).to_string();
+        h.edit(&entry, &bump_after(&entry, "\"received_at\":\""));
+        v = v.reopen(&shipped).unwrap();
+        assert_eq!(
+            v.open_index_snapshot(&rules).err(),
+            Some(VaultError::DamagedLog)
+        );
+        h.clear();
+        v = v.reopen(&shipped).unwrap();
+    }
+    h.hide(batches[0].blobs[1].0.as_str());
+    v = v.reopen(&shipped).unwrap();
+    assert!(v.open_check().root);
+    assert_eq!(
+        v.open_index_snapshot(&rules).err(),
+        Some(VaultError::DamagedLog)
+    );
+    h.clear();
+    v = v.reopen(&shipped).unwrap();
+
+    let batch = capture(&mut v, 4);
+    v.write_capture(&batch).unwrap();
+    let seq = v.facts().items().last().unwrap().seq;
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+    v.seal_index_snapshot(seq, &rules, body.to_vec()).unwrap();
+    v.checkpoint(&signer()).unwrap();
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+    v = v.reopen(&shipped).unwrap();
+    assert_eq!(v.facts().items().last().unwrap().seq, seq);
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+
+    // Rotation leaves the applied seq, rules and checked log unchanged.
+    // Only the key that authenticated this file is now different.
+    v.seal_index_snapshot(seq, &rules, body.to_vec()).unwrap();
+    assert!(v.open_index_snapshot(&rules).unwrap().is_some());
+    let before = v.log().head().unwrap();
+    v.rotate(&pneuma_vault::X25519Seal).unwrap();
+    assert_eq!(v.log().head().unwrap(), before);
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+    v = v.reopen(&shipped).unwrap();
+    assert!(v.open_index_snapshot(&rules).unwrap().is_none());
+}
+
+#[test]
+fn an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key() {
+    snapshot_on::<MemLog>();
+    snapshot_on::<SqliteLog>();
+}
+
+#[test]
+fn the_index_check_refuses_entries_with_the_wrong_seq_or_log_id() {
+    let rig = Rig::new();
+    let (mut v, cp, batches) = checked::<MemLog>(&rig);
+    let h = v.log().handle();
+    let record = &batches[2].blobs[0].0;
+    let at = seq_of(v.log(), record);
+    assert!(at > cp.size);
+    assert_eq!(v.check_index_log(), Ok(()));
+    assert!(v.facts().by_id(record).is_some());
+
+    let line = line_at(v.log(), at);
+    let entry = entry_of(&line);
+    let mut wrong_seq = pneuma_log::Entry::parse(entry.as_bytes()).unwrap();
+    wrong_seq.seq = if at.is_multiple_of(10) {
+        at + 1
+    } else {
+        at - 1
+    };
+    let wrong_log = bump_after(entry, "\"log\":\"sha256:");
+    for (field, edited) in [("seq", wrong_seq.canonical()), ("log id", wrong_log)] {
+        h.edit(entry, &edited);
+        v = v.reopen(&shipped).unwrap();
+        assert!(v.open_check().root, "{field}");
+        assert!(v.facts().by_id(record).is_none(), "{field}");
+        assert_eq!(v.check_index_log(), Err(VaultError::DamagedLog), "{field}");
+        h.clear();
+    }
+}
+
 fn hidden_row_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<Edited<L>>(Ticks::default());

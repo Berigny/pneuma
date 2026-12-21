@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use pneuma_profile::RecordId;
+use zeroize::Zeroizing;
 
 use crate::aead::{self, NONCE_LEN};
 use crate::blob::{take, BlobPlain, IdemKey, IDEM_LEN, WITNESS_LEN};
@@ -73,6 +74,15 @@ pub(crate) fn seal_snapshot(
 /// another format id or role, `bad-layout` when it is cut short,
 /// `open-failed` when its tag does not match.
 pub fn open_snapshot(file: &[u8], role: &str, key: &Key) -> Result<(u64, Vec<u8>), VaultError> {
+    let (seq, body) = open_snapshot_body(file, role, key)?;
+    Ok((seq, body.to_vec()))
+}
+
+pub(crate) fn open_snapshot_body(
+    file: &[u8],
+    role: &str,
+    key: &Key,
+) -> Result<(u64, Zeroizing<Vec<u8>>), VaultError> {
     let rest = file
         .strip_prefix(SNAPSHOT_FORMAT.as_bytes())
         .and_then(|r| r.strip_prefix(&[0]))
@@ -83,7 +93,7 @@ pub fn open_snapshot(file: &[u8], role: &str, key: &Key) -> Result<(u64, Vec<u8>
     let (nonce, sealed) = take::<NONCE_LEN>(rest)?;
     let seq = u64::from_be_bytes(seq);
     let body = aead::open(key, &nonce, &header(role, seq), sealed)?;
-    Ok((seq, body.to_vec()))
+    Ok((seq, body))
 }
 
 /// The map: every live record's idempotency keys and keyed witness hash,

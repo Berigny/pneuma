@@ -431,6 +431,7 @@ fn an_erasure_is_refused_before_its_first_step() {
         "store",
         "blobs",
         "similarity",
+        "exact-index",
         &"a".repeat(33),
     ] {
         cases.push(case(

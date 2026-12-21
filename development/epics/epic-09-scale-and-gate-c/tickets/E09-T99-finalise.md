@@ -4,7 +4,7 @@
 
 **Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E09-T03](E09-T03-timings-and-gate-c.md), [E09-T04](E09-T04-model-comparison-spike.md) and [E09-T05](E09-T05-batch-vault-syncs.md).
 
-The scale rerun and final review also require [E09-T07](E09-T07-indexed-verification.md) and [E09-T08](E09-T08-capture-contention.md). Keep the original 200-event comparison. Reuse the [measurement findings](../findings/04-after-the-fold.md).
+The scale rerun and final review also require [E09-T07](E09-T07-indexed-verification.md), [E09-T08](E09-T08-capture-contention.md) and [E09-T09](E09-T09-snapshot-load.md). Keep the original 200-event comparison. Review the snapshot-load timing with the open-time check and the separate rebuild measure. Reuse the [measurement findings](../findings/04-after-the-fold.md).
 
 ## Tasks
 

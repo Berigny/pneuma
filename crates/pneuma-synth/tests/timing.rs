@@ -638,6 +638,12 @@ fn the_driver_runs_every_measure_at_each_size() {
         }
         assert_eq!(at("index", n)["samples"], "3");
         assert!(number(&at("index", n)["index_bytes"]) > 0);
+        let load = &at("index", n)["load"];
+        assert_eq!(load["requested_samples"], "3", "{load}");
+        assert_eq!(load["samples"], "3", "{load}");
+        assert_eq!(load["complete"], true, "{load}");
+        assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
+        assert_eq!(load["refused"], json!([]), "{load}");
         let r = at("recall", n);
         assert_eq!(r["samples"], "3");
         assert_eq!(r["answered"], "3");
@@ -692,7 +698,9 @@ fn the_driver_runs_every_measure_at_each_size() {
     }
     let md = std::fs::read_to_string(&table).unwrap();
     assert!(md.starts_with("| measure | records | median µs |"));
-    assert_eq!(md.lines().count(), 2 + lines.len());
+    assert_eq!(md.lines().count(), 2 + lines.len() + 2);
+    assert!(md.contains("| index-load | 40 |"));
+    assert!(md.contains("p95_us ≤ 2000000"));
     assert!(md.contains("| recall | 40 |"));
     assert!(md.contains("p95_us ≤ 50000"));
     assert!(md.contains(" bytes |"));
@@ -813,7 +821,11 @@ fn erasures_spread_across_the_turns() {
 }
 
 fn within(m: &str, records: &str) -> Value {
-    json!({"measure": m, "records": records, "verdict": "within"})
+    let mut line = json!({"measure": m, "records": records, "verdict": "within"});
+    if m == "index" {
+        line["load"] = json!({"verdict": "within"});
+    }
+    line
 }
 
 /// The scale job fails outside gate C's limits (foundation 4.5).
@@ -839,6 +851,14 @@ fn the_limits_hold_only_when_each_is_shown_within_at_the_largest_size() {
     }
     let t = |lines: &[Value]| json!({"sizes": ["40", "80"], "measures": lines});
     assert!(scale::holds(&t(&lines)));
+    for i in [4, 5] {
+        let mut copy = lines.clone();
+        copy[i]["load"]["verdict"] = json!("within-3-times");
+        assert!(!scale::holds(&t(&copy)));
+    }
+    let mut missing_load = lines.clone();
+    missing_load[5]["load"] = Value::Null;
+    assert!(!scale::holds(&t(&missing_load)));
     // Each limited measure is needed at the largest size, similarity anywhere.
     for k in 0..lines.len() {
         let mut fewer = lines.clone();

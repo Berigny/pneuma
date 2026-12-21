@@ -7,7 +7,7 @@ trace = "ticket-walk/0"
 subject = "task:recovery-cuts"
 context = "epic-44"
 goal = "Audit §1.3 and vault contract §§6 and 8. Prove recovery across each write boundary."
-commit = "c18205f4ebaee9ad37728366824df779f875e82c"
+commit = "d13246f8ac9dcf0c5d58ea8c613171069d1a85bf"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
@@ -23,9 +23,9 @@ artifacts = [
   { path = "crates/pneuma-vault/tests/rotation.rs", sha256 = "3a10181df789bf0e9544d7cdda1f5dc67aa57a6e2563de7fe438376818c8d44a" },
   { path = "crates/pneuma-vault/tests/recovery.rs", sha256 = "0c9c4a9fb7560367d837e68db493161613c4644e628d5ff143273b7c59a19436" },
   { path = "crates/pneuma-vault/tests/writes.rs", sha256 = "7196d81677fd8e89b9eccd93b56c54bfd34d67cc408038650565bc94a32405fe" },
-  { path = "crates/pneuma-vault/tests/erasure.rs", sha256 = "4da554b446a1a6a6bdbd854609365f249e061a2e0dd7f1ae7f1b2b5037f77ae6" },
+  { path = "crates/pneuma-vault/tests/erasure.rs", sha256 = "84d2a7239c239eb9300166be3d5f86c926a568b73d960ae28734b2efea1ad12e" },
   { path = "crates/pneuma-vault/tests/restore.rs", sha256 = "c1a83baad22f8a0c7f9bc0bd2c4211a05b7995c52f4e9b5739a552bc0925a8f0" },
-  { path = "crates/pneuma-vault/tests/reads.rs", sha256 = "693059fe85df7dc98e4a695d585d5cba9896db9498620089dead217daaa12d0d" },
+  { path = "crates/pneuma-vault/tests/reads.rs", sha256 = "0f56091a63c922f7e5aa02c12e9e39111d94db9007e4c68320ef846965bea8fb" },
   { path = "docs/contracts/vault.md", section = "6.1 Files and steps", sha256 = "6064cecbc703beda0d728bfca9638e57a9e23c0f8e9ec439fe52f26ce9d92d44" },
   { path = "docs/contracts/vault.md", section = "8.5 The start-up sweep", sha256 = "7e87e73f1f8370bca7111c000d04f4c4f1b3b8821176d86381c7c27d458ac49e" },
   { path = "docs/contracts/vault.md", section = "17.7 Interruption checks for E44-T02", sha256 = "0af697ddb0c561dc2226160dbbb24099de639a7ccd52f06c178edcc3046f1cac" }
@@ -48,29 +48,29 @@ checks = [
   { command = "python3 -B tools/hand_mutants.py --check", by = "local" }
 ]
 captured = [
-  { run = "50760945827", job = "rust", test = "pneuma-vault::custody::a_fault_at_each_step_leaves_keys_that_open", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::custody::at_most_two_generations_at_every_step", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::custody::no_key_under_a_backup_path", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::custody::the_previous_key_opens_its_file_until_the_change_ends", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_in_memory", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_on_disk", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::reads::the_sweep_removes_nothing_while_the_open_time_check_finds_damage", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::a_restore_at_each_step_of_a_change_opens_the_vault", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::a_restore_is_refused_and_changes_nothing", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::a_staging_retirement_cut_before_a_capture_keeps_acknowledged_blobs_recoverable", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::a_staging_retirement_cut_before_erasure_keeps_the_deleted_key_out_of_restore", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::recovery_after_an_unregistered_rotation_keeps_a_later_acknowledged_capture", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::recovery::recovery_after_an_unregistered_rotation_keeps_an_erasure_data_key_deleted", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::restore::a_reapplication_stopped_at_each_step_finishes_when_opened_again_with_the_anchor_file", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::rotation::a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::rotation::a_held_new_generation_that_cannot_open_refuses_twice", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::writes::a_cut_at_each_capture_sync_preserves_acknowledged_blobs_on_two_opens", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::writes::a_fault_at_each_step_of_a_batch_leaves_a_vault_that_opens_and_verifies", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::writes::a_sweep_cut_after_removing_the_orphan_folder_also_drops_its_key", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" },
-  { run = "50760945827", job = "rust", test = "pneuma-vault::writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys", report = "2d0a9f87fcf47e5b00cdd9fa05b3508e49cbcb63f26e45dfabc04bb5f179b00f" }
+  { run = "50761977960", job = "rust", test = "pneuma-vault::custody::a_fault_at_each_step_leaves_keys_that_open", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::custody::at_most_two_generations_at_every_step", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::custody::no_key_under_a_backup_path", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::custody::the_previous_key_opens_its_file_until_the_change_ends", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_in_memory", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_on_disk", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::reads::the_sweep_removes_nothing_while_the_open_time_check_finds_damage", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::a_capture_refuses_when_the_staged_recovery_copy_cannot_be_removed", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::a_restore_at_each_step_of_a_change_opens_the_vault", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::a_restore_is_refused_and_changes_nothing", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::a_staging_retirement_cut_before_a_capture_keeps_acknowledged_blobs_recoverable", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::a_staging_retirement_cut_before_erasure_keeps_the_deleted_key_out_of_restore", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::recovery_after_an_unregistered_rotation_keeps_a_later_acknowledged_capture", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::recovery::recovery_after_an_unregistered_rotation_keeps_an_erasure_data_key_deleted", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::restore::a_reapplication_stopped_at_each_step_finishes_when_opened_again_with_the_anchor_file", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::rotation::a_cut_at_each_rotation_sync_reopens_at_the_expected_generation_twice", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::rotation::a_held_new_generation_that_cannot_open_refuses_twice", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::writes::a_cut_at_each_capture_sync_preserves_acknowledged_blobs_on_two_opens", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::writes::a_fault_at_each_step_of_a_batch_leaves_a_vault_that_opens_and_verifies", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::writes::a_sweep_cut_after_removing_the_orphan_folder_also_drops_its_key", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" },
+  { run = "50761977960", job = "rust", test = "pneuma-vault::writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys", report = "5c7adbfb01ae7fb756c294da0b33800096abde805442847600007886498363a4" }
 ]
 ```
 
@@ -190,3 +190,7 @@ Entry 245 now matches the current promotion guard. Its named case, `pneuma-vault
 ### Captured recovery follow-up
 
 The Rust report at `c18205f` records all 23 named recovery cases, including the refusal when the staged recovery copy cannot be removed and the two-open rotation checks. All eight mutation shards passed. The hand list caught the missing recovery-copy promotion. [CI run 50760945827](https://github.com/Berigny/pneuma/actions/runs/50760945827) · [Mutation run 50760954897](https://github.com/Berigny/pneuma/actions/runs/50760954897)
+
+### Recheck with snapshot load
+
+The snapshot branch adds cases to the shared erasure and read tests. At `d13246f`, all 23 named recovery cases passed in the Rust report, including the blocked recovery-copy removal and the two-open rotation checks. [CI run 50761977960](https://github.com/Berigny/pneuma/actions/runs/50761977960)
