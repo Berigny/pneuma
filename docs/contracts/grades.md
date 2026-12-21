@@ -8,7 +8,7 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 
 | Path | What it holds |
 |---|---|
-| `tools/make_grades_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; the plan's T-case outcomes; the three properties of section 9 over small inputs; that removing any final step or window rule changes some case; that every error code is some case's; and, through `contract_checks`, that section 4.4's table lists exactly the cases a stricter reading of question 5's sixth would change, that each part in "Ablation" changes the case it names, and that "Conformance" lists the error codes in their order, each with a case that gives it. It runs `rules/standing.toml` through the reference engine for every case of `final.json`, and reads `rules/decay.toml`'s windows. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. It has no checks against CER. |
+| `tools/make_grades_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; the plan's T-case outcomes; the three properties of section 9 over small inputs; that removing any final step or window rule changes some case; that every error code is some case's; and, through `contract_checks`, that section 4.4's table lists exactly the cases a stricter reading of question 5's sixth would change, that each part in "Ablation" changes the case it names, that "Conformance" lists the error codes in their order, each with a case that gives it, and that each row of "Claims" states what the build gives. It runs `rules/standing.toml` through the reference engine for every case of `final.json`, and reads `rules/decay.toml`'s windows. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. It has no checks against CER. |
 | `tools/ref/grades.py` | The reference: bands, the constraint-and-adaptation count, the intact count, the product, display values and score, the counted grade, the tier, the one-step demotion, the final grade with its `without` seam, the recall state and the fade ticks with theirs, and the history. Standard library only, no floating point. |
 | `tools/ref/tests/test_grades.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
 | `spikes/vectors/grades/levels.json` | T1-T4 and T6: counts to levels; levels to the lowest level, the counted grade and the product. |
@@ -16,10 +16,11 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 | `spikes/vectors/grades/final.json` | T5 and T15-T19, T22: a record's levels, the cap and the standing set's conclusions for it, with the facts the set read; the counted grade, the grade after the cap, the final grade and its tier, or the error. |
 | `spikes/vectors/grades/windows.json` | T5, T9, T10, T20 and T22: a grade, an age and ticks to the recall state; times to periods, the age and the state. |
 | `spikes/vectors/grades/ladder.json` | T5, T10-T14, T20 and T22: a grade history and runs at given periods to fade ticks and states, and the state as each period starts. |
-| `spikes/vectors/grades/claims.json` | The numbers in "Claims", the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
+| `spikes/vectors/grades/claims.json` | The numbers in "Claims", but for its first row's bands and exact values, which T2 and T1 of `levels.json` hold; the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
 | `crates/pneuma-grade/` | The crate (F2.5): section 10's shape, with no normal dependency but `thiserror`. |
 | `crates/pneuma-grade/tests/vectors.rs` | Every case of the six files through the crate; each final case's standing run through the shipped standing set over its facts; T9's times to periods through the profile; every claim recomputed, T21's scan included. |
 | `crates/pneuma-grade/tests/contract.rs` | Section 1.1's table, section 3.1's grade order against `Grade::ALL` with the derived order ascending (Thin below Disputed) and `Level::ALL` ascending, the Code and Part tables, removal of every part, and section 4.4's table recomputed under the three readings. |
+| `crates/pneuma-grade/tests/documents.rs` | The written numbers of section 2.3: the numbers that bullet lists, of this contract, design 5, foundation 3.3 and 5.3 and `development/INITIATION.md`, each read from the document's text and compared with what the crate gives; section 2.2 recomputed over every triple; and the report each planted mistake gives. |
 | `crates/pneuma-grade/tests/props.rs` | Section 9's properties with `proptest`, fade ticks against a count made period by period, and the widths at the ends of `i64` and `u64`. |
 
 Every count, age, tick, period and record id in these files is a JSON string. Levels, display values, scores and tiers are small JSON numbers.
@@ -90,6 +91,13 @@ A count's level is 0 for 0; 1 for 1 or 2; 2 for 3 to 5; 3 for 6 or more (design 
 - **T3.** `levels.json`: the products `"1/27"`, `"1/1"` and `"0/1"`; counts (2, 4, 7), that is intact 2, linked 4 and constraint 3 with adaptation 4, give levels (1, 2, 3) and `"2/9"`; levels (1, 1, 2) give `"2/27"`.
 - **T7.** `scores.json`: design 5's example, each moment as its items, to counts, levels, display values, grade and score: Thin 48, Established 120, Durable 336; a session's first turn Thin 60 after the next prompt, then Established 192.
 - **T8.** `scores.json`: Thin (1, 3, 3) scores 112 and Established (2, 2, 2) scores 80, and recall, which orders by tier first (design 7), puts the Established record first.
+- **The written numbers.** `tests/documents.rs` reads, from each document's text, the numbers that the tables and sentences listed here write for the crate's own tables, and compares each with what the crate gives. A window, a period or a number of days it compares with what the crate gives under `rules/decay.toml`'s windows and the profile's period. It recomputes 2.2 over every triple.
+  - This contract: section 1.3; section 2.1; section 2.2; T1's count of triples, T3, T7 and T8 above, and T4 in 3.2; section 3.1; and the rows T1, T3, T6, T7 and T8 of the first case table.
+  - Design 5: the levels table and the full-score sentence; the grades table, with its "Over time" column; the "Level 3 needs" column of the factor table; the example's table, from each moment's counts to its grade and score, its "within four days" and the first turn's sentence; and, in "Change over time", the period, the ages at which Thin rolls off and Disputed expires, the fade tick's multiple and the ticks that fade, the demotion order, the sentence on a record that turns thin, the record a contradiction marks, and what one copy beside one constraint item gives, with the acts it then takes and the link items it also needs.
+  - Foundation 3.3: every row of the `pneuma-grade` table. Foundation 5.3: the rows T1, T3, T6, T7 and T8 of the case table, and the reading checks' mark and intact counts.
+  - `development/INITIATION.md`: the bands of "Aim for the full score".
+
+  It reads nothing else: not a reference to a section, a reading, a case, a document, a file or its lines, and no other table, row or sentence of the four documents. A table or sentence listed here that it cannot find, or that no longer reads as the test expects, fails it, with the document and what was expected there, so a rewording of one goes with a change to the test. A change to the crate's tables, the decay set's windows or the profile's period fails it the same way until the documents follow. Its second test plants one mistake at a time in a copy of the text and requires the report that names it. The "Claims" table is the generator's to recompute.
 
 ## 3. The counted grade and the recall tier
 
@@ -320,7 +328,9 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 ## Claims
 
-Every number design 5 quotes for this part, recomputed by the generator. `claims.json` holds each.
+Every number design 5 quotes for this part, recomputed by the generator. `claims.json` holds each, but for the first row's bands and exact values, which T2 and T1 of `levels.json` hold.
+
+The generator's contract check reads each row's numbers from its cells and compares them with the cases of a fresh build: `claims.json`'s, T1 and T2 of `levels.json` for the first row, and T7 of `scores.json` for the example's grades. A row that states another number, or that no longer reads as its claim, fails `--check`. The build is the reference's, and the vectors hold the crate to it: `tests/vectors.rs` requires the crate's output for every case of the six files, every triple of levels in T1 among them, and recomputes every case of `claims.json`.
 
 | Claim (design 5 unless named) | Recomputed | Verdict |
 |---|---|---|
@@ -400,6 +410,7 @@ F2.5 adds five entries to `tools/hand_mutants.toml`, named `a decay window moved
 - DSS's truth table was compared once, as section 8 records.
 - F2.5: the crate's tests read every case of the six files: `tests/vectors.rs` checks each case's output and runs the shipped standing set over each `final.json` case's facts; `tests/contract.rs` checks section 1.1, section 3.1's grade order, "Conformance" and "Ablation" against the crate's `ALL` lists and errors, and recomputes section 4.4's table under the three readings through the shipped set; `tests/props.rs` runs section 9's properties.
 - F2.5: `cargo mutants -p pneuma-grade` first missed three mutants, each `&&` to `||` in `intact_count`, since `claim-reading-8-intact-values` checked only the set of values; the claim's test now checks that each of the 64 check combinations gives 0 exactly when one of the four checks fails, and a rerun of the whole crate caught all three ("cargo-mutants").
+- 2026-12-21: `tests/documents.rs` and the generator's check of "Claims" were added (section 2.3). Each mistake that `each_planted_mistake_is_reported` and `test_claims_table_drift_is_caught` keep was planted alone in the files on disk, failed `cargo test -p pneuma-grade --test documents` or `python3 tools/make_grades_vectors.py --check` with the report or the row its plant lists, and was put back. Each number written in digits or as a word in the tables and sentences section 2.3 lists was then changed alone, on disk: each change the test did not report was to a reference, left the sentence true of the crate, or was to a number that bullet does not list. Then, with the documents left as they are, a display value changed in `display.rs`, a band's edge in `level.rs`, each window in `rules/decay.toml` and the period in the profile's `clock.rs` each failed `tests/documents.rs`, with a problem at each listed table or sentence that writes the number, and each file was put back, byte for byte.
 
 ## Readings
 
@@ -435,7 +446,8 @@ Readings 1 to 8 are question 5's of foundation section 12, taken as defaults und
 
 ## Done when
 
-- `python3 tools/make_grades_vectors.py --check` passes, so the vectors match this contract, every case id above has a vector case, and the tables of sections 4.4, "Ablation" and "Conformance" match the reference.
+- `python3 tools/make_grades_vectors.py --check` passes, so the vectors match this contract, every case id above has a vector case, and the tables of section 4.4, "Claims", "Ablation" and "Conformance" match the reference.
+- `tests/documents.rs` passes, so the numbers section 2.3 lists are the crate's.
 - F2.5: the crate's tests pass against every case of the six files, T1-T22 and the claims, with no float in its source.
 - F2.5: every part in "Ablation" changes its case when removed, and `cargo mutants -p pneuma-grade` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
 - Every reading has a default, and question 5's eight are in `docs/decisions.md`.

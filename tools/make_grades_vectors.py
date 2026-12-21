@@ -18,6 +18,10 @@ one fact that question 5's sixth reading decides, `thin`, comes from one
 function, thin_fact, and the contract's table of the cases that a stricter
 reading would change is checked against a run under each.
 
+The contract's "Claims" table is read too: every number a row states is
+compared with the cases built here, so the table cannot say what the files
+do not hold (claim_problems).
+
     python3 tools/make_grades_vectors.py           write the files
     python3 tools/make_grades_vectors.py --check   fail if a fresh run differs
 
@@ -744,6 +748,224 @@ def reading_grades(name):
     return out
 
 
+# ---------------------------------------------------------------------------
+# What the contract's "Claims" table says
+
+CLAIMS = "Claim (design 5 unless named)"
+WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+NTH = ("", "first", "second", "third", "fourth", "fifth")
+SAME = "the same"
+DECAY_SOURCE = "`rules/decay.toml`'s parameters, and the profile's period"
+
+
+class Unread(Exception):
+    """A cell of the Claims table that does not read as its claim does."""
+
+
+def holes(cell, template):
+    """What a cell has where the template has {}."""
+    m = re.fullmatch("(.+?)".join(re.escape(part) for part in template.split("{}")), cell)
+    if m is None:
+        raise Unread(f"expected `{template}`, each {{}} a value, not `{cell}`")
+    return list(m.groups())
+
+
+def number(text):
+    """A whole number as the table writes one: 345,600 or 16."""
+    if not re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", text):
+        raise Unread(f"expected a number, not `{text}`")
+    return int(text.replace(",", ""))
+
+
+def numbers(texts):
+    return [number(t) for t in texts]
+
+
+def worded(text, words=WORDS):
+    """A number written as a word: four, or third."""
+    if text not in words or not text:
+        raise Unread(f"expected a number in words, not `{text}`")
+    return words.index(text)
+
+
+def claim_checks(files):
+    """One reader for each row of the Claims table, in the table's order.
+    Each takes the row's three cells and gives (what, the contract's value,
+    the build's value) for everything the row states. The build's values are
+    the fresh cases': claims.json's, T1 and T2 of levels.json for the bands
+    and the exact values, T7 of scores.json for the example's grades."""
+    claims = by_name(files["claims.json"]["cases"])
+    levels = files["levels.json"]["cases"]
+    scores = files["scores.json"]["cases"]
+    full = claims["claim-full-score"]["expect"]
+    windows = claims["claim-windows"]["expect"]
+    period = int(windows["period_millis"])
+
+    def confirmed(verdict):
+        return [("the verdict", verdict, "Confirmed")]
+
+    def bands(claim, recomputed, verdict):
+        h = holes(claim, "Bands {}, {}, {}, {}; exact values {}, {}, {}, {}")
+        counts = {int(c["input"]["count"]): c["expect"]["level"] for c in levels if c["name"].startswith("T2-")}
+        starts = {}
+        for count in sorted(counts):
+            starts.setdefault(counts[count], count)
+        built = []
+        for level in sorted(starts):
+            lo = starts[level]
+            # A band's first count is fixed only when T2 has the count below it too.
+            if lo and lo - 1 not in counts:
+                built.append(f"no T2 case at {lo - 1}")
+            elif level + 1 not in starts:
+                built.append(f"{lo} or more")
+            else:
+                hi = starts[level + 1] - 1
+                built.append(str(lo) if hi == lo else f"{lo}-{hi}")
+        exact = {tuple(c["input"]["levels"]): c["expect"]["product"] for c in levels if c["name"].startswith("T1-")}
+        top = max(starts)
+        values = [str(Fraction(exact[(level, top, top)])) for level in sorted(starts)]
+        named = re.findall(r"`([^`]+)`", recomputed)
+        return [("the bands", h[:4], built), ("the exact values", h[4:], values),
+                ("the reference's functions named", [n for n in named if callable(getattr(grades, n, None))],
+                 ["level", "product"])] + confirmed(verdict)
+
+    def tally(claim, recomputed, verdict):
+        h = holes(claim, "The lowest level sets the grade; over {} triples {}, {}, {} and {} (foundation 3.3)")
+        built = [int(n) for n in claims["claim-grades-over-64-triples"]["expect"]["grade_counts"].values()]
+        return [("the triples", number(h[0]), sum(1 for c in levels if c["name"].startswith("T1-"))),
+                ("the claim's tally", numbers(h[1:]), built),
+                ("the tally recomputed", numbers(holes(recomputed, "{}, {}, {}, {}")), built)] + confirmed(verdict)
+
+    def products(claim, recomputed, verdict):
+        h = holes(claim, "{} distinct products over {} triples (foundation 3.3)")
+        built = claims["claim-11-products"]["expect"]["products"]
+        listed = re.findall(r'`"([^`"]+)"`', recomputed)
+        if recomputed != ", ".join(f'`"{p}"`' for p in listed):
+            raise Unread(f"expected the products, each as `\"n/d\"`, not `{recomputed}`")
+        return [("the number of products", number(h[0]), len(built)),
+                ("the triples", number(h[1]), sum(1 for c in levels if c["name"].startswith("T1-"))),
+                ("the products", listed, built)] + confirmed(verdict)
+
+    def score_values(claim, recomputed, verdict):
+        built = len(claims["claim-24-scores"]["expect"]["scores"])
+        return [("the number of scores", number(holes(claim, "The {} possible scores (foundation 5.3, T1)")[0]), built),
+                ("the number recomputed", number(holes(recomputed, SAME + " {}")[0]), built)] + confirmed(verdict)
+
+    def full_score(claim, recomputed, verdict):
+        h = numbers(holes(claim, "The full score, {} × {} × {} = {}, only when all three levels are {}"))
+        at = numbers(holes(recomputed, "only at ({}, {}, {})"))
+        return [("the display values", h[:3], full["display"]), ("the full score", h[3], full["score"]),
+                ("the triples at the full score", [[h[4]] * 3], full["only_at"]),
+                ("the triples recomputed", [at], full["only_at"])] + confirmed(verdict)
+
+    def example(claim, recomputed, verdict):
+        h = holes(claim, "The example: {} {}, {} {}, {} at the full score; a first turn {} {}, then {} {}")
+        moments = [c["expect"] for c in scores if c["name"].startswith("T7-")]
+        written = [[h[0].lower(), number(h[1])], [h[2].lower(), number(h[3])], [h[4].lower(), full["score"]],
+                   [h[5].lower(), number(h[6])], [h[7].lower(), number(h[8])]]
+        return [("the example's grades and scores", written, [[m["grade"], m["score"]] for m in moments]),
+                ("the scores recomputed", numbers(holes(recomputed, "{}, {}, {}, {}, {}")),
+                 claims["claim-design-5-example"]["expect"]["scores"])] + confirmed(verdict)
+
+    def tiers(claim, recomputed, verdict):
+        h = holes(claim, "Recall tiers: {}, {}, {}, {}, {}")
+        return [("the tiers", [None if t == "none" else number(t) for t in h],
+                 list(claims["claim-recall-tiers"]["expect"]["tiers"].values())),
+                ("the tiers recomputed", recomputed, SAME)] + confirmed(verdict)
+
+    def order(claim, recomputed, verdict):
+        h = [g.lower() for g in holes(claim, "The order {}, {}, {}, {}, {}, one step in all")]
+        steps = claims.get(code(recomputed), {"expect": {}})["expect"].get("one_step_down", {})
+        return [("the order", h, list(steps)),
+                ("one step down from each", h[1:] + h[-1:], list(steps.values()))] + confirmed(verdict)
+
+    def period_and_windows(claim, recomputed, verdict):
+        h = holes(claim, "A period is {} s, {} days; windows {}, {}, every {} and {} ticks")
+        return [("the period in seconds", number(h[0]) * 1000, period),
+                ("the period in days", worded(h[1]) * DAY_MS, period),
+                ("the windows", numbers(h[2:]), [windows["windows"][n] for n in grades.WINDOW_NAMES]),
+                ("where the windows are read", recomputed, DECAY_SOURCE)] + confirmed(verdict)
+
+    def span(name):
+        e = claims[name]["expect"]
+        return int(e["earliest_millis"]), int(e["latest_millis"])
+
+    def thin(claim, recomputed, verdict):
+        earliest, latest = span("claim-thin-rolls-off-within-4-days")
+        ms, days = numbers(holes(recomputed, "{} ms to {} days"))
+        within = number(holes(claim, 'Thin rolls off "within {} days of its write"')[0])
+        return [("the days of the claim", within * DAY_MS, latest),
+                ("the span recomputed", [ms, days * DAY_MS], [earliest, latest])] + confirmed(verdict)
+
+    def disputed(claim, recomputed, verdict):
+        earliest, latest = span("claim-disputed-expires-4-to-8-days-after")
+        h = numbers(holes(claim, 'Disputed expires "{} to {} days after its write"'))
+        days, ms, last = numbers(holes(recomputed, "{} days and {} ms to {} days"))
+        return [("the days of the claim", h, [earliest // DAY_MS, latest // DAY_MS]),
+                ("the span recomputed", [days * DAY_MS + ms, last * DAY_MS], [earliest, latest])] + confirmed(verdict)
+
+    def faded(claim, recomputed, verdict):
+        name = "claim-faded-80-to-84-days-after"
+        earliest, latest = span(name)
+        h = numbers(holes(claim, 'Established leaves recall "{} to {} days after its write if established from it"'))
+        r = holes(recomputed, "{} days and {} ms to {} days (the {} tick at age {})")
+        days, ms, last = numbers(r[:3])
+        w = windows["windows"]
+        return [("the days of the claim", h, [earliest // DAY_MS, latest // DAY_MS]),
+                ("the span recomputed", [days * DAY_MS + ms, last * DAY_MS], [earliest, latest]),
+                ("the tick that fades", worded(r[3], NTH), w["fade_out"]),
+                ("its age", number(r[4]), w["fade_out"] * w["fade_every"]),
+                ("the age of the claim's case", number(r[4]), int(claims[name]["input"]["age"]))] + confirmed(verdict)
+
+    def intact(claim, recomputed, verdict):
+        e = claims["claim-reading-8-intact-values"]["expect"]
+        h = holes(claim, "Intact is {}, {}, {} or {} (reading 8)")
+        r = holes(recomputed, "those {}, at levels {}, {} and {}")
+        never = number(holes(verdict, "Confirmed, so intact is never level {}")[0])
+        counts = [int(n) for n in e["intact_counts"]]
+        reached = {grades.level(n) for n in range(max(counts) + 1)}
+        return [("the intact counts", numbers(h), counts), ("how many", worded(r[0]), len(counts)),
+                ("their levels", numbers(r[1:]), e["levels"]),
+                ("the level intact never has", [never], sorted(reached - set(e["levels"])))]
+
+    def linked(claim, recomputed, verdict):
+        cap = number(holes(claim, "The linked count is not capped at {} (reading 7)")[0])
+        r = numbers(holes(recomputed, "{}, {} and {} kept, each level {}"))
+        kept = [c["expect"] for c in claims.values() if c["name"].startswith("claim-reading-7-linked-")]
+        place = grades.FACTORS.index("linked")
+        return [("the cap the claim names", cap, min(int(e["linked_count"]) for e in kept)),
+                ("the counts kept", r[:3], [int(e["linked_count"]) for e in kept]),
+                ("the level of each", [r[3]] * len(kept), [e["levels"][place] for e in kept])] + confirmed(verdict)
+
+    return (bands, tally, products, score_values, full_score, example, tiers, order, period_and_windows, thin,
+            disputed, faded, intact, linked)
+
+
+def claim_problems(markdown, files):
+    """What the Claims table states that the build does not give."""
+    rows = table_rows(markdown, CLAIMS)
+    if rows is None:
+        return [f"no table headed {CLAIMS}"]
+    checks = claim_checks(files)
+    out = []
+    if len(rows) != len(checks):
+        out.append(f"the Claims table has {len(rows)} rows; the generator recomputes {len(checks)} claims")
+    for n, (row, check) in enumerate(zip(rows, checks), 1):
+        where = f"the Claims table's row {n}"
+        if len(row) != 3:
+            out.append(f"{where}: expected three cells")
+            continue
+        try:
+            stated = check(*row)
+        except Unread as err:
+            out.append(f"{where}: {err}")
+            continue
+        for what, written, built in stated:
+            if written != built:
+                out.append(f"{where}, {what}: the contract says {written!r}; the build gives {built!r}")
+    return out
+
+
 def contract_problems(markdown, files):
     out = []
     rows = table_rows(markdown, "Vector case")
@@ -790,7 +1012,7 @@ def contract_problems(markdown, files):
             name = code(r[2]) if len(r) > 2 else None
             if name not in every or every[name].get("error") != code(r[0]):
                 out.append(f"the Code table's {r[0]}: case {name} does not give it")
-    return out
+    return out + claim_problems(markdown, files)
 
 
 def build():

@@ -22,6 +22,20 @@ def standing(**flags):
     return dict(NONE, **flags)
 
 
+def tidy(markdown):
+    """The text with each table row written one way, a space each side of
+    every cell, as the generator reads any row: a planted mistake finds its
+    row however the cells were padded."""
+    out, fenced = [], False
+    for line in markdown.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.lstrip().startswith("|"):
+            line = "| " + " | ".join(gen.cells(line)) + " |"
+        out.append(line)
+    return "\n".join(out)
+
+
 class LevelsTest(unittest.TestCase):
     def test_band_edges(self):
         for count, want in ((0, 0), (1, 1), (2, 1), (3, 2), (5, 2), (6, 3), (2 * grades.MAX_COUNT, 3)):
@@ -230,6 +244,94 @@ class GeneratorTest(unittest.TestCase):
             with self.subTest(what):
                 self.assertEqual(markdown.count(old), 1, old)
                 self.assertTrue(gen.contract_problems(markdown.replace(old, new), files))
+
+    def test_claims_table_drift_is_caught(self):
+        files = build()
+        self.assertEqual(gen.claim_problems(CONTRACT.read_text(encoding="utf-8"), files), [])
+        markdown = tidy(CONTRACT.read_text(encoding="utf-8"))
+        self.assertEqual(gen.contract_problems(markdown, files), [])
+        # One wrong number at a time, and the row whose problems it must give.
+        plants = {
+            "a band": (1, "| Bands 0, 1-2, 3-5, 6 or more;", "| Bands 0, 1-2, 3-6, 6 or more;"),
+            "an exact value": (1, "exact values 0, 1/3, 2/3, 1 |", "exact values 0, 1/4, 2/3, 1 |"),
+            "the tally claimed": (2, "over 64 triples 37, 19, 7 and 1 (foundation 3.3) |",
+                                  "over 64 triples 36, 19, 7 and 1 (foundation 3.3) |"),
+            "the tally recomputed": (2, "| 37, 19, 7, 1 |", "| 37, 19, 8, 1 |"),
+            "the triples": (2, "over 64 triples 37, 19, 7 and 1 (foundation 3.3) |",
+                            "over 63 triples 37, 19, 7 and 1 (foundation 3.3) |"),
+            "the number of products": (3, "| 11 distinct products over 64 triples",
+                                       "| 12 distinct products over 64 triples"),
+            "a product": (3, '`"4/27"`, `"2/9"`, `"8/27"`', '`"5/27"`, `"2/9"`, `"8/27"`'),
+            "the number of scores": (4, "| The 24 possible scores (foundation 5.3, T1) |",
+                                     "| The 25 possible scores (foundation 5.3, T1) |"),
+            "the number of scores recomputed": (4, "| the same 24 |", "| the same 25 |"),
+            "the full score": (5, "| The full score, 6 × 7 × 8 = 336, only when",
+                               "| The full score, 6 × 7 × 8 = 335, only when"),
+            "a display value of the full score": (5, "| The full score, 6 × 7 × 8 = 336, only when",
+                                                  "| The full score, 6 × 7 × 9 = 336, only when"),
+            "where the score is full": (5, "| only at (3, 3, 3) |", "| only at (3, 3, 2) |"),
+            "a score of the example": (6, "| The example: Thin 48, Established 120, Durable at the full score;",
+                                       "| The example: Thin 48, Established 125, Durable at the full score;"),
+            "a grade of the example": (6, "a first turn Thin 60, then Established 192 |",
+                                       "a first turn Thin 60, then Durable 192 |"),
+            "a score of the example recomputed": (6, "| 48, 120, 336, 60, 192 |", "| 48, 120, 336, 60, 190 |"),
+            "a recall tier": (7, "| Recall tiers: none, 1, 1, 2, 3 |", "| Recall tiers: none, 1, 1, 2, 2 |"),
+            "the order of two grades": (8, "| The order Durable, Established, Disputed, Thin, Collapsed,",
+                                        "| The order Durable, Disputed, Established, Thin, Collapsed,"),
+            "the case of the order": (8, "| `T15-order` |", "| `T15-orders` |"),
+            "the period in seconds": (9, "| A period is 345,600 s, four days;", "| A period is 345,601 s, four days;"),
+            "the period in days": (9, "| A period is 345,600 s, four days;", "| A period is 345,600 s, three days;"),
+            "a window": (9, "windows 1, 2, every 7 and 3 ticks |", "windows 1, 2, every 6 and 3 ticks |"),
+            "the days Thin has": (10, '| Thin rolls off "within 4 days of its write" |',
+                                  '| Thin rolls off "within 5 days of its write" |'),
+            "the span Thin has": (10, "| 1 ms to 4 days |", "| 2 ms to 4 days |"),
+            "the days Disputed has": (11, '| Disputed expires "4 to 8 days after its write" |',
+                                      '| Disputed expires "4 to 9 days after its write" |'),
+            "the span Disputed has": (11, "| 4 days and 1 ms to 8 days |", "| 4 days and 2 ms to 8 days |"),
+            "the days Established has": (12, '| Established leaves recall "80 to 84 days after',
+                                         '| Established leaves recall "80 to 85 days after'),
+            "the span Established has": (12, "| 80 days and 1 ms to 84 days (the third tick at age 21) |",
+                                         "| 81 days and 1 ms to 84 days (the third tick at age 21) |"),
+            "the tick that fades": (12, "(the third tick at age 21) |", "(the second tick at age 21) |"),
+            "the age it fades at": (12, "(the third tick at age 21) |", "(the third tick at age 20) |"),
+            "an intact count": (13, "| Intact is 0, 4, 5 or 6 (reading 8) |", "| Intact is 0, 3, 5 or 6 (reading 8) |"),
+            "an intact level": (13, "| those four, at levels 0, 2 and 3 |", "| those four, at levels 0, 1 and 3 |"),
+            "how many intact counts": (13, "| those four, at levels 0, 2 and 3 |",
+                                       "| those five, at levels 0, 2 and 3 |"),
+            "the level intact never has": (13, "| Confirmed, so intact is never level 1 |",
+                                           "| Confirmed, so intact is never level 2 |"),
+            "the cap on the linked count": (14, "| The linked count is not capped at 16 (reading 7) |",
+                                            "| The linked count is not capped at 15 (reading 7) |"),
+            "a linked count kept": (14, "| 16, 17 and 1,000 kept, each level 3 |",
+                                    "| 16, 17 and 1,001 kept, each level 3 |"),
+            "the level of the linked counts": (14, "| 16, 17 and 1,000 kept, each level 3 |",
+                                               "| 16, 17 and 1,000 kept, each level 2 |"),
+            "a verdict": (8, "| `T15-order` | Confirmed |", "| `T15-order` | Open |"),
+            "a claim reworded": (7, "| Recall tiers: none, 1, 1, 2, 3 |", "| The tiers of recall: none, 1, 1, 2, 3 |"),
+        }
+        for what, (row, old, new) in plants.items():
+            with self.subTest(what):
+                self.assertEqual(markdown.count(old), 1, old)
+                planted = markdown.replace(old, new)
+                found = gen.claim_problems(planted, files)
+                self.assertTrue(found)
+                for problem in found:
+                    self.assertTrue(problem.startswith(f"the Claims table's row {row}"), problem)
+                # What --check runs gives the same, and nothing else.
+                self.assertEqual(gen.contract_problems(planted, files), found)
+        whole = {
+            "a row dropped": ("| Recall tiers: none, 1, 1, 2, 3 | the same | Confirmed |\n", "",
+                              "the Claims table has 13 rows; the generator recomputes 14 claims"),
+            "a row added": ("| Recall tiers: none, 1, 1, 2, 3 | the same | Confirmed |\n",
+                            "| Recall tiers: none, 1, 1, 2, 3 | the same | Confirmed |\n| One more | 1 | Confirmed |\n",
+                            "the Claims table has 15 rows; the generator recomputes 14 claims"),
+            "the table missing": ("| Claim (design 5 unless named) |", "| Claim |",
+                                  "no table headed Claim (design 5 unless named)"),
+        }
+        for what, (old, new, first) in whole.items():
+            with self.subTest(what):
+                self.assertEqual(markdown.count(old), 1, old)
+                self.assertEqual(gen.contract_problems(markdown.replace(old, new), files)[0], first)
 
     def test_the_stricter_readings_change_only_the_listed_cases(self):
         build()
