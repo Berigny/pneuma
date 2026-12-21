@@ -132,6 +132,8 @@ pub struct Args {
     pub seed: u64,
     /// The samples to take.
     pub runs: u64,
+    /// The idle batch size for capture wait. Only 200 is judged at Gate C.
+    pub idle_batch: usize,
     /// The time after which a measure that can stop part way stops.
     pub budget: Option<Duration>,
     /// Similarity's entries.
@@ -142,8 +144,13 @@ pub struct Args {
 
 /// The usage line of a measure's binary.
 pub fn usage(m: Measure) -> String {
+    let idle_batch = if m == Measure::CaptureWait {
+        " [--idle-batch <64|200>]"
+    } else {
+        ""
+    };
     format!(
-        "usage: pneuma-time-{} --root <folder> [--records <n>] [--seed <n>] [--runs <n>] [--budget-secs <n>] [--entries <n>] [--most <n>]",
+        "usage: pneuma-time-{} --root <folder> [--records <n>] [--seed <n>] [--runs <n>] [--budget-secs <n>] [--entries <n>] [--most <n>]{idle_batch}",
         m.name()
     )
 }
@@ -163,6 +170,7 @@ pub fn parse(m: Measure, args: &[String]) -> Option<Args> {
         records: RECORDS,
         seed: SEED,
         runs: m.default_runs(),
+        idle_batch: measures::IDLE_BATCH,
         budget: None,
         entries: similar::ENTRIES,
         most: fate::MOST,
@@ -176,6 +184,13 @@ pub fn parse(m: Measure, args: &[String]) -> Option<Args> {
             "--records" => a.records = decimal(value)?,
             "--seed" => a.seed = decimal(value)?,
             "--runs" => a.runs = decimal(value)?,
+            "--idle-batch" if m == Measure::CaptureWait => {
+                a.idle_batch = usize::try_from(decimal(value)?).ok()?;
+                if ![measures::IDLE_BATCH, measures::EXPERIMENT_IDLE_BATCH].contains(&a.idle_batch)
+                {
+                    return None;
+                }
+            }
             "--budget-secs" => a.budget = Some(Duration::from_secs(decimal(value)?)),
             "--entries" => a.entries = decimal(value)?,
             "--most" => a.most = decimal(value)?,

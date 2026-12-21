@@ -10,7 +10,7 @@ use pneuma_recall::{Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_similar::{SimilarIndex, TestModel};
 use pneuma_state::State;
 use pneuma_store::{ScriptClock, SqliteLog};
-use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, X25519Seal};
+use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, Written, X25519Seal};
 use pneuma_verify::verify_vault;
 use serde_json::{json, Value};
 
@@ -25,6 +25,9 @@ use crate::RunError;
 /// The events a recount or an idle pass writes in one batch (foundation
 /// 5.11).
 pub const IDLE_BATCH: usize = 200;
+
+/// The experimental cap, with the capture served between idle batches.
+pub const EXPERIMENT_IDLE_BATCH: usize = 64;
 
 /// The person whose erasures the erase measure makes: `human:` and 32
 /// lowercase hex, as a scenario's erase step names one.
@@ -335,14 +338,31 @@ pub fn recount(a: &Args) -> Result<Value, RunError> {
 }
 
 /// What one capture's wait was made of.
-#[derive(Default)]
-struct Waits {
-    total: Vec<u64>,
-    idle: Vec<u64>,
-    fold: Vec<u64>,
-    capture: Vec<u64>,
-    /// The events each idle batch wrote.
-    batches: Vec<usize>,
+struct WaitSample {
+    total: u64,
+    queue: u64,
+    idle_write: u64,
+    fold: u64,
+    capture: u64,
+    idle_events: usize,
+    capture_events: usize,
+    pending: usize,
+}
+
+fn wait_summary(samples: &[&WaitSample]) -> Value {
+    let summary = |part: fn(&WaitSample) -> u64| {
+        Summary::of(samples.iter().map(|sample| part(sample)).collect()).to_value()
+    };
+    json!({
+        "total": summary(|s| s.total),
+        "queue": summary(|s| s.queue),
+        "idle_write": summary(|s| s.idle_write),
+        "fold": summary(|s| s.fold),
+        "capture": summary(|s| s.capture),
+        "idle_events": samples.iter().map(|s| s.idle_events).sum::<usize>().to_string(),
+        "capture_events": samples.iter().map(|s| s.capture_events).sum::<usize>().to_string(),
+        "max_pending": samples.iter().map(|s| s.pending).max().unwrap_or(0).to_string(),
+    })
 }
 
 /// Capture wait: further sessions of the same seed's plan captured into
@@ -351,8 +371,9 @@ struct Waits {
 /// idle pass would be. A capture that arrives as that batch starts waits
 /// for it, then for its own fold of what the log gained, then for its own
 /// batch; each sample is the three together (section 10.2). When fewer than
-/// 200 events are due, the batch is what is due, and the sample is less
-/// than a full batch's wait would be.
+/// 200 events are due, the partial sample is reported outside the full
+/// batch summary. The 64-event experiment yields to capture after one
+/// smaller batch and derives remaining work at the next head.
 pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
     let mut b = open(a)?;
     // The same seed's plan, 50,000 records longer: the sessions past the
@@ -373,7 +394,7 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
     )?
     .detach();
     let setup_us = micros(t.elapsed());
-    let mut w = Waits::default();
+    let mut samples = Vec::new();
     let first = b.plan.sessions.len();
     'sessions: for k in first..more.sessions.len() {
         for d in more.session_events(k)? {
@@ -383,7 +404,7 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
                 memory = c.detach();
                 continue;
             };
-            if w.total.len() as u64 >= a.runs {
+            if samples.len() as u64 >= a.runs {
                 break 'sessions;
             }
             // The events due as of the head, read before the clock starts.
@@ -394,50 +415,86 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
                 None => Vec::new(),
             };
             memory = c.detach();
-            let batch: Vec<_> = due.into_iter().take(IDLE_BATCH).collect();
+            let pending = due.len();
+            let batch = &due[..pending.min(a.idle_batch)];
             let started = Instant::now();
-            let mut written = 0;
-            if !batch.is_empty() {
+            let mut idle_write = 0;
+            let idle_receipts = if batch.is_empty() {
+                Vec::new()
+            } else {
                 let idle_at = advance(b.vault.last_received(), 1);
                 if idle_at >= at {
                     return Err(RunError::run("no-room-for-idle-batch"));
                 }
                 b.clock.push(idle_at);
-                written = b.vault.append_events(&batch)?.len();
-            }
-            let idle = started.elapsed();
+                let write_start = Instant::now();
+                let receipts = b.vault.append_events(batch)?;
+                idle_write = micros(write_start.elapsed());
+                receipts
+            };
+            let queued = started.elapsed();
             let c = Capturer::resume(&mut b.vault, memory)?;
             let folded = started.elapsed();
             b.clock.push(at);
             capture_clock.push(at);
             let mut c = c;
-            c.on_event(d.event)?;
+            let capture = c.on_event(d.event)?;
             let all = started.elapsed();
             memory = c.detach();
-            w.total.push(micros(all));
-            w.idle.push(micros(idle));
-            w.fold.push(micros(folded.saturating_sub(idle)));
-            w.capture.push(micros(all.saturating_sub(folded)));
-            w.batches.push(written);
+            let Written::New(capture_receipts) = capture else {
+                return Err(RunError::run("capture-wait-no-capture"));
+            };
+            if idle_receipts.len() != batch.len()
+                || capture_receipts.is_empty()
+                || idle_receipts
+                    .iter()
+                    .chain(&capture_receipts)
+                    .any(|receipt| receipt.duplicate)
+                || !idle_receipts
+                    .iter()
+                    .chain(&capture_receipts)
+                    .is_sorted_by(|before, after| before.seq < after.seq)
+            {
+                return Err(RunError::run("capture-wait-receipts"));
+            }
+            samples.push(WaitSample {
+                total: micros(all),
+                queue: micros(queued),
+                idle_write,
+                fold: micros(folded.saturating_sub(queued)),
+                capture: micros(all.saturating_sub(folded)),
+                idle_events: idle_receipts.len(),
+                capture_events: capture_receipts.len(),
+                pending,
+            });
         }
     }
-    let samples = w.total.len();
-    let parts = |v: Vec<u64>| {
-        let s = Summary::of(v);
-        json!({"median_us": s.median().to_string(), "p95_us": s.p95().to_string()})
+    let capture = Capturer::resume(&mut b.vault, memory)?;
+    let remaining_due = match capture.state().head_period() {
+        Some(period) => capture.state().due_events(period)?.len(),
+        None => 0,
     };
+    let (full, partial): (Vec<_>, Vec<_>) = samples
+        .iter()
+        .partition(|sample| sample.idle_events == a.idle_batch);
+    let all: Vec<_> = samples.iter().collect();
+    let all = wait_summary(&all);
     Ok(line(
         Measure::CaptureWait,
         a.records,
-        &Summary::of(w.total),
+        &Summary::of(full.iter().map(|sample| sample.total).collect()),
         json!({
             "setup_us": setup_us.to_string(),
-            "idle_events": w.batches.iter().sum::<usize>().to_string(),
-            "full_batches": w.batches.iter().filter(|&&n| n == IDLE_BATCH).count().to_string(),
-            "idle": parts(w.idle),
-            "fold": parts(w.fold),
-            "capture": parts(w.capture),
-            "complete": samples as u64 == a.runs,
+            "idle_batch": a.idle_batch.to_string(),
+            "experiment": a.idle_batch != IDLE_BATCH,
+            "requested_samples": a.runs.to_string(),
+            "idle_events": all["idle_events"],
+            "remaining_due": remaining_due.to_string(),
+            "full_batches": full.len().to_string(),
+            "full": wait_summary(&full),
+            "partial": wait_summary(&partial),
+            "all_batches": all,
+            "complete": full.len() as u64 == a.runs,
         }),
     ))
 }

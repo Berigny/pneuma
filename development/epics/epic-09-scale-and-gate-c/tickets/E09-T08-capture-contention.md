@@ -14,8 +14,15 @@ id = "rule-09-11"
 says = "The harness always measures 200-event contention separately and reports median, p95 and completed work. Tests preserve ordering, progress and durable receipts under interleaving. Smaller batches cannot satisfy the 200-event measure."
 artifacts = [
   { path = "crates/pneuma-synth/src/timing/measures.rs" },
-  { path = "crates/pneuma-synth/src/timing/vault.rs" },
-  { path = "docs/contracts/synth.md" }
+  { path = "crates/pneuma-synth/src/timing/mod.rs" },
+  { path = "crates/pneuma-synth/src/timing/scale.rs" },
+  { path = "crates/pneuma-synth/tests/timing.rs" },
+  { path = "docs/contracts/synth.md" },
+  { path = "development/epics/epic-09-scale-and-gate-c/findings/04-after-the-fold.md" }
+]
+checks = [
+  { command = "hence query explain ready-capture-contention development/epics/epic-09-scale-and-gate-c/epic-09-scale-and-gate-c.spl", by = "local" },
+  { command = "gh run download 50599938838 -n timings", by = "local" }
 ]
 ```
 
