@@ -258,6 +258,49 @@ mod tests {
         );
     }
 
+    /// No posting, and not the list of ids, keeps spare capacity once the
+    /// index is built or loaded: that capacity is memory Gate C counts.
+    fn tight(ix: &ExactIndex) -> bool {
+        ix.ids.capacity() == ix.ids.len()
+            && ix
+                .postings
+                .values()
+                .flat_map(|rows| rows.values())
+                .all(|handles| handles.capacity() == handles.len())
+    }
+
+    #[test]
+    fn a_built_or_loaded_index_keeps_no_spare_capacity() {
+        let mut items = Facts::new().0.to_vec();
+        // More records under one term than a vector's first growth steps.
+        for n in 4..=37u64 {
+            let mut item = items[0].clone();
+            item.seq = Seq(n);
+            item.id = RecordId::parse(&format!("sha256:{n:064x}")).expect("a record id");
+            items.push(item);
+        }
+        let log = Four(items);
+        let key = Key::new(&[7; 32]).expect("a synthetic term key");
+        let mut texts = MemTexts::new();
+        for item in &log.0 {
+            texts.insert(item.id.clone(), vec![(Form::Text, "almond".into())]);
+        }
+        let built = ExactIndex::rebuild(&log, Seq(37), &texts, &key).expect("37 documents");
+        assert!(tight(&built));
+        let mut stepped = ExactIndex::new(&key);
+        for item in log.upto(Seq(37)) {
+            stepped.apply(item, &texts).expect("each item applies");
+        }
+        assert!(
+            !tight(&stepped),
+            "applying one at a time grows spare capacity"
+        );
+        let mut loaded = ExactIndex::decode(&built.bytes(), Seq(37), &key, &log)
+            .expect("the canonical bytes decode");
+        loaded.shrink();
+        assert!(tight(&loaded));
+    }
+
     #[test]
     fn snapshot_decoder_requires_canonical_document_and_posting_rows() {
         let facts = Facts::new();
