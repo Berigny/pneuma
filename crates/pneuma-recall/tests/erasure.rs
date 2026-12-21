@@ -229,7 +229,7 @@ fn snapshot_rebuilds_after_a_cut_at_data_key_deleted_on_both_reopens() {
     assert!(index
         .lookup(&scope, &index.term_id("marmalade"))
         .unwrap()
-        .contains(&record));
+        .contains(&&record));
     assert!(matches!(
         ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
         OpenedIndex::Loaded(_)
@@ -319,7 +319,13 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
         client: "claude-code".into(),
         scope: key32(1),
     };
-    let reached = |ix: &ExactIndex| ix.lookup(&scope, &ix.term_id("marmalade")).cloned();
+    let reached = |ix: &ExactIndex| {
+        ix.lookup(&scope, &ix.term_id("marmalade")).map(|ids| {
+            ids.into_iter()
+                .cloned()
+                .collect::<std::collections::BTreeSet<RecordId>>()
+        })
+    };
     assert_eq!(reached(&ix), Some([pasted.clone(), hooked.clone()].into()));
 
     // The hook capture erased: its result names the paste.

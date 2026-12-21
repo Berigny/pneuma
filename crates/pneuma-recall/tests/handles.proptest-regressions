@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1f37833a99ad9b6e95185ea54730342d3fde99f01e0946c4df4c3a232de5ab89 # shrinks to s = [Turn { id: 22, words: [1], scope: 0 }, Turn { id: 0, words: [1], scope: 0 }]
+cc 743cfde58350d4fc537c4fda632c74de3d2fbbd59febb3a5679d8d4fb14c662d # shrinks to s = [Turn { id: 0, words: [0], scope: 0 }, Erase(0)]
