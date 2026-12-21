@@ -36,6 +36,9 @@ checks = [
   { command = "cargo test --locked -p pneuma-rules -p pneuma-decide -p pneuma-recall", by = "local" },
   { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" },
   { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_reason.py", by = "local" },
+  { command = "cargo test --locked -p pneuma-rules --test runs", by = "local" },
+  { command = "cargo test --locked -p pneuma-decide --test vectors d26_each_evidence_case_agrees", by = "local" },
+  { command = "Python reference replay of the named shipped evidence cases and L8-all-five, comparing the full outputs", by = "local" },
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
 ]
 ```
@@ -66,7 +69,7 @@ python3 -B -m unittest discover -s tools/ref/tests -t tools
 
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
-[Admission findings](../findings/01-admission.md) map the vector cases to tests in the existing `rust` and `vectors` reports and describe the audit discrepancy for review.
+[Admission findings](../findings/01-admission.md) map the vector cases to tests in the existing `rust` and `vectors` reports. The [proposed acceptance wording](../findings/01-admission.md#proposed-acceptance-wording) is for owner review.
 
 ## Result
 
