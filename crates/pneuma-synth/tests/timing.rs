@@ -25,6 +25,7 @@ fn bin(name: &str) -> PathBuf {
         .parent()
         .expect("a folder")
         .join(format!("pneuma-time-{name}"))
+        .with_extension(std::env::consts::EXE_EXTENSION)
 }
 
 fn run(name: &str, args: &[&str]) -> (Option<i32>, Value, String) {
@@ -36,6 +37,43 @@ fn run(name: &str, args: &[&str]) -> (Option<i32>, Value, String) {
         v,
         String::from_utf8_lossy(&out.stderr).into(),
     )
+}
+
+#[test]
+fn capture_wait_only_passes_with_a_complete_series_of_full_200_event_batches() {
+    let judge = |batch: &str, samples: &str, complete: bool, p95: &str| {
+        judged(
+            Measure::CaptureWait,
+            json!({
+                "idle_batch": batch,
+                "samples": samples,
+                "requested_samples": "200",
+                "complete": complete,
+                "p95_us": p95,
+                "partial": { "total": { "samples": "200", "p95_us": "1" } },
+            }),
+        )["verdict"]
+            .clone()
+    };
+    assert_eq!(judge("200", "200", true, "250000"), "within");
+    assert_eq!(judge("200", "200", true, "250001"), "within-3-times");
+    assert_eq!(judge("200", "20", false, "250001"), "within-3-times");
+    assert_eq!(judge("200", "20", false, "250000"), "not-measured");
+    assert_eq!(judge("200", "0", false, "0"), "not-measured");
+    assert_eq!(judge("64", "200", true, "1"), "report-only");
+    assert_eq!(judge("", "200", true, "1"), "not-measured");
+    assert_eq!(
+        parse(
+            Measure::CaptureWait,
+            &strings(&["--root", "r", "--idle-batch", "64"])
+        )
+        .unwrap()
+        .idle_batch,
+        64
+    );
+    let args = strings(&["--root", "r", "--idle-batch", "128"]);
+    assert!(parse(Measure::CaptureWait, &args).is_none());
+    assert!(parse(Measure::Recount, &args).is_none());
 }
 
 #[test]
@@ -484,6 +522,38 @@ fn number(v: &Value) -> u64 {
     decimal(v.as_str().unwrap_or_else(|| panic!("{v}"))).expect("a decimal")
 }
 
+#[test]
+fn both_idle_caps_make_progress_and_leave_a_verifiable_log() {
+    let dir = tempfile::tempdir().unwrap();
+    for cap in ["200", "64"] {
+        let root = dir.path().join(cap);
+        let args = ["--root", root.to_str().unwrap(), "--records", "80"];
+        let (code, initial, err) = run("write", &args);
+        assert_eq!(code, Some(0), "{err}");
+        let (code, wait, err) = run(
+            "capture-wait",
+            &[args.as_slice(), &["--idle-batch", cap, "--runs", "8"]].concat(),
+        );
+        assert_eq!(code, Some(0), "{err}");
+        assert_eq!(wait["idle_batch"], cap);
+        let progress = &wait["all_batches"];
+        assert_eq!(progress["total"]["samples"], "8");
+        let idle = number(&progress["idle_events"]);
+        let captured = number(&progress["capture_events"]);
+        assert!(idle > 0 && captured >= 8, "{wait}");
+
+        // Opening the vault again sees every ordered receipt counted by the
+        // harness, and verification independently replays the resulting log.
+        let (code, verified, err) = run("verify", &args);
+        assert_eq!(code, Some(0), "{err}");
+        assert_eq!(
+            number(&verified["head"]),
+            number(&initial["head"]) + idle + captured
+        );
+        assert_eq!(verified["findings"], "0", "{verified}");
+    }
+}
+
 /// Every measure over a 40-record vault and an 80-record one, in processes
 /// of their own, then `timings.json` and its table.
 #[test]
@@ -586,14 +656,17 @@ fn the_driver_runs_every_measure_at_each_size() {
         assert_eq!(c["samples"], "3");
         assert!(number(&c["size"]) > number(&head));
         let cw = at("capture-wait", n);
-        assert_eq!(cw["samples"], "3");
-        assert_eq!(cw["complete"], true);
+        assert_eq!(cw["idle_batch"], "200");
+        assert_eq!(cw["requested_samples"], "3");
+        assert_eq!(cw["all_batches"]["total"]["samples"], "3");
+        assert!(number(&cw["all_batches"]["capture_events"]) >= 3);
         assert!(number(&cw["idle_events"]) > 0, "{cw}");
         let full = number(&cw["full_batches"]);
-        assert!(full * 200 <= number(&cw["idle_events"]), "{cw}");
-        if number(&cw["idle_events"]) < 200 {
-            assert_eq!(full, 0, "{cw}");
-        }
+        assert_eq!(cw["samples"], cw["full_batches"]);
+        assert_eq!(cw["complete"], full == 3);
+        assert_eq!(number(&cw["full"]["idle_events"]), full * 200, "{cw}");
+        assert_eq!(number(&cw["partial"]["total"]["samples"]) + full, 3);
+        assert_eq!(cw["verdict"], "not-measured", "{cw}");
         let rc = at("recount", n);
         assert_eq!(rc["complete"], true);
         assert_eq!(rc["folded"], rc["items"]);
