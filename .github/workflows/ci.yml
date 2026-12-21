@@ -257,7 +257,7 @@ jobs:
           mkdir "$copy/spikes/vectors/unclaimed-self-test"
           echo '{}' > "$copy/spikes/vectors/unclaimed-self-test/stray.json"
           python3 -B "$copy/tools/make_codes_walks_vectors.py" --check
-          if python3 -B "$copy/tools/check_vectors.py" 2> "$RUNNER_TEMP/job.txt"; then
+          if python3 -B "$copy/tools/check_vectors.py" --claims-only 2> "$RUNNER_TEMP/job.txt"; then
             echo "the vectors job passed with an unclaimed folder"; exit 1
           fi
           cat "$RUNNER_TEMP/job.txt"
