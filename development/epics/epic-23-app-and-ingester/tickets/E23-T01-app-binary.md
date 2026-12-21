@@ -4,6 +4,8 @@
 
 **Role** engineer. **Target** a macOS app crate (proposed: `pneuma-app`, binary `pneuma`) that starts the ingester as the vault's only writer over the foundation's crates. **Depends on** [E17-T99](../../epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md) and [E18-T99](../../epic-18-mac-workspace/tickets/E18-T99-finalise.md); inside this plan it is a root task (`no-deps-app-binary`).
 
+This work also requires [E45-T99](../../epic-45-rigour-review/tickets/E45-T99-finalise.md). Check `epic-45-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Add the app crate, built for macOS, over the foundation's crates and nothing that opens a network connection.

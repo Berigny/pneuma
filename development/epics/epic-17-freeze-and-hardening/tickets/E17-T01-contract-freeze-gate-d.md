@@ -4,6 +4,8 @@
 
 **Role** engineer. **Target** the checklist job in CI, the profile's kinds, field names and schema hashes frozen in `pneuma-profile`, and gate D's record in `docs/decisions.md`. **Depends on** [E16-T99](../../epic-16-idle-pass-and-verifier/tickets/E16-T99-finalise.md), [E15-T99](../../epic-15-recall-in-full/tickets/E15-T99-finalise.md), [E09-T99](../../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) and [E08-T99](../../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md); inside this plan it is a root task (`no-deps-contract-freeze-gate-d`).
 
+This work also requires [E44-T99](../../epic-44-replay-and-admission/tickets/E44-T99-finalise.md). Check `epic-44-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Complete every crate contract under `docs/contracts/` with the sections of the template and a default for every reading.

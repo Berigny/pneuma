@@ -4,6 +4,8 @@
 
 **Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E30-T03](E30-T03-logged-open-and-loaded-sets.md), [E30-T04](E30-T04-distinctness-calibration.md), [E30-T05](E30-T05-probation.md) and [E30-T06](E30-T06-record-tree.md).
 
+This work also requires [E46-T99](../../epic-46-category-experiments/tickets/E46-T99-finalise.md). Check `epic-46-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Check each RULE-30 condition against the ticket Results and their evidence.

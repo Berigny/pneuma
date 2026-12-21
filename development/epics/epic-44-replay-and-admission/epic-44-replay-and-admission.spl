@@ -1,0 +1,119 @@
+; PNEUMA-EPIC-44
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-44-01-reviewed.
+; Assert replay-or-admission-differs on a demonstrated failure. Record claim-44-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-44")
+  (title "Replay and evidence admission")
+  (description "Resolve the audit findings that can change the meaning or recoverability of an existing record before Gate D.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-21")
+  (updated "2026-12-21")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-44-replay-and-admission/epic-44.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-epic-16-handoff-accepted agent-reviewer-available (not epic-16-handoff-accepted))
+(normally r-pending-epic-21-handoff-accepted agent-reviewer-available (not epic-21-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-44-01-reviewed agent-reviewer-available (not claim-44-01-reviewed))
+(normally r-pending-replay-or-admission-differs agent-reviewer-available (not replay-or-admission-differs))
+(normally r-pending-claim-44-01-remediation-verified agent-reviewer-available (not claim-44-01-remediation-verified))
+
+(given no-deps-format-inventory)
+(given task-format-inventory)
+(meta task-format-inventory
+  (description "E44-T01 Reconcile the design and versioned readers")
+  (acceptance "The published inventory agrees with readers and writers, including legacy vectors, unknown versions, similarity bounds and redaction exceptions. No format bytes or frozen identifiers change."))
+(normally r-ready-format-inventory
+  (and task-format-inventory no-deps-format-inventory)
+  ready-format-inventory)
+(normally r-assign-format-inventory-engineer
+  (and ready-format-inventory agent-engineer-available)
+  assign-to-format-inventory-engineer)
+
+(given no-deps-recovery-cuts)
+(given task-recovery-cuts)
+(meta task-recovery-cuts
+  (description "E44-T02 Prove recovery across each write boundary")
+  (acceptance "Every cut recovers idempotently to the contract state or refuses with its specified reason. No acknowledged blob is lost, erased data never reappears and no older key silently takes precedence."))
+(normally r-ready-recovery-cuts
+  (and task-recovery-cuts no-deps-recovery-cuts)
+  ready-recovery-cuts)
+(normally r-assign-recovery-cuts-engineer
+  (and ready-recovery-cuts agent-engineer-available)
+  assign-to-recovery-cuts-engineer)
+
+(given no-deps-fold-equivalence)
+(given task-fold-equivalence)
+(meta task-fold-equivalence
+  (description "E44-T03 Compare incremental state with a fresh recount")
+  (acceptance "All tested prefixes agree exactly on grades, places, links, standing, access, due events and ordering. A deliberately missed wake-up fails comparison and settled records keep the existing work bound."))
+(normally r-ready-fold-equivalence
+  (and task-fold-equivalence no-deps-fold-equivalence)
+  ready-fold-equivalence)
+(normally r-assign-fold-equivalence-engineer
+  (and ready-fold-equivalence agent-engineer-available)
+  assign-to-fold-equivalence-engineer)
+
+(given no-deps-admission-cases)
+(given task-admission-cases)
+(meta task-admission-cases
+  (description "E44-T04 Check rule conflicts and evidence admission")
+  (acceptance "The two implementations agree for the applicable versions. Unresolved trust cannot admit use, fixed conflicts fail, and a personal clearance grants no retrospective downstream clearance. Refusal reasons are deterministic."))
+(normally r-ready-admission-cases
+  (and task-admission-cases no-deps-admission-cases)
+  ready-admission-cases)
+(normally r-assign-admission-cases-engineer
+  (and ready-admission-cases agent-engineer-available)
+  assign-to-admission-cases-engineer)
+
+(given task-counting-replay)
+(meta task-counting-replay
+  (description "E44-T05 Measure promotion and decay before choosing a rule")
+  (acceptance "CI reproduces the current and candidate grade histories and boundary cases from synthetic fixtures. The comparison distinguishes outbound evidence from independent uptake and does not change the shipped rules."))
+(normally r-ready-counting-replay
+  (and task-counting-replay completed-fold-equivalence)
+  ready-counting-replay)
+(normally r-assign-counting-replay-engineer
+  (and ready-counting-replay agent-engineer-available)
+  assign-to-counting-replay-engineer)
+
+(given task-vector-crosswalk)
+(meta task-vector-crosswalk
+  (description "E44-T06 Reconcile all seventeen audit examples")
+  (acceptance "CI checks all 17 dispositions and the applicable reference and Rust vectors. Each divergence is explained or blocks handoff. Experimental examples are separated from current guarantees."))
+(normally r-ready-vector-crosswalk
+  (and task-vector-crosswalk completed-format-inventory completed-admission-cases completed-counting-replay)
+  ready-vector-crosswalk)
+(normally r-assign-vector-crosswalk-engineer
+  (and ready-vector-crosswalk agent-engineer-available)
+  assign-to-vector-crosswalk-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E44-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-format-inventory completed-recovery-cuts completed-fold-equivalence completed-admission-cases completed-counting-replay completed-vector-crosswalk epic-16-handoff-accepted epic-21-handoff-accepted)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-16-handoff-accepted epic-21-handoff-accepted completed-format-inventory completed-recovery-cuts completed-fold-equivalence completed-admission-cases completed-counting-replay completed-vector-crosswalk completed-finalise contract-rules-hold review-evidence-recorded claim-44-01-cleared)
+  epic-44-closure-ready)
+(normally r-claim-44-01-reviewed (and claim-44-01-reviewed) claim-44-01-cleared)
+(normally d-replay-or-admission-differs (and replay-or-admission-differs) (not claim-44-01-cleared))
+(meta d-replay-or-admission-differs
+  (description "A record changes meaning on replay, an unsupported source is admitted, or a required audit example has no reproducible disposition.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-44-01-remediated
+  (and claim-44-01-reviewed claim-44-01-remediation-verified)
+  claim-44-01-cleared)
+(prefer d-replay-or-admission-differs r-claim-44-01-reviewed)
+(prefer r-claim-44-01-remediated d-replay-or-admission-differs)

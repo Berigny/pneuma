@@ -4,6 +4,8 @@
 
 **Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E23-T02](E23-T02-hook-spool.md), [E23-T03](E23-T03-idle-scheduling.md) and [E23-T04](E23-T04-licence-notices.md).
 
+This work also requires [E45-T99](../../epic-45-rigour-review/tickets/E45-T99-finalise.md). Check `epic-45-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Check each RULE-23 condition against the Results of E23-T01 to E23-T04.

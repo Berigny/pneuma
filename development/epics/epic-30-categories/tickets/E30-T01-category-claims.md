@@ -4,6 +4,8 @@
 
 **Role** engineer. **Target** `open_category`, `rename_category` and `retract_category`, with the budgets of design 8. **Depends on** [E29-T99](../../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md); inside this plan it is a root task (`no-deps-category-claims`).
 
+This work also requires [E46-T99](../../epic-46-category-experiments/tickets/E46-T99-finalise.md). Check `epic-46-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Refine the scope with the owner: which of design 8's steps ship first, and whether design 12 item 10 changes any budget.

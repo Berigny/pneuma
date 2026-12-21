@@ -4,6 +4,8 @@
 
 **Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E17-T02](E17-T02-content-canary.md), [E17-T03](E17-T03-workspace-mutants.md) and [E17-T04](E17-T04-mvp-suite.md).
 
+This work also requires [E44-T99](../../epic-44-replay-and-admission/tickets/E44-T99-finalise.md). Check `epic-44-handoff-accepted` in this plan.
+
 ## Tasks
 
 1. Check each RULE-17 condition against the checklist run, the canary, the mutants run, the MVP suite and the ticket Results.

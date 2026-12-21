@@ -24,12 +24,14 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-21")
   (author "pneuma maintainers")
   (spec "development/epics/epic-17-freeze-and-hardening/epic-17.contract.yaml"))
 
 (given agent-engineer-available)
+; Accept E44-T99 before the root task and retain that handoff through closure.
 (given agent-reviewer-available)
+(normally r-pending-epic-44-handoff-accepted agent-reviewer-available (not epic-44-handoff-accepted))
 (given no-deps-contract-freeze-gate-d)
 
 ; Pending facts. A reviewer records each with
@@ -58,7 +60,7 @@
   (description "E17-T01 F11.1 Contract freeze (gate D) as a checklist CI runs")
   (acceptance "The checklist passes: every contract has the template's sections and a default for every reading. Every case id in its tables has a vector. The leak scan and a link check over docs/ pass. The schema hashes equal the files. Every vector passes in Rust, Python and Node. The owner's review of kinds and readings is recorded in docs/decisions.md, outside this acceptance."))
 (normally r-ready-contract-freeze-gate-d
-  (and task-contract-freeze-gate-d epic-08-handoff-accepted epic-16-handoff-accepted epic-15-handoff-accepted epic-09-handoff-accepted no-deps-contract-freeze-gate-d)
+  (and task-contract-freeze-gate-d epic-44-handoff-accepted epic-08-handoff-accepted epic-16-handoff-accepted epic-15-handoff-accepted epic-09-handoff-accepted no-deps-contract-freeze-gate-d)
   ready-contract-freeze-gate-d)
 (normally r-assign-contract-freeze-gate-d-engineer
   (and ready-contract-freeze-gate-d agent-engineer-available)
@@ -69,7 +71,7 @@
   (description "E17-T02 F11.2a Content canary over everything the vault produces")
   (acceptance "Zero hits in the log, events, reasons, run reports, errors and exports."))
 (normally r-ready-content-canary
-  (and task-content-canary epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  (and task-content-canary epic-44-handoff-accepted epic-08-handoff-accepted completed-contract-freeze-gate-d)
   ready-content-canary)
 (normally r-assign-content-canary-engineer
   (and ready-content-canary agent-engineer-available)
@@ -80,7 +82,7 @@
   (description "E17-T03 F11.2b Mutants across the workspace")
   (acceptance "Zero unexplained mutants. Every hand mutant fails its case."))
 (normally r-ready-workspace-mutants
-  (and task-workspace-mutants epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  (and task-workspace-mutants epic-44-handoff-accepted epic-08-handoff-accepted completed-contract-freeze-gate-d)
   ready-workspace-mutants)
 (normally r-assign-workspace-mutants-engineer
   (and ready-workspace-mutants agent-engineer-available)
@@ -91,7 +93,7 @@
   (description "E17-T04 F11.2c The MVP suite")
   (acceptance "Every MVP check CI can run passes on both log kinds. The nightly 50,000-record run is within gate C's limits. No reading is open without a default."))
 (normally r-ready-mvp-suite
-  (and task-mvp-suite epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  (and task-mvp-suite epic-44-handoff-accepted epic-08-handoff-accepted completed-contract-freeze-gate-d)
   ready-mvp-suite)
 (normally r-assign-mvp-suite-engineer
   (and ready-mvp-suite agent-engineer-available)
@@ -102,14 +104,14 @@
   (description "E17-T99 Finalise and hand off")
   (acceptance "Gate D holds as a checklist CI runs, the content canary finds nothing, no mutant is unexplained, and every CI-runnable MVP check passes on both log kinds. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate D's result is recorded in docs/decisions.md."))
 (normally r-ready-finalise
-  (and task-finalise epic-08-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-content-canary completed-workspace-mutants completed-mvp-suite)
+  (and task-finalise epic-44-handoff-accepted epic-08-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-content-canary completed-workspace-mutants completed-mvp-suite)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-08-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-contract-freeze-gate-d completed-content-canary completed-workspace-mutants completed-mvp-suite gate-d-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-17-01-cleared claim-17-02-cleared claim-17-03-cleared)
+  (and epic-08-handoff-accepted epic-44-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-contract-freeze-gate-d completed-content-canary completed-workspace-mutants completed-mvp-suite gate-d-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-17-01-cleared claim-17-02-cleared claim-17-03-cleared)
   epic-17-closure-ready)
 (meta r-closure
   (description "Epic 17 closes when every F11 task, gate D, the review facts and the three claims hold")

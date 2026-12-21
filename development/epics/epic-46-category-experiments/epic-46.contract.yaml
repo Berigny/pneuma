@@ -1,0 +1,28 @@
+contract_id: epic-46-category-experiments
+version: 0.1.0
+epic: PNEUMA-EPIC-46
+name: "Category experiments after the review"
+scope: "Compare category policies before phase 2 implementation, retaining the existing rules until a change has evidence and authority."
+goals:
+  - "Deliver the comparative report and explicit counterexamples. Record what needs an owner choice or later calibration. The existing rule may remain when evidence is insufficient, with unsafe automatic actions disabled. E29 acceptance remains independently required for E30."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E46-T01 requires E45-T99 accepted."
+  - "E46-T02 requires E45-T99 accepted."
+  - "E46-T03 requires E45-T99 accepted."
+  - "E46-T04 requires E46-T01, E46-T02, E46-T03."
+  - "E46-T99 requires E46-T01, E46-T02, E46-T03, E46-T04."
+rules:
+  - RULE-46-01: "The experimental policy abstains or extends on no use. The reproducible comparison distinguishes false openings, false saturation, power and coverage. Proposed floors remain candidates for E30-T04 and E30-T05."
+  - RULE-46-02: "The experiment records both benefits and regressions with stable ordering. It preserves exact filters, all old slot meanings, decimal codes and replay. Mode overlap cannot create a link or admit evidence."
+  - RULE-46-03: "Every run reports purity, coverage, cost and deterministic replay together. A pure subset that loses useful branches cannot win on purity alone. E30-T06 receives the comparison and its failure cases."
+  - RULE-46-04: "Synthetic lifecycle and format cases expose exhaustion, silent reuse and misclassification. Every option has a disposition, a receiving ticket and a test that could reverse it. No automatic opening is enabled by this study."
+  - RULE-46-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A candidate passes with no use, loses coverage without disclosure, changes existing addresses or cannot be replayed within budget."
+handoff: "Provide the checked revision, the evidence for each rule, unresolved limits and replay instructions to E30-T01."

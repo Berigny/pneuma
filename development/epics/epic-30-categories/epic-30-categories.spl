@@ -21,12 +21,14 @@
   (version "0.2.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-13")
+  (updated "2026-12-21")
   (author "pneuma maintainers")
   (spec "development/epics/epic-30-categories/epic-30.contract.yaml"))
 
 (given agent-engineer-available)
+; Accept E46-T99 before the root task and retain that handoff through closure.
 (given agent-reviewer-available)
+(normally r-pending-epic-46-handoff-accepted agent-reviewer-available (not epic-46-handoff-accepted))
 (given no-deps-category-claims)
 
 ; Pending facts. A reviewer records each with
@@ -46,7 +48,7 @@
   (description "E30-T01 Add category claims and their tools")
   (acceptance "open_category, rename_category and retract_category write category claims within the budgets, and the person picks every outcome."))
 (normally r-ready-category-claims
-  (and task-category-claims epic-29-handoff-accepted no-deps-category-claims)
+  (and task-category-claims epic-46-handoff-accepted epic-29-handoff-accepted no-deps-category-claims)
   ready-category-claims)
 (normally r-assign-category-claims-engineer
   (and ready-category-claims agent-engineer-available)
@@ -57,7 +59,7 @@
   (description "E30-T02 Write the eligibility, distinctness and reasoned-rule sets")
   (acceptance "The eligibility, distinctness suggestion and reasoned-rule sets pass the checker, removal and shuffle with their cases."))
 (normally r-ready-category-rule-sets
-  (and task-category-rule-sets epic-29-handoff-accepted completed-category-claims)
+  (and task-category-rule-sets epic-46-handoff-accepted epic-29-handoff-accepted completed-category-claims)
   ready-category-rule-sets)
 (normally r-assign-category-rule-sets-engineer
   (and ready-category-rule-sets agent-engineer-available)
@@ -68,7 +70,7 @@
   (description "E30-T03 Build Open from logged decisions and load sets from the vault")
   (acceptance "Open is built from logged category decisions, and rule sets load from their records in the vault, with person-tuned sets as new versions."))
 (normally r-ready-logged-open-and-loaded-sets
-  (and task-logged-open-and-loaded-sets epic-29-handoff-accepted completed-category-rule-sets)
+  (and task-logged-open-and-loaded-sets epic-46-handoff-accepted epic-29-handoff-accepted completed-category-rule-sets)
   ready-logged-open-and-loaded-sets)
 (normally r-assign-logged-open-and-loaded-sets-engineer
   (and ready-logged-open-and-loaded-sets agent-engineer-available)
@@ -79,7 +81,7 @@
   (description "E30-T05 Open distinct categories on probation and keep them by use")
   (acceptance "A candidate opens without the person only when eligible and mutually exclusive under the automatic bands, on probation, and is kept or retired from counted paired use, movement and exposure; the semantic report can only defeat."))
 (normally r-ready-probation
-  (and task-probation epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
+  (and task-probation epic-46-handoff-accepted epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
   ready-probation)
 (normally r-assign-probation-engineer
   (and ready-probation agent-engineer-available)
@@ -90,7 +92,7 @@
   (description "E30-T06 Propose candidates from a record tree in the idle pass")
   (acceptance "A deterministic, seedless, integer record tree replays from the log and raises record-set candidates that pass only to eligibility; the pass opens nothing."))
 (normally r-ready-record-tree
-  (and task-record-tree epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
+  (and task-record-tree epic-46-handoff-accepted epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
   ready-record-tree)
 (normally r-assign-record-tree-engineer
   (and ready-record-tree agent-engineer-available)
@@ -101,7 +103,7 @@
   (description "E30-T04 Calibrate the distinctness bands")
   (acceptance "The bands are confirmed or changed on real overlaps, one passage in two languages lands once, and the result is a new rule version."))
 (normally r-ready-distinctness-calibration
-  (and task-distinctness-calibration epic-29-handoff-accepted completed-category-rule-sets completed-probation)
+  (and task-distinctness-calibration epic-46-handoff-accepted epic-29-handoff-accepted completed-category-rule-sets completed-probation)
   ready-distinctness-calibration)
 (normally r-assign-distinctness-calibration-engineer
   (and ready-distinctness-calibration agent-engineer-available)
@@ -112,14 +114,14 @@
   (description "E30-T99 Finalise and hand off")
   (acceptance "Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise epic-29-handoff-accepted completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree)
+  (and task-finalise epic-46-handoff-accepted epic-29-handoff-accepted completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-29-handoff-accepted completed-category-claims completed-category-rule-sets completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree completed-finalise contract-rules-hold review-evidence-recorded claim-30-01-cleared)
+  (and epic-29-handoff-accepted epic-46-handoff-accepted completed-category-claims completed-category-rule-sets completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree completed-finalise contract-rules-hold review-evidence-recorded claim-30-01-cleared)
   epic-30-closure-ready)
 (meta r-closure
   (description "Epic 30 closes when the category tools, the three sets, the loaded sets and the calibrated bands have evidence, the review facts hold and the claim is cleared")

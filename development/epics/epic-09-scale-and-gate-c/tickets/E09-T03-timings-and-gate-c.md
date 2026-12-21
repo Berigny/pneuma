@@ -4,6 +4,8 @@
 
 **Role** engineer. **Target** release timing binaries in `pneuma-synth`, the nightly `scale` job writing `timings.json`, and gate C's note in `docs/decisions.md`. **Depends on** [E09-T02](E09-T02-record-generator.md) and [E08-T99](../../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md).
 
+The scale rerun and final review also require [E09-T07](E09-T07-indexed-verification.md) and [E09-T08](E09-T08-capture-contention.md). Keep the original 200-event comparison. Reuse the [measurement findings](../findings/04-after-the-fold.md).
+
 ## Tasks
 
 1. Build a release timing binary for every measure of foundation 5.11 except the quote check: write, exact recall, full recount, capture wait during an idle batch, checkpoint, erase one, index load and rebuild, verify, brute-force similarity and memory.

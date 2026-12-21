@@ -19,12 +19,14 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-21")
   (author "pneuma maintainers")
   (spec "development/epics/epic-23-app-and-ingester/epic-23.contract.yaml"))
 
 (given agent-engineer-available)
+; Accept E45-T99 before the root task and retain that handoff through closure.
 (given agent-reviewer-available)
+(normally r-pending-epic-45-handoff-accepted agent-reviewer-available (not epic-45-handoff-accepted))
 (given no-deps-app-binary)
 
 ; Pending facts. A reviewer records each with
@@ -48,7 +50,7 @@
   (description "E23-T01 Build the app binary and its ingester")
   (acceptance "One macOS binary starts the ingester as the vault's only writer over the foundation's crates, makes no network connection and holds no account."))
 (normally r-ready-app-binary
-  (and task-app-binary epic-17-handoff-accepted epic-18-handoff-accepted no-deps-app-binary)
+  (and task-app-binary epic-45-handoff-accepted epic-17-handoff-accepted epic-18-handoff-accepted no-deps-app-binary)
   ready-app-binary)
 (normally r-assign-app-binary-engineer
   (and ready-app-binary agent-engineer-available)
@@ -59,7 +61,7 @@
   (description "E23-T02 Spool hook deliveries while the ingester is down")
   (acceptance "A delivery made while the ingester is down is written once after restart. A re-delivery returns the original receipt, and late and out-of-order deliveries are written."))
 (normally r-ready-hook-spool
-  (and task-hook-spool epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
+  (and task-hook-spool epic-45-handoff-accepted epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
   ready-hook-spool)
 (normally r-assign-hook-spool-engineer
   (and ready-hook-spool agent-engineer-available)
@@ -70,7 +72,7 @@
   (description "E23-T03 Schedule the idle pass by OS idle time")
   (acceptance "The idle pass runs after the recorded idle time and daily as the person picks, within the recorded budgets, with the daily fallback writing between captures."))
 (normally r-ready-idle-scheduling
-  (and task-idle-scheduling epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary)
+  (and task-idle-scheduling epic-45-handoff-accepted epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary)
   ready-idle-scheduling)
 (normally r-assign-idle-scheduling-engineer
   (and ready-idle-scheduling agent-engineer-available)
@@ -81,7 +83,7 @@
   (description "E23-T04 Ship licence notices with the binary")
   (acceptance "The binary carries every dependency's notices, collected by cargo-about 0.9.3, and the repository's LICENSE and NOTICE, which carry CER's notice."))
 (normally r-ready-licence-notices
-  (and task-licence-notices epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
+  (and task-licence-notices epic-45-handoff-accepted epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
   ready-licence-notices)
 (normally r-assign-licence-notices-engineer
   (and ready-licence-notices agent-engineer-available)
@@ -92,14 +94,14 @@
   (description "E23-T99 Finalise and hand off")
   (acceptance "One macOS binary runs the ingester as the vault's only writer, spools hook deliveries, schedules the idle pass and ships every licence notice, with no network connection. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-hook-spool completed-idle-scheduling completed-licence-notices)
+  (and task-finalise epic-45-handoff-accepted epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-hook-spool completed-idle-scheduling completed-licence-notices)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary completed-hook-spool completed-idle-scheduling completed-licence-notices completed-finalise contract-rules-hold review-evidence-recorded claim-23-01-cleared claim-23-02-cleared)
+  (and epic-17-handoff-accepted epic-45-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary completed-hook-spool completed-idle-scheduling completed-licence-notices completed-finalise contract-rules-hold review-evidence-recorded claim-23-01-cleared claim-23-02-cleared)
   epic-23-closure-ready)
 (meta r-closure
   (description "Epic 23 closes when the four app tasks, the review facts and the two claims hold")

@@ -1,12 +1,12 @@
 # Epic 30 · Categories and reasoned rules
 
-**Status** Outline. Starts after acceptance of [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md). Scope to refine before starting.
+The [roadmap](../../roadmap.md) also requires [E46-T99](../epic-46-category-experiments/tickets/E46-T99-finalise.md). Accept the reviewed Result and record `epic-46-handoff-accepted` before the first task.
 
 Add model-proposed pairs and trios as category claims with budgets, and the eligibility, distinctness suggestion and reasoned-rule sets. Scope to refine before starting.
 
 **Exit check** Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded.
 
-**Entry** Accept [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md), and assert `epic-29-handoff-accepted` in this plan. E30-T01 is the root task inside it. E30-T03 follows E30-T02. E30-T05 and E30-T06 follow E30-T02; the owner accepted [proposed growth](../../../docs/proposed-growth.md) into design 8 on 2026-12-13, and `growth-proposal-approved` is asserted. E30-T04 follows E30-T05.
+**Entry** In addition to [E46-T99](../epic-46-category-experiments/tickets/E46-T99-finalise.md), accept [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md), and assert `epic-29-handoff-accepted` in this plan. E30-T01 is the root task inside it. E30-T03 follows E30-T02. E30-T05 and E30-T06 follow E30-T02; the owner accepted [proposed growth](../../../docs/proposed-growth.md) into design 8 on 2026-12-13, and `growth-proposal-approved` is asserted. E30-T04 follows E30-T05.
 
 **Handoff** Provide the category claims and their tools, the eligibility, distinctness suggestion and reasoned-rule sets with their cases, `Open` built from logged decisions, rule sets loaded from the vault, the calibrated bands as a new rule version, and the ticket Results at the checked revision to Epic 34. Continue with [Epic 34](../epic-34-kinds/README.md) after review.
 
@@ -41,7 +41,7 @@ Propose a category, run the distinctness test, and pick an outcome as the person
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E30-T01 · Add category claims and their tools](tickets/E30-T01-category-claims.md) | engineer | [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md) | Outline |
+| [E30-T01 · Add category claims and their tools](tickets/E30-T01-category-claims.md) | engineer | [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md) and [E46-T99](../epic-46-category-experiments/tickets/E46-T99-finalise.md) | Outline |
 | [E30-T02 · Write the eligibility, distinctness and reasoned-rule sets](tickets/E30-T02-category-rule-sets.md) | engineer | [E30-T01](tickets/E30-T01-category-claims.md) | Outline |
 | [E30-T03 · Build Open from logged decisions and load sets from the vault](tickets/E30-T03-logged-open-and-loaded-sets.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) | Outline |
 | [E30-T04 · Calibrate the distinctness bands](tickets/E30-T04-distinctness-calibration.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) and [E30-T05](tickets/E30-T05-probation.md) | Outline |

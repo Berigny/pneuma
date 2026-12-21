@@ -1,0 +1,32 @@
+contract_id: epic-44-replay-and-admission
+version: 0.1.0
+epic: PNEUMA-EPIC-44
+name: "Replay and evidence admission"
+scope: "Resolve the audit findings that can change the meaning or recoverability of an existing record before Gate D."
+goals:
+  - "Review the counting choice, default decay, quote settings, taint and abstention order with the owner. Cite the recorded choices or existing decisions. A behaviour change requires a separate approved implementation and a replay comparison before handoff. E16 supplies final verification and E21 supplies labelled limits."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E44-T01 requires an independent comparison on the current synthetic baseline."
+  - "E44-T02 requires an independent comparison on the current synthetic baseline."
+  - "E44-T03 requires an independent comparison on the current synthetic baseline."
+  - "E44-T04 requires an independent comparison on the current synthetic baseline."
+  - "E44-T05 requires E44-T03."
+  - "E44-T06 requires E44-T01, E44-T04, E44-T05."
+  - "E44-T99 requires E44-T01, E44-T02, E44-T03, E44-T04, E44-T05, E44-T06, E16-T99 accepted, E21-T99 accepted."
+rules:
+  - RULE-44-01: "The published inventory agrees with readers and writers, including legacy vectors, unknown versions, similarity bounds and redaction exceptions. No format bytes or frozen identifiers change."
+  - RULE-44-02: "Every cut recovers idempotently to the contract state or refuses with its specified reason. No acknowledged blob is lost, erased data never reappears and no older key silently takes precedence."
+  - RULE-44-03: "All tested prefixes agree exactly on grades, places, links, standing, access, due events and ordering. A deliberately missed wake-up fails comparison and settled records keep the existing work bound."
+  - RULE-44-04: "The two implementations agree for the applicable versions. Unresolved trust cannot admit use, fixed conflicts fail, and a personal clearance grants no retrospective downstream clearance. Refusal reasons are deterministic."
+  - RULE-44-05: "CI reproduces the current and candidate grade histories and boundary cases from synthetic fixtures. The comparison distinguishes outbound evidence from independent uptake and does not change the shipped rules."
+  - RULE-44-06: "CI checks all 17 dispositions and the applicable reference and Rust vectors. Each divergence is explained or blocks handoff. Experimental examples are separated from current guarantees."
+  - RULE-44-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A record changes meaning on replay, an unsupported source is admitted, or a required audit example has no reproducible disposition."
+handoff: "Provide the checked revision, the evidence for each rule, unresolved limits and replay instructions to E17-T01."

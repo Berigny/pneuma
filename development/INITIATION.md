@@ -1,6 +1,6 @@
 # Pneuma development workspace
 
-Start at the [build phases](phases.md) and the [epic index](epics/README.md). The design is [docs/design.md](../docs/design.md); its section 10 sets the phases. The Rust foundation's plan is [docs/foundation.md](../docs/foundation.md), with its steps in [docs/foundation-steps.json](../docs/foundation-steps.json). The rules for changing the repository are in [AGENTS.md](../AGENTS.md).
+Start at the [audit roadmap](roadmap.md), [next tickets](status.md), [build phases](phases.md) and the [epic index](epics/README.md). The design is [docs/design.md](../docs/design.md); its section 10 sets the phases. The Rust foundation's plan is [docs/foundation.md](../docs/foundation.md), with its steps in [docs/foundation-steps.json](../docs/foundation-steps.json). The rules for changing the repository are in [AGENTS.md](../AGENTS.md).
 
 Read the ticket, the epic README, the epic contract and the claim register, then the synthesis and cited findings. An epic contract is the epic's `epic-NN.contract.yaml`. A crate contract is a spec under [docs/contracts/](../docs/contracts/README.md), such as the reason or grades contract; the CI contract there belongs to no crate. The epic contract owns the epic's acceptance rules. For a foundation step it restates foundation section 7.1 and docs/foundation-steps.json; where they disagree, those two win and the epic is wrong. The SPL plan expresses dependencies and closure. Each ticket records its verification and result.
 
@@ -125,7 +125,9 @@ A handoff covers the whole earlier epic. Where docs/foundation-steps.json lets a
 
 ## Set up a Mac
 
-Clone pneuma into a local folder and run `rustup toolchain install` there, which installs the release `rust-toolchain.toml` pins (1.100.1). The build needs no access to any other repository: the evidence store is the app's own, copied from CER at commit `015d60cd` ([NOTICE](../NOTICE); [CI contract](../docs/contracts/ci.md), section 11). Keep every token out of the repository and out of ticket Results. Install Python 3.13 as `python3`, Node 22, cargo-deny 0.22.3 and cargo-mutants 27.1.0, the versions CI uses. Then run the local checks from the repository root and record the results in [E18-T01](epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md):
+These instructions cover a new checkout. [Epic 18](archive/README.md) records the original setup and validation.
+
+Clone pneuma into a local folder and run `rustup toolchain install` there, which installs the release `rust-toolchain.toml` pins (1.100.1). The build needs no access to any other repository: the evidence store is the app's own, copied from CER at commit `015d60cd` ([NOTICE](../NOTICE); [CI contract](../docs/contracts/ci.md), section 11). Keep every token out of the repository and out of ticket Results. Install Python 3.13 as `python3`, Node 22, cargo-deny 0.22.3 and cargo-mutants 27.1.0, the versions CI uses. Then run the local checks from the repository root and keep repeat measurements under the current ticket's checks. Preserve the original [E18-T01](epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md) Result:
 
 ```sh
 rustc -V && python3 -B tools/toolchain.py check
@@ -136,11 +138,11 @@ python3 -B -m unittest discover -s tools/ref/tests -t tools
 python3 -B tools/check_vectors.py
 ```
 
-Epics 18 to 22 wait for this Mac: they hold the phase 0 work that needs it, real clients or a person.
+Epics 19 to 22 still need a Mac, client observations or a person for selected checks. Follow the current ticket dependencies.
 
-## Record work already done
+## Preserve earlier work
 
-F0 to F2 are done. Every F3 step has been in main since the merge `7af4f68`, and the later fixes from the review of the state work (F3.5a to F3.6), `8272ec4` to `6c87ed4`, since `64bdc67`. The F3 milestone review is recorded, and its fixes, `6975414` to `ddd7fcc`, are on main. The tickets of the work already done hold the evidence in their Results. Once every plan validates, run the commands in [backfill.md](backfill.md) once, in order, as [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) asks. Hence writes the time of recording as `:at`; the Result keeps the real dates and commits.
+[The archive](archive/README.md) lists the earlier handoffs and one-time backfill. Do not repeat it on a live plan. Keep paths stable for strict checks and compare the pinned evidence with any new revision that relies on it.
 
 ## The structural lint
 

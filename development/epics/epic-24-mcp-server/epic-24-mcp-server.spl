@@ -1,5 +1,5 @@
 ; PNEUMA-EPIC-24
-; MCP server, first slice. Planned: no task has started.
+; MCP server, first slice. The optional desktop trial is independent of closure.
 ; Assert epic-23-handoff-accepted and epic-22-handoff-accepted after accepting E23-T99
 ; and E22-T99. mcp-crate-setup is the root task, with no-deps-mcp-crate-setup.
 ; thin-mcp-spike is a second root task, with no-deps-thin-mcp-spike, that waits
@@ -20,7 +20,7 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-21")
   (author "pneuma maintainers")
   (spec "development/epics/epic-24-mcp-server/epic-24.contract.yaml"))
 
@@ -43,12 +43,14 @@
 (normally r-pending-claim-24-01-remediation-verified agent-reviewer-available (not claim-24-01-remediation-verified))
 
 ; Early desktop trial after E24-T06, outside the production server handoff.
+; Optional Windows exercise. Record selection separately from production closure.
+(normally r-pending-stretch-desktop-memory-selected agent-reviewer-available (not stretch-desktop-memory-selected))
 (given task-desktop-memory)
 (meta task-desktop-memory
   (description "E24-T07 Local desktop memory trial")
   (acceptance "A local plugin connects on Windows, recalls a witnessed scripted reply after restart and explains its grade and limits. A new session rechecks a text-free reference and refuses changed or ineligible context."))
 (normally r-ready-desktop-memory
-  (and task-desktop-memory completed-code-tab-hooks)
+  (and task-desktop-memory completed-code-tab-hooks stretch-desktop-memory-selected)
   ready-desktop-memory)
 (normally r-assign-desktop-memory-engineer
   (and ready-desktop-memory agent-engineer-available)
