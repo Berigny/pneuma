@@ -15,8 +15,16 @@ says = "On valid logs one layered replay with indexed earlier-event lookups repl
 artifacts = [
   { path = "crates/pneuma-verify/src/recompute.rs" },
   { path = "crates/pneuma-state/src/replay.rs" },
+  { path = "crates/pneuma-state/src/lib.rs" },
+  { path = "crates/pneuma-state/src/replay/tests.rs" },
   { path = "crates/pneuma-verify/tests/contract.rs" },
-  { path = "docs/contracts/verify.md" }
+  { path = "docs/contracts/verify.md", section = "5. The replay" }
+]
+checks = [
+  { command = "cargo test --locked -p pneuma-state --lib indexed_tests", by = "local" },
+  { command = "cargo test --locked -p pneuma-verify --test contract canonical_reports", by = "local" },
+  { command = "cargo clippy --locked -p pneuma-state -p pneuma-verify --all-targets -- -D warnings", by = "local" },
+  { command = "python -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-09-scale-and-gate-c/epic-09-scale-and-gate-c.spl", by = "local" }
 ]
 ```
 
