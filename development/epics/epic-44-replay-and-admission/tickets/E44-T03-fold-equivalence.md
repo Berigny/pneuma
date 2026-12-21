@@ -7,17 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:fold-equivalence"
 context = "epic-44"
 goal = "E09-T06 at d7120ae, state contract T17 and audit §1.3. Compare incremental state with a fresh recount."
+commit = "1791ea55e27ef0800a0d6db84249ab6c3d552b51"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-44-03"
 says = "All tested prefixes agree exactly on grades, places, links, standing, access, due events and ordering. A deliberately missed wake-up fails comparison and settled records keep the existing work bound."
 artifacts = [
-  { path = "crates/pneuma-state/src/layers.rs" },
-  { path = "crates/pneuma-state/tests/layered.rs" },
-  { path = "crates/pneuma-state/tests/generated.rs" },
-  { path = "docs/contracts/state.md" },
-  { path = "tools/hand_mutants.toml" }
+  { path = "crates/pneuma-state/src/layers.rs", sha256 = "05ff7cd7678dd0a54f14fd8b114d7e127d6180491d208aa15765d98126cf4c65" },
+  { path = "crates/pneuma-state/tests/layered.rs", sha256 = "db055945358cf8a21d7e86a053a9d48c2ad62b450b6582de1a7179d14679e555" },
+  { path = "crates/pneuma-state/tests/generated.rs", sha256 = "58322b9bcabd17368cda478b5c483f8205c2726de74e3494c6649bd0c517fd35" },
+  { path = "docs/contracts/state.md", sha256 = "64c95a5b0de34bb571de991f641a742e32d95d8d7b933101df21202b280ec010" },
+  { path = "tools/hand_mutants.toml", sha256 = "bfb25a4895e8f9d45ee28479a48bfcad64c068c46a0e68f1500b50ae01df9b69" }
 ]
 checks = [
   { command = "hence plan validate development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl --strict", by = "local" },
@@ -34,6 +35,12 @@ checks = [
   { command = "python3 -B tools/hand_mutants.py E44-T03", by = "local", note = "The original tests passed and the hand list killed both scheduler mutants on the local retry." },
   { command = "python3 -I development/tools/plan_walk.py --no-hence --offline --strict development/epics/epic-44-replay-and-admission/epic-44-replay-and-admission.spl", by = "local" },
   { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" },
+]
+captured = [
+  { run = "50761910718", job = "rust", test = "pneuma-state::layered::e44_t03_a_thin_record_wakes_at_the_rolloff_boundary", report = "c7f209a8f6127c664d0620c4e148ef4b3db8439388b976b2c77d1c30f31565a7" },
+  { run = "50761910718", job = "rust", test = "pneuma-state::layered::e44_t03_mixed_history_matches_fresh_recount_at_every_prefix", report = "c7f209a8f6127c664d0620c4e148ef4b3db8439388b976b2c77d1c30f31565a7" },
+  { run = "50761910718", job = "rust", test = "pneuma-state::layered::t27_an_item_s_work_does_not_grow_with_the_log", report = "c7f209a8f6127c664d0620c4e148ef4b3db8439388b976b2c77d1c30f31565a7" },
+  { run = "50761919744", workflow = "mutants", job = "hand-mutants" }
 ]
 ```
 
@@ -100,3 +107,7 @@ CI passed at `55edbc27c338bd47c3b6be0da63abd7d4d3da933` (tree `63b257d91335e9e8c
 The report's `test-report.json` has SHA-256 `9e71736f7e9bed4a17e472d31c235501b5fd47f1d4b59c57818e978845fc73ba`. The downloaded archive matched GitHub's SHA-256 `a485401d07224590d7e226acbe4d9a351502b30200afa21551d60977f616a22d`. [Rust report](https://github.com/Berigny/pneuma/actions/runs/50742567079/artifacts/17414843004)
 
 The hand list at `b9588c9` caught both scheduler replacements. The capture check rejects that run for `55edbc2` because `crates/pneuma-state/tests/layered.rs` differs. RULE-44-03 still needs a passing `hand-mutants` job at the intended pin or an eligible ancestor with matching artifact bytes. That evidence is required before pinning the claim and completing the plan task. [Earlier hand list job](https://github.com/Berigny/pneuma/actions/runs/50727416814/job/156533313860)
+
+### Captured missed wake-ups
+
+The Rust report at `1791ea5` records the mixed-history comparison, the roll-off boundary and the existing work bound. The hand list at the same revision caught the missed Thin roll-off wake-up and the missed second Established fade tick with their focused layered tests. [CI run 50761910718](https://github.com/Berigny/pneuma/actions/runs/50761910718) · [Hand mutation job](https://github.com/Berigny/pneuma/actions/runs/50761919744/job/156643160203)
