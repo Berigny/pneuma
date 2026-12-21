@@ -9,7 +9,7 @@ use pneuma_profile::{FactLog, Kind, RecordId, Seq};
 use pneuma_recall::{Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_similar::{SimilarIndex, TestModel};
 use pneuma_state::State;
-use pneuma_store::{ScriptClock, SqliteLog};
+use pneuma_store::{Receipt, ScriptClock, SqliteLog};
 use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, Written, X25519Seal};
 use pneuma_verify::verify_vault;
 use serde_json::{json, Value};
@@ -365,6 +365,24 @@ fn wait_summary(samples: &[&WaitSample]) -> Value {
     })
 }
 
+fn check_wait_receipts(
+    expected_idle: usize,
+    idle: &[Receipt],
+    capture: &[Receipt],
+) -> Result<(), RunError> {
+    if idle.len() != expected_idle
+        || capture.is_empty()
+        || idle.iter().chain(capture).any(|receipt| receipt.duplicate)
+        || !idle
+            .iter()
+            .chain(capture)
+            .is_sorted_by(|before, after| before.seq < after.seq)
+    {
+        return Err(RunError::run("capture-wait-receipts"));
+    }
+    Ok(())
+}
+
 /// Capture wait: further sessions of the same seed's plan captured into
 /// the vault, and before each batch they write, one batch of up to 200 of
 /// the events the capturer's fold lists as due, written by the writer an
@@ -444,19 +462,7 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
             let Written::New(capture_receipts) = capture else {
                 return Err(RunError::run("capture-wait-no-capture"));
             };
-            if idle_receipts.len() != batch.len()
-                || capture_receipts.is_empty()
-                || idle_receipts
-                    .iter()
-                    .chain(&capture_receipts)
-                    .any(|receipt| receipt.duplicate)
-                || !idle_receipts
-                    .iter()
-                    .chain(&capture_receipts)
-                    .is_sorted_by(|before, after| before.seq < after.seq)
-            {
-                return Err(RunError::run("capture-wait-receipts"));
-            }
+            check_wait_receipts(batch.len(), &idle_receipts, &capture_receipts)?;
             samples.push(WaitSample {
                 total: micros(all),
                 queue: micros(queued),
@@ -563,4 +569,60 @@ pub fn erase(a: &Args) -> Result<Value, RunError> {
             "similarity_entries": sizes.1.to_string(),
         }),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_wait_receipts;
+    use pneuma_log::Kind;
+    use pneuma_store::Receipt;
+
+    fn receipt(seq: u64) -> Receipt {
+        Receipt {
+            kind: Kind::Object,
+            reference: String::new(),
+            seq,
+            entry_hash: String::new(),
+            received_at: String::new(),
+            duplicate: false,
+        }
+    }
+
+    #[test]
+    fn capture_wait_requires_complete_new_and_strictly_ordered_receipts() {
+        assert!(check_wait_receipts(0, &[], &[receipt(2)]).is_ok());
+        assert!(check_wait_receipts(1, &[receipt(2)], &[receipt(3), receipt(4)]).is_ok());
+
+        let duplicate = Receipt {
+            duplicate: true,
+            ..receipt(2)
+        };
+        let cases = [
+            ("missing idle event", 2, vec![receipt(2)], vec![receipt(3)]),
+            ("empty capture", 1, vec![receipt(2)], vec![]),
+            (
+                "duplicate idle event",
+                1,
+                vec![duplicate.clone()],
+                vec![receipt(3)],
+            ),
+            (
+                "duplicate capture event",
+                1,
+                vec![receipt(1)],
+                vec![duplicate],
+            ),
+            ("equal sequence", 1, vec![receipt(2)], vec![receipt(2)]),
+            (
+                "capture precedes idle",
+                1,
+                vec![receipt(2)],
+                vec![receipt(1)],
+            ),
+        ];
+        for (case, expected_idle, idle, capture) in cases {
+            let err = check_wait_receipts(expected_idle, &idle, &capture).expect_err(case);
+            assert_eq!(err.code, "capture-wait-receipts", "{case}");
+        }
+    }
 }

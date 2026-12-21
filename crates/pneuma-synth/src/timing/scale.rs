@@ -493,3 +493,37 @@ pub fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::table;
+    use serde_json::json;
+
+    #[test]
+    fn the_table_reports_full_capture_samples_and_leaves_missing_times_blank() {
+        let measures = [
+            json!({
+                "measure": "capture-wait", "records": "16000", "outcome": "ran",
+                "samples": "0", "median_us": "0", "p95_us": "0", "total_us": "0",
+                "verdict": "not-measured", "full_batches": "0", "requested_samples": "200",
+            }),
+            json!({
+                "measure": "capture-wait", "records": "50000", "outcome": "ran",
+                "samples": "93", "median_us": "150000", "p95_us": "177850", "total_us": "15026993",
+                "verdict": "not-measured", "full_batches": "93", "requested_samples": "200",
+            }),
+            json!({
+                "measure": "recall", "records": "16000", "outcome": "ran",
+                "samples": "0", "median_us": "0", "p95_us": "0", "total_us": "0",
+                "verdict": "not-measured",
+            }),
+        ];
+        let summary = table(&json!({ "measures": measures }));
+        let rows: Vec<_> = summary.lines().skip(2).collect();
+        assert_eq!(rows, [
+            "| capture-wait | 16000 |  |  |  |  | not-measured (0/200 full batches) |",
+            "| capture-wait | 50000 | 150000 | 177850 | 15026993 |  | not-measured (93/200 full batches) |",
+            "| recall | 16000 | 0 | 0 | 0 |  | not-measured |",
+        ]);
+    }
+}

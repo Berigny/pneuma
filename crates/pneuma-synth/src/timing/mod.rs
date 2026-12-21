@@ -332,3 +332,29 @@ fn print_line(v: &Value) -> std::io::Result<()> {
     out.write_all(b"\n")?;
     out.flush()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse, usage, Measure};
+
+    #[test]
+    fn only_capture_wait_accepts_and_advertises_the_idle_batch_option() {
+        let args = |cap| ["--root", "r", "--idle-batch", cap].map(str::to_string);
+        for (cap, expected) in [("64", 64), ("200", 200)] {
+            assert_eq!(
+                parse(Measure::CaptureWait, &args(cap)).unwrap().idle_batch,
+                expected
+            );
+        }
+        assert!(parse(Measure::CaptureWait, &args("128")).is_none());
+        for m in Measure::ALL {
+            assert_eq!(
+                usage(m).contains("[--idle-batch <64|200>]"),
+                m == Measure::CaptureWait
+            );
+            if m != Measure::CaptureWait {
+                assert!(parse(m, &args("64")).is_none(), "{m:?}");
+            }
+        }
+    }
+}
