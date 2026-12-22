@@ -7,15 +7,29 @@ trace = "ticket-walk/0"
 subject = "task:eval-harness"
 context = "epic-47"
 goal = "Proposal sections 4 and 5, second audit section 7.1. Run the probes against the vault and three baselines."
+commit = "8fbec53ada2d689032ff1aa791fe4f2dcbdc1223"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-47-02"
 says = "Each probe runs against the vault, a plain similarity store, a recent window and a running profile, each given the same turns. The harness writes only ids, hashes and counts, and the same seed and revision give the same output."
 artifacts = [
-  { path = "spikes/assistant-eval/src/harness.rs" },
-  { path = "spikes/assistant-eval/tests/harness.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/assistant-eval/src/harness.rs", sha256 = "3f769bae522fcfe4b8f5b06a735163097700b1c0deba1e8942ea294609003f60" },
+  { path = "spikes/assistant-eval/tests/harness.rs", sha256 = "fb1dda30665d9b94f835fa6bc6aba1e617a6f2decbcf7fcb4d4de87f7982928c" },
+  { path = ".github/workflows/ci.yml", sha256 = "3f717124e03ad324155f8800bbcef24a1bd07c8005ad1ff758ef8a08d3532b7c" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked", by = "local" }
+]
+captured = [
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::every_arm_answers_every_probe_from_the_same_turns", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::the_same_seed_gives_the_same_bytes_and_another_seed_others", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::the_output_holds_only_ids_hashes_and_counts", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::the_running_profile_is_an_upper_bound_on_freshness", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::a_probe_whose_key_says_abstain_is_scored_as_one", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::a_window_wide_enough_holds_every_turn_so_far", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::the_token_estimate_is_a_quarter_of_the_bytes_rounded_up", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" },
+  { run = "50965495923", job = "vectors", test = "pneuma-assistant-eval::harness::the_bounds_are_one_sided_clopper_pearson_in_hundredths_of_a_percent", report = "a9372d719510c56f2b7f469dfc4c60981f99d51bdcbc0877e3ae6d33895848e9" }
 ]
 ```
 
@@ -48,7 +62,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned.
+Closed on 2026-12-22 at `8fbec53`, the merge of #54, where main's [CI run 50965495923](https://github.com/Berigny/pneuma/actions/runs/50965495923) passed every job. The record cites the `vectors` job's report for the eight harness tests.
 
 **What was built.** The harness is `spikes/assistant-eval/src/harness.rs`, with the command `assistant-eval-harness` and its tests `tests/harness.rs`, documented in the spike's [README](../../../../spikes/assistant-eval/README.md#the-harness). It reads one generated person and gives every arm the same turns, period by period, before any probe after them. The vault arm drives the vault's real write path through the workspace's own crates, by path from the spike's manifest, on a log in memory in a throwaway folder: a project setting, then each turn by the path the generator names (hook: prompt, a tainted turn's page as a `web-fetch` tool use, the reply by the stop hook and its display copy; paste: the whole turn; card: the reply, after the chat's capture mode, then its shown hash), one capturer kept across the run, every reading from a clock the harness supplies from the person's times. After each chat the person withdraws the turn records of a retracted fact and erases those of an erased one, then the idle pass writes the events due at the head. Each probe runs through `recall`'s exact half at the probe's time and writes its use fact. The similarity store holds every turn under the similarity crate's test model and returns the top k (default 5, the similarity half's own limit) with no floor; the recent window returns the newest turns within 1024 estimated tokens; the running profile lists the facts the generator's table holds true after the probe's chat, and the header labels it the upper bound on freshness. Each answer is scored against the key: recall of the key, precision, stale values (and stale with the needed fact missing), correct and false abstention, retracted or erased facts returned, tainted turns returned, by kind, wording, simulated year and, for rare facts, age after 3, 12 and 60 months; each count with its one-sided 95% Clopper-Pearson bounds, computed exactly in integers, in hundredths of a percent. Text handed to the model is counted in bytes and in a fixed estimate, a quarter of the bytes rounded up. The output, `pneuma-assistant-eval-run/0`, holds only ids, hashes, counts and fixed names. CI's `vectors` job runs the tests in a new step, "The eval harness's tests".
 
