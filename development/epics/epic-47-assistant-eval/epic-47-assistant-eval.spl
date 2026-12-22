@@ -103,3 +103,7 @@
   claim-47-01-cleared)
 (prefer d-eval-not-reproducible r-claim-47-01-reviewed)
 (prefer r-claim-47-01-remediated d-eval-not-reproducible)
+
+(claims agent:engineer
+  :at "2026-12-22T00:56:11Z"
+  (given completed-synthetic-person))
