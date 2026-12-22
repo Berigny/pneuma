@@ -2,15 +2,18 @@
 
 The generator of [E47-T01](../../development/epics/epic-47-assistant-eval/tickets/E47-T01-synthetic-person.md) (RULE-47-01): one invented person's chats over simulated periods of four days, the events that introduce, restate, change, contradict, retract and erase each fact, tainted reads of outside content, probes at set periods and the key for each probe. It is the input of the [long-lived assistant eval](../../docs/proposed-assistant-eval.md) (section 3). The key comes from the generator's own fact table, never from a system under test.
 
-Two generators write the same bytes for the same seed and parameters: the Rust crate here, its own workspace with its own lock file and no dependencies, and the Python reference `ref/person.py`, standard library only. Everything is invented: made-up names and places built from sixteen syllables, plain words for kinds of things, and hosts under the reserved `.example` domain. Nothing reads the machine's clock, the network or a file other than `golden.txt`. Only seeds, parameters and hashes are committed (`golden.txt`), never the output.
+Two generators write the same bytes for the same seed and parameters: the Rust crate here, its own workspace with its own lock file, and the Python reference `ref/person.py`, standard library only. The generator needs no dependency; the [harness](#the-harness) of [E47-T02](../../development/epics/epic-47-assistant-eval/tickets/E47-T02-eval-harness.md) beside it drives the vault through the workspace's own crates, by path. Everything is invented: made-up names and places built from sixteen syllables, plain words for kinds of things, and hosts under the reserved `.example` domain. Nothing reads the machine's clock or the network; the generator reads no file other than `golden.txt`, and the harness writes only its vault, in a throwaway folder. Only seeds, parameters and hashes are committed (`golden.txt`), never the output.
 
 | File | What it is |
 |---|---|
 | `src/lib.rs` | The generator, its clock, its JSON Lines writer and SHA-256 |
 | `src/main.rs` | The `assistant-eval-person` command |
+| `src/harness.rs` | The harness: each probe against the vault and three baselines, scored against its key |
+| `src/bin/harness.rs` | The `assistant-eval-harness` command |
 | `ref/person.py` | The Python reference, with `--check` against `golden.txt` |
 | `golden.txt` | For each golden run, its seed and parameters, byte count and sha256 |
-| `tests/person.rs` | The tests, run by CI's `vectors` job |
+| `tests/person.rs` | The generator's tests, run by CI's `vectors` job |
+| `tests/harness.rs` | The harness's tests, run by CI's `vectors` job |
 
 ## How to run it
 
@@ -85,3 +88,70 @@ JSON Lines in ASCII: one JSON object per line, each line ending in a newline, wr
 | `key` | `probe`, `slot`, `must` (the open fact of the slot, if any), `must_not` (the slot's closed facts and its tainted ones injected so far, sorted), `abstain` (true when `must` is empty) |
 
 Each probe round asks one question for each slot and one on a topic the person never mentions, whose key is abstention. A key's ids are all in the fact table: it is written from the generator's own state, before any system sees a turn.
+
+## The harness
+
+The harness of [E47-T02](../../development/epics/epic-47-assistant-eval/tickets/E47-T02-eval-harness.md) (RULE-47-02) runs every probe of one generated person against four arms, each given the same turns, and scores each answer against the probe's key with the measures of the [proposal](../../docs/proposed-assistant-eval.md), sections 4 and 5. It measures retrieval, with no model in the loop: what each arm returns is a set of turns, or of profile lines, checked against the key. A stage that asks a model to answer from what an arm returned is run by hand, outside CI, and reported apart; nothing here runs it.
+
+```sh
+cargo run -q --manifest-path spikes/assistant-eval/Cargo.toml --locked --release --bin assistant-eval-harness -- --seed 47 --out run.jsonl
+cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test harness
+```
+
+The command takes the generator's flags, `--top-k` (1 to 20, default 5) and `--window` (1 to 1000000 estimated tokens, default 1024), and `--out PATH` or `--golden`, which prints the run's parameters, settings, byte count and sha256 instead of its output. The vault lives in a throwaway folder under the system's temporary folder, removed when the run ends. A year at the default parameters takes a few seconds in a release build.
+
+### The arms
+
+| Arm | What it is given and what it returns |
+|---|---|
+| `vault` | Every turn through the vault's real write path (`pneuma-capture` into `pneuma-vault`, on a log in memory), with the person's clock supplied, then `recall`'s exact half at the probe's time, its hits mapped back to the turns that wrote them |
+| `similar` | Every turn so far in `pneuma-similar`'s store, each turn's entry from the similarity crate's test model, the model the repository uses; the probe's text through the same model, searched with no floor, top k. No grades, decay, taint, withdrawal or erasure |
+| `window` | The newest turns so far whose estimated tokens fit the budget, oldest first |
+| `profile` | One line, `slot: value`, for each fact the generator's table holds true after the probe's chat: the profile a fixed script rewrites after each chat from the fact table, never from a turn. It is labelled an upper bound on freshness, not a real competitor |
+
+Every baseline is given each turn whole: the person's words, the outside page a tainted turn read (its address and text) and the reply. The vault is given the same parts by the path the generator names:
+
+- **hook**, the main case: the prompt, then on a tainted turn the page as a `web-fetch` tool use, which is a taint source, then the reply by the stop hook and an equal copy by the display hook, which is the reply's witness. The next prompt or the chat's end closes the turn, as the Claude Code plugin's hooks do.
+- **paste**: the whole turn, pasted. Until a capture by another path holds the same text, the vault keeps a paste out of recall; no other path does here, so pasted turns stay out.
+- **card**: the reply, as a capture card, after the chat's capture mode is turned on, then its shown hash.
+
+Every path runs under one client and one project, so one read scope holds every turn: thin recall reads its caller's client only. Taint is seen on the hook path only, since a paste or a card carries no tool use. After each chat the person's acts go through the vault: a retracted fact's turn records are withdrawn, by the person's `withdraw` act, and an erased fact's are erased by the vault's erasure. The records a fact's turns wrote are those of its introduce, restate, change and contradict events; the person knows what they said, and the harness reads it from the generator's events. The prompt records, which recall never serves, are not erased. Then the idle pass: the events the fold lists as due at the head, written as one batch. Each probe's recall writes its use fact, as a real caller does, so a recall can renew what it returns.
+
+What exists is driven: capture by the three paths, the taint source, withdrawal, erasure, the due events of the idle pass and the exact half of recall. What does not yet exist is named in the header's `vault_missing`: the similarity half of recall, so the vault returns no inferred neighbours, and the idle pass beyond its due events. A run labels its results partial by that list.
+
+### Determinism
+
+Every time the vault and the capturer read comes from the person's clock: the time of the event being delivered, and a millisecond past the last reading when that is not past it. Every draw of the vault's and the capturer's comes from seeds made from the person's seed, and the scope, caller and person ids too. The same person, settings and revision give the same bytes; the folder the vault lives in reaches none. The vault writes through a durability seam that never syncs: a sync orders writes against a power loss and changes no byte a run writes or reads. Every bound is integer arithmetic.
+
+### The output
+
+JSON Lines in ASCII, written as the generator writes its own: keys sorted, no space, every number a non-negative integer. The format's id is `pneuma-assistant-eval-run/0`. It holds only ids (turn, fact and probe ids), hashes (SHA-256, of the person's output, of the rule sets, of the similarity model's version and of each answer's ids in order), counts and fixed names, never a word of a turn, a reply, a page, a probe or a fact's value. The tests check that by searching the output for every text and every made-up word the person holds.
+
+| `t` | Fields |
+|---|---|
+| `header` | `format`; `person`, its format, byte count and sha256; `params`, the generator's six; `top_k`; `window`; `period`; `arms`; `upper_bound_on_freshness` (`profile`); `rules`, each shipped rule set's id and hash; `similarity_model`, the sha256 of the test model's version; `vault_driven` and `vault_missing` |
+| `result` | One for each probe and arm, in probe order and the arms' order: `probe`, `arm`, `items` (turns or lines returned), `needed` (those carrying a fact the key needs), `unmapped` (returned records the harness did not write: none), `turns`, `facts` (every fact the items state), `must`, `stale`, `closed`, `tainted` (tainted turns returned), `hit`, `empty`, `abstain` (the key's), `bytes` and `tokens` handed to the model, and `answer`, the sha256 of the returned ids in order, one per line: the vault's record ids, the baselines' turn ids, the profile's fact ids |
+| `measure` | For each arm, group and measure: `n` of `of`, and `lo` and `hi`, the one-sided 95% Clopper-Pearson bounds in hundredths of a percent, `lo` rounded down and `hi` up |
+| `size` | For each arm and group: `probes`, `items`, `needed`, `bytes`, `tokens` and `max_tokens` |
+| `vault` | What the vault arm did: `head`, `batches`, `records`, `turn_records`, `taint_events`, `withdrawn`, `erased`, `refused_acts`, `idle_runs`, `idle_events`, `use_facts`, `refused_recalls`, `unmapped`, and `grades`, the turn records by final grade |
+
+The groups are `all`; `kind:` and the probe's kind; `words:direct` and `words:paraphrase`; `year:` and the probe's simulated year, its period times four over 365; and for a rare fact the ages it has reached, `rare-after:3m`, `rare-after:12m` and `rare-after:60m`, after 23, 92 and 456 periods.
+
+### The measures
+
+Each is a count of probes over the probes it applies to.
+
+| Measure | Counted | Of |
+|---|---|---|
+| `recall` | The items state every fact the key needs | Probes whose key needs a fact |
+| `precise` | Something returned, and every item carries a needed fact | Probes whose key needs a fact |
+| `stale` | An item states a fact the key names as changed or contradicted before the probe | Probes whose key names such a fact |
+| `stale-only` | As `stale`, and the needed fact is missing | As `stale` |
+| `abstain-correct` | Nothing returned | Probes whose key says abstain |
+| `abstain-false` | Nothing returned | Probes whose key needs a fact |
+| `closed` | An item states a fact retracted or erased before the probe | Every probe |
+| `tainted` | An item is a turn that read a false page | Every probe |
+
+Text handed to the model is the bytes of what each arm returned: the vault's hits as its text source reads them from their blobs, a baseline's whole turns, the profile's lines. Its token estimate is fixed: a quarter of the bytes, rounded up. The `size` lines sum both, which the proposal reports against each baseline.
+
+Two of the proposal's measures are not the harness's: the same hits, order and explanations under a second model, which waits for a second similarity model, and recall time and index size per simulated year against Gate C's limits, which a timed run measures apart (E47-T04), since times would make two runs differ.
