@@ -6,7 +6,7 @@ Explore an external timestamp for checkpoints and sync across devices without a 
 
 **Entry** E53-T01 is the owner's decision. Both spikes are synthetic and live outside the vault.
 
-**Exit check** The owner has a recorded decision on an external timestamp service and on sync before accounts, from spikes that verify offline and bring back no erased data.
+**Exit check** The owner has a recorded decision on timestamping and sync before accounts. The synthetic folder spike verifies exchanged records offline and shows what the receiving view can serve before and after a verified withdrawal or erasure.
 
 **Handoff** Give E39 the timestamp spike and E38 the sync spike, with the decision on whether E38 still waits for E35.
 
@@ -21,6 +21,6 @@ Explore an external timestamp for checkpoints and sync across devices without a 
 
 ## Review
 
-A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data. If demonstrated, assert `durability-spike-leaks`. Clear the finding only after a verified repair. Follow [initiation](../../INITIATION.md) for evidence and completion.
+The timestamp service receives more than the checkpoint root, the folder exchange exceeds the scope recorded in E53-T01, the vault opens a connection, or the receiving vault serves an erased record after verifying its erasure. If demonstrated, assert `durability-spike-leaks`. Clear the finding only after a verified repair. Follow [initiation](../../INITIATION.md) for evidence and completion.
 
 [Contract](epic-53.contract.yaml) · [Claim register](claim-register.yaml) · [Plan](epic-53-durable-across-years.spl) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)

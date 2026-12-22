@@ -25,7 +25,7 @@ artifacts = [
 
 ## Tasks
 
-1. Put the options and what each sends off the machine to the owner.
+1. Put the options and what each sends off the machine to the owner. Show the existing offline export for sharing checkable evidence. For the folder option, identify the need for shared live recall and specify which segment contents may be exchanged.
 2. Record the decision and assert `durability-spikes-approved` once it is in `docs/decisions.md`.
 
 ## Acceptance criteria

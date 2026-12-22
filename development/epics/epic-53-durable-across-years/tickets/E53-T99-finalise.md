@@ -27,7 +27,7 @@ artifacts = [
 
 ## Tasks
 
-1. The owner has a recorded decision on an external timestamp service and on sync before accounts, from spikes that verify offline and bring back no erased data.
+1. Check the owner decision, the offline verification and the recorded effects of both delivery orders. Confirm the receiver keeps the record out of lookup and recall after it verifies a later withdrawal or erasure.
 2. Read the linked Results at their pins. Test the overturn condition and record missing checks. Check every contract rule, named test, accepted handoff and current artifact against the candidate. Obtain a passing run for the review evidence.
 3. Only then record review facts and completion through Hence. Give E39 the timestamp spike and E38 the sync spike, with the decision on whether E38 still waits for E35. The receiving reviewer accepts the handoff separately.
 

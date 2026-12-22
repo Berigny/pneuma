@@ -27,7 +27,7 @@ artifacts = [
 
 ## Tasks
 
-1. Each host under test has a recorded rate of turns with exactly one stored capture whose text equals the answer, with its one-sided 95% lower bound against 95%, after folding and the post-turn check.
+1. Check the per-host rates and bounds, including which rate E49-T01 puts against 95%. Check the correction case and the record of missing final-reply observations.
 2. Read the linked Results at their pins. Test the overturn condition and record missing checks. Check every contract rule, named test, accepted handoff and current artifact against the candidate. Obtain a passing run for the review evidence.
 3. Only then record review facts and completion through Hence. Give E19-T05 the rate per host and E26 the fold and the check as tested designs. The receiving reviewer accepts the handoff separately.
 

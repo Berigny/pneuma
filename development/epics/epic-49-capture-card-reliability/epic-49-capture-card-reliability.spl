@@ -26,7 +26,7 @@
 (given task-fold-decision)
 (meta task-fold-decision
   (description "E49-T01 Decide what the 95% measures when repeats fold")
-  (acceptance "The owner's decision in `docs/decisions.md` says whether a repeated call with the same session and text in one turn folds into one capture, what happens to a repeat with different text, and whether the rate counts stored captures or model calls."))
+  (acceptance "The owner's decision in `docs/decisions.md` says how same-text and different-text repeats within a turn are handled and which comparison and count the 95% target uses."))
 (normally r-ready-fold-decision
   (and task-fold-decision no-deps-fold-decision)
   ready-fold-decision)
@@ -59,7 +59,7 @@
 (given task-host-rerun)
 (meta task-host-rerun
   (description "E49-T04 Rerun the restatement eval in each host")
-  (acceptance "The 60-turn eval runs again in headless Claude Code and in Claude Desktop with the folding probe, and each host's rate and lower bound are recorded against 95%, with every miss classified."))
+  (acceptance "The 60-turn eval reports the original pre-call rate and its one-sided 95% lower bound for each host, classifies misses and identifies the comparison selected in E49-T01 for the 95% target. For a host with complete observations, the report gives the rate of completed turns with one stored capture whose text matches the final visible reply and its one-sided 95% lower bound. For incomplete host coverage it gives the missing count. The correction case detects a stale pre-call capture."))
 (normally r-ready-host-rerun
   (and task-host-rerun completed-fold-repeats completed-post-turn-check)
   ready-host-rerun)

@@ -6,7 +6,7 @@ Raise the capture card's single-capture rate towards the design's 95% by making 
 
 **Entry** E49-T01 is the owner's decision on what the 95% measures once repeats fold. E49-T02 and E49-T03 follow it. The Desktop rerun in E49-T04 needs the owner's Mac.
 
-**Exit check** Each host under test has a recorded rate of turns with exactly one stored capture whose text equals the answer, with its one-sided 95% lower bound against 95%, after folding and the post-turn check.
+**Exit check** The host report gives the original pre-call rate, the rate selected in E49-T01 and the completed-reply rate where observed, with one-sided 95% lower bounds for measured rates and the missing observations by host.
 
 **Handoff** Give E19-T05 the rate per host and E26 the fold and the check as tested designs.
 

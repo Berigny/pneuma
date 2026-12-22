@@ -6,15 +6,24 @@
 trace = "ticket-walk/0"
 subject = "task:folder-sync"
 context = "epic-53"
-goal = "Second audit section 6.2. Spike sync through a shared folder."
+goal = "Second audit section 6.2 and the evidence portability review. Check which verified state a receiving vault can serve after a folder exchange."
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-53-03"
-says = "Two synthetic machines exchange sealed per-device segments through a folder, apply erasure records before indexing anything received, join records by content hash and report conflicting claims as undecided, never letting the last write win."
+says = "Two synthetic machines exchange the allowed sealed segments through a folder, verify them offline, deduplicate canonical records by evidence/0 id and report conflicting claims as undecided in both delivery orders."
 artifacts = [
   { path = "spikes/folder-sync/README.md" },
   { path = "spikes/folder-sync/tests/sync.rs" }
+]
+
+[[claim]]
+id = "rule-53-03-replay"
+says = "The receiver reports its last verified position before the withdrawal or erasure arrives, applies the verified event before indexing or serving the updated view, and keeps the record out of lookup and recall when the old backup is copied back in."
+artifacts = [
+  { path = "spikes/folder-sync/README.md" },
+  { path = "spikes/folder-sync/tests/sync.rs" },
+  { path = "docs/contracts/vault.md", section = "17. Erasure across a restore" }
 ]
 ```
 
@@ -22,16 +31,19 @@ artifacts = [
 
 **Role** engineer. **Depends on** [E53-T01](E53-T01-durability-decision.md).
 
-**Origin** Second audit section 6.2. Read the [contract](../epic-53.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
+**Origin** Second audit section 6.2 and the review of portable evidence and [Keeping CALM](https://agent-comms.anuna.io/papers/distributed/keeping-calm---when-distributed-consistency-is-easy/). Read the [contract](../epic-53.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
 
 ## Tasks
 
-1. Write the spike under `spikes/folder-sync/` over two throwaway vaults.
-2. Test offline edits on both sides, an erasure on one side and an old backup copied back in.
+1. Write the spike under `spikes/folder-sync/` over two synthetic vaults, using the segment contents allowed in E53-T01. Use the existing vault export as the baseline for sharing checkable evidence. Reuse canonical `evidence/0` records and the store's segment checks for the exchange. [Offline verification](../../../../docs/contracts/verify.md#8-an-export)
+2. Test the same record delivered twice and conflicting place claims made offline. Run both delivery orders and check that the receiver holds one copy per verified id and gives the same undecided result for the conflict.
+3. Make an old backup that can serve the record before the owner withdraws or erases it. Deliver it first and record what the receiver can serve at its last verified position. Then deliver the later verified withdrawal, or a newer checkpoint and its erasure evidence, in separate cases. Apply the verified withdrawal or erasure before indexing or serving the updated view. Check that the withdrawn evidence record keeps its original id. Exercise the existing anchor reapply path for the restore case. [Vault contract](../../../../docs/contracts/vault.md#17-erasure-across-a-restore)
+4. Re-deliver the old backup after the newer state is verified. Check that lookup and recall still exclude the record. Also deliver the newer state first and check that the older copy never enters the serving index in that order.
 
 ## Acceptance criteria
 
-- [ ] RULE-53-03. Two synthetic machines exchange sealed per-device segments through a folder, apply erasure records before indexing anything received, join records by content hash and report conflicting claims as undecided, never letting the last write win.
+- [ ] RULE-53-03. Two synthetic machines exchange the allowed sealed segments through a folder, verify them offline, deduplicate canonical records by evidence/0 id and report conflicting claims as undecided in both delivery orders.
+- [ ] RULE-53-03-REPLAY. The receiver reports its last verified position before the withdrawal or erasure arrives, applies the verified event before indexing or serving the updated view, and keeps the record out of lookup and recall when the old backup is copied back in.
 
 ## Verification
 

@@ -6,7 +6,7 @@ claims:
     evidence_refs:
       - findings/SYNTHESIS.md
     overturn_conditions:
-      - text: "A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data."
+      - text: "The timestamp service receives more than the checkpoint root, the folder exchange exceeds the scope recorded in E53-T01, the vault opens a connection, or the receiving vault serves an erased record after verifying its erasure."
         mitigating_ticket: E53-T99
     spl_overturn_rule: d-durability-spike-leaks
     tickets: [E53-T01, E53-T02, E53-T03, E53-T99]
