@@ -111,3 +111,7 @@
 (claims agent:engineer
   :at "2026-12-22T05:41:51Z"
   (given completed-eval-harness))
+
+(claims agent:engineer
+  :at "2026-12-22T12:24:41Z"
+  (given completed-first-run))

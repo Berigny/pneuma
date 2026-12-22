@@ -115,3 +115,7 @@
   claim-13-02-cleared)
 (prefer d-labelling-bound-unproven r-claim-13-02-reviewed)
 (prefer r-claim-13-02-remediated d-labelling-bound-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-22T12:24:41Z"
+  (given epic-04-handoff-accepted))
