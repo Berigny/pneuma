@@ -107,26 +107,24 @@ impl ExactIndex {
 /// One posting row and its handles.
 type Posting = (Scope, TermId, Vec<usize>);
 
-/// The postings of decoded rows, in the bytes' order: scopes do not go
-/// back, and within a scope each term follows the last. Each scope's rows
-/// are one run, built into its map at once.
+/// The postings of decoded rows, in the bytes' order: each row's scope and
+/// term after the last row's, so scopes do not go back, each scope's rows
+/// are one run, and within it each term follows the last. Each run is
+/// built into its scope's map at once.
 fn take_postings(rows: Vec<Posting>) -> Option<BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>> {
+    if rows
+        .windows(2)
+        .any(|w| (&w[0].0, &w[0].1) >= (&w[1].0, &w[1].1))
+    {
+        return None;
+    }
     let mut postings = BTreeMap::new();
     let mut rows = rows.into_iter().peekable();
     while let Some((scope, term, handles)) = rows.next() {
         let mut run = vec![(term, handles)];
         while rows.peek().is_some_and(|(next, _, _)| *next == scope) {
             let (_, term, handles) = rows.next()?;
-            if run.last().is_some_and(|(last, _)| last >= &term) {
-                return None;
-            }
             run.push((term, handles));
-        }
-        if postings
-            .last_key_value()
-            .is_some_and(|(last, _)| last > &scope)
-        {
-            return None;
         }
         postings.insert(scope, run.into_iter().collect());
     }
