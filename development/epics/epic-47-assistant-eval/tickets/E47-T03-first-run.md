@@ -7,14 +7,21 @@ trace = "ticket-walk/0"
 subject = "task:first-run"
 context = "epic-47"
 goal = "Proposal sections 6 and 7. Run the eval on the foundation as it stands."
+commit = "74e9b751322f17996781ff230dad6582cc367ecb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-47-03"
 says = "The measures are reported at a named revision over at least one simulated year, labelled partial wherever recall in full or the idle pass is missing, with the smallest case for each reading of the proposal that the run confirms or refutes."
 artifacts = [
-  { path = "development/epics/epic-47-assistant-eval/findings/01-first-run.md" },
-  { path = "spikes/assistant-eval/README.md" }
+  { path = "development/epics/epic-47-assistant-eval/findings/01-first-run.md", sha256 = "1f4825759fa6cbec4414f8900c4ff640f2f52076f20245a6080876fcb66ca871" },
+  { path = "spikes/assistant-eval/README.md", sha256 = "c6fbfe60dc94bfc538239715bf827a11569453016bee9fa0af1bb475dd205bbd" }
+]
+captured = [
+  { run = "51051917263", job = "vectors", test = "pneuma-assistant-eval::harness::a_trace_adds_what_recall_saw_and_changes_no_other_line", report = "d9801ac0914a3c5a5a68127546595b64e1d6e251124cdfdc3bdedaa6ab03fa04" },
+  { run = "51051917263", job = "vectors", test = "pneuma-assistant-eval::harness::the_same_seed_gives_the_same_bytes_and_another_seed_others", report = "d9801ac0914a3c5a5a68127546595b64e1d6e251124cdfdc3bdedaa6ab03fa04" },
+  { run = "51051917263", job = "vectors", test = "pneuma-assistant-eval::harness::the_output_holds_only_ids_hashes_and_counts", report = "d9801ac0914a3c5a5a68127546595b64e1d6e251124cdfdc3bdedaa6ab03fa04" },
+  { run = "51051917263", job = "vectors", test = "pneuma-assistant-eval::harness::the_bounds_are_one_sided_clopper_pearson_in_hundredths_of_a_percent", report = "d9801ac0914a3c5a5a68127546595b64e1d6e251124cdfdc3bdedaa6ab03fa04" }
 ]
 checks = [
   { command = "cargo run --release --manifest-path spikes/assistant-eval/Cargo.toml --locked --bin assistant-eval-harness -- --seed 47 --periods 92 --trace", by = "local" },
@@ -49,6 +56,8 @@ cargo run --manifest-path spikes/assistant-eval/Cargo.toml --locked --release --
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Closed on 2026-12-22 at `74e9b75`**, the merge of [PR #56](https://github.com/Berigny/pneuma/pull/56) into main. Main's CI run [51051917263](https://github.com/Berigny/pneuma/actions/runs/51051917263) at that commit passed; its `vectors` job ran the harness's nine tests, four of them cited above: the trace changes no other line, the same seed gives the same bytes, the output holds only ids, hashes and counts, and the bounds. The runs, their hashes and the readings are in [finding 01](../findings/01-first-run.md); the hand-run commands stay under `checks`, which support nothing. E52-T01's proposal reads the findings.
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
