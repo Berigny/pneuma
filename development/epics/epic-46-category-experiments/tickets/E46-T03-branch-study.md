@@ -27,9 +27,10 @@ artifacts = [
 
 ## Tasks
 
-1. Compare the specified record tree with keyed lexical order, filtered frequency and exact co-occurrence scoring. Define candidate eligibility, singleton handling, integer bounds, an overflow strategy and stable ties. Never map terms to primes.
+1. Compare the specified record tree with keyed lexical order, filtered frequency and exact co-occurrence scoring. Define candidate eligibility, singleton handling, integer bounds, an overflow strategy and stable ties. Never map terms to primes. Judge each order against design section 8: it can be named and versioned, held throughout a measuring window, and worked out within a stated limit. Pair counting grows with the square of a record's terms, so report where each order stops being linear in the record count.
 2. Run the two audit-sized synthetic corpora and held-out multilingual, sparse and long-record cases. Permute document and term order at least 20 ways. Measure purity alongside coverage, missed groups, memory, pair count and idle time.
-3. Test concentrated gains and repeated citations by joined families as diagnostics only. Never discount citation multiplicity in a coordinate. Bound expensive inputs and retain the baseline if cost or coverage regresses without a justified trade.
+3. Add records one at a time inside a window and count the branches that move, with the order held and with it recounted. Give a rule for terms first seen inside the window and for a record erased inside it.
+4. Test concentrated gains and repeated citations by joined families as diagnostics only. Never discount citation multiplicity in a coordinate. Bound expensive inputs and retain the baseline if cost or coverage regresses without a justified trade.
 
 ## Acceptance criteria
 

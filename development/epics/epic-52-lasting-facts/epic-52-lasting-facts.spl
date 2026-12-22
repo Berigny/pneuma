@@ -5,11 +5,11 @@
 (meta plan
   (id "PNEUMA-EPIC-52")
   (title "Lasting facts for a long-lived assistant")
-  (description "Prototype what a long-lived assistant needs, outside the shipped rules: derived facts that cite exact spans, facts with valid time, lasting facts that do not fade, a working set within a budget and a paraphrase bridge, each measured by the Epic 47 eval.")
+  (description "Prototype what a long-lived assistant needs, outside the shipped rules: prompts returned with their replies, derived facts that cite exact spans, facts with valid time, lasting facts that do not fade, a working set within a budget and a paraphrase bridge, each measured by the Epic 47 eval.")
   (version "0.1.0")
   (status "active")
   (created "2026-12-21")
-  (updated "2026-12-21")
+  (updated "2026-12-23")
   (author "pneuma maintainers")
   (spec "development/epics/epic-52-lasting-facts/epic-52.contract.yaml"))
 
@@ -27,7 +27,7 @@
 (given task-facts-proposal)
 (meta task-facts-proposal
   (description "E52-T01 Propose the lasting-facts prototypes from the first run")
-  (acceptance "A written proposal ties each prototype to a finding of E47-T03, and the owner's decision records which go ahead and their limits."))
+  (acceptance "A written proposal routes every finding of E47-T03 to a prototype, a ticket or a decision, ties each prototype to a finding, and the owner's decision records which go ahead and their limits."))
 (normally r-ready-facts-proposal
   (and task-facts-proposal first-run-findings-approved no-deps-facts-proposal)
   ready-facts-proposal)
@@ -95,25 +95,36 @@
   (description "E52-T07 Rerun the Epic 47 eval with each prototype")
   (acceptance "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss."))
 (normally r-ready-prototype-rerun
-  (and task-prototype-rerun completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge)
+  (and task-prototype-rerun completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prompt-pairs)
   ready-prototype-rerun)
 (normally r-assign-prototype-rerun-engineer
   (and ready-prototype-rerun agent-engineer-available)
   assign-to-prototype-rerun-engineer)
+
+(given task-prompt-pairs)
+(meta task-prompt-pairs
+  (description "E52-T08 Return a prompt with its reply")
+  (acceptance "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text."))
+(normally r-ready-prompt-pairs
+  (and task-prompt-pairs completed-facts-proposal lasting-facts-approved)
+  ready-prompt-pairs)
+(normally r-assign-prompt-pairs-engineer
+  (and ready-prompt-pairs agent-engineer-available)
+  assign-to-prompt-pairs-engineer)
 
 (given task-finalise)
 (meta task-finalise
   (description "E52-T99 Finalise and hand off")
   (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
 (normally r-ready-finalise
-  (and task-finalise completed-facts-proposal completed-derived-facts completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prototype-rerun lasting-facts-approved)
+  (and task-finalise completed-facts-proposal completed-derived-facts completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prototype-rerun completed-prompt-pairs lasting-facts-approved)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and first-run-findings-approved completed-facts-proposal completed-derived-facts completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prototype-rerun completed-finalise contract-rules-hold review-evidence-recorded claim-52-01-cleared)
+  (and first-run-findings-approved completed-facts-proposal completed-derived-facts completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prototype-rerun completed-prompt-pairs completed-finalise contract-rules-hold review-evidence-recorded claim-52-01-cleared)
   epic-52-closure-ready)
 (normally r-claim-52-01-reviewed (and claim-52-01-reviewed) claim-52-01-cleared)
 (normally d-prototype-breaks-evidence (and prototype-breaks-evidence) (not claim-52-01-cleared))
@@ -129,3 +140,7 @@
 (claims agent:reviewer
   :at "2026-12-22T12:27:02Z"
   (given first-run-findings-approved))
+
+(claims agent:reviewer
+  :at "2026-12-22T22:55:44Z"
+  (given lasting-facts-approved))

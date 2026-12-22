@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 
 [[claim]]
 id = "rule-52-01"
-says = "A written proposal ties each prototype to a finding of E47-T03, and the owner's decision records which go ahead and their limits."
+says = "A written proposal routes every finding of E47-T03 to a prototype, a ticket or a decision, ties each prototype to a finding, and the owner's decision records which go ahead and their limits."
 artifacts = [
   { path = "development/epics/epic-52-lasting-facts/findings/01-proposal.md" },
   { path = "docs/decisions.md" }
@@ -31,7 +31,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-01. A written proposal ties each prototype to a finding of E47-T03, and the owner's decision records which go ahead and their limits.
+- [ ] RULE-52-01. A written proposal routes every finding of E47-T03 to a prototype, a ticket or a decision, ties each prototype to a finding, and the owner's decision records which go ahead and their limits.
 
 ## Verification
 
@@ -45,3 +45,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Proposal written, waiting on the owner (2026-12-22).** [Finding 01](../findings/01-proposal.md) accounts for all 695 of the first run's misses at `74e9b75`, routes each finding to a prototype, a ticket or a decision, proposes a new prototype, E52-T08 (prompt pairs), from the owner's direction that a prompt and its reply need a direct relationship and the prompt is minted too, and asks six questions.
+
+**Decided (2026-12-23).** The owner accepted all six recommendations ([decisions](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead)). E52-T08 is in the plan, E15-T01 has the taint-label criterion, and RULE-52-01 now says that every finding is routed. `lasting-facts-approved` is asserted. One figure in the proposal was corrected: serving Collapsed pastes could answer up to 18% of all probes, which is 28% of the misses. Not closed yet: closing pins the record at a commit whose CI run passed.

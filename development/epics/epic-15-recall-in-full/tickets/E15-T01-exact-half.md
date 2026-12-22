@@ -10,7 +10,7 @@
 2. Add budgets, which return what a query has with `truncated: true` and `why_not: budget`, never an abstain reason. Enforce scope as a key range.
 3. Join records linked by sibling or witness events into one hit at query time, with a `siblings` count and an `unfolded` token, until the idle pass writes a fold.
 4. Reuse the `pneuma-snapshot/0` path from [E09-T09](../../epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md) with the full exact index. Recheck the applied seq, index identity (normaliser and text-view versions, `char::UNICODE_VERSION`) and rule-set hashes. Confirm that full recall rebuilds on a stale header or a changed identity.
-5. Verify hits through the vault, and add the Unicode-version test.
+5. Verify hits through the vault, and add the Unicode-version test. Return each hit's taint label from the state at the answer's head.
 6. Write `queries.json`, `order.json` and `abstain.json` from `tools/ref/recall.py`, and re-time recall in the `scale` job.
 7. Record gate C's recall re-check in `docs/decisions.md`.
 
@@ -19,6 +19,7 @@
 - [ ] RULE-15-02. MVP (d) and (i): a hand-edited log fails verify and recall abstains, and a term in 75% of records still matches.
 - [ ] RULE-15-03. MVP (n): no term id is a category prime. A stale header or a changed index identity rebuilds the index, and a `char::UNICODE_VERSION` other than the recorded one fails with a message naming both.
 - [ ] RULE-15-05. MVP (m): tainted turns stay out of the brief, checked here on the exact half and again with the brief at F9.2.
+- [ ] RULE-15-07. Each hit that is a tainted record carries its taint label, as design section 7 requires, and an untainted hit carries none. A hit whose taint the person cleared carries none.
 - [ ] RULE-15-02. The recall measure, re-timed in the `scale` job with the full exact half, is within gate C's limit of 50 ms at p95.
 - [ ] RULE-15-02. If it is not: within 3 times an amendment is recorded, and beyond 3 times wider work stops until the owner picks the amendment.
 - [ ] RULE-15-01. Zero unexplained mutants, CI is green, and the recall generator's `--check` passes.
@@ -46,6 +47,8 @@ F9.1a needs F4.5 ([E07-T06](../../epic-07-vault-and-spine/tickets/E07-T06-thin-r
 Gate C is re-checked here, not carried over from F6.3 ([gates](../../../../docs/foundation.md#72-gates), and [finding 03](../findings/03-gate-c-recheck.md)).
 
 Risk 6 of [foundation 7.3](../../../../docs/foundation.md#73-risk-register) lists F9.1a among its steps: std's Unicode tables differ between toolchains, so their version is part of the index identity (question 10).
+
+The taint label on hits was added on 2026-12-23 as a fix: design section 7 returns text "with its taint label", and [E47-T03's first run](../../epic-47-assistant-eval/findings/01-first-run.md) found that hits carry none ([decision](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead), item 2).
 
 ## Result
 

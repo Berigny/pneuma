@@ -1,6 +1,6 @@
 # Epic 52 · Lasting facts for a long-lived assistant
 
-Prototype what a long-lived assistant needs, outside the shipped rules: derived facts that cite exact spans, facts with valid time, lasting facts that do not fade, a working set within a budget and a paraphrase bridge, each measured by the Epic 47 eval.
+Prototype what a long-lived assistant needs, outside the shipped rules: prompts returned with their replies, derived facts that cite exact spans, facts with valid time, lasting facts that do not fade, a working set within a budget and a paraphrase bridge, each measured by the Epic 47 eval.
 
 **Priority** From the [second audit's disposition](../../roadmap.md#0-priority-work-from-the-second-audit), planned 2026-12-21. Its decision tickets need the owner. A declined decision withdraws the tickets that wait on it, by its entry in `docs/decisions.md`.
 
@@ -20,8 +20,9 @@ Prototype what a long-lived assistant needs, outside the shipped rules: derived 
 | [E52-T04 · Keep lasting facts from fading](tickets/E52-T04-lasting-class.md) | engineer | E52-T02 |
 | [E52-T05 · Assemble brief within a token budget](tickets/E52-T05-working-set.md) | engineer | E52-T02 |
 | [E52-T06 · Bridge paraphrase over derived facts](tickets/E52-T06-paraphrase-bridge.md) | engineer | E52-T02 |
-| [E52-T07 · Rerun the Epic 47 eval with each prototype](tickets/E52-T07-prototype-rerun.md) | engineer | E52-T03, E52-T04, E52-T05, E52-T06 |
-| [E52-T99 · Finalise and hand off](tickets/E52-T99-finalise.md) | reviewer | E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07 |
+| [E52-T07 · Rerun the Epic 47 eval with each prototype](tickets/E52-T07-prototype-rerun.md) | engineer | E52-T03, E52-T04, E52-T05, E52-T06, E52-T08 |
+| [E52-T08 · Return a prompt with its reply](tickets/E52-T08-prompt-pairs.md) | engineer | E52-T01 |
+| [E52-T99 · Finalise and hand off](tickets/E52-T99-finalise.md) | reviewer | E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07, E52-T08 |
 
 ## Review
 

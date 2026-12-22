@@ -22,6 +22,7 @@ rules:
   - RULE-15-04: "Label similarity results inferred. They change no record, place or grade, and no tainted record or planted token reaches a similarity entry."
   - RULE-15-05: "Keep tainted turns out of the brief."
   - RULE-15-06: "Return codes as decimal strings in every view, and write no use fact from a view."
+  - RULE-15-07: "Return each hit that is a tainted record with its taint label."
 open_items:
   - owner: "owner"
     decision: "Question 16, brief contents. Default: the session's last turns plus the top hits of an implied recall, untainted, fixed size, writing a use fact."

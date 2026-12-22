@@ -564,6 +564,8 @@ A category is saturated when the records it gains stop adding anything. A gained
 
 Models and the idle pass propose. The idle pass also builds a record tree under each open category: an ultrametric clustering of its eligible records over their term ids, linear in the record count, with no seed and no floats, ties broken by record id, such as Baire-metric clustering. It is derived, rebuilt from the log, and erasure removes a record from it. Each branch that passes step 1 is a candidate defined by its record set, never by its words, and goes through the same steps as a model's proposal.
 
+The order in which the tree reads a record's terms decides where it splits. Term ids are keyed hashes, so their own order means nothing. The rule version names the order and how ties break, ending with the term id. One order, taken at a named log position, holds throughout a measuring window, so a new record cannot move the branches a saturation mark counts. Working out the order is part of the tree's cost, within a limit the rule version states.
+
 ### The uncovered count
 
 A record is uncovered when it sits at a category that has kinds but fits none of them. It is also uncovered when its "also" modes have no open pair or trio (the unmet pair count). An "also" mode opposite one of the place's modes never counts as unmet, since no pair or trio can hold both; a kind of either mode is how such records gain a closer category.
