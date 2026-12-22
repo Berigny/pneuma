@@ -7,16 +7,32 @@ trace = "ticket-walk/0"
 subject = "task:synthetic-person"
 context = "epic-47"
 goal = "Proposal sections 3 and 7, second audit section 7.2. Generate a synthetic person over simulated years, with its key."
+commit = "2f1f967747d4d04054c212095d4033281d2a196d"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-47-01"
 says = "The generator writes the same chats, events, probes and key for the same seed and parameters, in Rust and in a Python reference. Every fact kind, event kind, noise ratio and injection of the proposal is present, the key comes from the generator's fact table only, and nothing real is used."
 artifacts = [
-  { path = "spikes/assistant-eval/README.md" },
-  { path = "spikes/assistant-eval/ref/person.py" },
-  { path = "spikes/assistant-eval/tests/person.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/assistant-eval/README.md", sha256 = "d11c9253c5ae2f651b0a548804010f0ba1abf5e44ff044f6c1fda0b880914540" },
+  { path = "spikes/assistant-eval/ref/person.py", sha256 = "fdb532439948dd619e5c52bc0cbf5a53ee91960a4ba53aad33f0a1547a200559" },
+  { path = "spikes/assistant-eval/tests/person.rs", sha256 = "c1128085c16320dfa493499ac1f7acacb7859de9bdbc234475e466bb9543696a" },
+  { path = ".github/workflows/ci.yml", sha256 = "d8b5eaf76a0381c206c55f12a026cf37f43f801f73d9e7c9bab5cdca9d418f91" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test person", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/ref/person.py --seed 47 --check", by = "local" }
+]
+captured = [
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::the_same_seed_gives_the_same_bytes", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::the_python_reference_writes_the_same_bytes", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::every_golden_line_matches_the_rust_output", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::every_kind_of_fact_event_turn_and_probe_appears", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::the_key_names_only_facts_of_the_table_and_holds_at_its_probe", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::retracted_and_erased_facts_are_in_every_later_must_not", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::a_question_in_other_words_shares_no_word_with_what_was_said", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::nothing_real_is_used", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" },
+  { run = "50931354862", job = "vectors", test = "pneuma-assistant-eval::person::ci_s_vectors_job_runs_these_tests_and_the_reference_s_check", report = "7c4a0bbc1445afe583114a517e68d120c8474b157bcfa69559a4ca700f9b1bf3" }
 ]
 ```
 
@@ -50,7 +66,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned.
+Closed on 2026-12-22 at `2f1f967`, where main's [CI run 50931354862](https://github.com/Berigny/pneuma/actions/runs/50931354862) passed every job; its macOS job was cancelled before its first step and passed on a rerun. The record cites the `vectors` job's report for the person's tests, the Python reference's byte comparison among them.
 
 The generator is in [spikes/assistant-eval](../../../../spikes/assistant-eval/README.md): a Rust crate with its own workspace, lock file and no dependencies, and the Python reference `ref/person.py`, standard library only. Both draw from one splitmix64 stream that starts at the seed and write the same JSON Lines: a header with the seeded clock, the fact table (stable, changing, rare, preference with an exception, and facts about other people, each with the periods it holds), each period's turns (fact, noise and tainted reads of `.example` pages, on the hook, paste and card paths) with their events (introduce, restate, change, contradict, retract, erase and inject), probes in direct and other words, and the key for each probe. `golden.txt` keeps only seeds, parameters, byte counts and sha256. CI's `vectors` job runs `tests/person.rs` and the reference's `--check`.
 
