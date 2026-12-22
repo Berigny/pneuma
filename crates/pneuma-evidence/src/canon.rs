@@ -21,13 +21,25 @@ pub fn digest(v: &Value) -> String {
     sha256_hex(canonicalize(v).as_bytes())
 }
 
+/// The digest of `v` without its member `key`, as `digest(&v.without(key))`
+/// gives it, written without copying `v`.
+pub fn digest_without(v: &Value, key: &str) -> String {
+    let mut out = String::new();
+    match v {
+        Value::Object(members) => write_members(&mut out, members, Some(key)),
+        other => write_value(&mut out, other),
+    }
+    sha256_hex(out.as_bytes())
+}
+
 /// `"sha256:" + hex(sha256(bytes))`.
 pub fn sha256_hex(bytes: &[u8]) -> String {
     let hash = Sha256::digest(bytes);
     let mut out = String::with_capacity(7 + 64);
     out.push_str("sha256:");
     for b in hash.iter() {
-        out.push_str(&format!("{b:02x}"));
+        out.push(char::from(HEX[usize::from(b >> 4)]));
+        out.push(char::from(HEX[usize::from(b & 15)]));
     }
     out
 }
@@ -49,26 +61,40 @@ fn write_value(out: &mut String, v: &Value) {
             }
             out.push(']');
         }
-        Value::Object(members) => {
-            let mut sorted: Vec<&(String, Value)> = members.iter().collect();
-            sorted.sort_by(|a, b| a.0.encode_utf16().cmp(b.0.encode_utf16()));
-            out.push('{');
-            for (i, (k, val)) in sorted.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                write_string(out, k);
-                out.push(':');
-                write_value(out, val);
-            }
-            out.push('}');
-        }
+        Value::Object(members) => write_members(out, members, None),
     }
+}
+
+const HEX: &[u8; 16] = b"0123456789abcdef";
+
+/// An object's members, sorted by UTF-16 code units, leaving out any
+/// member named `skip`.
+fn write_members(out: &mut String, members: &[(String, Value)], skip: Option<&str>) {
+    let mut sorted: Vec<&(String, Value)> = members
+        .iter()
+        .filter(|(k, _)| Some(k.as_str()) != skip)
+        .collect();
+    sorted.sort_by(|a, b| a.0.encode_utf16().cmp(b.0.encode_utf16()));
+    out.push('{');
+    for (i, (k, val)) in sorted.into_iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write_string(out, k);
+        out.push(':');
+        write_value(out, val);
+    }
+    out.push('}');
 }
 
 fn write_string(out: &mut String, s: &str) {
     out.push('"');
-    for c in s.chars() {
+    // Runs of characters that need no escape are copied whole.
+    let mut rest = s;
+    while let Some(at) = rest.find(|c: char| c == '"' || c == '\\' || (c as u32) < 0x20) {
+        out.push_str(&rest[..at]);
+        let c = rest[at..].chars().next().expect("found at a char boundary");
+        rest = &rest[at + c.len_utf8()..];
         match c {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
@@ -77,10 +103,11 @@ fn write_string(out: &mut String, s: &str) {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
+            // The other control characters, the only ones left.
+            c => out.push_str(&format!("\\u{:04x}", c as u32)),
         }
     }
+    out.push_str(rest);
     out.push('"');
 }
 
@@ -96,6 +123,19 @@ pub fn format_number(n: f64) -> String {
     if n == 0.0 {
         return "0".to_string(); // also -0
     }
+    // An integer below 2^53 is its own digits: every integer up to there is
+    // a double, so no shorter digits round-trip and no tie can arise.
+    if n.fract() == 0.0 && n.abs() < SAFE_INTEGER {
+        return (n as i64).to_string();
+    }
+    format_general(n)
+}
+
+/// 2^53: below it, every integer is exactly a double.
+const SAFE_INTEGER: f64 = 9_007_199_254_740_992.0;
+
+/// `format_number` for any finite, nonzero `n`, by its shortest digits.
+fn format_general(n: f64) -> String {
     let (digits, exp) = shortest_digits(n.abs());
     let k = digits.len() as i32;
     let point = exp + 1; // ECMAScript's n: digits * 10^(point - k)
@@ -213,6 +253,69 @@ mod tests {
         assert_eq!(
             order,
             ["CR", "One", "Control", "Latin", "Euro", "Smiley", "Hebrew"]
+        );
+    }
+
+    #[test]
+    fn an_integer_below_two_to_the_53_prints_as_the_general_path_prints_it() {
+        let mut cases: Vec<f64> = (1..=100_000).map(f64::from).collect();
+        for p in 0..=53 {
+            let two = (0..p).fold(1.0_f64, |x, _| x * 2.0);
+            cases.extend([two - 1.0, two, two + 1.0, two * 10.0, two * 1000.0]);
+        }
+        for p in 0..=22 {
+            let ten = (0..p).fold(1.0_f64, |x, _| x * 10.0);
+            cases.extend([ten - 1.0, ten, ten + 1.0, ten * 7.0]);
+        }
+        cases.extend([
+            SAFE_INTEGER - 2.0,
+            SAFE_INTEGER - 1.0,
+            SAFE_INTEGER,
+            SAFE_INTEGER + 2.0,
+        ]);
+        let mut fast = 0;
+        for n in cases.into_iter().flat_map(|n| [n, -n]) {
+            assert_eq!(format_number(n), format_general(n), "{n}");
+            fast += usize::from(n.abs() < SAFE_INTEGER);
+        }
+        assert!(fast > 200_000);
+        // Not integers, or not below 2^53: the general path's alone.
+        for n in [0.5, -1.5, 1e-7, 123.456, SAFE_INTEGER, 1e21, 2e22, -3e300] {
+            assert_eq!(format_number(n), format_general(n), "{n}");
+        }
+        assert_eq!(format_number(SAFE_INTEGER - 1.0), "9007199254740991");
+        assert_eq!(format_number(-42.0), "-42");
+    }
+
+    #[test]
+    fn an_object_hashed_without_a_member_is_hashed_as_its_copy_without_it() {
+        for text in [
+            r#"{"id":"x","b":"\u0001\"\\\n tab\t","a":[1,2.5,{"id":"inner","\u20ac":null}]}"#,
+            r#"{"a":1}"#,
+            r#"{"id":"only"}"#,
+            r#"[{"id":"x"}]"#,
+            r#""id""#,
+        ] {
+            let v = parse(text.as_bytes()).unwrap();
+            assert_eq!(digest_without(&v, "id"), digest(&v.without("id")), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_string_is_written_with_every_escape_and_its_runs_between() {
+        let v = Value::String("a\"b\\c\u{8}d\u{c}e\nf\rg\th\u{1}i\u{1f}j\u{20}\u{7f}é😀".into());
+        assert_eq!(
+            canonicalize(&v),
+            "\"a\\\"b\\\\c\\bd\\fe\\nf\\rg\\th\\u0001i\\u001fj \u{7f}é😀\""
+        );
+        assert_eq!(canonicalize(&Value::String(String::new())), "\"\"");
+    }
+
+    #[test]
+    fn a_digest_is_sha256_in_lowercase_hex() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
 }

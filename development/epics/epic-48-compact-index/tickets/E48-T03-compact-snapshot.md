@@ -20,7 +20,10 @@ artifacts = [
   { path = "crates/pneuma-vault/src/sweep.rs" },
   { path = "crates/pneuma-vault/src/vault.rs" },
   { path = "crates/pneuma-profile/src/log.rs" },
-  { path = "crates/pneuma-profile/tests/api.rs" }
+  { path = "crates/pneuma-profile/tests/api.rs" },
+  { path = "crates/pneuma-evidence/src/canon.rs" },
+  { path = "crates/pneuma-evidence/src/object.rs" },
+  { path = "crates/pneuma-vault/tests/reads.rs" }
 ]
 ```
 
@@ -96,6 +99,20 @@ With four threads, as on that runner, the 8,000-record load on the owner's Mac w
 | Recall, p95 | 4.3 ms | 35.5 ms | 50 ms, within |
 
 Every timed measure was within its limit at both sizes. The job failed only because capture wait was not measured at either size, which is E09-T03's gap, not this ticket's. Recall changed though this ticket does not touch it; the difference from the first run is the runner's. The peak added during a load is over the indexes' 300 MB, and no limit is set for it. A scale run supports nothing here: it is cited when the ticket closes only if the scale job passes.
+
+**More margin (2026-12-22, after the first close attempt).** Codex's E09-T03 runs measured the 50,000-record load at p95 1.79 s, 2.28 s and 2.31 s, so the first pass was not reliably under 2 s. Profiled with four readers, as on CI's runner, the load at 50,000 records spent about half its time on the snapshot (decrypting 200 MB, decoding 573,627 posting rows and building their maps), and most of the rest checking each record. Four changes, keeping every check and every output byte:
+
+- **The canonical form** (`pneuma-evidence`): an object's id is hashed without first copying the object to drop its `id`; strings are written in runs between escapes; a digest's hex comes from a table; and an integer below 2^53 is written as its digits, skipping the 800-digit tie check, which no such integer can need. The store's vectors pass, and a new test compares the integer path with the general one over 200,000 values and every power of two and ten near the bound.
+- **The log read is pipelined**: one chunk's lines are read while the chunk before is checked, and a checked chunk is applied while the next is checked, still whole and in order. A new vault test reopens a log of more than two chunks and checks every record is held, in order, and verified.
+- **Posting rows look their ids up by text** in a hash map of the held documents, rather than parsing each id first; every held id is in the form, so the outcome is the same. Each row's handles are trimmed to size by its reader, so the shrink after loading has nothing left to do.
+- **Each scope's postings are built at once** from its run of rows, after checking the run's terms are in order, rather than inserted one by one.
+
+| Load at 50,000 records, owner's Mac, four readers, five loads | Median | p95 |
+|---|---|---|
+| main at `0046407` | 3.24 to 3.40 s | 3.43 to 3.45 s |
+| this change | 2.01 to 2.11 s | 2.06 to 2.79 s |
+
+The 50,000-record figures on CI's Linux runner come from the scale job.
 
 **On main, not closed (2026-12-22).** The change was merged as `b85c2e5`, and main's CI passed on it ([run 50958340840](https://github.com/Berigny/pneuma/actions/runs/50958340840)). The record stays unpinned, by the owner's choice, until two conditions hold:
 

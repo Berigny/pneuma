@@ -4,7 +4,7 @@ use pneuma_decide::Shipped;
 use pneuma_profile::{FactLog, RecordId, Seq};
 use pneuma_vault::{Key, Ledger, Vault, VaultError};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::{document, header, ExactIndex, Held, Scope, TextSource};
 use crate::{RecallError, TermId};
@@ -74,9 +74,7 @@ impl ExactIndex {
                 _ => return None,
             }
         }
-        for (scope, term, handles) in read_postings(&ix.docs, &terms)? {
-            ix.take_posting(scope, term, handles)?;
-        }
+        ix.postings = take_postings(read_postings(&ix.docs, &terms)?)?;
         Some(ix)
     }
 
@@ -104,31 +102,36 @@ impl ExactIndex {
         self.hold(&id, doc);
         Some(())
     }
+}
 
-    /// Take one decoded posting row, in the bytes' order: scopes do not
-    /// go back, and within a scope each term follows the last.
-    fn take_posting(&mut self, scope: Scope, term: TermId, handles: Vec<usize>) -> Option<()> {
-        if self
-            .postings
+/// One posting row and its handles.
+type Posting = (Scope, TermId, Vec<usize>);
+
+/// The postings of decoded rows, in the bytes' order: scopes do not go
+/// back, and within a scope each term follows the last. Each scope's rows
+/// are one run, built into its map at once.
+fn take_postings(rows: Vec<Posting>) -> Option<BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>> {
+    let mut postings = BTreeMap::new();
+    let mut rows = rows.into_iter().peekable();
+    while let Some((scope, term, handles)) = rows.next() {
+        let mut run = vec![(term, handles)];
+        while rows.peek().is_some_and(|(next, _, _)| *next == scope) {
+            let (_, term, handles) = rows.next()?;
+            if run.last().is_some_and(|(last, _)| last >= &term) {
+                return None;
+            }
+            run.push((term, handles));
+        }
+        if postings
             .last_key_value()
             .is_some_and(|(last, _)| last > &scope)
         {
             return None;
         }
-        let terms = self.postings.entry(scope).or_default();
-        if terms
-            .last_key_value()
-            .is_some_and(|(last, _)| last >= &term)
-        {
-            return None;
-        }
-        terms.insert(term, handles);
-        Some(())
+        postings.insert(scope, run.into_iter().collect());
     }
+    Some(postings)
 }
-
-/// One posting row and its handles.
-type Posting = (Scope, TermId, Vec<usize>);
 
 /// Decode the posting rows against the held documents. Each row depends
 /// on the documents and itself alone, so the rows are split across the
@@ -136,6 +139,9 @@ type Posting = (Scope, TermId, Vec<usize>);
 /// does not decode refuses the whole snapshot, as one thread would.
 fn read_postings(docs: &BTreeMap<RecordId, Held>, rows: &[&str]) -> Option<Vec<Posting>> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    // Each id is looked up by its text: one the documents hold is in the
+    // form, so it needs no parse of its own.
+    let docs: &HashMap<&str, &Held> = &docs.iter().map(|(id, held)| (id.as_str(), held)).collect();
     std::thread::scope(|scope| {
         let readers: Vec<_> = rows
             .chunks(part_len(rows.len(), cores))
@@ -160,28 +166,29 @@ fn read_postings(docs: &BTreeMap<RecordId, Held>, rows: &[&str]) -> Option<Vec<P
 
 /// One posting row: its scope, its term, and the handles of its ids,
 /// which must be held documents of that scope in strictly rising order.
-fn read_posting(docs: &BTreeMap<RecordId, Held>, fields: &str) -> Option<Posting> {
+fn read_posting(docs: &HashMap<&str, &Held>, fields: &str) -> Option<Posting> {
     let mut fields = fields.split(' ');
     let scope = Scope {
         client: fields.next()?.to_string(),
         scope: fields.next()?.to_string(),
     };
     let term = TermId::from_hex(fields.next()?)?;
-    let mut last: Option<RecordId> = None;
+    // Text orders as ids do.
+    let mut last: Option<&str> = None;
     let mut handles = Vec::new();
     for field in fields {
-        let id = RecordId::parse(field)?;
-        let held = docs.get(&id)?;
-        if held.doc.scope != scope || last.as_ref().is_some_and(|last| last >= &id) {
+        let held = docs.get(field)?;
+        if held.doc.scope != scope || last.is_some_and(|last| last >= field) {
             return None;
         }
         handles.push(held.handle);
-        last = Some(id);
+        last = Some(field);
     }
     if handles.is_empty() {
         return None;
     }
     handles.sort_unstable();
+    handles.shrink_to_fit();
     Some((scope, term, handles))
 }
 
@@ -415,6 +422,90 @@ mod tests {
                 ExactIndex::decode(bytes.as_bytes(), ix.seq, &ix.key, &facts).is_none(),
                 "{case}"
             );
+        }
+    }
+
+    fn scope(n: u8) -> super::Scope {
+        super::Scope {
+            client: "desktop".into(),
+            scope: format!("{n:032x}"),
+        }
+    }
+
+    fn term(n: u8) -> crate::TermId {
+        crate::TermId::from_hex(&format!("{n:032x}")).expect("a term id")
+    }
+
+    #[test]
+    fn decoded_postings_are_taken_in_order_and_refused_out_of_it() {
+        let row = |s: u8, t: u8| (scope(s), term(t), vec![usize::from(t)]);
+        let taken =
+            super::take_postings(vec![row(1, 1), row(1, 2), row(1, 5), row(3, 1), row(3, 2)])
+                .expect("rows in order");
+        assert_eq!(taken.len(), 2);
+        assert_eq!(
+            taken[&scope(1)]
+                .iter()
+                .map(|(t, h)| (*t, h.clone()))
+                .collect::<Vec<_>>(),
+            vec![(term(1), vec![1]), (term(2), vec![2]), (term(5), vec![5])]
+        );
+        assert_eq!(taken[&scope(3)].len(), 2);
+        assert_eq!(super::take_postings(Vec::new()), Some(Default::default()));
+        // A term again or back within a scope, a scope back, and a scope
+        // taken up again after another: each is refused.
+        for rows in [
+            vec![row(1, 2), row(1, 2)],
+            vec![row(1, 2), row(1, 1)],
+            vec![row(2, 1), row(1, 2)],
+            vec![row(1, 1), row(2, 1), row(1, 2)],
+        ] {
+            assert_eq!(super::take_postings(rows), None);
+        }
+    }
+
+    #[test]
+    fn a_posting_row_names_held_records_of_its_scope_in_id_order_once_each() {
+        let doc = |s: u8| crate::Doc {
+            seq: Seq(1),
+            kind: Kind::Turn,
+            path: None,
+            scope: scope(s),
+        };
+        let ids: Vec<String> = (1..=3).map(|n| format!("sha256:{n:064x}")).collect();
+        let held: Vec<super::Held> = [(1, 2), (1, 0), (2, 1)]
+            .into_iter()
+            .map(|(s, handle)| super::Held {
+                doc: doc(s),
+                handle,
+            })
+            .collect();
+        let docs: std::collections::HashMap<&str, &super::Held> =
+            ids.iter().map(String::as_str).zip(&held).collect();
+        let fields = |parts: &[&str]| {
+            [scope(1).client, scope(1).scope, format!("{:032x}", 7)]
+                .into_iter()
+                .chain(parts.iter().map(|p| p.to_string()))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let (got_scope, got_term, handles) =
+            super::read_posting(&docs, &fields(&[&ids[0], &ids[1]])).expect("a good row");
+        assert_eq!((got_scope, got_term), (scope(1), term(7)));
+        // Handles sorted, with no spare capacity.
+        assert_eq!(handles, vec![0, 2]);
+        assert_eq!(handles.capacity(), handles.len());
+        let unknown = format!("sha256:{:064x}", 9);
+        for bad in [
+            fields(&[]),
+            fields(&[&ids[1], &ids[0]]),
+            fields(&[&ids[0], &ids[0]]),
+            fields(&[&ids[0], &ids[2]]),
+            fields(&[&unknown]),
+            fields(&[&ids[0][7..]]),
+            fields(&[&ids[0].to_uppercase()]),
+        ] {
+            assert_eq!(super::read_posting(&docs, &bad), None, "{bad}");
         }
     }
 }
