@@ -83,3 +83,16 @@ Measured locally on the owner's Mac (x86_64, 16 cores), with `pneuma-time-index 
 **First scale run** ([run 50939717874](https://github.com/Berigny/pneuma/actions/runs/50939717874), Linux, four cores, at `ea0a367`, before the last two changes): at 50,000 records the load's median was 2.54 s and its p95 2.61 s, down from 5.62 s, so still over 2 s. At 8,000 records the p95 was 0.44 s. Index memory was 96.0 MB and rebuild p95 2.28 s, both within their limits. A load's peak added 469 MB at 50,000 records and 89 MB at 8,000. No limit is set for memory during a load; this is over the indexes' 300 MB. The run failed also for two measures this ticket does not touch: recall's p95 at 50,000 was 54 ms against 50 ms, and capture wait was not measured.
 
 With four threads, as on that runner, the 8,000-record load on the owner's Mac went from 0.88 s to 0.69 s with the last two changes, which puts 50,000 records near 2.0 s on Linux. A second scale run measures it.
+
+**Second scale run** ([run 50949309485](https://github.com/Berigny/pneuma/actions/runs/50949309485), Linux, four cores, at `48ce562`, with both changes):
+
+| Measure | 8,000 records | 50,000 records | Limit |
+|---|---|---|---|
+| Load, median | 0.29 s | 1.71 s | |
+| Load, p95 | 0.30 s | 1.73 s | 2 s, within |
+| Peak added during a load | 92 MB | 542 MB | none set |
+| Peak resident during a load | 208 MB | 923 MB | none set |
+| Index memory | 19.5 MB | 95.9 MB | 300 MB, within |
+| Recall, p95 | 4.3 ms | 35.5 ms | 50 ms, within |
+
+Every timed measure was within its limit at both sizes. The job failed only because capture wait was not measured at either size, which is E09-T03's gap, not this ticket's. Recall changed though this ticket does not touch it; the difference from the first run is the runner's. The peak added during a load is over the indexes' 300 MB, and no limit is set for it. A scale run supports nothing here: it is cited when the ticket closes only if the scale job passes.
