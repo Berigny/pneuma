@@ -15,6 +15,7 @@ says = "The sealed snapshot of the compact index loads within 2 s and rebuilds w
 artifacts = [
   { path = "crates/pneuma-recall/src/index/snapshot.rs" },
   { path = "crates/pneuma-synth/src/timing/measures.rs" },
+  { path = "crates/pneuma-synth/src/timing/scale.rs" },
   { path = "crates/pneuma-vault/src/reads.rs" },
   { path = "crates/pneuma-vault/src/hits.rs" },
   { path = "crates/pneuma-vault/src/sweep.rs" },
@@ -113,6 +114,18 @@ Every timed measure was within its limit at both sizes. The job failed only beca
 | this change | 2.01 to 2.11 s | 2.06 to 2.79 s |
 
 The 50,000-record figures on CI's Linux runner come from the scale job.
+
+**The scale job passes (2026-12-22).** On this change at `b161c72`, the scale job concluded success at 8,000 and 50,000 records ([run 50997228538](https://github.com/Berigny/pneuma/actions/runs/50997228538)), the first run where every limit held, capture wait included. The two later commits on this branch change only how a decoded row's order is checked and how a string's escapes are split off, with the same output.
+
+| 50,000 records, CI's Linux runner, four CPUs | Before this change | This change | Limit |
+|---|---|---|---|
+| Load, median | 1.71 s | 1.26 s | — |
+| Load, p95 | 1.73 to 2.31 s | 1.27 s | 2 s |
+| Peak added during a load | 542 MB | 427 MB | 512 MB, set below |
+| Index memory | 95.9 MB | 95.3 MB | 300 MB |
+| Recall, p95 | 35.5 ms | 33.5 ms | 50 ms |
+
+**The load's memory limit.** The owner set it at 512 MB added at the peak ([decisions](../../../../docs/decisions.md), 2026-12-22). The scale job now judges a load's `peak_added_bytes` against it on Linux and fails past it, in an `index-load-peak` row of its table, so a passing scale job supports this criterion's memory part. Condition 2 below is met by that decision; condition 1 needs a passing scale job at the commit the record is pinned at.
 
 **On main, not closed (2026-12-22).** The change was merged as `b85c2e5`, and main's CI passed on it ([run 50958340840](https://github.com/Berigny/pneuma/actions/runs/50958340840)). The record stays unpinned, by the owner's choice, until two conditions hold:
 

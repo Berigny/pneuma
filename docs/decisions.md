@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-22
 
+### Memory a snapshot load may add
+
+The owner set the most memory a load of the exact index's snapshot may add at its peak to 512 MB (512,000,000 bytes) at Gate C's 50,000 records, answering "Yes go with that for now". It is a short spike at open, apart from the 300 MB the indexes may hold after it. At 50,000 records the load added 427,130,880 bytes at its peak (scale run [50997228538](https://github.com/Berigny/pneuma/actions/runs/50997228538)), most of it the 200 MB snapshot held encrypted and decrypted at once. A lower limit means decrypting the snapshot in pieces, which needs a new sealed snapshot format. The scale job judges the peak on Linux and fails past it. The limit is looked at again when the full eval runs over five simulated years ([E47-T04](../development/epics/epic-47-assistant-eval/tickets/E47-T04-full-run.md)). [E48-T03](../development/epics/epic-48-compact-index/tickets/E48-T03-compact-snapshot.md)
+
 ### Ordinary CI triggers
 
 The owner approved running the full ordinary CI suite on pull requests and pushes to `main`. Use `gh workflow run ci.yml --ref <branch>` when a standalone branch needs CI evidence. The nightly run, manual scale runs and PR mutation checks continue on their own triggers. [CI contract](contracts/ci.md#13-the-scale-job) · [Process tiers decision](../development/epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md)
