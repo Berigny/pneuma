@@ -360,6 +360,9 @@ impl Driver<'_> {
         if matches!(m, Measure::Write | Measure::Recount) {
             args.extend(["--budget-secs".into(), left.as_secs().to_string()]);
         }
+        if m == Measure::CaptureWait {
+            args.push("--repeat-windows".into());
+        }
         self.n += 1;
         let lines = self.a.root.join("lines");
         std::fs::create_dir_all(&lines)?;

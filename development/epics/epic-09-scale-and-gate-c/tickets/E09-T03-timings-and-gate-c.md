@@ -82,6 +82,29 @@ Built; gate C does not hold. Not closed: the reviewer records the outcome and th
 - **Workflow and rust-job tests on macOS.** The tools' tests `test_hand_mutants` J22 and `test_no_network` J1 fail on this Mac for reasons of the Mac's own: a `/private` path prefix, and no `unshare`. They pass in CI's `rust` job.
 - **The cited run's commit.** `639e3e4` is earlier than the pull request's head. Between the two, only the driver's arguments to each measure, J51 and a table header changed; no measure's code changed.
 
+### Capture-wait scale rerun
+
+The scale driver runs 200 capture attempts per window. It keeps the original window for recount and erase, then repeats from copies of its starting checkpoint. The verdict uses the first 200 attempts in window order with receipts for a full 200-event idle batch. The 250 ms p95 limit and the complete-series requirement still apply.
+
+All three Linux runs collected 200 qualifying samples at each size. Each window at a given size had the same starting sequence and entry hash. The selected series and percentiles below were checked against the per-attempt receipts and timings.
+
+| Run | Records | Windows | Full batches observed | Full batches judged | Median | p95 | Capture-wait verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 50970714616 | 8,000 | 17 | 204 | 200 | 92.663 ms | 154.089 ms | within |
+| 50970714616 | 50,000 | 3 | 279 | 200 | 161.262 ms | 466.114 ms | within 3 times |
+| 50973371199 | 8,000 | 17 | 204 | 200 | 102.096 ms | 150.036 ms | within |
+| 50973371199 | 50,000 | 3 | 279 | 200 | 183.547 ms | 204.886 ms | within |
+| 50976151543 | 8,000 | 17 | 204 | 200 | 102.963 ms | 152.455 ms | within |
+| 50976151543 | 50,000 | 3 | 279 | 200 | 186.012 ms | 203.044 ms | within |
+
+- Run 50970714616 at `1314664` missed the capture-wait limit at 50,000 records. Of the selected samples, 32 exceeded 250 ms. The idle-write component alone was 275.177 ms p95. Vault creation took 330.35 s, compared with 237.84 s in run 50949309485. The other limited measures passed, including 50,000-record snapshot load at 1.787 s p95. The `timings.json` SHA-256 was `ac60b9b739ce7c4f19ba509446fa543c6aee19b20f7d0cbd59f880f875d78101`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50970714616/job/157355151646) · [Timings artifact](https://github.com/Berigny/pneuma/actions/runs/50970714616/artifacts/17510773968) · [Previous scale run](https://github.com/Berigny/pneuma/actions/runs/50949309485)
+- Run 50973371199 at `1314664` passed capture-wait at both sizes. The scale job failed because the 50,000-record snapshot load was 2.283 s p95 against 2 s and recall was 56.319 ms p95 against 50 ms. Index memory was 96,100,352 bytes, within its 300,000,000-byte limit. The `timings.json` SHA-256 was `d36a4edb0164b4467df71f958202b06fe26b0dd5a99d18287dbfca889701ef3e`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50973371199/job/157363913881) · [Timings artifact](https://github.com/Berigny/pneuma/actions/runs/50973371199/artifacts/17512194209)
+- Run 50976151543 at `f8d7741` passed capture-wait at both sizes and recall at 50,000 records (48.522 ms p95). The only missed limit was 50,000-record snapshot load at 2.312 s p95 from five loads. Peak memory added during load was 489,209,856 bytes, and index memory was 95,969,280 bytes. The `timings.json` SHA-256 was `8edfc28ca625ef71b7cdf4f47a1ae520f08d52e388d5bb30011c1683727296e8`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50976151543/job/157373011653) · [Timings artifact](https://github.com/Berigny/pneuma/actions/runs/50976151543/artifacts/17513428656)
+
+The second run's Rust job exposed an assumption in the small snapshot test. A load can reuse resident pages and report zero added bytes. The test now checks that the two reported values imply a valid resident baseline. [Rust job](https://github.com/Berigny/pneuma/actions/runs/50973371199/job/157363913584)
+
+A full passing scale run is still needed. The combined job's remaining miss is snapshot load. E48-T03 also needs the owner's decision on peak memory during load before it can close. [E48-T03](../../epic-48-compact-index/tickets/E48-T03-compact-snapshot.md#result)
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -108,6 +131,7 @@ artifacts = [{ path = ".github/workflows/ci.yml" },
              { path = "docs/contracts/ci.md", section = "13. The scale job" },
              { path = "crates/pneuma-synth/src/timing/scale.rs" },
              { path = "crates/pneuma-synth/src/timing/measures.rs" },
+             { path = "crates/pneuma-synth/src/timing/mod.rs" },
              { path = "crates/pneuma-synth/tests/timing.rs" }]
 checks = [{ command = "cargo test --locked -p pneuma-synth --test timing", by = "local" },
           { command = "gh workflow run ci.yml --ref e09-t03-timings-gate-c -f scale=true", by = "local" }]

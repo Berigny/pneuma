@@ -134,6 +134,8 @@ pub struct Args {
     pub runs: u64,
     /// The idle batch size for capture wait. Only 200 is judged at Gate C.
     pub idle_batch: usize,
+    /// Repeat the capture window on fresh copies until the full series is collected.
+    pub repeat_windows: bool,
     /// The time after which a measure that can stop part way stops.
     pub budget: Option<Duration>,
     /// Similarity's entries.
@@ -145,7 +147,7 @@ pub struct Args {
 /// The usage line of a measure's binary.
 pub fn usage(m: Measure) -> String {
     let idle_batch = if m == Measure::CaptureWait {
-        " [--idle-batch <64|200>]"
+        " [--idle-batch <64|200>] [--repeat-windows]"
     } else {
         ""
     };
@@ -171,6 +173,7 @@ pub fn parse(m: Measure, args: &[String]) -> Option<Args> {
         seed: SEED,
         runs: m.default_runs(),
         idle_batch: measures::IDLE_BATCH,
+        repeat_windows: false,
         budget: None,
         entries: similar::ENTRIES,
         most: fate::MOST,
@@ -178,6 +181,10 @@ pub fn parse(m: Measure, args: &[String]) -> Option<Args> {
     let mut root = None;
     let mut rest = args.iter();
     while let Some(flag) = rest.next() {
+        if flag == "--repeat-windows" && m == Measure::CaptureWait {
+            a.repeat_windows = true;
+            continue;
+        }
         let value = rest.next()?;
         match flag.as_str() {
             "--root" => root = Some(PathBuf::from(value)),
@@ -202,7 +209,7 @@ pub fn parse(m: Measure, args: &[String]) -> Option<Args> {
         None if m.at_size() => return None,
         None => {}
     }
-    (a.runs > 0).then_some(a)
+    (a.runs > 0 && (!a.repeat_windows || a.idle_batch == measures::IDLE_BATCH)).then_some(a)
 }
 
 /// Samples in microseconds, summed up as `timings.json` gives them.
@@ -336,6 +343,29 @@ fn print_line(v: &Value) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{parse, usage, Measure};
+
+    #[test]
+    fn only_the_standard_capture_wait_can_repeat_the_window() {
+        let args = ["--root", "r", "--repeat-windows"].map(str::to_string);
+        for m in Measure::ALL {
+            assert_eq!(
+                usage(m).contains("[--repeat-windows]"),
+                m == Measure::CaptureWait
+            );
+            if m != Measure::CaptureWait {
+                assert!(parse(m, &args).is_none(), "{m:?}");
+            }
+        }
+        assert!(parse(Measure::CaptureWait, &args).unwrap().repeat_windows);
+        assert!(
+            !parse(Measure::CaptureWait, &args[..2])
+                .unwrap()
+                .repeat_windows
+        );
+        let experiment =
+            ["--root", "r", "--idle-batch", "64", "--repeat-windows"].map(str::to_string);
+        assert!(parse(Measure::CaptureWait, &experiment).is_none());
+    }
 
     #[test]
     fn only_capture_wait_accepts_and_advertises_the_idle_batch_option() {

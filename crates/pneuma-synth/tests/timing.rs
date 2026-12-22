@@ -554,6 +554,58 @@ fn both_idle_caps_make_progress_and_leave_a_verifiable_log() {
     }
 }
 
+#[test]
+fn capture_wait_replays_fresh_windows_and_writes_only_the_first_to_the_original() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("capture");
+    let args = ["--root", root.to_str().unwrap(), "--records", "1000"];
+    let (code, initial, err) = run("write", &args);
+    assert_eq!(code, Some(0), "{err}");
+    let (code, wait, err) = run(
+        "capture-wait",
+        &[args.as_slice(), &["--runs", "3", "--repeat-windows"]].concat(),
+    );
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(wait["complete"], true, "{wait}");
+    assert_eq!(wait["full_batches"], "3");
+    assert_eq!(wait["observed_full_batches"], "3");
+    assert_eq!(wait["full"]["idle_events"], "600");
+    assert_eq!(wait["partial"]["total"]["samples"], "6");
+    assert_eq!(wait["all_batches"]["total"]["samples"], "9");
+
+    let windows = wait["windows"].as_array().unwrap();
+    assert_eq!(windows.len(), 3);
+    assert_eq!(windows[0]["start_seq"], initial["head"]);
+    assert!(windows[0]["start_entry_hash"]
+        .as_str()
+        .is_some_and(|hash| hash.starts_with("sha256:")));
+    let first = windows[0]["attempts"].as_array().unwrap();
+    assert_eq!(first.len(), 3);
+    for window in &windows[1..] {
+        assert_eq!(windows[0]["start_seq"], window["start_seq"]);
+        assert_eq!(windows[0]["start_entry_hash"], window["start_entry_hash"]);
+        let attempts = window["attempts"].as_array().unwrap();
+        assert_eq!(attempts.len(), first.len());
+        for (a, b) in first.iter().zip(attempts) {
+            assert_eq!(a["idle_events"], b["idle_events"]);
+            assert_eq!(a["capture_events"], b["capture_events"]);
+            assert_eq!(a["pending"], b["pending"]);
+        }
+    }
+
+    let first_events: u64 = first
+        .iter()
+        .map(|a| number(&a["idle_events"]) + number(&a["capture_events"]))
+        .sum();
+    let (code, verified, err) = run("verify", &args);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(verified["findings"], "0", "{verified}");
+    assert_eq!(
+        number(&verified["head"]),
+        number(&initial["head"]) + first_events
+    );
+}
+
 /// Every measure over a 40-record vault and an 80-record one, in processes
 /// of their own, then `timings.json` and its table.
 #[test]
@@ -665,6 +717,12 @@ fn the_driver_runs_every_measure_at_each_size() {
         assert_eq!(cw["idle_batch"], "200");
         assert_eq!(cw["requested_samples"], "3");
         assert_eq!(cw["all_batches"]["total"]["samples"], "3");
+        let windows = cw["windows"].as_array().expect("capture windows");
+        assert_eq!(windows.len(), 1, "{cw}");
+        assert_eq!(
+            windows[0]["attempts"].as_array().expect("attempts").len(),
+            3
+        );
         assert!(number(&cw["all_batches"]["capture_events"]) >= 3);
         assert!(number(&cw["idle_events"]) > 0, "{cw}");
         let full = number(&cw["full_batches"]);
