@@ -92,10 +92,12 @@ fn write_string(out: &mut String, s: &str) {
     // Runs of characters that need no escape are copied whole.
     let mut rest = s;
     while let Some(at) = rest.find(|c: char| c == '"' || c == '\\' || (c as u32) < 0x20) {
-        out.push_str(&rest[..at]);
-        let c = rest[at..].chars().next().expect("found at a char boundary");
-        rest = &rest[at + c.len_utf8()..];
-        match c {
+        // Every character that needs an escape is ASCII, one byte long.
+        let (run, tail) = rest.split_at(at);
+        let (escaped, tail) = tail.split_at(1);
+        out.push_str(run);
+        rest = tail;
+        match escaped.chars().next().expect("one ASCII character") {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
             '\u{8}' => out.push_str("\\b"),
