@@ -1,6 +1,6 @@
 # Finding 01 · Proposal: what to prototype for a long-lived assistant's memory
 
-- **Kind** Proposal, for the owner's decision. Nothing here changes a shipped rule, format or default.
+- **Kind** Proposal. The owner accepted all six recommendations on 2026-12-23 ([decisions](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead)). Nothing here changes a shipped rule, format or default.
 - **Checked** 2026-12-22, pneuma at `74e9b75` (main, the merge of E47-T03), against [E47-T03's first run](../../epic-47-assistant-eval/findings/01-first-run.md).
 - **Bears on** [E52-T01](../tickets/E52-T01-facts-proposal.md) and RULE-52-01; for E52-T02 to E52-T07, E15-T01, E15-T02, E49 and E50.
 
@@ -27,7 +27,7 @@ Two further findings are not misses but bear on accuracy: the vault returned a s
 
 | Finding | Share | Response | Where |
 |---|---|---|---|
-| The person's words are never served | 27% | Serve the prompt with the reply it answered, by the link the turn already holds (section 3) | New prototype **E52-T08**, then E15-T01 if the owner moves it to the product |
+| The person's words are never served | 27% | Serve the prompt with the reply it answered, by the link the turn already holds (section 3) | New prototype **[E52-T08](../tickets/E52-T08-prompt-pairs.md)**, then E15-T01 if the owner moves it to the product |
 | Pastes are Collapsed and never recalled | 28% | A paste with no second copy cannot be checked, so the design holds it at Collapsed. A second copy of the same reply would let it be checked | Owner decision (section 5, question 4); E50's extension reads the reply twice |
 | Established facts fade at 84 days | 20% | A lasting class that takes no fade ticks | **E52-T04**, as planned |
 | One common word fills the 20 hits | 13% | Recall's full order: terms matched, then the rarest term, before the record id. 1888 of 2082 hits in seed 47's year held one query term | **E15-T01**, already planned (recall contract, section 4.2); E52-T07 measures it on the harness |
@@ -79,7 +79,7 @@ Pastes and cards wait on the owner's decisions below and on E50.
 1. **Go ahead with E52-T02 to E52-T06, and add E52-T08 (prompt pairs)**, each in a spike outside the shipped rules, with the epic's limits: no stored byte changes, similarity never admits a fact, a tainted, withdrawn or erased record supports nothing, integers only, every result replayable from the log.
 2. **The taint label on hits** is added to E15-T01 as a fix, since design section 7 already requires it.
 3. **Prompts in the shipped recall** are decided after E52-T07 measures E52-T08. Moving it would change design section 7 and `INDEXED`, and it would get its own ticket in Epic 15.
-4. **Pastes.** Either a Collapsed paste stays out of recall until a second copy can check it (the design as written, with E50 as the way to a second copy), or a Collapsed paste is served labelled as unchecked. The first keeps the design; the second would answer up to 28% more probes with text nothing has checked.
+4. **Pastes.** Either a Collapsed paste stays out of recall until a second copy can check it (the design as written, with E50 as the way to a second copy), or a Collapsed paste is served labelled as unchecked. The first keeps the design; the second could answer up to 192 of the 1046 probes (18% of them, 28% of the misses) with text nothing has checked.
 5. **Cards' prompts.** Which route to try for the person's prompt where a card is the capture path: none for now, the host's own prompt where a host passes it, or the browser extension.
 6. **RULE-52-01** is read as: every finding of E47-T03 is routed to a prototype, a ticket or a decision, not only every prototype tied to a finding. This proposal is written to that reading.
 

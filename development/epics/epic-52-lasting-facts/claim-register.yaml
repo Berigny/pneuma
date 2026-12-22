@@ -9,4 +9,4 @@ claims:
       - text: "A prototype changes stored bytes, lets similarity admit a fact, lets a tainted, withdrawn or erased record support a fact, or gives a result that cannot be replayed from the log."
         mitigating_ticket: E52-T99
     spl_overturn_rule: d-prototype-breaks-evidence
-    tickets: [E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07, E52-T99]
+    tickets: [E52-T01, E52-T02, E52-T03, E52-T04, E52-T05, E52-T06, E52-T07, E52-T08, E52-T99]

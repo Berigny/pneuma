@@ -19,14 +19,14 @@ artifacts = [
 
 ## Summary
 
-**Role** engineer. **Depends on** [E52-T03](E52-T03-valid-time.md), [E52-T04](E52-T04-lasting-class.md), [E52-T05](E52-T05-working-set.md), [E52-T06](E52-T06-paraphrase-bridge.md).
+**Role** engineer. **Depends on** [E52-T03](E52-T03-valid-time.md), [E52-T04](E52-T04-lasting-class.md), [E52-T05](E52-T05-working-set.md), [E52-T06](E52-T06-paraphrase-bridge.md), [E52-T08](E52-T08-prompt-pairs.md).
 
 **Origin** Epic 47's harness. Read the [contract](../epic-52.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
 
 ## Tasks
 
 1. Run each prototype alone and all together on Epic 47's seeds.
-2. Report gains and losses per measure, and put the result to the owner.
+2. Report gains and losses per measure, and put the result to the owner. With E52-T08's result, ask whether the shipped recall should serve prompts ([decision](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead), item 3).
 
 ## Acceptance criteria
 

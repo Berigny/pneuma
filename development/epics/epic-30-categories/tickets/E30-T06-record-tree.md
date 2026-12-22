@@ -9,7 +9,9 @@
 1. Write the tree's contract and Python reference:
    - an ultrametric clustering of a category's eligible records over their term ids;
    - linear in the record count, with no seed and no floats, such as Baire-metric clustering;
-   - ties broken by record id.
+   - ties broken by record id;
+   - the order of terms [E46-T03](../../epic-46-category-experiments/tickets/E46-T03-branch-study.md) recommends, once accepted, named in the rule version with its ties, its cost limit and what happens past the limit;
+   - one order, taken at a named seq, held throughout a measuring window, with a rule for terms first seen inside it and for a record erased inside it.
 2. Build it in the idle pass, within the pass's budgets. A re-run at the same seq, rule version and term key gives the same tree and writes nothing new.
 3. Raise each branch that passes step 1's eligibility as a candidate defined by its record set, never by its words, through the same path as a model's proposal. The pass raises candidates and never opens one.
 4. Keep the tree derived: it is rebuilt from the log, never sealed as evidence, and erasure removes a record from it with its other derived indexes.
@@ -24,7 +26,9 @@
 7. Write vectors that agree in Python and Rust, plus tests for:
    - a planted three-branch set;
    - two orders of the same records;
-   - an erased record;
+   - an erased record, before and inside a measuring window;
+   - records added inside a window, which move no branch that already exists;
+   - a category past the order's cost limit;
    - a run with its budget cut short, which resumes;
    - a category whose gains stop adding anything, marked saturated, with its branches raised first;
    - an exhausted category with no eligible branch, which raises nothing;
@@ -34,6 +38,7 @@
 
 - [ ] RULE-30-05. The tree is deterministic, replays from the log, uses no seed and no floats, and agrees in Python and Rust.
 - [ ] RULE-30-05. Each candidate it raises is a record set, never a word, and passes only to eligibility; the pass opens nothing.
+- [ ] RULE-30-05. The order of terms is named and versioned, one order holds throughout a measuring window, and its cost stays within the stated limit.
 - [ ] Erasure removes a record from the tree, and a re-run writes nothing new.
 - [ ] RULE-30-05. Saturation is marked per category from logged facts at two-thirds and one-third in whole counts, holds in between, and steers the pass to grow below and never deeper than the caps.
 
@@ -71,6 +76,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-30-05-tree"
 says = "The record tree is deterministic, seedless and integer, replays from the log, and agrees in Python and Rust."
+artifacts = [{ path = "docs/design.md", section = "Candidates from the record tree" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rule-30-05-order"
+says = "The order of terms is named and versioned, one order holds throughout a measuring window, and its cost stays within the stated limit."
 artifacts = [{ path = "docs/design.md", section = "Candidates from the record tree" }]
 checks = []
 captured = []

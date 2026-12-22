@@ -2,6 +2,29 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-23
+
+### Lasting facts: which prototypes go ahead
+
+Asked the six questions of [E52-T01's proposal](../development/epics/epic-52-lasting-facts/findings/01-proposal.md), each with a recommendation, the owner answered "Yes, do both": record the recommendations as the owner's decisions, and add the term-order requirements below.
+
+1. **Prototypes.** E52-T02 to E52-T06 go ahead, with a new [E52-T08](../development/epics/epic-52-lasting-facts/tickets/E52-T08-prompt-pairs.md) (prompt pairs), each in a spike outside the shipped rules. The limits: no stored byte changes; similarity never admits a fact; a tainted, withdrawn or erased record supports nothing; integers only; every result can be replayed from the log.
+2. **The taint label on hits** is a fix, since design section 7 already requires it. It is an acceptance criterion of [E15-T01](../development/epics/epic-15-recall-in-full/tickets/E15-T01-exact-half.md).
+3. **Prompts in the shipped recall** are decided after [E52-T07](../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) measures E52-T08.
+4. **Pastes.** A Collapsed paste stays out of recall until a second copy can check it, as the design has it. The browser extension ([Epic 50](../development/epics/epic-50-browser-capture/README.md)) is a possible source of that copy and keeps its own decision.
+5. **Prompts on the card path.** The person's prompt comes from the host's own data, where a host passes it. A prompt relayed by the model is not minted as the person's. The extension waits on Epic 50's decision.
+6. **RULE-52-01** means that every finding of E47-T03 goes to a prototype, a ticket or a decision.
+
+### The record tree's order of terms
+
+A review of the design's number theory asked what orders the term ids in the record tree (design section 8). Nothing did: ties between records were settled, the order of terms was not. In the same answer the owner approved three requirements:
+
+- the order of terms is named and versioned with the rules;
+- one order holds throughout a measuring window, since a saturation mark counts new branches and a changed order would move them;
+- the cost of working out the order is bounded.
+
+[E46-T03](../development/epics/epic-46-category-experiments/tickets/E46-T03-branch-study.md) compares the orders under these requirements, and [E30-T06](../development/epics/epic-30-categories/tickets/E30-T06-record-tree.md) builds the one chosen. No order is chosen yet.
+
 ## 2026-12-22
 
 ### Memory a snapshot load may add

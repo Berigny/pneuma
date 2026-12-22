@@ -15,7 +15,7 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-15-01 to RULE-15-06. Recall in full delivers MVP (a), (d), (i), (m), (n), (o), (r) with the test model and (v), and the recall measure stays within gate C's limit.
+- [ ] RULE-15-01 to RULE-15-07. Recall in full delivers MVP (a), (d), (i), (m), (n), (o), (r) with the test model and (v), and the recall measure stays within gate C's limit.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 - [ ] RULE-15-02. Gate C's recall re-check at F9.1a is recorded in docs/decisions.md.
