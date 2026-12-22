@@ -756,8 +756,11 @@ fn the_driver_runs_every_measure_at_each_size() {
     }
     let md = std::fs::read_to_string(&table).unwrap();
     assert!(md.starts_with("| measure | records | median µs |"));
-    assert_eq!(md.lines().count(), 2 + lines.len() + 2);
+    // Each size's index line adds a load row and a load peak row.
+    assert_eq!(md.lines().count(), 2 + lines.len() + 4);
     assert!(md.contains("| index-load | 40 |"));
+    assert!(md.contains("| index-load-peak | 40 |"));
+    assert!(md.contains("peak_added_bytes ≤ 512000000"));
     assert!(md.contains("p95_us ≤ 2000000"));
     assert!(md.contains("| recall | 40 |"));
     assert!(md.contains("p95_us ≤ 50000"));
@@ -881,7 +884,7 @@ fn erasures_spread_across_the_turns() {
 fn within(m: &str, records: &str) -> Value {
     let mut line = json!({"measure": m, "records": records, "verdict": "within"});
     if m == "index" {
-        line["load"] = json!({"verdict": "within"});
+        line["load"] = json!({"verdict": "within", "memory": {"verdict": "within"}});
     }
     line
 }
@@ -917,6 +920,20 @@ fn the_limits_hold_only_when_each_is_shown_within_at_the_largest_size() {
     let mut missing_load = lines.clone();
     missing_load[5]["load"] = Value::Null;
     assert!(!scale::holds(&t(&missing_load)));
+    // The load's peak memory is a limit of its own, needed at the largest
+    // size and failing the job past it at any size.
+    for (i, v) in [
+        (5, "not-measured"),
+        (4, "within-3-times"),
+        (5, "beyond-3-times"),
+    ] {
+        let mut copy = lines.clone();
+        copy[i]["load"]["memory"]["verdict"] = json!(v);
+        assert!(!scale::holds(&t(&copy)), "{i} {v}");
+    }
+    let mut smaller = lines.clone();
+    smaller[4]["load"]["memory"]["verdict"] = json!("not-measured");
+    assert!(scale::holds(&t(&smaller)));
     // Each limited measure is needed at the largest size, similarity anywhere.
     for k in 0..lines.len() {
         let mut fewer = lines.clone();

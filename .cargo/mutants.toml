@@ -15,6 +15,10 @@ test_workspace = false
 gitignore = true
 
 exclude_re = [
+    # Equivalent: format_number's integer path is only faster. A mutant that
+    # sends an integer below 2^53 to the general path, or 2^53 itself to
+    # the integer path, writes the same digits, as the canon tests check.
+    'pneuma-evidence/src/canon\.rs:\d+:\d+: replace < with (==|<=) in format_number$',
     # Equivalent: Open::none's body is Open::default(), the mutant's own body.
     'replace Open::none -> Open with Default::default\(\)$',
     # first_primes is a const whose 270 primes the lattice tests compare with

@@ -37,6 +37,11 @@ pub const DEADLINE_SECS: u64 = 5 * 60 * 60;
 /// The index load limit includes the vault's open-time check.
 const INDEX_LOAD_LIMIT_US: u64 = 2_000_000;
 
+/// The most memory a load may add at its peak, a short spike apart from
+/// the indexes' 300 MB held after it (owner's decision, 2026-12-22).
+/// Measured on Linux only; elsewhere a load's memory is `not-measured`.
+const INDEX_LOAD_PEAK_LIMIT_BYTES: u64 = 512_000_000;
+
 /// A measure's limit (foundation 5.11): the member of its line compared,
 /// and the most it may be.
 pub fn limit(m: Measure) -> Option<(&'static str, u64)> {
@@ -128,8 +133,20 @@ fn judge_index_load(load: &mut Value) {
     let result = field("p95_us")
         .filter(|_| measured)
         .map_or("not-measured", |us| verdict(us, INDEX_LOAD_LIMIT_US));
+    let peak = field("peak_added_bytes")
+        .filter(|_| measured)
+        .map_or("not-measured", |bytes| {
+            verdict(bytes, INDEX_LOAD_PEAK_LIMIT_BYTES)
+        });
     load["limit"] = json!({ "member": "p95_us", "most": INDEX_LOAD_LIMIT_US.to_string() });
     load["verdict"] = json!(result);
+    load["memory"] = json!({
+        "limit": {
+            "member": "peak_added_bytes",
+            "most": INDEX_LOAD_PEAK_LIMIT_BYTES.to_string(),
+        },
+        "verdict": peak,
+    });
 }
 
 #[cfg(test)]
@@ -151,6 +168,24 @@ mod snapshot_tests {
         let within = judged_load("5", "5", true, "2000000");
         assert_eq!(within["verdict"], "within");
         assert_eq!(within["load"]["verdict"], "within");
+        // No peak reported, as off Linux: its memory is not measured.
+        assert_eq!(within["load"]["memory"]["verdict"], "not-measured");
+        let peaked = |complete: bool, bytes: &str| {
+            judged(
+                Measure::Index,
+                json!({"load": {"samples": "5", "requested_samples": "5", "complete": complete,
+                    "p95_us": "1", "peak_added_bytes": bytes}}),
+            )["load"]["memory"]
+                .clone()
+        };
+        assert_eq!(peaked(true, "512000000")["verdict"], "within");
+        assert_eq!(
+            peaked(true, "512000000")["limit"],
+            json!({"member": "peak_added_bytes", "most": "512000000"})
+        );
+        assert_eq!(peaked(true, "512000001")["verdict"], "within-3-times");
+        assert_eq!(peaked(true, "1536000001")["verdict"], "beyond-3-times");
+        assert_eq!(peaked(false, "1")["verdict"], "not-measured");
         assert_eq!(
             judged_load("5", "5", true, "2000001")["load"]["verdict"],
             "within-3-times"
@@ -193,6 +228,21 @@ mod snapshot_tests {
         assert!(
             ran.contains("| index-load | 40 | 11 | 19 | 30 | p95_us ≤ 2000000 |"),
             "{ran}"
+        );
+        assert!(
+            ran.contains(
+                "| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 512000000 | not-measured |"
+            ),
+            "{ran}"
+        );
+        let peak = table(&json!({"measures": [{
+            "measure": "index", "records": "40", "outcome": "ran",
+            "load": {"samples": "2", "peak_added_bytes": "427130880",
+                "memory": {"verdict": "within"}},
+        }]}));
+        assert!(
+            peak.contains("| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 512000000 | within (427130880 bytes) |"),
+            "{peak}"
         );
         let fallback = render("80", "0", "0", "0", "0");
         assert!(
@@ -415,12 +465,14 @@ pub fn holds(t: &Value) -> bool {
     let lines = t["measures"].as_array().unwrap_or(&empty);
     let largest = t["sizes"].as_array().and_then(|s| s.last());
     let outside = lines.iter().any(|l| {
-        [l, &l["load"]].into_iter().any(|result| {
-            matches!(
-                result["verdict"].as_str(),
-                Some("within-3-times" | "beyond-3-times" | "lists-differ")
-            )
-        })
+        [l, &l["load"], &l["load"]["memory"]]
+            .into_iter()
+            .any(|result| {
+                matches!(
+                    result["verdict"].as_str(),
+                    Some("within-3-times" | "beyond-3-times" | "lists-differ")
+                )
+            })
     });
     let shown = Measure::ALL
         .into_iter()
@@ -430,7 +482,9 @@ pub fn holds(t: &Value) -> bool {
                 l["measure"] == m.name()
                     && (!m.at_size() || Some(&l["records"]) == largest)
                     && l["verdict"] == "within"
-                    && (m != Measure::Index || l["load"]["verdict"] == "within")
+                    && (m != Measure::Index
+                        || (l["load"]["verdict"] == "within"
+                            && l["load"]["memory"]["verdict"] == "within"))
             })
         });
     !outside && shown
@@ -583,6 +637,17 @@ pub fn table(t: &Value) -> String {
                 time("total_us"),
                 INDEX_LOAD_LIMIT_US,
                 load["verdict"].as_str().unwrap_or("not-measured")
+            ));
+            let peak = load["peak_added_bytes"].as_str().unwrap_or("");
+            out.push_str(&format!(
+                "| index-load-peak | {} |  |  |  | peak_added_bytes ≤ {} | {} |\n",
+                get("records"),
+                INDEX_LOAD_PEAK_LIMIT_BYTES,
+                match (load["memory"]["verdict"].as_str(), peak) {
+                    (Some(v), "") => v.to_string(),
+                    (Some(v), bytes) => format!("{v} ({bytes} bytes)"),
+                    (None, _) => "not-measured".to_string(),
+                }
             ));
         }
     }

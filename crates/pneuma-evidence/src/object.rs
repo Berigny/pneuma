@@ -29,7 +29,7 @@ pub struct Checked {
 
 /// `sha256` of the canonical object with `id` removed.
 pub fn compute_id(v: &Value) -> String {
-    canon::digest(&v.without("id"))
+    canon::digest_without(v, "id")
 }
 
 /// The object with `id` set to its computed value.

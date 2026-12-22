@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-22
 
+### Memory a snapshot load may add
+
+The owner set the most memory a load of the exact index's snapshot may add at its peak to 512 MB (512,000,000 bytes) at Gate C's 50,000 records, answering "Yes go with that for now". It is a short spike at open, apart from the 300 MB the indexes may hold after it. At 50,000 records the load added 427,130,880 bytes at its peak (scale run [50997228538](https://github.com/Berigny/pneuma/actions/runs/50997228538)), most of it the 200 MB snapshot held encrypted and decrypted at once. A lower limit means decrypting the snapshot in pieces, which needs a new sealed snapshot format. The scale job judges the peak on Linux and fails past it. The limit is looked at again when the full eval runs over five simulated years ([E47-T04](../development/epics/epic-47-assistant-eval/tickets/E47-T04-full-run.md)). [E48-T03](../development/epics/epic-48-compact-index/tickets/E48-T03-compact-snapshot.md)
+
 ### Acceptance scope for capture, taint and folder sync
 
 The owner asked to plan the completed-reply comparison, a taint check across sessions, and folder sync building on the existing portable evidence records. The plans put the checks in [E49-T04](../development/epics/epic-49-capture-card-reliability/tickets/E49-T04-host-rerun.md), [E14-T05](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md) and [E53-T03](../development/epics/epic-53-durable-across-years/tickets/E53-T03-folder-sync.md).

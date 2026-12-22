@@ -155,16 +155,43 @@ impl<L: Ledger> Vault<L> {
     /// blob; then the map is complete through the head.
     pub(crate) fn follow(&mut self) -> Result<(), VaultError> {
         let head = self.log.head()?;
-        // Walked by a range, so no step can stall.
-        for from in (self.next..=head.seq).step_by(CHUNK) {
-            let lines = self.log.lines(from, CHUNK)?;
-            for line in read_lines(&lines, self.log.log_id()) {
-                self.apply_line(line)?;
+        let log_id = self.log.log_id().to_string();
+        // Walked by a range, so no step can stall. Each chunk's lines are
+        // read from the log while the chunk before is checked, and the
+        // checked chunk is applied, in log order, while the next is.
+        std::thread::scope(|scope| -> Result<(), VaultError> {
+            let mut checking = None;
+            for from in (self.next..=head.seq).step_by(CHUNK) {
+                let lines = self.log.lines(from, CHUNK)?;
+                let log_id = &log_id;
+                let next = scope.spawn(move || read_lines(&lines, log_id));
+                if let Some(before) = checking.replace(next) {
+                    self.apply_lines(before)?;
+                }
             }
-        }
+            match checking {
+                Some(last) => self.apply_lines(last),
+                None => Ok(()),
+            }
+        })?;
         self.next = head.seq + 1;
         self.hits.end(&head);
         self.map.seq = head.seq;
+        Ok(())
+    }
+
+    /// Apply a chunk's readings, in log order, once its readers are done.
+    fn apply_lines(
+        &mut self,
+        readers: std::thread::ScopedJoinHandle<'_, Vec<ReadLine>>,
+    ) -> Result<(), VaultError> {
+        let read = match readers.join() {
+            Ok(read) => read,
+            Err(panic) => std::panic::resume_unwind(panic),
+        };
+        for line in read {
+            self.apply_line(line)?;
+        }
         Ok(())
     }
 

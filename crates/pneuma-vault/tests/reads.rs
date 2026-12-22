@@ -1148,3 +1148,42 @@ fn an_export_is_cer_s_with_codes_and_rule_sets_beside_it() {
     export_on::<MemLog>();
     export_on::<SqliteLog>();
 }
+
+#[test]
+fn a_log_longer_than_two_chunks_is_read_whole_and_in_order() {
+    // The open reads the log in chunks of 1,024 lines, each read while the
+    // one before is checked and applied while the next is: a log of more
+    // than two chunks takes every path.
+    let rig = Rig::new();
+    let mut v = rig.init::<SqliteLog>(Ticks::default());
+    for batch in 0..23_u64 {
+        let events: Vec<_> = (0..100)
+            .map(|n| setting(1_000 + batch * 100 + n, "on", &[]))
+            .collect();
+        v.append_events(&events).unwrap();
+    }
+    let held = |v: &Vault<SqliteLog>| -> Vec<(u64, RecordId)> {
+        v.facts()
+            .upto(Seq(u64::MAX))
+            .iter()
+            .map(|i| (i.seq.0, i.id.clone()))
+            .collect()
+    };
+    let before = held(&v);
+    assert!(LogRead::head(v.log()).unwrap().seq > 2 * 1024);
+    assert_eq!(
+        before.iter().map(|(_, id)| id.clone()).collect::<Vec<_>>(),
+        record_ids(v.log())
+    );
+    assert!(before.windows(2).all(|w| w[0].0 < w[1].0));
+    drop(v);
+    let clock = Ticks::default();
+    clock.now_from(100_000);
+    let v = Vault::<SqliteLog>::open(&rig.dir(), rig.seams(b"again"), Box::new(clock), &shipped)
+        .unwrap();
+    assert_eq!(held(&v), before);
+    // The chain holds across every chunk: each record checks as verified.
+    for (_, id) in &before {
+        assert_eq!(v.verify_hit(id).unwrap(), HitCheck::Verified, "{id}");
+    }
+}
