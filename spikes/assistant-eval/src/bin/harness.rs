@@ -4,13 +4,14 @@
 //! ```text
 //! assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT]
 //!                        [--taint PCT] [--probe-every N] [--top-k N]
-//!                        [--window TOKENS] [--out PATH | --golden]
+//!                        [--window TOKENS] [--trace] [--out PATH | --golden]
 //! ```
 //!
 //! The vault lives in a throwaway folder under the system's temporary
 //! folder, gone when the run ends. `--out` writes the lines to PATH, or to
 //! standard output when PATH is `-` (the default); `--golden` writes only
-//! the run's parameters, byte count and sha256. Exit status 0, or 2 on a
+//! the run's parameters, byte count and sha256. `--trace` adds a `trace`
+//! line for each probe: what the vault's recall saw of it. Exit status 0, or 2 on a
 //! wrong argument and 1 when the run stops or its output cannot be written.
 
 use std::io::Write as _;
@@ -19,7 +20,7 @@ use std::process::ExitCode;
 use pneuma_assistant_eval::harness::{run, Settings, SETTING_BOUNDS};
 use pneuma_assistant_eval::{generate, sha256_hex, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
@@ -34,6 +35,10 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out), String> {
     while let Some(flag) = args.next() {
         if flag == "--golden" {
             out = Out::Golden;
+            continue;
+        }
+        if flag == "--trace" {
+            settings.trace = true;
             continue;
         }
         let given = args.next().ok_or_else(|| format!("{flag} needs a value"))?;
@@ -95,10 +100,11 @@ fn main() -> ExitCode {
     };
     let written = match out {
         Out::Golden => write_stdout(&format!(
-            "{} top_k={} window={} bytes={} sha256={}\n",
+            "{} top_k={} window={}{} bytes={} sha256={}\n",
             params.golden_key(),
             settings.top_k,
             settings.window,
+            if settings.trace { " trace=1" } else { "" },
             r.text.len(),
             sha256_hex(r.text.as_bytes())
         )),

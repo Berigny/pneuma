@@ -218,6 +218,42 @@ fn fixed_name(s: &str) -> bool {
 #[test]
 fn the_output_holds_only_ids_hashes_and_counts() {
     let (person, r) = seed47();
+    holds_only_ids_hashes_and_counts(person, r);
+}
+
+/// The names a `trace` line adds: its own, the abstain reasons, the skip
+/// states, the recall states, the grades and the capture paths.
+fn trace_name(s: &str) -> bool {
+    [
+        "trace",
+        "none",
+        "out-of-scope",
+        "unknown-place",
+        "unknown-terms",
+        "none-verified",
+        "no-match",
+        "collapsed",
+        "rolled-off",
+        "expired",
+        "faded",
+        "unmatched-paste",
+        "erased",
+        "withdrawn",
+        "in",
+        "never",
+        "thin",
+        "disputed",
+        "established",
+        "durable",
+        "hook",
+        "paste",
+        "card",
+    ]
+    .contains(&s)
+}
+
+fn holds_only_ids_hashes_and_counts(person: &Person, r: &Run) {
+    let traced = !r.of("trace").is_empty();
     let mut keys = BTreeSet::new();
     let mut found = Vec::new();
     for rec in &r.records {
@@ -225,7 +261,7 @@ fn the_output_holds_only_ids_hashes_and_counts() {
     }
     for s in &found {
         assert!(
-            id_like(s) || fixed_name(s),
+            id_like(s) || fixed_name(s) || (traced && trace_name(s)),
             "{s:?} is not an id, hash or name"
         );
     }
@@ -404,5 +440,107 @@ fn the_bounds_are_one_sided_clopper_pearson_in_hundredths_of_a_percent() {
         assert_eq!(int(m, "hi"), upper_bound(n, of));
         assert!(int(m, "lo") * of <= n * BASIS);
         assert!(int(m, "hi") * of >= n * BASIS);
+    }
+}
+
+#[test]
+fn a_trace_adds_what_recall_saw_and_changes_no_other_line() {
+    let (person, plain) = seed47();
+    let traced = Settings {
+        trace: true,
+        ..Settings::default()
+    };
+    let (_, r) = go(&small(47), &traced);
+    // Without its trace lines the output is the plain run's, byte for byte.
+    let mut rest = String::new();
+    for (line, rec) in r.text.lines().zip(&r.records) {
+        if rec.str("t") != "trace" {
+            rest.push_str(line);
+            rest.push('\n');
+        }
+    }
+    assert_eq!(rest, plain.text);
+    // One trace line for each probe, in probe order, after every other
+    // line.
+    let traces = r.of("trace");
+    let probes: Vec<&str> = person.of("probe").iter().map(|p| p.str("id")).collect();
+    assert_eq!(
+        traces.iter().map(|t| t.str("probe")).collect::<Vec<_>>(),
+        probes
+    );
+    assert_eq!(
+        r.records[r.records.len() - traces.len() - 1].str("t"),
+        "vault"
+    );
+    let vault: BTreeMap<&str, &Value> = r
+        .of("result")
+        .into_iter()
+        .filter(|x| x.str("arm") == "vault")
+        .map(|x| (x.str("probe"), x))
+        .collect();
+    let mut labelled = 0;
+    let mut said_only = 0;
+    for t in r.of("trace") {
+        let x = vault[t.str("probe")];
+        let hits = list(t, "hits");
+        // The trace's hits are the turns the vault returned, in order, and
+        // its injected ones are those the result counts as tainted.
+        assert_eq!(hits.len() as u64, int(x, "items"));
+        assert_eq!(
+            hits.iter().map(|h| h.str("turn")).collect::<Vec<_>>(),
+            x.strs("turns")
+        );
+        let injected = hits.iter().filter(|h| flag(h, "injected")).count() as u64;
+        assert_eq!(injected, int(x, "tainted"));
+        // The vault labels every injected turn it took by the hook path,
+        // and every hit holds a term of the query.
+        for h in &hits {
+            assert!(int(h, "terms") > 0 && int(h, "terms") <= int(t, "terms"));
+            if flag(h, "injected") && h.str("path") == "hook" {
+                assert!(flag(h, "labelled"));
+                labelled += 1;
+            }
+        }
+        assert!(int(t, "unknown") <= int(t, "terms"));
+        assert_eq!(flag(x, "empty"), t.str("abstain") != "none");
+        // The key's facts, each with every turn record that stated it so
+        // far: the probe is a hit when one of them was returned for each.
+        let must = list(t, "must");
+        assert_eq!(
+            must.iter().map(|m| m.str("fact")).collect::<Vec<_>>(),
+            x.strs("must")
+        );
+        let returned = !must.is_empty()
+            && must
+                .iter()
+                .all(|m| list(m, "records").iter().any(|rec| flag(rec, "hit")));
+        assert_eq!(returned, flag(x, "hit"));
+        for m in &must {
+            for rec in list(m, "records") {
+                assert!(int(rec, "terms") <= int(t, "terms"));
+                assert!(int(rec, "said_terms") <= int(t, "terms"));
+                // A record with no query term, or one recall skips, is never
+                // a hit.
+                let skips = list(rec, "skips");
+                if flag(rec, "hit") {
+                    assert!(int(rec, "terms") > 0 && skips.is_empty());
+                }
+                if int(rec, "terms") == 0 && int(rec, "said_terms") > 0 {
+                    said_only += 1;
+                }
+            }
+        }
+    }
+    // Seed 47's quarter shows both: injected turns returned with their
+    // label, and statements whose words only the prompt holds.
+    assert!(labelled > 0);
+    assert!(said_only > 0);
+    holds_only_ids_hashes_and_counts(person, &r);
+}
+
+fn list<'v>(v: &'v Value, key: &str) -> Vec<&'v Value> {
+    match v.get(key) {
+        Some(Value::List(l)) => l.iter().collect(),
+        _ => panic!("{key} is a list"),
     }
 }

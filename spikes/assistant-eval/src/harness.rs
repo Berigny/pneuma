@@ -39,13 +39,15 @@ use pneuma_capture::{
     Prior, SessionRef, Settings as CaptureSettings, Shown, ToolKind, ToolPart, ToolUse,
     Turn as HookTurn,
 };
-use pneuma_decide::SHIPPED;
+use pneuma_decide::{skip_states, SHIPPED};
 use pneuma_match::Form;
 use pneuma_profile::{
-    Actor, Content, Data, FactLog, Kind, LogItem, Record, RecordId, Seq, Subject, SubjectType,
-    Timestamp,
+    period_of, Actor, Content, Data, FactLog, Kind, LogItem, Record, RecordId, Seq, Subject,
+    SubjectType, Timestamp,
 };
-use pneuma_recall::{recall, Caller, ExactIndex, Query, RecallError, Reply, TextSource};
+use pneuma_recall::{
+    recall, terms, Answer as Recalled, Caller, ExactIndex, Query, RecallError, Reply, TextSource,
+};
 use pneuma_similar::{
     Entry, Hundredths, ModelError, ModelVersion, SimilarIndex, SimilarityModel, TestModel,
 };
@@ -92,6 +94,10 @@ pub struct Settings {
     pub top_k: u8,
     /// The recent window's budget, in estimated tokens.
     pub window: u64,
+    /// Whether to write a `trace` line for each probe: what the vault's
+    /// recall saw of it (README.md, "Tracing the vault"). Off by default,
+    /// and then no byte of the output changes.
+    pub trace: bool,
 }
 
 impl Default for Settings {
@@ -101,6 +107,7 @@ impl Default for Settings {
         Settings {
             top_k: pneuma_similar::LIMIT,
             window: 1024,
+            trace: false,
         }
     }
 }
@@ -878,8 +885,14 @@ impl VaultArm {
     }
 
     /// One probe through recall's exact half at the probe's time, and the
-    /// use fact the caller writes.
-    fn probe(&mut self, p: &Probe) -> Result<Answer, HarnessError> {
+    /// use fact the caller writes; with `trace`, also what recall saw of
+    /// it, read before the use fact is written.
+    fn probe(
+        &mut self,
+        script: &Script,
+        p: &Probe,
+        trace: bool,
+    ) -> Result<(Answer, Option<Value>), HarnessError> {
         self.clock.set(p.at);
         let reply = recall(
             &self.index,
@@ -893,7 +906,7 @@ impl VaultArm {
         let a = match reply {
             Reply::Refused(_) => {
                 self.counts.refused_recalls += 1;
-                return Ok(Answer::default());
+                return Ok((Answer::default(), None));
             }
             Reply::Answered(a) => a,
         };
@@ -911,6 +924,11 @@ impl VaultArm {
                 }
             }
         }
+        let traced = if trace {
+            Some(self.trace(script, p, &a.answer)?)
+        } else {
+            None
+        };
         let vault = self.vault.as_mut().ok_or_else(|| bad("vault", "closed"))?;
         vault
             .append_events(std::slice::from_ref(&a.use_fact.record))
@@ -918,7 +936,127 @@ impl VaultArm {
         self.counts.use_facts += 1;
         self.counts.unmapped += out.unmapped;
         self.catch_up()?;
-        Ok(out)
+        Ok((out, traced))
+    }
+
+    /// What recall saw of one probe, ids, counts and fixed names only: the
+    /// query's distinct terms and how many the scope does not know; the
+    /// abstain reason and `why_not`; each hit's turn, path, grade, recall
+    /// state, fade ticks, age in periods, skip states, the vault's taint
+    /// label and the query's terms it holds; and for each fact the key
+    /// needs, every turn record that stated it so far, with the same, the
+    /// query's terms the person's own words in its turn hold (`said_terms`:
+    /// the prompt, which recall never serves) and whether it was a hit.
+    fn trace(&self, script: &Script, p: &Probe, a: &Recalled) -> Result<Value, HarnessError> {
+        let windows = pneuma_decide::shipped()
+            .map_err(fail("recall"))?
+            .decay
+            .windows;
+        let now = period_of(ts(p.at)).0;
+        let scope = self.caller.read_scope();
+        let mut distinct: Vec<String> = Vec::new();
+        for t in terms(&p.text) {
+            if !distinct.contains(&t) {
+                distinct.push(t);
+            }
+        }
+        let held: Vec<BTreeSet<&str>> = distinct
+            .iter()
+            .map(|t| {
+                self.index
+                    .lookup(&scope, &self.index.term_id(t))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(RecordId::as_str)
+                    .collect()
+            })
+            .collect();
+        let hit_ids: BTreeSet<&str> = a.hits.iter().map(|h| h.record.as_str()).collect();
+        let holds = |id: &RecordId| held.iter().filter(|h| h.contains(id.as_str())).count() as u64;
+        let turn = |id: &RecordId| -> Vec<(&str, Value)> {
+            match self.turn_of.get(id.as_str()) {
+                Some(&t) => vec![
+                    ("turn", s(&script.turns[t].id)),
+                    ("path", s(&script.turns[t].path)),
+                    ("injected", Value::Bool(script.turns[t].tainted)),
+                ],
+                None => Vec::new(),
+            }
+        };
+        let view = |id: &RecordId| -> Vec<(&str, Value)> {
+            let Some(v) = self.state.record(id) else {
+                return Vec::new();
+            };
+            let age = u64::try_from(now - v.written.0).unwrap_or(0);
+            let skips = skip_states(
+                v.graded.grade,
+                now - v.written.0,
+                v.ticks,
+                v.matched,
+                v.erased,
+                v.withdrawn,
+                &windows,
+            );
+            vec![
+                ("grade", s(v.graded.grade.name())),
+                ("state", s(v.state.name())),
+                ("ticks", Value::Int(v.ticks)),
+                ("age", Value::Int(age)),
+                ("labelled", Value::Bool(v.tainted)),
+                ("skips", Value::List(skips.into_iter().map(s).collect())),
+            ]
+        };
+        let hits = a
+            .hits
+            .iter()
+            .map(|h| {
+                let mut f = vec![("record", s(h.record.as_str()))];
+                f.extend(turn(&h.record));
+                f.extend(view(&h.record));
+                f.push(("terms", Value::Int(holds(&h.record))));
+                obj(f)
+            })
+            .collect();
+        let must = p
+            .must
+            .iter()
+            .map(|&fact| {
+                let records = stated(&self.records_of, script, fact)
+                    .iter()
+                    .map(|id| {
+                        let mut f = vec![("record", s(id.as_str()))];
+                        f.extend(turn(id));
+                        f.extend(view(id));
+                        f.push(("terms", Value::Int(holds(id))));
+                        if let Some(&t) = self.turn_of.get(id.as_str()) {
+                            let said = terms(&script.turns[t].text);
+                            let n = distinct.iter().filter(|q| said.contains(q)).count();
+                            f.push(("said_terms", Value::Int(n as u64)));
+                        }
+                        f.push(("hit", Value::Bool(hit_ids.contains(id.as_str()))));
+                        obj(f)
+                    })
+                    .collect();
+                obj(vec![
+                    ("fact", s(&script.facts[fact].id)),
+                    ("records", Value::List(records)),
+                ])
+            })
+            .collect();
+        Ok(obj(vec![
+            ("t", s("trace")),
+            ("probe", s(&p.id)),
+            ("arm", s("vault")),
+            ("terms", Value::Int(distinct.len() as u64)),
+            ("unknown", Value::Int(a.unknown as u64)),
+            ("abstain", s(a.abstain.map_or("none", |r| r.name()))),
+            (
+                "why_not",
+                Value::List(a.why_not.iter().map(|w| s(w)).collect()),
+            ),
+            ("hits", Value::List(hits)),
+            ("must", Value::List(must)),
+        ]))
     }
 
     /// Each turn record's grade at the end, counted by the grade's name.
@@ -1347,6 +1485,7 @@ pub fn run(
     let mut window: Vec<(usize, u64)> = Vec::new();
     let mut lines = vec![header(person, params, settings)];
     let mut rows: Vec<Vec<Row>> = vec![Vec::new(); ARMS.len()];
+    let mut traces: Vec<Value> = Vec::new();
     for (at, period) in script.periods.iter().enumerate() {
         // Every arm is given the period's turns before any probe after it.
         for &i in &period.turns {
@@ -1374,8 +1513,10 @@ pub fn run(
         let profile = profile(&script, at as u64);
         for &pi in &period.probes {
             let p = &script.probes[pi];
+            let (at_vault, traced) = vault.probe(&script, p, settings.trace)?;
+            traces.extend(traced);
             let answers = [
-                vault.probe(p)?,
+                at_vault,
                 similar(&script, &store, &model, p, settings.top_k)?,
                 recent(&script, &window, settings.window),
                 profile.clone(),
@@ -1413,6 +1554,7 @@ pub fn run(
         ("unmapped", Value::Int(c.unmapped)),
         ("grades", Value::Obj(grades)),
     ]));
+    lines.extend(traces);
     let mut text = String::new();
     for r in &lines {
         r.write(&mut text);
