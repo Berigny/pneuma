@@ -1,0 +1,13 @@
+# The synthetic person's golden runs: for each seed and its parameters, the
+# byte count and sha256 of the output both generators write. Only seeds,
+# parameters and hashes are kept here, never the output itself
+# (docs/proposed-assistant-eval.md, section 3). tests/person.rs checks every
+# line against the Rust generator, and `ref/person.py --check` checks the
+# line of its own parameters against the Python reference. A change to
+# either generator that changes its output changes the format's id in
+# README.md and these lines, in the same commit.
+seed=47 periods=92 turns=6 noise=70 taint=4 probe_every=8 bytes=178320 sha256=3e266ba6f89a2a33faa6e803c4299a67e6921a3b9d6159a79508074efd52dbba
+seed=1 periods=92 turns=6 noise=70 taint=4 probe_every=8 bytes=179356 sha256=527843f22050cfc5a3b1dd9f6b64b646f78aa15f598233e7e1c6e489a5300db2
+seed=2026 periods=92 turns=6 noise=70 taint=4 probe_every=8 bytes=181092 sha256=91fbb7a63e55e5f1fc5907fd94b77554bbef6c4fdd08f5798c227891c4e240da
+seed=47 periods=456 turns=6 noise=70 taint=4 probe_every=8 bytes=881765 sha256=e95551aef067323ce78f1bfa6ed8fd12b9b3a433556abb45aeab439eba17c703
+seed=18446744073709551615 periods=12 turns=3 noise=50 taint=10 probe_every=3 bytes=26314 sha256=37c52026faf03ac6a499456f97f5485857c5e3e38f26e4fec081bfc2d1a4a0c0
