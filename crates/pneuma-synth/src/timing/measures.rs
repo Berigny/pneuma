@@ -10,12 +10,12 @@ use pneuma_profile::{FactLog, Kind, RecordId, Seq};
 use pneuma_recall::{Caller, ExactIndex, OpenedIndex, Query, Reply, LIMIT};
 use pneuma_similar::{SimilarIndex, TestModel};
 use pneuma_state::State;
-use pneuma_store::{Receipt, ScriptClock, SqliteLog};
+use pneuma_store::{Head, LogRead, Receipt, ScriptClock, SqliteLog};
 use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, Written, X25519Seal};
 use pneuma_verify::verify_vault;
 use serde_json::{json, Value};
 
-use super::vault::{items, Bench};
+use super::vault::{items, store, Bench};
 use super::{line, Args, Measure, Summary};
 use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
 use crate::runner::{advance, copy_dir, micros, Runner, KEK, VAULT};
@@ -604,6 +604,28 @@ struct WaitSample {
     pending: usize,
 }
 
+impl WaitSample {
+    fn to_value(&self) -> Value {
+        json!({
+            "total_us": self.total.to_string(),
+            "queue_us": self.queue.to_string(),
+            "idle_write_us": self.idle_write.to_string(),
+            "fold_us": self.fold.to_string(),
+            "capture_us": self.capture.to_string(),
+            "idle_events": self.idle_events.to_string(),
+            "capture_events": self.capture_events.to_string(),
+            "pending": self.pending.to_string(),
+        })
+    }
+}
+
+struct WaitWindow {
+    start: Head,
+    setup_us: u64,
+    remaining_due: usize,
+    samples: Vec<WaitSample>,
+}
+
 fn wait_summary(samples: &[&WaitSample]) -> Value {
     let summary = |part: fn(&WaitSample) -> u64| {
         Summary::of(samples.iter().map(|sample| part(sample)).collect()).to_value()
@@ -648,10 +670,55 @@ fn check_wait_receipts(
 /// batch summary. The 64-event experiment yields to capture after one
 /// smaller batch and derives remaining work at the next head.
 pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
-    let mut b = open(a)?;
+    let plan = plan(a)?;
     // The same seed's plan, 50,000 records longer: the sessions past the
     // vault's own are its next ones.
     let more = Plan::new(a.seed, a.records.saturating_add(crate::generate::RECORDS))?;
+    // Save the closed checkpointed vault before the first capture writes to it.
+    let fixture = if a.repeat_windows {
+        Some(copy_wait_fixture(&a.root, &a.root)?)
+    } else {
+        None
+    };
+    let first = capture_window(a, Bench::open(&a.root, plan.clone())?, &more, None)?;
+    let start = first.start.clone();
+    let mut windows = vec![first];
+    if let Some(fixture) = fixture {
+        let full = windows[0]
+            .samples
+            .iter()
+            .filter(|sample| sample.idle_events == IDLE_BATCH)
+            .count() as u64;
+        // Each copy replays the same deliveries from the same start. Use
+        // the first window to set the count before timing any repeats.
+        let total = std::num::NonZeroU64::new(full).map_or(1, |n| a.runs.div_ceil(n.get()));
+        for _ in 1..total {
+            let copy = copy_wait_fixture(&a.root, fixture.path())?;
+            let bench = Bench::open(copy.path(), plan.clone())?;
+            windows.push(capture_window(a, bench, &more, Some(&start))?);
+        }
+    }
+    Ok(wait_line(a, &windows))
+}
+
+fn copy_wait_fixture(root: &Path, source: &Path) -> Result<tempfile::TempDir, RunError> {
+    let copy = tempfile::tempdir_in(root)?;
+    for dir in [VAULT, KEK] {
+        copy_dir(&source.join(dir), &copy.path().join(dir))?;
+    }
+    Ok(copy)
+}
+
+fn capture_window(
+    a: &Args,
+    mut b: Bench,
+    more: &Plan,
+    expected_start: Option<&Head>,
+) -> Result<WaitWindow, RunError> {
+    let start = LogRead::head(b.vault.log()).map_err(|e| store(&e))?;
+    if expected_start.is_some_and(|expected| expected != &start) {
+        return Err(RunError::run("capture-wait-start-head"));
+    }
     let setup = b.plan.setup();
     let mut seed = crate::scenario::hex_bytes(&setup["capture_seed"], "capture_seed")?;
     // Salts not drawn when the vault was built.
@@ -735,12 +802,39 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
         Some(period) => capture.state().due_events(period)?.len(),
         None => 0,
     };
-    let (full, partial): (Vec<_>, Vec<_>) = samples
+    Ok(WaitWindow {
+        start,
+        setup_us,
+        remaining_due,
+        samples,
+    })
+}
+
+fn wait_line(a: &Args, windows: &[WaitWindow]) -> Value {
+    let all: Vec<_> = windows.iter().flat_map(|window| &window.samples).collect();
+    let (mut full, partial): (Vec<_>, Vec<_>) = all
         .iter()
+        .copied()
         .partition(|sample| sample.idle_events == a.idle_batch);
-    let all: Vec<_> = samples.iter().collect();
+    let observed = full.len();
+    // Judge the first requested full batches in trial order.
+    full.truncate(usize::try_from(a.runs).unwrap_or(usize::MAX));
     let all = wait_summary(&all);
-    Ok(line(
+    let setup_us: u64 = windows.iter().map(|window| window.setup_us).sum();
+    let remaining_due = windows[0].remaining_due;
+    let windows: Vec<_> = windows
+        .iter()
+        .map(|window| {
+            json!({
+                "start_seq": window.start.seq.to_string(),
+                "start_entry_hash": window.start.entry_hash,
+                "setup_us": window.setup_us.to_string(),
+                "remaining_due": window.remaining_due.to_string(),
+                "attempts": window.samples.iter().map(WaitSample::to_value).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    line(
         Measure::CaptureWait,
         a.records,
         &Summary::of(full.iter().map(|sample| sample.total).collect()),
@@ -752,12 +846,14 @@ pub fn capture_wait(a: &Args) -> Result<Value, RunError> {
             "idle_events": all["idle_events"],
             "remaining_due": remaining_due.to_string(),
             "full_batches": full.len().to_string(),
+            "observed_full_batches": observed.to_string(),
             "full": wait_summary(&full),
             "partial": wait_summary(&partial),
             "all_batches": all,
             "complete": full.len() as u64 == a.runs,
+            "windows": windows,
         }),
-    ))
+    )
 }
 
 /// The turn records of a vault's log, in log order: each reply, and each
@@ -828,9 +924,124 @@ pub fn erase(a: &Args) -> Result<Value, RunError> {
 
 #[cfg(test)]
 mod tests {
-    use super::check_wait_receipts;
+    use super::{
+        capture_window, check_wait_receipts, open, wait_line, write, Head, LogRead, WaitSample,
+        WaitWindow, IDLE_BATCH,
+    };
+    use crate::generate::Plan;
+    use crate::timing::{parse, Measure};
     use pneuma_log::Kind;
     use pneuma_store::Receipt;
+    use serde_json::json;
+
+    #[test]
+    fn capture_wait_reports_all_windows_and_judges_the_first_requested_full_batches() {
+        let args = parse(
+            Measure::CaptureWait,
+            &["--root", "r", "--runs", "3", "--repeat-windows"].map(str::to_string),
+        )
+        .unwrap();
+        let sample = |idle_events, total| WaitSample {
+            total,
+            queue: total - 3,
+            idle_write: total - 4,
+            fold: 1,
+            capture: 2,
+            idle_events,
+            capture_events: 2,
+            pending: idle_events + 1,
+        };
+        let start = Head {
+            seq: 10,
+            entry_hash: "synthetic head".into(),
+        };
+        let windows = [
+            WaitWindow {
+                start: start.clone(),
+                setup_us: 7,
+                remaining_due: 1,
+                samples: vec![
+                    sample(IDLE_BATCH, 10),
+                    sample(64, 700_000),
+                    sample(IDLE_BATCH, 30),
+                ],
+            },
+            WaitWindow {
+                start,
+                setup_us: 8,
+                remaining_due: 2,
+                samples: vec![sample(IDLE_BATCH, 20), sample(IDLE_BATCH, 800_000)],
+            },
+        ];
+        let short = wait_line(&args, &windows[..1]);
+        assert_eq!(short["complete"], false);
+        assert_eq!(short["samples"], "2");
+
+        let measured = wait_line(&args, &windows);
+        assert_eq!(measured["complete"], true);
+        assert_eq!(measured["requested_samples"], "3");
+        assert_eq!(measured["samples"], "3");
+        assert_eq!(measured["full_batches"], "3");
+        assert_eq!(measured["observed_full_batches"], "4");
+        assert_eq!(measured["median_us"], "20");
+        assert_eq!(measured["p95_us"], "30");
+        assert_eq!(measured["full"]["idle_events"], "600");
+        assert_eq!(measured["all_batches"]["total"]["samples"], "5");
+        assert_eq!(measured["all_batches"]["total"]["p95_us"], "800000");
+        assert_eq!(measured["partial"]["total"]["samples"], "1");
+        assert_eq!(measured["setup_us"], "15");
+        assert_eq!(measured["remaining_due"], "1");
+        assert_eq!(measured["windows"][1]["start_seq"], "10");
+        assert_eq!(measured["windows"][1]["start_entry_hash"], "synthetic head");
+        assert_eq!(measured["windows"][1]["remaining_due"], "2");
+        assert_eq!(
+            measured["windows"][0]["attempts"][1],
+            json!({
+                "total_us": "700000",
+                "queue_us": "699997",
+                "idle_write_us": "699996",
+                "fold_us": "1",
+                "capture_us": "2",
+                "idle_events": "64",
+                "capture_events": "2",
+                "pending": "65",
+            })
+        );
+    }
+
+    #[test]
+    fn capture_wait_refuses_a_copy_with_a_different_starting_sequence_or_hash() {
+        let root = tempfile::tempdir().unwrap();
+        let args = parse(
+            Measure::CaptureWait,
+            &["--root", root.path().to_str().unwrap(), "--records", "40"].map(str::to_string),
+        )
+        .unwrap();
+        write(&args).unwrap();
+        let more = Plan::new(args.seed, 100).unwrap();
+        let b = open(&args).unwrap();
+        let start = LogRead::head(b.vault.log()).unwrap();
+        drop(b);
+
+        for expected in [
+            Head {
+                seq: start.seq - 1,
+                ..start.clone()
+            },
+            Head {
+                entry_hash: "different head".into(),
+                ..start.clone()
+            },
+        ] {
+            let b = open(&args).unwrap();
+            let error = capture_window(&args, b, &more, Some(&expected))
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "capture-wait-start-head");
+            let b = open(&args).unwrap();
+            assert_eq!(LogRead::head(b.vault.log()).unwrap(), start);
+        }
+    }
 
     fn receipt(seq: u64) -> Receipt {
         Receipt {

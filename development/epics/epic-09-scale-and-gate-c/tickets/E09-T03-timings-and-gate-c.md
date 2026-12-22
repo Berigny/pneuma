@@ -108,6 +108,7 @@ artifacts = [{ path = ".github/workflows/ci.yml" },
              { path = "docs/contracts/ci.md", section = "13. The scale job" },
              { path = "crates/pneuma-synth/src/timing/scale.rs" },
              { path = "crates/pneuma-synth/src/timing/measures.rs" },
+             { path = "crates/pneuma-synth/src/timing/mod.rs" },
              { path = "crates/pneuma-synth/tests/timing.rs" }]
 checks = [{ command = "cargo test --locked -p pneuma-synth --test timing", by = "local" },
           { command = "gh workflow run ci.yml --ref e09-t03-timings-gate-c -f scale=true", by = "local" }]
