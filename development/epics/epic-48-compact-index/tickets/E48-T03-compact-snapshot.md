@@ -96,3 +96,10 @@ With four threads, as on that runner, the 8,000-record load on the owner's Mac w
 | Recall, p95 | 4.3 ms | 35.5 ms | 50 ms, within |
 
 Every timed measure was within its limit at both sizes. The job failed only because capture wait was not measured at either size, which is E09-T03's gap, not this ticket's. Recall changed though this ticket does not touch it; the difference from the first run is the runner's. The peak added during a load is over the indexes' 300 MB, and no limit is set for it. A scale run supports nothing here: it is cited when the ticket closes only if the scale job passes.
+
+**On main, not closed (2026-12-22).** The change was merged as `b85c2e5`, and main's CI passed on it ([run 50958340840](https://github.com/Berigny/pneuma/actions/runs/50958340840)). The record stays unpinned, by the owner's choice, until two conditions hold:
+
+1. **A passing scale job.** The load and rebuild figures can be cited only from a `scale` job that concluded success, and that job fails while capture wait is not measured. Capture wait is E09-T03's ([E09-T03](../../epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)): repeating the 200-capture window on fresh copies of the vault would reach the 200 full batches its p95 needs. Then the job is rerun at 8,000 and 50,000 records on `main`.
+2. **A limit for memory during a load.** The claim asks for peak memory during a load "within the limit", and none is set. The peak added was 542 MB at 50,000 records, over the indexes' 300 MB. The owner sets a limit, or amends the claim, in `docs/decisions.md`. If the limit is under 542 MB, task 2's chunked read comes back.
+
+When both hold, the record is pinned at the commit of the passing scale run, citing its `scale` job and the `rust` job's tests of the open-time checks.
