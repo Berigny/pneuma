@@ -563,35 +563,34 @@ fn capture_wait_replays_fresh_windows_and_writes_only_the_first_to_the_original(
     assert_eq!(code, Some(0), "{err}");
     let (code, wait, err) = run(
         "capture-wait",
-        &[args.as_slice(), &["--runs", "2", "--repeat-windows"]].concat(),
+        &[args.as_slice(), &["--runs", "3", "--repeat-windows"]].concat(),
     );
     assert_eq!(code, Some(0), "{err}");
     assert_eq!(wait["complete"], true, "{wait}");
-    assert_eq!(wait["full_batches"], "2");
-    assert_eq!(wait["observed_full_batches"], "2");
-    assert_eq!(wait["full"]["idle_events"], "400");
-    assert_eq!(wait["partial"]["total"]["samples"], "2");
-    assert_eq!(wait["all_batches"]["total"]["samples"], "4");
+    assert_eq!(wait["full_batches"], "3");
+    assert_eq!(wait["observed_full_batches"], "3");
+    assert_eq!(wait["full"]["idle_events"], "600");
+    assert_eq!(wait["partial"]["total"]["samples"], "6");
+    assert_eq!(wait["all_batches"]["total"]["samples"], "9");
 
-    let windows = wait["windows"].as_array().expect("two windows");
-    assert_eq!(windows.len(), 2);
+    let windows = wait["windows"].as_array().unwrap();
+    assert_eq!(windows.len(), 3);
     assert_eq!(windows[0]["start_seq"], initial["head"]);
-    assert_eq!(windows[0]["start_seq"], windows[1]["start_seq"]);
-    assert_eq!(
-        windows[0]["start_entry_hash"],
-        windows[1]["start_entry_hash"]
-    );
     assert!(windows[0]["start_entry_hash"]
         .as_str()
         .is_some_and(|hash| hash.starts_with("sha256:")));
     let first = windows[0]["attempts"].as_array().unwrap();
-    let second = windows[1]["attempts"].as_array().unwrap();
-    assert_eq!(first.len(), 2);
-    assert_eq!(second.len(), 2);
-    for (a, b) in first.iter().zip(second) {
-        assert_eq!(a["idle_events"], b["idle_events"]);
-        assert_eq!(a["capture_events"], b["capture_events"]);
-        assert_eq!(a["pending"], b["pending"]);
+    assert_eq!(first.len(), 3);
+    for window in &windows[1..] {
+        assert_eq!(windows[0]["start_seq"], window["start_seq"]);
+        assert_eq!(windows[0]["start_entry_hash"], window["start_entry_hash"]);
+        let attempts = window["attempts"].as_array().unwrap();
+        assert_eq!(attempts.len(), first.len());
+        for (a, b) in first.iter().zip(attempts) {
+            assert_eq!(a["idle_events"], b["idle_events"]);
+            assert_eq!(a["capture_events"], b["capture_events"]);
+            assert_eq!(a["pending"], b["pending"]);
+        }
     }
 
     let first_events: u64 = first

@@ -82,6 +82,24 @@ Built; gate C does not hold. Not closed: the reviewer records the outcome and th
 - **Workflow and rust-job tests on macOS.** The tools' tests `test_hand_mutants` J22 and `test_no_network` J1 fail on this Mac for reasons of the Mac's own: a `/private` path prefix, and no `unshare`. They pass in CI's `rust` job.
 - **The cited run's commit.** `639e3e4` is earlier than the pull request's head. Between the two, only the driver's arguments to each measure, J51 and a table header changed; no measure's code changed.
 
+### Capture-wait scale rerun
+
+The scale driver runs 200 capture attempts per window. It keeps the original window for recount and erase, then repeats from copies of its starting checkpoint. The verdict uses the first 200 attempts in window order with receipts for a full 200-event idle batch. The 250 ms p95 limit and the complete-series requirement still apply.
+
+Both Linux runs at `1314664` collected 200 qualifying samples at each size. Each window at a given size had the same starting sequence and entry hash. The selected series and percentiles below were checked against the per-attempt receipts and timings.
+
+| Run | Records | Windows | Full batches observed | Full batches judged | Median | p95 | Capture-wait verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 50970714616 | 8,000 | 17 | 204 | 200 | 92.663 ms | 154.089 ms | within |
+| 50970714616 | 50,000 | 3 | 279 | 200 | 161.262 ms | 466.114 ms | within 3 times |
+| 50973371199 | 8,000 | 17 | 204 | 200 | 102.096 ms | 150.036 ms | within |
+| 50973371199 | 50,000 | 3 | 279 | 200 | 183.547 ms | 204.886 ms | within |
+
+- Run 50970714616 missed the capture-wait limit at 50,000 records. Of the selected samples, 32 exceeded 250 ms. The idle-write component alone was 275.177 ms p95. Vault creation took 330.35 s, compared with 237.84 s in run 50949309485. The other limited measures passed, including 50,000-record snapshot load at 1.787 s p95. The `timings.json` SHA-256 was `ac60b9b739ce7c4f19ba509446fa543c6aee19b20f7d0cbd59f880f875d78101`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50970714616/job/157355151646) · [Timings artifact](https://github.com/Berigny/pneuma/actions/runs/50970714616/artifacts/17510773968) · [Previous scale run](https://github.com/Berigny/pneuma/actions/runs/50949309485)
+- Run 50973371199 passed capture-wait at both sizes. The scale job failed because the 50,000-record snapshot load was 2.283 s p95 against 2 s and recall was 56.319 ms p95 against 50 ms. Index memory was 96,100,352 bytes, within its 300,000,000-byte limit. The `timings.json` SHA-256 was `d36a4edb0164b4467df71f958202b06fe26b0dd5a99d18287dbfca889701ef3e`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/50973371199/job/157363913881) · [Timings artifact](https://github.com/Berigny/pneuma/actions/runs/50973371199/artifacts/17512194209)
+
+The second run's Rust job exposed an assumption in the small snapshot test. A load can reuse resident pages and report zero added bytes. The test now checks that the two reported values imply a valid resident baseline. [Rust job](https://github.com/Berigny/pneuma/actions/runs/50973371199/job/157363913584)
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.

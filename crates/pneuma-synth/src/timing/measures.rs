@@ -324,8 +324,12 @@ mod snapshot_tests {
             else {
                 panic!("a Linux load reports its peak: {load}");
             };
-            // The process held the test harness, at least a MiB, before.
-            assert!(added > 0 && peak - added >= 1 << 20, "{load}");
+            // The test harness was already resident. A tiny load can reuse its pages.
+            assert!(
+                peak.checked_sub(added)
+                    .is_some_and(|before| before >= 1 << 20),
+                "{load}"
+            );
         } else {
             assert_eq!(peak("peak_resident_bytes"), None);
             assert_eq!(peak("peak_added_bytes"), None);
