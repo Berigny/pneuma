@@ -35,7 +35,7 @@ use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::reapply::{RestoreCheck, Unchecked};
 use crate::store::KeyStore;
-use crate::sweep::{record_of_folder, Sweep};
+use crate::sweep::{record_of_folder, Listing, Sweep};
 
 /// An anchor file to compare the log with at start-up, the recovery seal a
 /// re-applied erasure's change writes under, and the derived stores it
@@ -257,9 +257,20 @@ impl<L: Ledger> Vault<L> {
         if let Some((file, recovery, derived)) = anchor {
             vault = vault.check_restore(file, recovery, derived)?;
         }
-        vault.load()?;
+        // The sweep's listing of the blobs folder is read while the log is:
+        // it reads only that folder, which nothing changes until the sweep.
+        let blobs = vault.dir.join(BLOBS);
+        let listing = std::thread::scope(|scope| {
+            let listing = scope.spawn(|| Listing::read(&blobs));
+            let loaded = vault.load();
+            let listing = match listing.join() {
+                Ok(listing) => listing,
+                Err(panic) => std::panic::resume_unwind(panic),
+            };
+            loaded.map(|()| listing)
+        })?;
         if !vault.hits.damaged() {
-            vault.sweep()?;
+            vault.sweep(listing?)?;
         }
         vault.write_rules(rules)?;
         Ok(vault)
@@ -557,9 +568,9 @@ impl<L: Ledger> Vault<L> {
     /// The start-up sweep, after the log is read and only when the
     /// open-time check found no damage. Make the key file durable before
     /// removing any orphan folder that identified keys to drop.
-    fn sweep(&mut self) -> Result<(), VaultError> {
+    fn sweep(&mut self, listing: Listing) -> Result<(), VaultError> {
         let blobs = self.dir.join(BLOBS);
-        let sweep = Sweep::scan(&blobs, &|record| self.hits.holds(record))?;
+        let sweep = Sweep::scan(listing, &|record| self.hits.holds(record));
         if sweep.has_orphans() {
             let mut next = self.keys.clone();
             next.data.retain(|id, _| !sweep.orphan_keys.contains(id));

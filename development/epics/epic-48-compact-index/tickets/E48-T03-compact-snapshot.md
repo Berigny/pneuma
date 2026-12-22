@@ -17,6 +17,8 @@ artifacts = [
   { path = "crates/pneuma-synth/src/timing/measures.rs" },
   { path = "crates/pneuma-vault/src/reads.rs" },
   { path = "crates/pneuma-vault/src/hits.rs" },
+  { path = "crates/pneuma-vault/src/sweep.rs" },
+  { path = "crates/pneuma-vault/src/vault.rs" },
   { path = "crates/pneuma-profile/src/log.rs" },
   { path = "crates/pneuma-profile/tests/api.rs" }
 ]
@@ -57,9 +59,10 @@ Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the re
 
 **What changed.**
 
-- `pneuma-profile`: `ReadItem::new` checks that a record's object hashes to the item's id, once, and gives the item back, whole, when it does not. `MemFactLog::push_read` takes a `ReadItem` and refuses the rest as `push` does. `push` seals the record again, repeating CER's object check and the profile check that the vault's read has already passed. The test `api::a_read_item_is_refused_and_taken_as_push_refuses_and_takes_it` runs every refusal case of T17 through both and compares the logs.
+- `pneuma-profile`: `ReadItem::new` takes the item and the stored object that CER's check accepted under its id. It holds the item when the record's object equals that object less its `id`, but for the order of members, and gives the item back, whole, when it does not. Equal objects have the same canonical bytes, so the same id. A first version hashed the record's object instead; comparing saves that hash. `MemFactLog::push_read` takes a `ReadItem` and refuses the rest as `push` does. `push` seals the record again, repeating CER's object check and the profile check that the vault's read has already passed. The test `api::a_read_item_is_refused_and_taken_as_push_refuses_and_takes_it` runs every refusal case of T17 through both and compares the logs.
 - `pneuma-vault`: each chunk of 1024 lines is read on up to eight threads, as many as the machine has cores. Each line's reading is its own: the entry parsed and hashed for the chain, CER's object check, the profile check, and the `ReadItem`. The readings are then applied one by one in log order, as before. The chain check takes the entry's hash from the reading.
 - `pneuma-recall`: the snapshot's posting rows are decoded on up to eight threads against the held documents, then taken in the bytes' order. The order checks and refusals are those of the one-thread decode.
+- `pneuma-vault`'s start-up sweep reads its listing of `blobs/` on a thread of its own while the log is read, and judges it after, as before.
 - `pneuma-synth`: on Linux, the load measure reports `peak_resident_bytes` and `peak_added_bytes`. It resets `VmHWM` through `/proc/self/clear_refs` before each sample, outside the timer. The figures are report only.
 
 The bytes of every file and record are unchanged. The workspace's 1,394 tests pass locally, with fmt and clippy clean.
@@ -75,4 +78,8 @@ Measured locally on the owner's Mac (x86_64, 16 cores), with `pneuma-time-index 
 | And `ReadItem` made in the parallel read | 0.79 s |
 | And the snapshot's rows decoded on its cores | 0.68 to 0.70 s |
 
-The `scale` job measures 50,000 records on Linux, whose runner has four cores.
+| And objects compared rather than hashed, and the sweep's listing read beside the log | 0.58 to 0.59 s |
+
+**First scale run** ([run 50939717874](https://github.com/Berigny/pneuma/actions/runs/50939717874), Linux, four cores, at `ea0a367`, before the last two changes): at 50,000 records the load's median was 2.54 s and its p95 2.61 s, down from 5.62 s, so still over 2 s. At 8,000 records the p95 was 0.44 s. Index memory was 96.0 MB and rebuild p95 2.28 s, both within their limits. A load's peak added 469 MB at 50,000 records and 89 MB at 8,000. No limit is set for memory during a load; this is over the indexes' 300 MB. The run failed also for two measures this ticket does not touch: recall's p95 at 50,000 was 54 ms against 50 ms, and capture wait was not measured.
+
+With four threads, as on that runner, the 8,000-record load on the owner's Mac went from 0.88 s to 0.69 s with the last two changes, which puts 50,000 records near 2.0 s on Linux. A second scale run measures it.

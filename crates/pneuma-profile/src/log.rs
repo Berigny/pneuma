@@ -4,7 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use pneuma_evidence::object::compute_id;
+use pneuma_evidence::json::Value;
+use pneuma_evidence::object::Checked;
 use pneuma_evidence::time::Timestamp;
 
 use crate::clock::{instant, Seq};
@@ -39,26 +40,45 @@ impl LogItem {
     }
 }
 
-/// An item whose record's object hashes to its id, for a reader of
-/// stored objects such as the vault's open. That reader has already passed
-/// the stored object through `pneuma_evidence::object::check` and
-/// [`check_profile`] and taken the record from it; the record's object
-/// hashing to the same id then shows it is that object, which passed the
-/// checks [`seal`] repeats. So making one hashes the record's object once,
-/// where [`MemFactLog::push`] seals it, and can be done for many items at
-/// once before they are pushed in order. A record whose object would fail
-/// those checks is the reader's to refuse before this.
+/// An item whose record's object is a stored object CER's check accepted
+/// under the item's id, for a reader of stored objects such as the vault's
+/// open. That reader has passed the stored bytes through
+/// `pneuma_evidence::object::check`, which computed their id, and the
+/// object through [`check_profile`], and took the record from it. The
+/// record's object equal to that object, but for the order of members,
+/// then has the same canonical bytes and so the same id, and it passed the
+/// checks [`seal`] repeats. So making one compares two objects where
+/// [`MemFactLog::push`] seals the record, and can be done for many items
+/// at once before they are pushed in order. A record whose object would
+/// fail those checks is the reader's to refuse before this.
 ///
 /// [`check_profile`]: crate::check_profile
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReadItem(LogItem);
 
 impl ReadItem {
-    /// The item, or, when its record's object does not hash to its id,
-    /// the item given back, which [`MemFactLog::push`] would refuse with
-    /// [`ProfileError::IdMismatch`].
-    pub fn new(item: LogItem) -> Result<ReadItem, Box<LogItem>> {
-        if compute_id(&to_object(&item.record)) != item.id.as_str() {
+    /// The item, when `checked` is the stored object its record was read
+    /// from: its id is the item's, and its members are the record's
+    /// object's, `id` aside, in any order. Otherwise the item is given
+    /// back, which [`MemFactLog::push`] would refuse with
+    /// [`ProfileError::IdMismatch`] or CER's own refusal.
+    pub fn new(item: LogItem, checked: &Checked) -> Result<ReadItem, Box<LogItem>> {
+        let read = match (to_object(&item.record), &checked.value) {
+            (Value::Object(read), Value::Object(stored)) => {
+                checked.id == item.id.as_str()
+                    && read.len() + 1 == stored.len()
+                    && stored.iter().any(|(key, _)| key == "id")
+                    && read.iter().all(|(key, read)| {
+                        key != "id"
+                            && stored
+                                .iter()
+                                .find(|(other, _)| other == key)
+                                .is_some_and(|(_, stored)| same(read, stored))
+                    })
+            }
+            _ => false,
+        };
+        if !read {
             return Err(Box::new(item));
         }
         Ok(ReadItem(item))
@@ -67,6 +87,30 @@ impl ReadItem {
     /// The item.
     pub fn item(&self) -> &LogItem {
         &self.0
+    }
+}
+
+/// Whether two values are equal but for the order of their objects'
+/// members, which canonical bytes do not keep: so whether their canonical
+/// bytes are equal, `a`'s keys being distinct, as [`to_object`] gives
+/// them; with as many members each, every key of `a` found in `b` leaves
+/// `b` no other. Numbers compare as the values they are, which is how the
+/// canonical form writes them. In [`ReadItem::new`], the stored object has
+/// one member more, its `id`, which the record's object lacks.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, a)| {
+                    b.iter()
+                        .find(|(other, _)| other == key)
+                        .is_some_and(|(_, b)| same(a, b))
+                })
+        }
+        _ => a == b,
     }
 }
 

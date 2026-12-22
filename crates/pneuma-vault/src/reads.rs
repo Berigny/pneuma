@@ -700,11 +700,11 @@ fn read_line(seq: u64, text: &str, log_id: &str) -> ReadLine {
         // An object whose stored bytes are missing or do not hash to its
         // ref is damage; one CER accepts that is not a pneuma record (the
         // log's genesis) is not.
-        let Some(value) = body.and_then(|body| cer_object(body.as_bytes(), &entry.reference))
+        let Some(checked) = body.and_then(|body| checked_object(body.as_bytes(), &entry.reference))
         else {
             return ReadObject::Damaged;
         };
-        let Ok(record) = check_profile(&value) else {
+        let Ok(record) = check_profile(&checked.value) else {
             return ReadObject::NotRecord;
         };
         match (
@@ -718,7 +718,7 @@ fn read_line(seq: u64, text: &str, log_id: &str) -> ReadLine {
                     id,
                     record,
                 };
-                ReadObject::Record(Box::new(ReadItem::new(item)))
+                ReadObject::Record(Box::new(ReadItem::new(item, &checked)))
             }
             _ => ReadObject::NotRecord,
         }
@@ -757,8 +757,15 @@ fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
 /// An object's value, when CER's check accepts its stored bytes with this
 /// id.
 fn cer_object(bytes: &[u8], id: &str) -> Option<Value> {
-    let checked = pneuma_evidence::object::check(bytes).ok()?;
-    (checked.id == id).then_some(checked.value)
+    checked_object(bytes, id).map(|checked| checked.value)
+}
+
+/// What CER's check gives for an object's stored bytes, when it accepts
+/// them with this id.
+fn checked_object(bytes: &[u8], id: &str) -> Option<pneuma_evidence::object::Checked> {
+    pneuma_evidence::object::check(bytes)
+        .ok()
+        .filter(|checked| checked.id == id)
 }
 
 /// A blob record's blob and why it is in its state: `Erased` when a
