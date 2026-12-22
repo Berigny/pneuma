@@ -15,10 +15,11 @@ mod common;
 use common::{record_named, root};
 use pneuma_evidence::json;
 use pneuma_evidence::time;
+use pneuma_evidence::{canon, object};
 use pneuma_profile::{
     period_of, seal, Actor, ActorKind, AtForm, Conclusion, Content, ContentForm, Data, FactLog,
-    Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, RecordId,
-    RuleSetRef, RunStamp, Seq, SubjectType, Timestamp, ENGINE,
+    Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, ReadItem,
+    RecordId, RuleSetRef, RunStamp, Seq, SubjectType, Timestamp, ENGINE,
 };
 use serde_json::Value;
 
@@ -663,6 +664,168 @@ fn a_log_refuses_an_item_out_of_order_twice_or_not_its_own_and_stays_as_it_was()
     log.push(same.clone()).unwrap();
     assert_eq!(log.by_id(&same.id), Some(&same));
     assert_eq!(log.upto(Seq(6)).len(), 2);
+}
+
+#[test]
+fn a_read_item_is_refused_and_taken_as_push_refuses_and_takes_it() {
+    let first = [
+        item(5, "2026-12-07T09:15:01.000Z", "O1-setting"),
+        item(6, "2026-12-07T09:15:02.000Z", "O1-turn"),
+    ];
+    let later = "2026-12-07T09:15:03.000Z";
+    let mut wrong = item(7, later, "O1-grade");
+    wrong.id = seal(&record_named("O1-error")).unwrap().0;
+    let mut unsealed = item(7, later, "O1-grade");
+    unsealed.record.at = "2026-02-30T00:00:00.000Z".into();
+    // Each item with the stored object it is read from: its record's own
+    // sealed bytes, as CER's check gives them back.
+    let stored = |case: &str| object::check(&seal(&record_named(case)).unwrap().1).unwrap();
+    let mut taken = vec![
+        (item(7, later, "O1-grade"), stored("O1-grade")),
+        (
+            item(7, "2026-12-07T09:15:02.000Z", "O1-grade"),
+            stored("O1-grade"),
+        ),
+    ];
+    taken.extend((0..=6).map(|seq| (item(seq, later, "O1-grade"), stored("O1-grade"))));
+    taken.extend([
+        (
+            item(7, "2026-12-07T09:15:01.999Z", "O1-grade"),
+            stored("O1-grade"),
+        ),
+        (item(7, later, "O1-setting"), stored("O1-setting")),
+        (wrong.clone(), stored("O1-grade")),
+        (unsealed.clone(), stored("O1-grade")),
+    ]);
+    for (next, checked) in taken {
+        let mut pushed = log_of(&first);
+        let mut read = log_of(&first);
+        let by_push = pushed.push(next.clone());
+        match ReadItem::new(next.clone(), &checked) {
+            Ok(checked) => {
+                assert_eq!(checked.item(), &next);
+                assert_eq!(read.push_read(checked), by_push);
+            }
+            // Only an item whose record is not its id's is given back,
+            // whole; push refuses it too.
+            Err(back) => {
+                assert_eq!(*back, next);
+                assert!(matches!(
+                    by_push,
+                    Err(ProfileError::IdMismatch { .. } | ProfileError::Object(_))
+                ));
+            }
+        }
+        assert_eq!(read.items(), pushed.items());
+        for item in pushed.items() {
+            assert_eq!(read.by_id(&item.id), Some(item));
+        }
+    }
+}
+
+#[test]
+fn a_read_item_is_its_stored_object_whatever_the_order_of_members_and_nothing_else() {
+    for case in ["O1-grade", "O1-turn", "O1-setting", "O1-note"] {
+        let item = item(7, "2026-12-07T09:15:03.000Z", case);
+        let checked = object::check(&seal(&item.record).unwrap().1).unwrap();
+        let with = |value: json::Value| object::Checked {
+            value,
+            ..checked.clone()
+        };
+        let read = |value: json::Value| ReadItem::new(item.clone(), &with(value)).is_ok();
+        assert!(read(checked.value.clone()), "{case}");
+        // Members in another order, at every depth: the same canonical
+        // bytes, so the same object.
+        assert!(read(reorder(&checked.value)), "{case}");
+        // Any change to a member's value, at any depth, is another object.
+        for changed in changes(&checked.value) {
+            assert!(!read(changed.clone()), "{case}: {changed:?}");
+            assert_ne!(
+                canon::canonicalize(&changed.without("id")),
+                canon::canonicalize(&checked.value.without("id")),
+                "{case}: a change the canonical form would not see"
+            );
+        }
+        // A member more or less than the record's object and its id.
+        let json::Value::Object(members) = &checked.value else {
+            panic!("{case}: a stored object");
+        };
+        let mut more = members.clone();
+        more.push(("more".into(), json::Value::Null));
+        assert!(!read(json::Value::Object(more)), "{case}");
+        let less: Vec<_> = members.iter().filter(|(k, _)| k != "id").cloned().collect();
+        assert!(!read(json::Value::Object(less.clone())), "{case}");
+        let mut no_id = less;
+        no_id.push(("other".into(), json::Value::Null));
+        assert!(!read(json::Value::Object(no_id)), "{case}");
+        // Another id than the item's, however the members compare.
+        let mut other = checked.clone();
+        other.id = seal(&record_named("O1-error"))
+            .unwrap()
+            .0
+            .as_str()
+            .to_string();
+        assert!(ReadItem::new(item.clone(), &other).is_err(), "{case}");
+        // A stored value that is not an object.
+        assert!(!read(json::Value::Array(vec![])), "{case}");
+    }
+}
+
+/// A value with every object's members in reverse order.
+fn reorder(v: &json::Value) -> json::Value {
+    match v {
+        json::Value::Object(m) => json::Value::Object(
+            m.iter()
+                .rev()
+                .map(|(k, v)| (k.clone(), reorder(v)))
+                .collect(),
+        ),
+        json::Value::Array(a) => json::Value::Array(a.iter().map(reorder).collect()),
+        other => other.clone(),
+    }
+}
+
+/// Copies of an object, each with one change below its `id`: a string, a
+/// number or a boolean altered, an array's last item dropped or one added,
+/// or an object's member renamed, wherever one is.
+fn changes(v: &json::Value) -> Vec<json::Value> {
+    use json::Value::{Array, Bool, Null, Number, Object, String};
+    let mut out = Vec::new();
+    match v {
+        String(s) => out.push(String(format!("{s}x"))),
+        Number(n) => out.push(Number(n + 1.0)),
+        Bool(b) => out.push(Bool(!b)),
+        Null => out.push(Bool(false)),
+        Array(a) => {
+            out.push(Array(a.iter().cloned().chain([Null]).collect()));
+            if let Some((_, rest)) = a.split_last() {
+                out.push(Array(rest.to_vec()));
+            }
+            for (i, item) in a.iter().enumerate() {
+                for changed in changes(item) {
+                    let mut a = a.clone();
+                    a[i] = changed;
+                    out.push(Array(a));
+                }
+            }
+        }
+        Object(m) => {
+            for (i, (key, item)) in m.iter().enumerate() {
+                if key == "id" {
+                    continue;
+                }
+                let mut renamed = m.clone();
+                renamed[i].0 = format!("{key}x");
+                out.push(Object(renamed));
+                for changed in changes(item) {
+                    let mut m = m.clone();
+                    m[i].1 = changed;
+                    out.push(Object(m));
+                }
+            }
+        }
+    }
+    out
 }
 
 #[test]

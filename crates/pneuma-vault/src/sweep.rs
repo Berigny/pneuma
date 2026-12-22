@@ -20,6 +20,41 @@ pub(crate) fn record_of_folder(name: &str) -> Option<String> {
     digits.then(|| format!("sha256:{name}"))
 }
 
+/// The blobs folder as read for the sweep: each record's folder, by its
+/// record id, with each file in it and the blob id its name gives. It reads
+/// only the folder, so it can be read while the log is, and the sweep
+/// judges it once the log says which records are held.
+pub(crate) struct Listing(Vec<(String, PathBuf, Files)>);
+
+/// A record folder's files, each with the blob id its name gives.
+type Files = Vec<(Option<BlobId>, PathBuf)>;
+
+impl Listing {
+    pub(crate) fn read(blobs: &Path) -> Result<Listing, VaultError> {
+        let mut folders = Vec::new();
+        for entry in fs::read_dir(blobs)? {
+            let entry = entry?;
+            let Some(record) = entry.file_name().to_str().and_then(record_of_folder) else {
+                continue;
+            };
+            if !entry.file_type()?.is_dir() {
+                continue;
+            }
+            let folder = entry.path();
+            let mut files = Vec::new();
+            for file in fs::read_dir(&folder)? {
+                let file = file?;
+                files.push((
+                    file.file_name().to_str().and_then(BlobId::parse),
+                    file.path(),
+                ));
+            }
+            folders.push((record, folder, files));
+        }
+        Ok(Listing(folders))
+    }
+}
+
 /// Orphan folders and temporary files found before any removal. The
 /// orphan folders remain reachable until their key removals are durable.
 #[derive(Default)]
@@ -32,28 +67,18 @@ pub(crate) struct Sweep {
 impl Sweep {
     /// Collect orphan keys, keeping any key also named by a held folder.
     /// In a held folder, collect temporary files left by a cut write.
-    pub(crate) fn scan(blobs: &Path, held: &dyn Fn(&str) -> bool) -> Result<Self, VaultError> {
+    pub(crate) fn scan(listing: Listing, held: &dyn Fn(&str) -> bool) -> Self {
         let mut sweep = Self::default();
         let mut live = BTreeSet::new();
-        for entry in fs::read_dir(blobs)? {
-            let entry = entry?;
-            let Some(record) = entry.file_name().to_str().and_then(record_of_folder) else {
-                continue;
-            };
-            if !entry.file_type()?.is_dir() {
-                continue;
-            }
-            let folder = entry.path();
+        for (record, folder, files) in listing.0 {
             let held = held(&record);
             let mut temporary = Vec::new();
-            for file in fs::read_dir(&folder)? {
-                let file = file?;
-                let blob = file.file_name().to_str().and_then(BlobId::parse);
+            for (blob, path) in files {
                 match (held, blob) {
                     (true, Some(id)) => {
                         live.insert(id);
                     }
-                    (true, None) => temporary.push(file.path()),
+                    (true, None) => temporary.push(path),
                     (false, id) => sweep.orphan_keys.extend(id),
                 }
             }
@@ -64,7 +89,7 @@ impl Sweep {
             }
         }
         sweep.orphan_keys.retain(|id| !live.contains(id));
-        Ok(sweep)
+        sweep
     }
 
     pub(crate) fn has_orphans(&self) -> bool {

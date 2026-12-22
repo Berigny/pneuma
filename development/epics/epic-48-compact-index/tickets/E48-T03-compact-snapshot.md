@@ -14,7 +14,13 @@ id = "rule-48-03"
 says = "The sealed snapshot of the compact index loads within 2 s and rebuilds within 60 s at 50,000 records, with peak memory during load reported and within the limit, and the open-time checks of E09-T09 unchanged."
 artifacts = [
   { path = "crates/pneuma-recall/src/index/snapshot.rs" },
-  { path = "crates/pneuma-synth/src/timing/measures.rs" }
+  { path = "crates/pneuma-synth/src/timing/measures.rs" },
+  { path = "crates/pneuma-vault/src/reads.rs" },
+  { path = "crates/pneuma-vault/src/hits.rs" },
+  { path = "crates/pneuma-vault/src/sweep.rs" },
+  { path = "crates/pneuma-vault/src/vault.rs" },
+  { path = "crates/pneuma-profile/src/log.rs" },
+  { path = "crates/pneuma-profile/tests/api.rs" }
 ]
 ```
 
@@ -46,3 +52,47 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned.
+
+**Where load time went.** Gate C's load sample is the vault's whole open, its checked root and tail included, then the snapshot's read, authentication and decode (synth contract, section 10.2). Timed in phases on the owner's Mac on the seed-193 vault of 8,000 records, a load took 2.43 s: 1.78 s reading the log, of which 0.87 s was the fact log sealing each record a second time; 0.15 s for the start-up sweep; 0.08 s reading and authenticating the snapshot; 0.2 s decoding it. So task 2's chunked read would not have helped, and the owner chose on 2026-12-22 to speed up the open while keeping every check.
+
+**What changed.**
+
+- `pneuma-profile`: `ReadItem::new` takes the item and the stored object that CER's check accepted under its id. It holds the item when the record's object equals that object less its `id`, but for the order of members, and gives the item back, whole, when it does not. Equal objects have the same canonical bytes, so the same id. A first version hashed the record's object instead; comparing saves that hash. `MemFactLog::push_read` takes a `ReadItem` and refuses the rest as `push` does. `push` seals the record again, repeating CER's object check and the profile check that the vault's read has already passed. The test `api::a_read_item_is_refused_and_taken_as_push_refuses_and_takes_it` runs every refusal case of T17 through both and compares the logs.
+- `pneuma-vault`: each chunk of 1024 lines is read on up to eight threads, as many as the machine has cores. Each line's reading is its own: the entry parsed and hashed for the chain, CER's object check, the profile check, and the `ReadItem`. The readings are then applied one by one in log order, as before. The chain check takes the entry's hash from the reading.
+- `pneuma-recall`: the snapshot's posting rows are decoded on up to eight threads against the held documents, then taken in the bytes' order. The order checks and refusals are those of the one-thread decode.
+- `pneuma-vault`'s start-up sweep reads its listing of `blobs/` on a thread of its own while the log is read, and judges it after, as before.
+- `pneuma-synth`: on Linux, the load measure reports `peak_resident_bytes` and `peak_added_bytes`. It resets `VmHWM` through `/proc/self/clear_refs` before each sample, outside the timer. The figures are report only.
+
+The bytes of every file and record are unchanged. The workspace's 1,394 tests pass locally, with fmt and clippy clean.
+
+Measured locally on the owner's Mac (x86_64, 16 cores), with `pneuma-time-index --runs 3` on the seed-193 vault of 8,000 records; these are checks and support nothing:
+
+| Step | Load median |
+|---|---|
+| Before | 2.43 s |
+| Fact log hashing once (`push_read`) | 1.77 s |
+| And each chunk read on its cores | 1.23 s |
+| And entry hashes in the parallel read | 1.01 s |
+| And `ReadItem` made in the parallel read | 0.79 s |
+| And the snapshot's rows decoded on its cores | 0.68 to 0.70 s |
+
+| And objects compared rather than hashed, and the sweep's listing read beside the log | 0.58 to 0.59 s |
+
+**First scale run** ([run 50939717874](https://github.com/Berigny/pneuma/actions/runs/50939717874), Linux, four cores, at `ea0a367`, before the last two changes): at 50,000 records the load's median was 2.54 s and its p95 2.61 s, down from 5.62 s, so still over 2 s. At 8,000 records the p95 was 0.44 s. Index memory was 96.0 MB and rebuild p95 2.28 s, both within their limits. A load's peak added 469 MB at 50,000 records and 89 MB at 8,000. No limit is set for memory during a load; this is over the indexes' 300 MB. The run failed also for two measures this ticket does not touch: recall's p95 at 50,000 was 54 ms against 50 ms, and capture wait was not measured.
+
+With four threads, as on that runner, the 8,000-record load on the owner's Mac went from 0.88 s to 0.69 s with the last two changes, which puts 50,000 records near 2.0 s on Linux. A second scale run measures it.
+
+**Second scale run** ([run 50949309485](https://github.com/Berigny/pneuma/actions/runs/50949309485), Linux, four cores, at `48ce562`, with both changes):
+
+| Measure | 8,000 records | 50,000 records | Limit |
+|---|---|---|---|
+| Load, median | 0.29 s | 1.71 s | |
+| Load, p95 | 0.30 s | 1.73 s | 2 s, within |
+| Peak added during a load | 92 MB | 542 MB | none set |
+| Peak resident during a load | 208 MB | 923 MB | none set |
+| Index memory | 19.5 MB | 95.9 MB | 300 MB, within |
+| Recall, p95 | 4.3 ms | 35.5 ms | 50 ms, within |
+
+Every timed measure was within its limit at both sizes. The job failed only because capture wait was not measured at either size, which is E09-T03's gap, not this ticket's. Recall changed though this ticket does not touch it; the difference from the first run is the runner's. The peak added during a load is over the indexes' 300 MB, and no limit is set for it. A scale run supports nothing here: it is cited when the ticket closes only if the scale job passes.

@@ -12,8 +12,8 @@ use pneuma_evidence::canon;
 use pneuma_evidence::json::Value;
 use pneuma_log::{Entry, Manifest};
 use pneuma_profile::{
-    check_profile, idem_key, Content, Data, FactLog, IdemParts, Kind, LogItem, MemFactLog, Record,
-    RecordId, Seq,
+    check_profile, idem_key, Content, Data, FactLog, IdemParts, Kind, LogItem, MemFactLog,
+    ReadItem, Record, RecordId, Seq,
 };
 use pneuma_store::{Head, Receipt, DEFAULT_SEGMENT_SIZE};
 use sha2::{Digest, Sha256};
@@ -32,6 +32,8 @@ use crate::vault::{blob_folder, Vault};
 
 /// How many lines the vault asks its log for at a time.
 const CHUNK: usize = 1024;
+/// The most threads that read one chunk of the log.
+const MAX_READERS: usize = 8;
 
 /// The file an export holds beside CER's: the codes and the rule-set
 /// records (contract section 12).
@@ -155,8 +157,9 @@ impl<L: Ledger> Vault<L> {
         let head = self.log.head()?;
         // Walked by a range, so no step can stall.
         for from in (self.next..=head.seq).step_by(CHUNK) {
-            for (seq, text) in self.log.lines(from, CHUNK)? {
-                self.read_line(seq, &text)?;
+            let lines = self.log.lines(from, CHUNK)?;
+            for line in read_lines(&lines, self.log.log_id()) {
+                self.apply_line(line)?;
             }
         }
         self.next = head.seq + 1;
@@ -165,68 +168,49 @@ impl<L: Ledger> Vault<L> {
         Ok(())
     }
 
-    fn read_line(&mut self, seq: u64, text: &str) -> Result<(), VaultError> {
-        let (entry, body) = split_line(text);
-        let entry = entry
-            .and_then(|e| Entry::parse(e.as_bytes()).ok())
-            .filter(|e| e.seq == seq && e.log == self.log.log_id());
-        self.hits.push(seq, entry.as_ref(), self.log.log_id());
-        let Some(entry) = entry else {
-            self.hits.lose();
-            return Ok(());
+    /// Take one line's reading, in log order: its verdict, then a record
+    /// into the fact log, a tombstone and a blob's rows.
+    fn apply_line(&mut self, line: ReadLine) -> Result<(), VaultError> {
+        let ReadLine { seq, entry, object } = line;
+        let (entry, hash) = entry.unzip();
+        self.hits
+            .push(seq, entry.as_ref().zip(hash), self.log.log_id());
+        let read = match object {
+            None | Some(ReadObject::Damaged) => {
+                self.hits.lose();
+                return Ok(());
+            }
+            Some(ReadObject::NotObject | ReadObject::NotRecord) => return Ok(()),
+            Some(ReadObject::Record(read)) => *read,
         };
-        if entry.kind != pneuma_log::Kind::Object {
-            return Ok(());
-        }
-        // An object whose stored bytes are missing or do not hash to its
-        // ref is damage; one CER accepts that is not a pneuma record (the
-        // log's genesis) is not.
-        let Some(value) = body.and_then(|body| cer_object(body.as_bytes(), &entry.reference))
-        else {
-            self.hits.lose();
-            return Ok(());
+        let item = match &read {
+            Ok(read) => read.item(),
+            Err(item) => item.as_ref(),
         };
-        let Ok(record) = check_profile(&value) else {
-            return Ok(());
-        };
-        let (Some(id), Ok(received_at)) = (
-            RecordId::parse(&entry.reference),
-            pneuma_evidence::time::parse(&entry.received_at),
-        ) else {
-            return Ok(());
-        };
+        let (id, record) = (&item.id, &item.record);
         if record.kind == Kind::Erasure {
             // A tombstone: its record is erased, and the map keeps only
             // the key it names as kept, as an erased row (section 15.5).
             // A map sealed after the tombstone holds that already, and
             // erasing its rows again changes nothing.
             if let Some(erased) = RecordId::parse(&record.subject.key) {
-                self.map.erase(&erased, kept_of(&record));
+                self.map.erase(&erased, kept_of(record));
                 self.erased.insert(erased);
             }
         }
         if let Content::Blob { hash } = &record.content {
-            if seq > self.map.seq && !self.map.holds(&id) {
+            if seq > self.map.seq && !self.map.holds(id) {
                 if let (BlobDetail::Live, Some(plain)) =
-                    read_blob(&self.dir, &self.keys, &self.erased, &id, hash)?
+                    read_blob(&self.dir, &self.keys, &self.erased, id, hash)?
                 {
-                    self.map.add(&id, &plain);
+                    self.map.add(id, &plain);
                 }
             }
         }
         // A record the fact log refuses (a time before the last, which
         // only damage gives) is left out of it, as one that does not hash
         // to its entry's id is.
-        if self
-            .facts
-            .push(LogItem {
-                seq: Seq(seq),
-                received_at,
-                id,
-                record,
-            })
-            .is_err()
-        {
+        if read.map_or(true, |read| self.facts.push_read(read).is_err()) {
             self.hits.lose();
         }
         Ok(())
@@ -643,6 +627,109 @@ fn is_code(code: &str) -> bool {
 /// the object row is missing, or `{"attestation":A,"entry":E}`. Taken
 /// apart without parsing the object, so an object row that is not
 /// canonical JSON leaves its entry readable. An entry holds no `}`.
+/// What one line of the log reads as, before any of it is applied.
+struct ReadLine {
+    seq: u64,
+    /// The entry, when it parses and is this line's of this log, with its
+    /// hash.
+    entry: Option<(Entry, String)>,
+    /// None when the entry is not there; otherwise what its object is.
+    object: Option<ReadObject>,
+}
+
+/// What an entry's object reads as.
+enum ReadObject {
+    /// The entry is not an object's.
+    NotObject,
+    /// The stored bytes are missing or do not hash to the entry's ref:
+    /// damage.
+    Damaged,
+    /// An object CER accepts that is not a pneuma record, such as the
+    /// log's genesis, or one whose id or time does not parse.
+    NotRecord,
+    /// A pneuma record at its seq, with its id and `received_at`: checked
+    /// for the fact log, or, when its object does not hash to its id, as
+    /// read, for the fact log to refuse.
+    Record(Box<Result<ReadItem, Box<LogItem>>>),
+}
+
+/// Read a chunk's lines: parse each entry, check its object's bytes
+/// against its ref and the record against the profile. Each line's
+/// reading depends on that line alone, so the chunk is split across the
+/// machine's cores; the readings come back in log order, and are applied
+/// in that order, as one thread would.
+fn read_lines(lines: &[(u64, String)], log_id: &str) -> Vec<ReadLine> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    std::thread::scope(|scope| {
+        let readers: Vec<_> = lines
+            .chunks(part_len(lines.len(), cores))
+            .map(|part| {
+                scope.spawn(move || {
+                    part.iter()
+                        .map(|(seq, text)| read_line(*seq, text, log_id))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        readers
+            .into_iter()
+            .flat_map(|reader| match reader.join() {
+                Ok(read) => read,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    })
+}
+
+/// How many lines each reader takes: the lines shared as evenly as can be
+/// among the cores, at most [`MAX_READERS`] of them, and at least one.
+fn part_len(lines: usize, cores: usize) -> usize {
+    lines.div_ceil(cores.clamp(1, MAX_READERS)).max(1)
+}
+
+/// One line's reading, from its text alone.
+fn read_line(seq: u64, text: &str, log_id: &str) -> ReadLine {
+    let (entry, body) = split_line(text);
+    let entry = entry
+        .and_then(|e| Entry::parse(e.as_bytes()).ok())
+        .filter(|e| e.seq == seq && e.log == log_id);
+    let object = entry.as_ref().map(|entry| {
+        if entry.kind != pneuma_log::Kind::Object {
+            return ReadObject::NotObject;
+        }
+        // An object whose stored bytes are missing or do not hash to its
+        // ref is damage; one CER accepts that is not a pneuma record (the
+        // log's genesis) is not.
+        let Some(checked) = body.and_then(|body| checked_object(body.as_bytes(), &entry.reference))
+        else {
+            return ReadObject::Damaged;
+        };
+        let Ok(record) = check_profile(&checked.value) else {
+            return ReadObject::NotRecord;
+        };
+        match (
+            RecordId::parse(&entry.reference),
+            pneuma_evidence::time::parse(&entry.received_at),
+        ) {
+            (Some(id), Ok(received_at)) => {
+                let item = LogItem {
+                    seq: Seq(seq),
+                    received_at,
+                    id,
+                    record,
+                };
+                ReadObject::Record(Box::new(ReadItem::new(item, &checked)))
+            }
+            _ => ReadObject::NotRecord,
+        }
+    });
+    let entry = entry.map(|entry| {
+        let hash = entry.hash();
+        (entry, hash)
+    });
+    ReadLine { seq, entry, object }
+}
+
 fn split_line(text: &str) -> (Option<&str>, Option<&str>) {
     if let Some(rest) = text.strip_prefix("{\"entry\":") {
         let Some(end) = rest.find('}') else {
@@ -670,8 +757,15 @@ fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
 /// An object's value, when CER's check accepts its stored bytes with this
 /// id.
 fn cer_object(bytes: &[u8], id: &str) -> Option<Value> {
-    let checked = pneuma_evidence::object::check(bytes).ok()?;
-    (checked.id == id).then_some(checked.value)
+    checked_object(bytes, id).map(|checked| checked.value)
+}
+
+/// What CER's check gives for an object's stored bytes, when it accepts
+/// them with this id.
+fn checked_object(bytes: &[u8], id: &str) -> Option<pneuma_evidence::object::Checked> {
+    pneuma_evidence::object::check(bytes)
+        .ok()
+        .filter(|checked| checked.id == id)
 }
 
 /// A blob record's blob and why it is in its state: `Erased` when a
@@ -717,5 +811,20 @@ pub(crate) fn read_blob(
         Ok(plain) if plain.content_hash()? == hash => Ok((BlobDetail::Live, Some(plain))),
         Ok(_) => Ok((BlobDetail::OtherContent, None)),
         Err(_) => Ok((BlobDetail::Unopened, None)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::part_len;
+
+    #[test]
+    fn a_chunk_is_shared_among_at_most_eight_readers_of_at_least_one_line() {
+        assert_eq!(part_len(1024, 4), 256);
+        assert_eq!(part_len(10, 4), 3);
+        assert_eq!(part_len(1024, 64), 128);
+        assert_eq!(part_len(5, 0), 5);
+        assert_eq!(part_len(3, 16), 1);
+        assert_eq!(part_len(0, 4), 1);
     }
 }

@@ -2015,8 +2015,8 @@ test = { package = "pneuma-vault", target = "vectors", name = "recovery_copies_r
 [[mutant]]
 name = "vault restore: the erasures a restored log lacks are re-applied after it is read"
 file = "crates/pneuma-vault/src/vault.rs"
-old = "            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        vault.load()?;"
-new = "            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        } else {\n            vault.load()?;\n        }"
+old = "        if let Some((file, recovery, derived)) = anchor {\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        // The sweep's listing of the blobs folder is read while the log is:\n        // it reads only that folder, which nothing changes until the sweep.\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = vault.load();"
+new = "        let restored = anchor.is_some();\n        if let Some((file, recovery, derived)) = anchor {\n            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = if restored { Ok(()) } else { vault.load() };"
 test = { package = "pneuma-vault", target = "restore", name = "an_erasure_undone_by_a_restore_is_reapplied_before_any_read" }
 
 [[mutant]]

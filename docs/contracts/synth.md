@@ -355,7 +355,7 @@ Each measure that reads a vault opens it as `pneuma-synth-vault` left it, with t
 |---|---|---|---|
 | `write` | One batch of the plan's capture, from its closing event's delivery to the capturer's receipt, the capturer's fold of the batch included, through `Runner::deliver_timed`; the vault is built under the root, with syncs | each batch | report only |
 | `index` | The exact index rebuilt from the whole log, its texts read from the blobs | 5 | rebuild p95 ≤ 60 s |
-| `index` load | A vault open including its checked root and tail, followed by reading, authenticating and decoding the saved exact index | 5 | load p95 ≤ 2 s |
+| `index` load | A vault open including its checked root and tail, followed by reading, authenticating and decoding the saved exact index; on Linux, `peak_resident_bytes` and `peak_added_bytes` report the most resident memory a load reached and the most it added to what the process held before the open, read from `VmHWM` after resetting it through `/proc/self/clear_refs` outside the timer (E48-T03) | 5 | load p95 ≤ 2 s; peak report only |
 | `recall` | One query answered by `pneuma_recall::recall` in the vault's scope, each hit's verification included, over a fold and an index built first | 200 | p95 ≤ 50 ms |
 | `verify` | `verify_vault` at the head: the store's check and pneuma's replay | 1 | ≤ 60 s |
 | `memory` | The resident memory the exact and similarity indexes add to a process holding the open vault | 1 | ≤ 300 MB |
