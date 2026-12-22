@@ -98,7 +98,7 @@ cargo run -q --manifest-path spikes/assistant-eval/Cargo.toml --locked --release
 cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test harness
 ```
 
-The command takes the generator's flags, `--top-k` (1 to 20, default 5) and `--window` (1 to 1000000 estimated tokens, default 1024), and `--out PATH` or `--golden`, which prints the run's parameters, settings, byte count and sha256 instead of its output. The vault lives in a throwaway folder under the system's temporary folder, removed when the run ends. A year at the default parameters takes a few seconds in a release build.
+The command takes the generator's flags, `--top-k` (1 to 20, default 5) and `--window` (1 to 1000000 estimated tokens, default 1024), `--trace` (see [Tracing the vault](#tracing-the-vault)), and `--out PATH` or `--golden`, which prints the run's parameters, settings, byte count and sha256 instead of its output. The vault lives in a throwaway folder under the system's temporary folder, removed when the run ends. A year at the default parameters takes a few seconds in a release build.
 
 ### The arms
 
@@ -155,3 +155,17 @@ Each is a count of probes over the probes it applies to.
 Text handed to the model is the bytes of what each arm returned: the vault's hits as its text source reads them from their blobs, a baseline's whole turns, the profile's lines. Its token estimate is fixed: a quarter of the bytes, rounded up. The `size` lines sum both, which the proposal reports against each baseline.
 
 Two of the proposal's measures are not the harness's: the same hits, order and explanations under a second model, which waits for a second similarity model, and recall time and index size per simulated year against Gate C's limits, which a timed run measures apart (E47-T04), since times would make two runs differ.
+
+### Tracing the vault
+
+`--trace` adds, after the `vault` line, one `trace` line for each probe, in probe order: what the vault's recall saw of it, read before the probe's use fact is written. It was added for [E47-T03](../../development/epics/epic-47-assistant-eval/tickets/E47-T03-first-run.md), to find the smallest case behind each reading of the first run. Without `--trace` no byte of the output changes; with it, the other lines are the same bytes, and `--golden` adds `trace=1`. Like every other line it holds only ids, counts and fixed names.
+
+| Field | What it holds |
+|---|---|
+| `probe`, `arm` | The probe's id and `vault` |
+| `terms`, `unknown` | The query's distinct terms, and how many of them the scope does not know |
+| `abstain`, `why_not` | Recall's abstain reason, or `none`, and its `why_not` |
+| `hits` | Each hit in order: its `record` id, `turn`, capture `path`, `injected` (the turn read a false page), and the fold's view of it: `grade`, recall `state`, fade `ticks`, `age` in periods, `labelled` (the vault's taint label), `skips` (the skip states recall gives it) and `terms` (the query's terms it holds) |
+| `must` | For each fact the key needs, its `fact` id and `records`: every turn record that stated it so far, each with the fields of a hit, `said_terms` (those the person's own words in its turn hold: the prompt, which recall never serves) and `hit` |
+
+`tests/harness.rs` checks that a traced run without its trace lines is the plain run byte for byte, that the trace's hits are the vault's returned turns and its injected ones the result's `tainted` count, that a probe is a hit exactly when a record of each needed fact was returned, that no record recall skips or that holds no query term is a hit, and that the lines hold no word of the person.
