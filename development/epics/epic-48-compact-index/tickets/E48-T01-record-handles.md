@@ -7,15 +7,30 @@ trace = "ticket-walk/0"
 subject = "task:record-handles"
 context = "epic-48"
 goal = "E09 finding 04 and second audit section 2.2. Store each record id once and point postings at it."
+commit = "c0f62415ab8c209b6159185469744ec28b4f9520"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-48-01"
 says = "Postings refer to records by a dense handle, so each record id is held once. Recall's hits, order, explanations and abstentions are byte-equal to the current index on the same vault, and the 50,000-record scale job reports the new memory figure."
 artifacts = [
-  { path = "crates/pneuma-recall/src/index.rs" },
-  { path = "crates/pneuma-recall/tests/handles.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "crates/pneuma-recall/src/index.rs", sha256 = "216057eb3c8d3595fdebb7798c3a6b3c86065b487d7fcd86454016b68e4371ae" },
+  { path = "crates/pneuma-recall/src/index/snapshot.rs", sha256 = "4def3a4f6bab4ace62362aea873fdcbe28bf92028b30bd6a38b8ed33ab096994" },
+  { path = "crates/pneuma-recall/tests/handles.rs", sha256 = "c62180efff5994abd5a02275db9c9415540b07e18d427e1187c7ebe666e540ac" },
+  { path = "docs/contracts/recall.md", section = "2.4 Lookup", sha256 = "c4248d2d6fe5ce1209f8ed1338817d9acb5789819356c294f7a58c405b5e356b" },
+  { path = ".github/workflows/ci.yml", sha256 = "6347197102806cbfec70dfd6ae8dab4bbdbe82ceb6b978cabf0109fd050c9a5b" }
+]
+checks = [
+  { command = "cargo test --locked -p pneuma-recall", by = "local" },
+  { command = "pneuma-time-memory on seed-193 vaults of 2,000 and 8,000 records", by = "local" }
+]
+captured = [
+  { run = "50922538694", job = "rust", test = "pneuma-recall::handles::postings_by_handle_give_what_postings_by_id_gave", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" },
+  { run = "50922538694", job = "rust", test = "pneuma-recall::handles::records_applied_against_id_order_come_back_in_id_order", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" },
+  { run = "50922538694", job = "rust", test = "pneuma-recall::lib::index::snapshot::tests::a_loaded_index_takes_later_records_as_a_rebuild_does", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" },
+  { run = "50922538694", job = "rust", test = "pneuma-recall::lib::index::snapshot::tests::a_built_or_loaded_index_keeps_no_spare_capacity", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" },
+  { run = "50922538694", job = "rust", test = "pneuma-recall::vectors::index_bytes_and_lookups", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" },
+  { run = "50922538694", job = "rust", test = "pneuma-recall::vectors::queries", report = "d993729d6b0437e8508fbe12be7c96edb7b4cda51fc1b89e20958e1bc3d418f4" }
 ]
 ```
 
@@ -48,7 +63,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-Implemented on 2026-12-22, not yet closed: no CI run has passed on it, so the record stays unpinned.
+Closed on 2026-12-22 at `c0f6241`, where main's [CI run 50922538694](https://github.com/Berigny/pneuma/actions/runs/50922538694) passed every job; the record cites the `rust` job's report for the handle, snapshot and recall vector tests. The mutants workflow passed all eight shards and the hand list on the pull request's head, `e2d23c4`, which a capture cannot cite at this commit. The 50,000-record figure below comes from a `scale` run that concluded failure on two measures this change does not touch, so it is reported here and supports nothing.
 
 `ExactIndex` now holds each record's id once. A held record gets a handle, the next position in a list of ids, and a posting is a sorted `Vec<usize>` of handles. Handles follow the order records are applied, not id order, so `lookup` and `bytes` sort the ids they give; `lookup` now returns `Option<Vec<&RecordId>>` in id order. The bytes, and so the snapshot format `pneuma-exact-index/0`, are unchanged: the recall vectors, which compare bytes and lookups with the Python reference, pass as they were. An erasure clears its handle's slot. Postings and the id list give back spare capacity after a rebuild or a snapshot load.
 
