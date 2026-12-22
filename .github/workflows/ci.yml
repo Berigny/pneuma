@@ -258,6 +258,13 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test person
       - name: The synthetic person's Python reference against golden.txt
         run: python3 -I tools/test_report.py run python3 -I spikes/assistant-eval/ref/person.py --seed 47 --check
+      # E47-T02: the eval harness, which runs each probe against the vault,
+      # through the workspace's crates by path, and three baselines given
+      # the same turns. Its output holds only ids, hashes and counts, and
+      # its tests run it twice for the same bytes. No hand-run reader stage
+      # runs here (spikes/assistant-eval/README.md, "The harness").
+      - name: The eval harness's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test harness
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.

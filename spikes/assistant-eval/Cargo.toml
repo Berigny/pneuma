@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-assistant-eval"
-description = "E47-T01's synthetic person: a seeded generator of one invented person's chats over simulated years, with events, probes and the key for each probe, byte for byte as its Python reference writes them. A spike, outside the workspace (spikes/assistant-eval/README.md)."
+description = "The long-lived assistant eval: E47-T01's synthetic person, a seeded generator of one invented person's chats over simulated years with events, probes and the key for each probe, byte for byte as its Python reference writes them; and E47-T02's harness, which runs each probe against the vault and three baselines. A spike, outside the workspace (spikes/assistant-eval/README.md)."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
@@ -8,13 +8,36 @@ publish = false
 license = "Apache-2.0"
 
 # Its own workspace, so the repository's workspace neither builds it nor
-# takes it as a member. It has no dependencies; its lock file is its own
-# and committed, so --locked holds.
+# takes it as a member. Its lock file is its own and committed, so --locked
+# holds; it was started from the workspace's lock, so the crates the two
+# share are at the workspace's versions.
 [workspace]
+
+# The generator needs nothing. The harness (src/harness.rs) drives the
+# vault through the workspace's own crates, by path, as the thin MCP spike
+# does: capture, the fold, the exact index, recall, the idle pass's due
+# events, and the similarity crate's test model for the similarity
+# baseline. tempfile holds each run's vault in a throwaway folder.
+[dependencies]
+pneuma-capture = { path = "../../crates/pneuma-capture" }
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-log = { path = "../../crates/pneuma-log" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-similar = { path = "../../crates/pneuma-similar" }
+pneuma-state = { path = "../../crates/pneuma-state" }
+pneuma-store = { path = "../../crates/pneuma-store" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+tempfile = "3"
 
 [[bin]]
 name = "assistant-eval-person"
 path = "src/main.rs"
+
+[[bin]]
+name = "assistant-eval-harness"
+path = "src/bin/harness.rs"
 
 # The workspace's lint floor, repeated: a crate outside the workspace cannot
 # inherit it (foundation 4.2).
@@ -26,3 +49,35 @@ print_stdout = "deny"
 dbg_macro = "deny"
 todo = "deny"
 unwrap_used = "deny"
+
+# As in the workspace: the coordinate arithmetic, SHA-256 and the store's
+# signatures dominate each write in an unoptimised build. And beyond it:
+# each blob is sealed and opened with XChaCha20-Poly1305, whose generic code
+# is built in pneuma-vault, so the harness's debug tests optimise those
+# too. No byte the harness writes changes.
+[profile.dev.package.pneuma-coordinate]
+opt-level = 3
+
+[profile.dev.package.pneuma-evidence]
+opt-level = 3
+
+[profile.dev.package.pneuma-vault]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.crypto-common]
+opt-level = 3

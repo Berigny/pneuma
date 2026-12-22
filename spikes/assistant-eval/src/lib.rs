@@ -9,9 +9,14 @@
 //! at the seed, and every value from the built-in vocabulary below. Each
 //! turn's time comes from the [`Clock`] the seed gives; nothing here reads
 //! the machine's clock, a file or the network. Integers only.
+//!
+//! [`harness`] is E47-T02's harness, which runs each probe against the
+//! vault and three baselines (README.md, "The harness").
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+
+pub mod harness;
 
 /// The output's format id, in its header line.
 pub const FORMAT: &str = "pneuma-assistant-eval-person/0";
