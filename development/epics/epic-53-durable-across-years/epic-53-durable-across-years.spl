@@ -48,7 +48,7 @@
 (given task-folder-sync)
 (meta task-folder-sync
   (description "E53-T03 Spike sync through a shared folder")
-  (acceptance "Two synthetic machines exchange sealed per-device segments through a folder, apply erasure records before indexing anything received, join records by content hash and report conflicting claims as undecided, never letting the last write win."))
+  (acceptance "Two synthetic machines exchange the allowed sealed segments through a folder, verify them offline, deduplicate canonical records by evidence/0 id and report conflicting claims as undecided in both delivery orders. The receiver reports its last verified position before the withdrawal or erasure arrives, applies the verified event before indexing or serving the updated view, and keeps the record out of lookup and recall when the old backup is copied back in."))
 (normally r-ready-folder-sync
   (and task-folder-sync completed-durability-decision durability-spikes-approved)
   ready-folder-sync)
@@ -73,7 +73,7 @@
 (normally r-claim-53-01-reviewed (and claim-53-01-reviewed) claim-53-01-cleared)
 (normally d-durability-spike-leaks (and durability-spike-leaks) (not claim-53-01-cleared))
 (meta d-durability-spike-leaks
-  (description "A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data.")
+  (description "The timestamp service receives more than the checkpoint root, the folder exchange exceeds the scope recorded in E53-T01, the vault opens a connection, or the receiving vault serves an erased record after verifying its erasure.")
   (justification "The handoff must be reproducible at the reviewed revision."))
 (normally r-claim-53-01-remediated
   (and claim-53-01-reviewed claim-53-01-remediation-verified)

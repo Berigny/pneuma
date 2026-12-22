@@ -4,7 +4,7 @@ epic: PNEUMA-EPIC-53
 name: "Durability across years and devices"
 scope: "Explore an external timestamp for checkpoints and sync across devices without a hosted service, by the owner's decision, keeping the vault itself free of network code."
 goals:
-  - "The owner has a recorded decision on an external timestamp service and on sync before accounts, from spikes that verify offline and bring back no erased data."
+  - "The owner has a recorded decision on timestamping and sync before accounts. The synthetic folder spike verifies exchanged records offline and shows what the receiving view can serve before and after a verified withdrawal or erasure."
 governed_by:
   - "../../../docs/design.md"
   - "../../../docs/foundation.md"
@@ -19,9 +19,10 @@ entry_requirements:
 rules:
   - RULE-53-01: "The owner's decision says which external timestamp services to try, whether sync may come before accounts, and exactly what may leave the machine."
   - RULE-53-02: "A separate opt-in tool sends only a checkpoint root to the chosen service and stores the returned proof beside the checkpoint, and a verifier checks it offline. The vault and every test make no network call."
-  - RULE-53-03: "Two synthetic machines exchange sealed per-device segments through a folder, apply erasure records before indexing anything received, join records by content hash and report conflicting claims as undecided, never letting the last write win."
+  - RULE-53-03: "Two synthetic machines exchange the allowed sealed segments through a folder, verify them offline, deduplicate canonical records by evidence/0 id and report conflicting claims as undecided in both delivery orders."
+  - RULE-53-03-REPLAY: "The receiver reports its last verified position before the withdrawal or erasure arrives, applies the verified event before indexing or serving the updated view, and keeps the record out of lookup and recall when the old backup is copied back in."
   - RULE-53-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"
-    decision: "Block the handoff if this is shown. A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data."
+    decision: "Block the handoff if this is shown. The timestamp service receives more than the checkpoint root, the folder exchange exceeds the scope recorded in E53-T01, the vault opens a connection, or the receiving vault serves an erased record after verifying its erasure."
 handoff: "Give E39 the timestamp spike and E38 the sync spike, with the decision on whether E38 still waits for E35."

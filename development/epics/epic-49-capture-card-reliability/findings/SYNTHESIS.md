@@ -14,4 +14,4 @@ A fold merges two different answers, drops a turn's only capture, or the post-tu
 
 ## Review instructions
 
-Each host under test has a recorded rate of turns with exactly one stored capture whose text equals the answer, with its one-sided 95% lower bound against 95%, after folding and the post-turn check. Use scripted data in throwaway projects and publish only synthetic fixtures or permitted counts. Add each planned findings file with its implementing ticket.
+Check the original and completed-reply measures and the correction case in [E49-T04](../tickets/E49-T04-host-rerun.md). Record host coverage and apply the 95% target to the measure selected in E49-T01. Use scripted data in throwaway projects and publish only synthetic fixtures or permitted counts. Add each planned findings file with its implementing ticket.

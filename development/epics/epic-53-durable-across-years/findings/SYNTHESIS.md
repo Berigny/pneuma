@@ -8,8 +8,8 @@ The timestamp service needs a network, so it must stay a separate opt-in tool: t
 
 ## What would overturn the handoff
 
-A spike sends anything but a checkpoint root off the machine, needs the vault to open a connection, or a synced copy brings back erased data. Use the trigger in the [register](../claim-register.yaml). Preserve the finding and record subsequent retests separately.
+The timestamp service receives more than the checkpoint root, the folder exchange exceeds the scope recorded in E53-T01, the vault opens a connection, or the receiving vault serves an erased record after verifying its erasure. Use the trigger in the [register](../claim-register.yaml). Preserve the finding and record subsequent retests separately.
 
 ## Review instructions
 
-The owner has a recorded decision on an external timestamp service and on sync before accounts, from spikes that verify offline and bring back no erased data. Use scripted data in throwaway projects and publish only synthetic fixtures or permitted counts. Add each planned findings file with its implementing ticket.
+Check the owner decision on timestamping and sync before accounts, the offline verification, and the receiving view before and after the later lifecycle event in [E53-T03](../tickets/E53-T03-folder-sync.md). Use scripted data in throwaway projects and publish only synthetic fixtures or permitted counts. Add each planned findings file with its implementing ticket.

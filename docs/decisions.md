@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-22
 
+### Acceptance scope for capture, taint and folder sync
+
+The owner asked to plan the completed-reply comparison, a taint check across sessions, and folder sync building on the existing portable evidence records. The plans put the checks in [E49-T04](../development/epics/epic-49-capture-card-reliability/tickets/E49-T04-host-rerun.md), [E14-T05](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md) and [E53-T03](../development/epics/epic-53-durable-across-years/tickets/E53-T03-folder-sync.md).
+
 ### Ordinary CI triggers
 
 The owner approved running the full ordinary CI suite on pull requests and pushes to `main`. Use `gh workflow run ci.yml --ref <branch>` when a standalone branch needs CI evidence. The nightly run, manual scale runs and PR mutation checks continue on their own triggers. [CI contract](contracts/ci.md#13-the-scale-job) · [Process tiers decision](../development/epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md)

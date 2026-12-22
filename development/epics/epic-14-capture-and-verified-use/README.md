@@ -20,6 +20,7 @@ Run quoting-turns: B reaches Durable at the full score, and an unused return cha
 4. A returned hit that the reply does not use adds one to its unused count and changes no grade.
 5. B reaches Durable at the full score, and A reaches levels (3, 2, 3), 192.
 6. In `outside-read`, a web read mid-session taints the later replies only, and their quotes add nothing.
+7. In `supersede-chain`, a second session receives a tainted record and paraphrases it into a proposed supersession. The clean record stays in force.
 
 ## Reuse from earlier work
 

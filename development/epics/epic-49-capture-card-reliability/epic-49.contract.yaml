@@ -4,7 +4,7 @@ epic: PNEUMA-EPIC-49
 name: "Capture-card reliability"
 scope: "Raise the capture card's single-capture rate towards the design's 95% by making repeated calls harmless and catching answers that miss the card, measured in each host."
 goals:
-  - "Each host under test has a recorded rate of turns with exactly one stored capture whose text equals the answer, with its one-sided 95% lower bound against 95%, after folding and the post-turn check."
+  - "The host report gives the original pre-call rate, the rate selected in E49-T01 and the completed-reply rate where observed, with one-sided 95% lower bounds for measured rates and the missing observations by host."
 governed_by:
   - "../../../docs/design.md"
   - "../../../docs/foundation.md"
@@ -17,10 +17,11 @@ entry_requirements:
   - "E49-T04 requires E49-T02, E49-T03."
   - "E49-T99 requires E49-T01, E49-T02, E49-T03, E49-T04."
 rules:
-  - RULE-49-01: "The owner's decision in `docs/decisions.md` says whether a repeated call with the same session and text in one turn folds into one capture, what happens to a repeat with different text, and whether the rate counts stored captures or model calls."
+  - RULE-49-01: "The owner's decision in `docs/decisions.md` says how same-text and different-text repeats within a turn are handled and which comparison and count the 95% target uses."
   - RULE-49-02: "The probe folds repeats as decided, answering a repeat with the first capture's id, and a replay of the recorded eval's logs gives the folded rate. No fold joins different text unless the decision says so."
   - RULE-49-03: "In hosts with a post-turn hook, one check per turn finds a turn with no capture and records it as missed, or writes the displayed answer if the decision allows, never twice. Hosts without such a hook are listed as uncovered."
-  - RULE-49-04: "The 60-turn eval runs again in headless Claude Code and in Claude Desktop with the folding probe, and each host's rate and lower bound are recorded against 95%, with every miss classified."
+  - RULE-49-04: "The 60-turn eval reports the original pre-call rate and its one-sided 95% lower bound for each host, classifies misses and identifies the comparison selected in E49-T01 for the 95% target."
+  - RULE-49-04-FINAL-REPLY: "For a host with complete observations, the report gives the rate of completed turns with one stored capture whose text matches the final visible reply and its one-sided 95% lower bound. For incomplete host coverage it gives the missing count. The correction case detects a stale pre-call capture."
   - RULE-49-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"

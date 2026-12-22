@@ -93,7 +93,7 @@
 (given task-model-written-records)
 (meta task-model-written-records
   (description "E14-T05 F8.3 Model-written records, place claims, moves, retractions, standing and taint")
-  (acceptance "supersede-chain passes. A place correction leaves the turn's id and bytes unchanged (MVP (j)). A move of several records is one batch with one event per record. The write side of MVP (b) and (w)."))
+  (acceptance "supersede-chain passes. A place correction leaves the turn's id and bytes unchanged (MVP (j)). A move of several records is one batch with one event per record. The write side of MVP (b) and (w), including a paraphrased supersession after receipt of a tainted record in a second session."))
 (normally r-ready-model-written-records
   (and task-model-written-records epic-07-handoff-accepted completed-verified-use)
   ready-model-written-records)

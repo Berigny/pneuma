@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 
 [[claim]]
 id = "rule-49-01"
-says = "The owner's decision in `docs/decisions.md` says whether a repeated call with the same session and text in one turn folds into one capture, what happens to a repeat with different text, and whether the rate counts stored captures or model calls."
+says = "The owner's decision in `docs/decisions.md` says how same-text and different-text repeats within a turn are handled and which comparison and count the 95% target uses."
 artifacts = [
   { path = "docs/decisions.md" }
 ]
@@ -25,12 +25,12 @@ artifacts = [
 
 ## Tasks
 
-1. Put E19-T04's eight misses and the folded counts to the owner.
+1. Put E19-T04's eight misses and the folded counts to the owner. Show the original pre-call comparison and the proposed completed-reply measure in E49-T04 when asking which rate carries the 95% target.
 2. Record the decision, and assert `capture-fold-approved` once it is in `docs/decisions.md`.
 
 ## Acceptance criteria
 
-- [ ] RULE-49-01. The owner's decision in `docs/decisions.md` says whether a repeated call with the same session and text in one turn folds into one capture, what happens to a repeat with different text, and whether the rate counts stored captures or model calls.
+- [ ] RULE-49-01. The owner's decision in `docs/decisions.md` says how same-text and different-text repeats within a turn are handled and which comparison and count the 95% target uses.
 
 ## Verification
 
