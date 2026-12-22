@@ -61,7 +61,7 @@ pub use idem::{
     idem_key, idem_message, Delivery, IdemParts, IDEM_LABEL, MIN_ID_KEY, WITNESS_HASH_LEN,
 };
 pub use kind::{ActorKind, AtForm, ContentForm, Kind, PrevForm, SubjectType};
-pub use log::{FactLog, LogItem, MemFactLog};
+pub use log::{FactLog, LogItem, MemFactLog, ReadItem};
 pub use pneuma_evidence::time::Timestamp;
 pub use record::{seal, to_object, Actor, Content, Record, RecordId, Subject};
 pub use stamp::{Conclusion, RuleSetRef, RunStamp};

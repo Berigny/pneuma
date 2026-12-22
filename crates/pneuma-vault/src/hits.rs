@@ -63,7 +63,10 @@ impl Hits {
     /// Its seq and log are in that hash, so the next link, or the head's
     /// entry hash for the last entry, checks them. At the first link that
     /// fails, both its entries and every later one are unverified.
-    pub(crate) fn push(&mut self, seq: u64, entry: Option<&Entry>, log_id: &str) {
+    /// `hash` is the entry's own [`Entry::hash`], which the reader works
+    /// out with the rest of the line.
+    pub(crate) fn push(&mut self, seq: u64, entry: Option<(&Entry, String)>, log_id: &str) {
+        let (entry, hash) = entry.unzip();
         let size = self.check.checkpoint.unwrap_or(0);
         let verdict = if seq <= size {
             self.check.root
@@ -79,7 +82,7 @@ impl Hits {
             self.check.broken.is_none()
         };
         self.verdicts.insert(seq, verdict);
-        self.tip = entry.map(Entry::hash);
+        self.tip = hash;
         if let Some(e) = entry.filter(|e| e.kind == Kind::Object) {
             self.objects.insert(e.reference.clone(), seq);
         }

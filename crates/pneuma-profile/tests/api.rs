@@ -17,8 +17,8 @@ use pneuma_evidence::json;
 use pneuma_evidence::time;
 use pneuma_profile::{
     period_of, seal, Actor, ActorKind, AtForm, Conclusion, Content, ContentForm, Data, FactLog,
-    Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, RecordId,
-    RuleSetRef, RunStamp, Seq, SubjectType, Timestamp, ENGINE,
+    Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, ReadItem,
+    RecordId, RuleSetRef, RunStamp, Seq, SubjectType, Timestamp, ENGINE,
 };
 use serde_json::Value;
 
@@ -663,6 +663,56 @@ fn a_log_refuses_an_item_out_of_order_twice_or_not_its_own_and_stays_as_it_was()
     log.push(same.clone()).unwrap();
     assert_eq!(log.by_id(&same.id), Some(&same));
     assert_eq!(log.upto(Seq(6)).len(), 2);
+}
+
+#[test]
+fn a_read_item_is_refused_and_taken_as_push_refuses_and_takes_it() {
+    let first = [
+        item(5, "2026-12-07T09:15:01.000Z", "O1-setting"),
+        item(6, "2026-12-07T09:15:02.000Z", "O1-turn"),
+    ];
+    let later = "2026-12-07T09:15:03.000Z";
+    let mut wrong = item(7, later, "O1-grade");
+    wrong.id = seal(&record_named("O1-error")).unwrap().0;
+    let mut unsealed = item(7, later, "O1-grade");
+    unsealed.record.at = "2026-02-30T00:00:00.000Z".into();
+    let mut taken = vec![
+        item(7, later, "O1-grade"),
+        item(7, "2026-12-07T09:15:02.000Z", "O1-grade"),
+    ];
+    taken.extend((0..=6).map(|seq| item(seq, later, "O1-grade")));
+    taken.extend([
+        item(7, "2026-12-07T09:15:01.999Z", "O1-grade"),
+        item(7, later, "O1-setting"),
+        wrong.clone(),
+        unsealed.clone(),
+    ]);
+    for next in taken {
+        let mut pushed = log_of(&first);
+        let mut read = log_of(&first);
+        let by_push = pushed.push(next.clone());
+        match ReadItem::new(next.clone()) {
+            Ok(checked) => {
+                assert_eq!(checked.item(), &next);
+                assert_eq!(read.push_read(checked), by_push);
+            }
+            // Only an item whose record is not its id's is given back,
+            // whole; push refuses it too.
+            Err(back) => {
+                assert_eq!(*back, next);
+                assert!(matches!(
+                    by_push,
+                    Err(ProfileError::IdMismatch { .. } | ProfileError::Object(_))
+                ));
+            }
+        }
+        assert_eq!(read.items(), pushed.items());
+        for item in pushed.items() {
+            assert_eq!(read.by_id(&item.id), Some(item));
+        }
+    }
+    assert!(ReadItem::new(wrong).is_err());
+    assert!(ReadItem::new(unsealed).is_err());
 }
 
 #[test]

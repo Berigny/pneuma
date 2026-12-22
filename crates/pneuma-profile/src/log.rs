@@ -4,11 +4,12 @@
 
 use std::collections::BTreeMap;
 
+use pneuma_evidence::object::compute_id;
 use pneuma_evidence::time::Timestamp;
 
 use crate::clock::{instant, Seq};
 use crate::error::ProfileError;
-use crate::record::{seal, Record, RecordId};
+use crate::record::{seal, to_object, Record, RecordId};
 
 /// One record of the log: CER's seq and `received_at`, the id `seal`
 /// gives, and the record as `check_profile` returns it.
@@ -35,6 +36,37 @@ impl LogItem {
             id,
             record,
         })
+    }
+}
+
+/// An item whose record's object hashes to its id, for a reader of
+/// stored objects such as the vault's open. That reader has already passed
+/// the stored object through `pneuma_evidence::object::check` and
+/// [`check_profile`] and taken the record from it; the record's object
+/// hashing to the same id then shows it is that object, which passed the
+/// checks [`seal`] repeats. So making one hashes the record's object once,
+/// where [`MemFactLog::push`] seals it, and can be done for many items at
+/// once before they are pushed in order. A record whose object would fail
+/// those checks is the reader's to refuse before this.
+///
+/// [`check_profile`]: crate::check_profile
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReadItem(LogItem);
+
+impl ReadItem {
+    /// The item, or, when its record's object does not hash to its id,
+    /// the item given back, which [`MemFactLog::push`] would refuse with
+    /// [`ProfileError::IdMismatch`].
+    pub fn new(item: LogItem) -> Result<ReadItem, Box<LogItem>> {
+        if compute_id(&to_object(&item.record)) != item.id.as_str() {
+            return Err(Box::new(item));
+        }
+        Ok(ReadItem(item))
+    }
+
+    /// The item.
+    pub fn item(&self) -> &LogItem {
+        &self.0
     }
 }
 
@@ -66,6 +98,29 @@ impl MemFactLog {
     /// second or more carries as it does for [`crate::period_of`]), an id
     /// the log already holds, or an id that is not the record's own.
     pub fn push(&mut self, item: LogItem) -> Result<(), ProfileError> {
+        self.admit(&item)?;
+        if seal(&item.record)?.0 != item.id {
+            return Err(ProfileError::IdMismatch { seq: item.seq });
+        }
+        self.ids.insert(item.id.clone(), self.items.len());
+        self.items.push(item);
+        Ok(())
+    }
+
+    /// Appends an item read from a stored object, refused as [`Self::push`]
+    /// refuses for the seq, the time and an id already held. Its id was
+    /// checked when the [`ReadItem`] was made.
+    pub fn push_read(&mut self, item: ReadItem) -> Result<(), ProfileError> {
+        let ReadItem(item) = item;
+        self.admit(&item)?;
+        self.ids.insert(item.id.clone(), self.items.len());
+        self.items.push(item);
+        Ok(())
+    }
+
+    /// The refusals [`Self::push`] and [`Self::push_read`] share: the seq,
+    /// the time and the id already held.
+    fn admit(&self, item: &LogItem) -> Result<(), ProfileError> {
         if let Some(last) = self.items.last() {
             if item.seq <= last.seq {
                 return Err(ProfileError::SeqNotAfter {
@@ -78,13 +133,10 @@ impl MemFactLog {
             }
         }
         if self.ids.contains_key(&item.id) {
-            return Err(ProfileError::DuplicateId { id: item.id });
+            return Err(ProfileError::DuplicateId {
+                id: item.id.clone(),
+            });
         }
-        if seal(&item.record)?.0 != item.id {
-            return Err(ProfileError::IdMismatch { seq: item.seq });
-        }
-        self.ids.insert(item.id.clone(), self.items.len());
-        self.items.push(item);
         Ok(())
     }
 

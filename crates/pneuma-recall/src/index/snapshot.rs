@@ -4,7 +4,9 @@ use pneuma_decide::Shipped;
 use pneuma_profile::{FactLog, RecordId, Seq};
 use pneuma_vault::{Key, Ledger, Vault, VaultError};
 
-use super::{document, header, ExactIndex, Scope, TextSource};
+use std::collections::BTreeMap;
+
+use super::{document, header, ExactIndex, Held, Scope, TextSource};
 use crate::{RecallError, TermId};
 
 /// Where a vault's usable exact index came from.
@@ -64,12 +66,16 @@ impl ExactIndex {
             .strip_prefix(&header(seq))?;
         let mut ix = Self::new(key);
         ix.seq = seq;
+        let mut terms = Vec::new();
         for row in rows.split_terminator('\n') {
             match row.split_once(' ')? {
-                ("doc", fields) if ix.postings.is_empty() => ix.decode_doc(fields, log)?,
-                ("term", fields) => ix.decode_posting(fields)?,
+                ("doc", fields) if terms.is_empty() => ix.decode_doc(fields, log)?,
+                ("term", fields) => terms.push(fields),
                 _ => return None,
             }
+        }
+        for (scope, term, handles) in read_postings(&ix.docs, &terms)? {
+            ix.take_posting(scope, term, handles)?;
         }
         Some(ix)
     }
@@ -99,13 +105,9 @@ impl ExactIndex {
         Some(())
     }
 
-    fn decode_posting(&mut self, fields: &str) -> Option<()> {
-        let mut fields = fields.split(' ');
-        let scope = Scope {
-            client: fields.next()?.to_string(),
-            scope: fields.next()?.to_string(),
-        };
-        let term = TermId::from_hex(fields.next()?)?;
+    /// Take one decoded posting row, in the bytes' order: scopes do not
+    /// go back, and within a scope each term follows the last.
+    fn take_posting(&mut self, scope: Scope, term: TermId, handles: Vec<usize>) -> Option<()> {
         if self
             .postings
             .last_key_value()
@@ -113,23 +115,10 @@ impl ExactIndex {
         {
             return None;
         }
-        let mut last: Option<RecordId> = None;
-        let mut handles = Vec::new();
-        for field in fields {
-            let id = RecordId::parse(field)?;
-            let held = self.docs.get(&id)?;
-            if held.doc.scope != scope || last.as_ref().is_some_and(|last| last >= &id) {
-                return None;
-            }
-            handles.push(held.handle);
-            last = Some(id);
-        }
-        handles.sort_unstable();
         let terms = self.postings.entry(scope).or_default();
-        if handles.is_empty()
-            || terms
-                .last_key_value()
-                .is_some_and(|(last, _)| last >= &term)
+        if terms
+            .last_key_value()
+            .is_some_and(|(last, _)| last >= &term)
         {
             return None;
         }
@@ -137,6 +126,73 @@ impl ExactIndex {
         Some(())
     }
 }
+
+/// One posting row and its handles.
+type Posting = (Scope, TermId, Vec<usize>);
+
+/// Decode the posting rows against the held documents. Each row depends
+/// on the documents and itself alone, so the rows are split across the
+/// machine's cores; they come back in the bytes' order, and any row that
+/// does not decode refuses the whole snapshot, as one thread would.
+fn read_postings(docs: &BTreeMap<RecordId, Held>, rows: &[&str]) -> Option<Vec<Posting>> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    std::thread::scope(|scope| {
+        let readers: Vec<_> = rows
+            .chunks(part_len(rows.len(), cores))
+            .map(|part| {
+                scope.spawn(move || {
+                    part.iter()
+                        .map(|row| read_posting(docs, row))
+                        .collect::<Option<Vec<_>>>()
+                })
+            })
+            .collect();
+        let mut postings = Vec::with_capacity(rows.len());
+        for reader in readers {
+            match reader.join() {
+                Ok(read) => postings.extend(read?),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        Some(postings)
+    })
+}
+
+/// One posting row: its scope, its term, and the handles of its ids,
+/// which must be held documents of that scope in strictly rising order.
+fn read_posting(docs: &BTreeMap<RecordId, Held>, fields: &str) -> Option<Posting> {
+    let mut fields = fields.split(' ');
+    let scope = Scope {
+        client: fields.next()?.to_string(),
+        scope: fields.next()?.to_string(),
+    };
+    let term = TermId::from_hex(fields.next()?)?;
+    let mut last: Option<RecordId> = None;
+    let mut handles = Vec::new();
+    for field in fields {
+        let id = RecordId::parse(field)?;
+        let held = docs.get(&id)?;
+        if held.doc.scope != scope || last.as_ref().is_some_and(|last| last >= &id) {
+            return None;
+        }
+        handles.push(held.handle);
+        last = Some(id);
+    }
+    if handles.is_empty() {
+        return None;
+    }
+    handles.sort_unstable();
+    Some((scope, term, handles))
+}
+
+/// How many rows each reader takes: the rows shared as evenly as can be
+/// among the cores, at most [`MAX_READERS`] of them, and at least one.
+fn part_len(rows: usize, cores: usize) -> usize {
+    rows.div_ceil(cores.clamp(1, MAX_READERS)).max(1)
+}
+
+/// The most threads that decode one snapshot's posting rows.
+const MAX_READERS: usize = 8;
 
 fn rule_hashes(shipped: &Shipped) -> [&str; 6] {
     shipped.sets().map(|set| set.hash())
@@ -299,6 +355,16 @@ mod tests {
             .expect("the canonical bytes decode");
         loaded.shrink();
         assert!(tight(&loaded));
+    }
+
+    #[test]
+    fn posting_rows_are_shared_among_at_most_eight_readers_of_at_least_one_row() {
+        assert_eq!(super::part_len(1000, 4), 250);
+        assert_eq!(super::part_len(10, 4), 3);
+        assert_eq!(super::part_len(1000, 64), 125);
+        assert_eq!(super::part_len(5, 0), 5);
+        assert_eq!(super::part_len(3, 16), 1);
+        assert_eq!(super::part_len(0, 4), 1);
     }
 
     #[test]

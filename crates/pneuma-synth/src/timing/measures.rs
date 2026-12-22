@@ -141,8 +141,10 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
     let mut loaded = Vec::new();
     let mut rebuilt = Vec::new();
     let mut refused = Vec::new();
+    let mut peaks = Vec::new();
     for _ in 0..runs {
         let plan = plan.clone();
+        let before = reset_peak();
         let t = Instant::now();
         let opened = Bench::open(root, plan);
         let index = match &opened {
@@ -151,6 +153,11 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
             Err(e) => Err(e.to_string()),
         };
         let took = micros(t.elapsed());
+        if let (Ok(OpenedIndex::Loaded(_)), Some(before), Some(peak)) =
+            (&index, before, peak_resident())
+        {
+            peaks.push((peak, peak.saturating_sub(before)));
+        }
         match index {
             Ok(OpenedIndex::Loaded(_)) => loaded.push(took),
             Ok(OpenedIndex::Rebuilt(_)) => rebuilt.push(took),
@@ -162,7 +169,37 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
     load["complete"] = json!(runs > 0 && rebuilt.is_empty() && refused.is_empty());
     load["rebuilt"] = Summary::of(rebuilt).to_value();
     load["refused"] = json!(refused);
+    // Report only: the most resident memory any load reached, and the most
+    // it added to what the process held before the vault's open.
+    if let (Some(peak), Some(added)) = (
+        peaks.iter().map(|p| p.0).max(),
+        peaks.iter().map(|p| p.1).max(),
+    ) {
+        load["peak_resident_bytes"] = json!(peak.to_string());
+        load["peak_added_bytes"] = json!(added.to_string());
+    }
     load
+}
+
+/// Reset this process's peak resident memory to what it holds now, and
+/// give that: Linux's `/proc/self/clear_refs` with `5`, then `VmRSS`.
+/// None where there is no such file, so no load's peak is reported.
+fn reset_peak() -> Option<u64> {
+    std::fs::write("/proc/self/clear_refs", "5").ok()?;
+    status_kib("VmRSS:").map(|k| k * 1024)
+}
+
+/// This process's peak resident memory since the last reset: `VmHWM`.
+fn peak_resident() -> Option<u64> {
+    status_kib("VmHWM:").map(|k| k * 1024)
+}
+
+/// A field of `/proc/self/status` given in KiB.
+fn status_kib(field: &str) -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    s.lines()
+        .find_map(|l| l.strip_prefix(field))
+        .and_then(|r| r.trim().trim_end_matches("kB").trim().parse().ok())
 }
 
 #[cfg(test)]
@@ -171,7 +208,7 @@ mod snapshot_tests {
     use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
     use crate::texts::VaultTexts;
     use pneuma_recall::{recall, Caller, ExactIndex, OpenedIndex, Reply};
-    use serde_json::json;
+    use serde_json::{json, Value};
 
     fn built() -> (tempfile::TempDir, Args) {
         let dir = tempfile::tempdir().expect("a scratch vault");
@@ -278,6 +315,21 @@ mod snapshot_tests {
         assert_eq!(result["load"]["samples"], "1", "{}", result["load"]);
         assert_eq!(result["load"]["requested_samples"], "1");
         assert_eq!(result["load"]["complete"], true);
+        // Linux reports the load's peak memory; elsewhere it is left out.
+        let load = &result["load"];
+        let peak = |key: &str| load.get(key).and_then(Value::as_str).map(str::parse::<u64>);
+        if cfg!(target_os = "linux") {
+            let (Some(Ok(peak)), Some(Ok(added))) =
+                (peak("peak_resident_bytes"), peak("peak_added_bytes"))
+            else {
+                panic!("a Linux load reports its peak: {load}");
+            };
+            // The process held the test harness, at least a MiB, before.
+            assert!(added > 0 && peak - added >= 1 << 20, "{load}");
+        } else {
+            assert_eq!(peak("peak_resident_bytes"), None);
+            assert_eq!(peak("peak_added_bytes"), None);
+        }
     }
 
     #[test]

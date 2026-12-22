@@ -390,6 +390,8 @@ A crash between a blob's sync and `commit` leaves an orphan blob and no row, sin
 
 `Vault::facts()` is a `pneuma_profile::MemFactLog`, which is a `FactLog`, held in memory: every pneuma record the log holds, by seq, with its entry's `received_at`. The vault reads every line at start-up and the new lines after each batch it writes, in chunks of 1024 (reading 24). A line gives a record when its entry parses, its object row is there, CER's object check accepts the stored bytes with the entry's ref as their id, and the profile check accepts the object. So CER's own objects (the genesis's and checkpoints') are not in it, and an object whose stored bytes are edited is left out (reading 25). Tombstones (`pneuma/erasure@1`) are read on the way, for blob states.
 
+Each line's reading depends on that line alone: parsing its entry and hashing it for the chain, CER's object check, the profile check, and hashing the record's object against its id for the fact log. So the lines of a chunk are read on up to eight threads, as many as the machine has cores, and their readings are then applied one by one in log order: the chain's verdicts, tombstones, the map's blob rows and the fact log, exactly as a single thread would (E48-T03). The fact log takes each record through `MemFactLog::push_read` with a `ReadItem`, whose id is checked by hashing the record's object once. `MemFactLog::push` seals the record again, which repeats CER's object check and the profile check that the line's reading has already passed.
+
 `Vault::term_key()` is the key file's term key, the one key the vault lends out: recall keys its term ids with it ([recall.md](recall.md), section 1.3), and nothing writes it anywhere (F4.5).
 
 ### 10.2 Blob states
