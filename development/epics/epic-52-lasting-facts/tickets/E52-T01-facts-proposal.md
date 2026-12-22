@@ -45,3 +45,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Proposal written, waiting on the owner (2026-12-22).** [Finding 01](../findings/01-proposal.md) accounts for all 695 of the first run's misses at `74e9b75`, routes each finding to a prototype, a ticket or a decision, proposes a new prototype, E52-T08 (prompt pairs), from the owner's direction that a prompt and its reply need a direct relationship and the prompt is minted too, and asks six questions. Not closed: the owner's answers go in `docs/decisions.md` first.
