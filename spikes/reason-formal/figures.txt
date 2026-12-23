@@ -1,0 +1,48 @@
+solver z3=5.5.0 z3-solver=5.5.0.0
+vectors conformance.json cases=87 in-part=63 agree=63 one-answer=63 the-same-from-the-instances-the-facts-leave=63 left-out-other-engine=6 left-out-refused=10 left-out-limit=6 left-out-removal=2
+vectors conformance.json the-model-counts concluded=61 fixed-conflict=2 with-a-record=14 stages-1=42 stages-2=18 stages-3=0 candidates-held=97 candidates-overturned=11 candidates-blocked=2 candidates-outranked=15 candidates-undecided=33 candidates-reading-a-built-in=2 records=16 records-at-a-key-that-holds-an-atom=0 with-such-a-record=0
+vectors random.json cases=2000 in-part=1899 agree=1899 one-answer=1899 the-same-from-the-instances-the-facts-leave=1899 left-out-other-engine=0 left-out-refused=0 left-out-limit=101 left-out-removal=0
+vectors random.json the-model-counts concluded=1851 fixed-conflict=48 with-a-record=165 stages-1=941 stages-2=802 stages-3=108 candidates-held=9381 candidates-overturned=2137 candidates-blocked=504 candidates-outranked=527 candidates-undecided=1019 candidates-reading-a-built-in=92 records=268 records-at-a-key-that-holds-an-atom=1 with-such-a-record=1
+fresh as-r1 seed=20261224-formal sets=20000 compared=20000 agree=20000 one-answer=20000 run-from-every-instance=2000 left-out-limit=0 drawn-again=0
+fresh as-r1 the-model-counts concluded=19528 fixed-conflict=472 with-a-record=1698 records=3104 stages-1=10001 stages-2=8432 stages-3=1095 stages-4=0 candidates-held=101350 candidates-overturned=22331 candidates-blocked=5822 candidates-outranked=5152 candidates-undecided=11366 candidates-reading-a-built-in=772 overturn-conditions-reading-a-built-in=0 records-at-a-key-that-holds-an-atom=41 with-such-a-record=32
+fresh own seed=20261224-formal sets=10000 compared=10000 agree=10000 one-answer=10000 run-from-every-instance=1000 left-out-limit=0 drawn-again=0
+fresh own the-model-counts concluded=9443 fixed-conflict=557 with-a-record=1758 records=2744 stages-1=3832 stages-2=4566 stages-3=1010 stages-4=35 candidates-held=95442 candidates-overturned=20162 candidates-blocked=8200 candidates-outranked=6363 candidates-undecided=15028 candidates-reading-a-built-in=847 overturn-conditions-reading-a-built-in=534 records-at-a-key-that-holds-an-atom=134 with-such-a-record=98
+every-set-of-facts conformance.json sets=42 proved=42 given-atoms=888 most-given-atoms=256 instances=1008 can-leave-a-key-undecided=12 can-end-in-fixed-conflict=2
+every-set-of-facts random.json sets=2000 proved=2000 given-atoms=24951 most-given-atoms=45 instances=123101 can-leave-a-key-undecided=547 can-end-in-fixed-conflict=119 left-a-key-undecided-on-its-own-facts=165 ended-in-fixed-conflict-on-its-own-facts=48
+shipped place cases=45 agree=45 one-answer=45 proved-over=45 proved=45 too-large-to-prove-over=0 most-given-atoms=360 can-leave-a-key-undecided=45 can-end-in-fixed-conflict=0
+shipped evidence cases=53 agree=53 one-answer=53 proved-over=53 proved=53 too-large-to-prove-over=0 most-given-atoms=792 can-leave-a-key-undecided=0 can-end-in-fixed-conflict=0
+shipped standing cases=27 agree=27 one-answer=27 proved-over=27 proved=27 too-large-to-prove-over=0 most-given-atoms=60 can-leave-a-key-undecided=0 can-end-in-fixed-conflict=0
+shipped recall cases=51 agree=51 one-answer=51 proved-over=51 proved=51 too-large-to-prove-over=0 most-given-atoms=83 can-leave-a-key-undecided=0 can-end-in-fixed-conflict=0
+shipped links cases=42 agree=42 one-answer=42 proved-over=42 proved=42 too-large-to-prove-over=0 most-given-atoms=152 can-leave-a-key-undecided=0 can-end-in-fixed-conflict=0
+embed bound given=3 derived=6 rules=6 insts=8 overturns=2 cells=3 stages=3
+embed conformance.json concluded=61 fit=54 agree=54
+embed random.json concluded=1851 fit=836 agree=836
+bounded bound given=3 derived=6 rules=6 insts=8 overturns=2 cells=3 stages=3
+bounded no-two-held-atoms-conflict proved
+bounded a-head-with-an-unbeaten-rival-is-not-held proved
+bounded an-undecided-head-is-in-a-record proved
+bounded no-rival-of-an-undecided-head-is-held proved
+bounded an-undecided-or-outranked-head-is-not-held proved
+bounded a-candidate-reads-only-held-atoms-and-undecided-keys proved
+bounded a-refused-candidate-names-what-refused-it proved
+bounded a-functional-key-with-a-record-holds-nothing proved
+bounded nothing-held-rests-on-an-atom-that-is-not-held proved
+bounded no-conflict-is-dropped proved
+bounded bound-for-two-runs given=2 derived=5 rules=4 insts=5 overturns=1 cells=2 stages=3
+bounded one-answer proved
+bounded a-new-pair-keeps-what-was-held-where-a-stage-reads-as-it-did proved
+bounded a-new-pair-keeps-what-was-held-where-a-stage-keeps-its-survivors proved
+search bound given=2 derived=4 rules=4 insts=5 overturns=1 cells=2 stages=3
+search a-new-pair-turns-a-held-atom-undecided found instances=4
+search the-same-candidates-are-not-enough found instances=3
+search a-new-pair-turns-a-held-atom-undecided-among-the-same-candidates found instances=4
+search a-pair-key-with-a-record-holds-an-atom found instances=3
+search a-key-can-be-undecided-and-a-later-stage-reads-it found instances=3
+search without-the-cycle-lint-two-held-atoms-conflict found instances=2
+search the-place-set-leaves-a-key-undecided found candidates=2
+found a-new-pair-turns-a-held-atom-undecided instances=4 the-reference-and-the-model-agree-and-show-it=yes
+found the-same-candidates-are-not-enough instances=3 the-reference-and-the-model-agree-and-show-it=yes
+found a-new-pair-turns-a-held-atom-undecided-among-the-same-candidates instances=4 the-reference-and-the-model-agree-and-show-it=yes
+found a-pair-key-with-a-record-holds-an-atom instances=3 the-reference-and-the-model-agree-and-show-it=yes
+found a-key-can-be-undecided-and-a-later-stage-reads-it instances=3 the-reference-and-the-model-agree-and-show-it=yes
+found the-place-set-leaves-a-key-undecided instances=2 the-reference-and-the-model-agree-and-show-it=yes
