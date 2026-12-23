@@ -202,13 +202,18 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
             Err(e) => Err(e.to_string()),
         };
         let took = micros(t.elapsed());
-        if let (Ok(OpenedIndex::Loaded(_)), Some(before), Some(peak)) =
-            (&index, before, peak_resident())
-        {
-            peaks.push((peak, peak.saturating_sub(before)));
-            // The vault and the index are still held here.
-            if let Some(now) = resident_now() {
-                held.push(now.saturating_sub(before));
+        if let (Ok(OpenedIndex::Loaded(_)), Some(before)) = (&index, before) {
+            // The vault and the index are still held here. What is held
+            // is read before the peak, so that memory another thread takes
+            // between the two readings counts toward the peak. The kernel
+            // keeps both counts approximately, so the lesser of the two is
+            // taken: a load holds no more than its peak.
+            let now = resident_now();
+            if let Some(peak) = peak_resident() {
+                peaks.push((peak, peak.saturating_sub(before)));
+                if let Some(now) = now {
+                    held.push(now.min(peak).saturating_sub(before));
+                }
             }
         }
         match index {

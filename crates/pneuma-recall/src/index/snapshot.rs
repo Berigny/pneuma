@@ -2,9 +2,7 @@
 
 use pneuma_decide::Shipped;
 use pneuma_profile::{FactLog, RecordId, Seq};
-use pneuma_vault::{Key, Ledger, Vault, VaultError};
-
-use std::collections::BTreeMap;
+use pneuma_vault::{Key, Ledger, Opened, Vault, VaultError, PIECE_LEN};
 
 use super::{document, header, ExactIndex, Scope, TextSource, SAVED_FORMAT};
 use crate::{RecallError, TermId};
@@ -36,6 +34,10 @@ impl ExactIndex {
     /// Load an index from a vault after its normal open-time check. A
     /// stale, missing, unauthenticated or malformed snapshot rebuilds on
     /// an intact vault. A damaged log refuses both paths.
+    ///
+    /// The snapshot is read a piece at a time (vault contract section
+    /// 11.4) and decoded [`BATCH_PIECES`] pieces at a time, so neither
+    /// its sealed bytes nor its opened ones are ever held whole.
     pub fn open_snapshot<L: Ledger>(
         vault: &Vault<L>,
         shipped: &Shipped,
@@ -43,8 +45,10 @@ impl ExactIndex {
     ) -> Result<OpenedIndex, RecallError> {
         let facts = vault.facts();
         let last = facts.items().last().map_or(Seq(0), |item| item.seq);
-        if let Some(bytes) = vault.open_index_snapshot(&rule_hashes(shipped))? {
-            if let Some(mut index) = Self::decode(&bytes, last, vault.term_key(), facts) {
+        if let Some(mut pieces) = vault.open_index_pieces(&rule_hashes(shipped))? {
+            let mut next = || pieces.next_piece().ok();
+            let read = Self::decode_pieces(&mut next, BATCH_LEN, last, vault.term_key(), facts);
+            if let Some(mut index) = read {
                 index.shrink();
                 return Ok(OpenedIndex::Loaded(index));
             }
@@ -57,40 +61,69 @@ impl ExactIndex {
         )?))
     }
 
-    /// Read the saved form (contract section 2.3a). Any other format id,
-    /// the text form's included, is not this form and gives nothing, so
-    /// the caller rebuilds.
-    fn decode(bytes: &[u8], seq: Seq, key: &Key, log: &dyn FactLog) -> Option<Self> {
-        if !bytes.ends_with(b"\n") {
-            return None;
-        }
-        let rows = std::str::from_utf8(bytes)
-            .ok()?
-            .strip_prefix(&header(SAVED_FORMAT, seq))?;
-        let mut ix = Self::new(key);
-        ix.seq = seq;
-        let mut scopes = Vec::new();
-        let mut terms = Vec::new();
-        for row in rows.split_terminator('\n') {
-            match row.split_once(' ')? {
-                ("doc", fields) if scopes.is_empty() => ix.decode_doc(fields, log)?,
-                ("scope", fields) => {
-                    let (client, scope) = fields.split_once(' ')?;
-                    scopes.push(Scope {
-                        client: client.to_string(),
-                        scope: scope.to_string(),
-                    });
-                }
-                // A row stands under the last scope line before it.
-                ("term", fields) => terms.push((scopes.len().checked_sub(1)?, fields)),
-                _ => return None,
+    /// Read the saved form (contract section 2.3a) as its pieces arrive.
+    /// `next` gives the next piece, `Some(None)` after the last, and
+    /// `None` when a piece is refused. Pieces are gathered until they
+    /// hold `batch` bytes, then their whole lines are decoded and let go.
+    ///
+    /// Any other format id, the text form's included, is not this form.
+    /// That, a refused piece or a line that does not decode gives nothing,
+    /// whatever was read before it, so the caller rebuilds.
+    fn decode_pieces<P: std::ops::Deref<Target = Vec<u8>>>(
+        next: &mut dyn FnMut() -> Option<Option<P>>,
+        batch: usize,
+        seq: Seq,
+        key: &Key,
+        log: &dyn FactLog,
+    ) -> Option<Self> {
+        let mut reading = Reading::new(key, seq);
+        let mut held = Opened::default();
+        loop {
+            let piece = next()?;
+            let ended = piece.is_none();
+            if let Some(piece) = piece {
+                held.extend_from_slice(&piece);
+            }
+            let whole = due(&held, batch, ended);
+            reading.take(&held[..whole], log)?;
+            held.drain(..whole);
+            if ended {
+                // The form ends with a line end.
+                return held.is_empty().then(|| reading.finish()).flatten();
             }
         }
-        // Records were held in id order, so a record's place is its handle.
-        let places: Vec<&Scope> = ix.docs.values().map(|held| &held.doc.scope).collect();
-        let read = read_postings(&places, &scopes, &terms)?;
-        ix.postings = take_postings(scopes, read)?;
-        Some(ix)
+    }
+
+    /// The saved form held whole, read through every size of piece and of
+    /// batch a test names: each must give the same answer.
+    #[cfg(test)]
+    fn decode(bytes: &[u8], seq: Seq, key: &Key, log: &dyn FactLog) -> Option<Self> {
+        let read = |piece: usize, batch: usize| {
+            let mut pieces = bytes.chunks(piece).map(<[u8]>::to_vec);
+            let mut next = || Some(pieces.next().map(Box::new));
+            Self::decode_pieces(&mut next, batch, seq, key, log)
+        };
+        let whole = read(bytes.len().max(1), usize::MAX);
+        for (piece, batch) in [
+            (1, 1),
+            (7, 1),
+            (7, 64),
+            (64, 200),
+            (1000, 1),
+            (5, usize::MAX),
+        ] {
+            let cut = read(piece, batch);
+            assert_eq!(
+                cut.as_ref().map(Self::bytes),
+                whole.as_ref().map(Self::bytes),
+                "pieces of {piece} in batches of {batch}"
+            );
+            assert_eq!(
+                cut.as_ref().map(|ix| &ix.postings),
+                whole.as_ref().map(|ix| &ix.postings)
+            );
+        }
+        whole
     }
 
     fn decode_doc(&mut self, fields: &str, log: &dyn FactLog) -> Option<()> {
@@ -123,34 +156,133 @@ impl ExactIndex {
 /// term and its handles.
 type Posting = (usize, TermId, Vec<usize>);
 
-/// The postings of decoded rows, in the bytes' order: each scope after
-/// the one before it and with at least one row, and within a scope each
-/// term after the last. Each scope's rows are built into its map at once.
-fn take_postings(
-    scopes: Vec<Scope>,
-    rows: Vec<Posting>,
-) -> Option<BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>> {
-    if scopes.windows(2).any(|w| w[0] >= w[1]) {
-        return None;
+/// The pieces of a snapshot a load holds opened at once before it decodes
+/// them: 4 MiB of the saved form.
+pub const BATCH_PIECES: usize = 64;
+
+/// The bytes those pieces hold.
+const BATCH_LEN: usize = BATCH_PIECES * PIECE_LEN;
+
+/// How many of the bytes held are decoded now: none until they reach
+/// `batch` or the snapshot has ended, and then the whole lines only, since
+/// a line cut by a piece's end waits for the rest of it.
+fn due(held: &[u8], batch: usize, ended: bool) -> usize {
+    if !ended && held.len() < batch {
+        return 0;
     }
-    let mut postings = BTreeMap::new();
-    let mut rows = rows.into_iter().peekable();
-    for (at, scope) in scopes.into_iter().enumerate() {
-        let mut run: Vec<(TermId, Vec<usize>)> = Vec::new();
-        while rows.peek().is_some_and(|(under, _, _)| *under == at) {
-            let (_, term, handles) = rows.next()?;
-            if run.last().is_some_and(|(last, _)| *last >= term) {
-                return None;
-            }
-            run.push((term, handles));
+    held.iter()
+        .rposition(|b| *b == b'\n')
+        .map_or(0, |at| at + 1)
+}
+
+/// The rows of one scope: each term and its handles, in the bytes' order.
+type Rows = Vec<(TermId, Vec<usize>)>;
+
+/// A saved form part read: the index so far, and where its lines stand.
+struct Reading {
+    ix: ExactIndex,
+    /// What is left of the identity lines every saved form begins with.
+    head: Vec<u8>,
+    /// The scope lines read, each after the one before it.
+    scopes: Vec<Scope>,
+    /// The scope line whose rows are being read, counted from 0, and its
+    /// rows so far, each term after the last.
+    open: Option<(usize, Rows)>,
+}
+
+impl Reading {
+    fn new(key: &Key, seq: Seq) -> Self {
+        let mut ix = ExactIndex::new(key);
+        ix.seq = seq;
+        Reading {
+            ix,
+            head: header(SAVED_FORMAT, seq).into_bytes(),
+            scopes: Vec::new(),
+            open: None,
         }
-        if run.is_empty() {
+    }
+
+    /// Take the next whole lines: what is left of the identity lines, then
+    /// record lines until the first scope line, then scope lines and the
+    /// rows under each. The rows of one call are decoded together.
+    fn take(&mut self, lines: &[u8], log: &dyn FactLog) -> Option<()> {
+        let head = self.head.len().min(lines.len());
+        if lines[..head] != self.head[..head] {
             return None;
         }
-        postings.insert(scope, run.into_iter().collect());
+        self.head.drain(..head);
+        let rows = std::str::from_utf8(&lines[head..]).ok()?;
+        let mut terms = Vec::new();
+        for row in rows.split_terminator('\n') {
+            match row.split_once(' ')? {
+                ("doc", fields) if self.scopes.is_empty() => self.ix.decode_doc(fields, log)?,
+                ("scope", fields) => {
+                    let (client, scope) = fields.split_once(' ')?;
+                    let scope = Scope {
+                        client: client.to_string(),
+                        scope: scope.to_string(),
+                    };
+                    if self.scopes.last().is_some_and(|last| *last >= scope) {
+                        return None;
+                    }
+                    self.scopes.push(scope);
+                }
+                // A row stands under the last scope line before it.
+                ("term", fields) => terms.push((self.scopes.len().checked_sub(1)?, fields)),
+                _ => return None,
+            }
+        }
+        if terms.is_empty() {
+            return Some(());
+        }
+        let read = {
+            // Records are held in id order, so a record's place is its
+            // handle, and every record line comes before the first row.
+            let places: Vec<&Scope> = self.ix.docs.values().map(|held| &held.doc.scope).collect();
+            read_postings(&places, &self.scopes, &terms)?
+        };
+        for (under, term, handles) in read {
+            self.place(under, term, handles)?;
+        }
+        Some(())
     }
-    // A row left over stands under no scope line in order.
-    rows.next().is_none().then_some(postings)
+
+    /// Put one decoded row under its scope line: the one being read, with
+    /// a term after its last, or the first row of the very next one.
+    fn place(&mut self, under: usize, term: TermId, handles: Vec<usize>) -> Option<()> {
+        if let Some((at, rows)) = &mut self.open {
+            if *at == under {
+                if rows.last().is_some_and(|(last, _)| *last >= term) {
+                    return None;
+                }
+                rows.push((term, handles));
+                return Some(());
+            }
+        }
+        // Every scope line has a row, so a row never skips one.
+        if under != self.close()? {
+            return None;
+        }
+        self.open = Some((under, vec![(term, handles)]));
+        Some(())
+    }
+
+    /// Build the scope being read into the index at once, and give the
+    /// number of scope lines whose rows are now in it.
+    fn close(&mut self) -> Option<usize> {
+        let Some((at, rows)) = self.open.take() else {
+            return Some(0);
+        };
+        let scope = self.scopes.get(at)?.clone();
+        self.ix.postings.insert(scope, rows.into_iter().collect());
+        Some(at + 1)
+    }
+
+    /// The index, if the identity lines were all read and the last scope
+    /// line has its rows.
+    fn finish(mut self) -> Option<ExactIndex> {
+        (self.head.is_empty() && self.close()? == self.scopes.len()).then_some(self.ix)
+    }
 }
 
 /// Decode the posting rows against the held records' scopes, by place.
@@ -623,35 +755,48 @@ mod tests {
         crate::TermId::from_hex(&format!("{n:032x}")).expect("a term id")
     }
 
+    /// Place rows under these scope lines, as a decoder that had read them
+    /// would, and give the postings.
+    fn placed(
+        scopes: Vec<super::Scope>,
+        rows: Vec<super::Posting>,
+    ) -> Option<std::collections::BTreeMap<super::Scope, super::Rows>> {
+        let key = Key::new(&[7; 32]).expect("a synthetic term key");
+        let mut reading = super::Reading::new(&key, Seq(0));
+        reading.head.clear();
+        reading.scopes = scopes;
+        for (under, term, handles) in rows {
+            reading.place(under, term, handles)?;
+        }
+        let ix = reading.finish()?;
+        Some(
+            ix.postings
+                .into_iter()
+                .map(|(scope, rows)| (scope, rows.into_iter().collect()))
+                .collect(),
+        )
+    }
+
     #[test]
     fn decoded_postings_are_taken_in_order_and_refused_out_of_it() {
         let row = |under: usize, t: u8| (under, term(t), vec![usize::from(t)]);
-        let taken = super::take_postings(
+        let taken = placed(
             vec![scope(1), scope(3)],
             vec![row(0, 1), row(0, 2), row(0, 5), row(1, 1), row(1, 2)],
         )
         .expect("rows in order");
         assert_eq!(taken.len(), 2);
         assert_eq!(
-            taken[&scope(1)]
-                .iter()
-                .map(|(t, h)| (*t, h.clone()))
-                .collect::<Vec<_>>(),
+            taken[&scope(1)],
             vec![(term(1), vec![1]), (term(2), vec![2]), (term(5), vec![5])]
         );
         assert_eq!(taken[&scope(3)].len(), 2);
-        assert_eq!(
-            super::take_postings(Vec::new(), Vec::new()),
-            Some(Default::default())
-        );
-        // A term again or back within a scope, a scope back or again, a
-        // scope with no row, and a row under no scope in order: each is
-        // refused.
+        assert_eq!(placed(Vec::new(), Vec::new()), Some(Default::default()));
+        // A term again or back within a scope, a scope with no row, and a
+        // row under no scope in order: each is refused.
         for (scopes, rows) in [
             (vec![scope(1)], vec![row(0, 2), row(0, 2)]),
             (vec![scope(1)], vec![row(0, 2), row(0, 1)]),
-            (vec![scope(2), scope(1)], vec![row(0, 1), row(1, 2)]),
-            (vec![scope(1), scope(1)], vec![row(0, 1), row(1, 2)]),
             (vec![scope(1), scope(2)], vec![row(0, 1)]),
             (vec![scope(1), scope(2)], vec![row(1, 1)]),
             (
@@ -661,8 +806,96 @@ mod tests {
             (vec![scope(1)], vec![row(0, 1), row(1, 1)]),
             (Vec::new(), vec![row(0, 1)]),
         ] {
-            assert_eq!(super::take_postings(scopes, rows), None);
+            assert_eq!(placed(scopes, rows), None);
         }
+    }
+
+    #[test]
+    fn a_scope_line_back_or_again_and_unread_identity_lines_are_refused() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        let key = Key::new(&[7; 32]).expect("a synthetic term key");
+        let read = |lines: &str| {
+            let mut reading = super::Reading::new(&key, ix.seq);
+            reading.take(lines.as_bytes(), &facts)?;
+            reading.finish()
+        };
+        let head = header(super::SAVED_FORMAT, ix.seq);
+        assert!(read(&head).is_some());
+        // Part of the identity lines, and then no more.
+        assert!(read(&head[..head.len() - 1]).is_none());
+        assert!(read("").is_none());
+        let (one, two) = (scope(1), scope(2));
+        let line = |s: &super::Scope| format!("scope {} {}\n", s.client, s.scope);
+        for lines in [
+            format!("{head}{}{}", line(&two), line(&one)),
+            format!("{head}{}{}", line(&one), line(&one)),
+        ] {
+            assert!(read(&lines).is_none(), "{lines}");
+        }
+    }
+
+    #[test]
+    fn held_bytes_are_decoded_once_they_fill_a_batch_or_the_snapshot_ends() {
+        // Short of the batch: nothing yet. At it, past it or at the end:
+        // the whole lines, and never the cut line after them.
+        assert_eq!(super::due(b"ab\ncd", 6, false), 0);
+        assert_eq!(super::due(b"ab\ncd", 5, false), 3);
+        assert_eq!(super::due(b"ab\ncd", 4, false), 3);
+        assert_eq!(super::due(b"ab\ncd", 6, true), 3);
+        assert_eq!(super::due(b"ab\ncd\n", 1, false), 6);
+        assert_eq!(super::due(b"abcd", 1, false), 0);
+        assert_eq!(super::due(b"abcd", 9, true), 0);
+        assert_eq!(super::due(b"", 0, true), 0);
+        assert_eq!(super::BATCH_LEN, 64 * 65_536);
+    }
+
+    #[test]
+    fn a_scope_s_rows_given_twice_or_out_of_order_are_refused() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        let saved = String::from_utf8(ix.saved()).expect("ASCII");
+        let first = saved.find("scope ").expect("a scope line");
+        let second = first
+            + 1
+            + saved[first + 1..]
+                .find("scope ")
+                .expect("a second scope line");
+        let (head, one, two) = (&saved[..first], &saved[first..second], &saved[second..]);
+        let read = |text: String| ExactIndex::decode(text.as_bytes(), ix.seq, &ix.key, &facts);
+        assert!(read(format!("{head}{one}{two}")).is_some());
+        let bare = two.lines().next().expect("a line");
+        for (what, text) in [
+            ("the last scope again", format!("{head}{one}{two}{two}")),
+            ("the first scope again", format!("{head}{one}{one}{two}")),
+            ("the scopes swapped", format!("{head}{two}{one}")),
+            ("a scope with no row", format!("{head}{one}{bare}\n")),
+        ] {
+            assert!(read(text).is_none(), "{what}");
+        }
+    }
+
+    #[test]
+    fn a_refused_piece_gives_no_index_whatever_was_read_before_it() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        let saved = ix.saved();
+        for stop in 0..=saved.len().div_ceil(16) {
+            for batch in [1, 40, usize::MAX] {
+                // The first `stop` pieces arrive, then one is refused.
+                let mut pieces = saved.chunks(16).map(<[u8]>::to_vec).take(stop);
+                let mut next = || pieces.next().map(|piece| Some(Box::new(piece)));
+                assert!(
+                    ExactIndex::decode_pieces(&mut next, batch, ix.seq, &ix.key, &facts).is_none(),
+                    "refused after {stop} pieces, batches of {batch}"
+                );
+            }
+        }
+        // The same pieces with a clean end give the index.
+        let mut pieces = saved.chunks(16).map(<[u8]>::to_vec);
+        let mut next = || Some(pieces.next().map(Box::new));
+        let whole = ExactIndex::decode_pieces(&mut next, 40, ix.seq, &ix.key, &facts);
+        assert_eq!(whole.expect("every piece").bytes(), ix.bytes());
     }
 
     #[test]

@@ -760,7 +760,7 @@ fn the_driver_runs_every_measure_at_each_size() {
     assert_eq!(md.lines().count(), 2 + lines.len() + 4);
     assert!(md.contains("| index-load | 40 |"));
     assert!(md.contains("| index-load-peak | 40 |"));
-    assert!(md.contains("peak_added_bytes ≤ 512000000"));
+    assert!(md.contains("peak_added_bytes ≤ 256000000"));
     assert!(md.contains("p95_us ≤ 2000000"));
     assert!(md.contains("| recall | 40 |"));
     assert!(md.contains("p95_us ≤ 50000"));

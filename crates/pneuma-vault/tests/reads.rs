@@ -20,7 +20,7 @@ use pneuma_store::{verify_export_dir, CheckpointInfo, LogRead, MemLog, Receipt, 
 use pneuma_vault::{
     aead, blob_folder, witness_hash, BatchStep, BlobDetail, BlobState, CaptureBatch, HitCheck,
     IdemKey, Key, Ledger, OpenCheck, RecordCodes, Vault, VaultError, Written, BLOBS, BLOB_FORMAT,
-    EXPORT_FILE, IDEM_FILE, STORE,
+    EXPORT_FILE, IDEM_FILE, PIECE_LEN, PIECE_PREFIX_LEN, STORE,
 };
 
 /// 2^1024, in decimal.
@@ -793,6 +793,97 @@ fn snapshot_on<L: Ledger>() {
 fn an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key() {
     snapshot_on::<MemLog>();
     snapshot_on::<SqliteLog>();
+}
+
+/// The saved index is sealed in pieces (section 11.4): a load reads it a
+/// piece at a time, and a file with a piece missing, moved, repeated,
+/// taken from another snapshot or cut off gives no snapshot.
+fn pieces_on<L: Ledger>() {
+    let rig = Rig::new();
+    let (mut v, _, _) = checked::<L>(&rig);
+    let rules = ["shipped-rule-hash"];
+    let body: Vec<u8> = (0..2 * PIECE_LEN + 5)
+        .map(|i| u8::try_from(i % 251).unwrap())
+        .collect();
+    let seq = v.facts().items().last().unwrap().seq;
+    let file = v.dir().join("exact-index");
+    v.seal_index_snapshot(seq, &rules, body.clone()).unwrap();
+    let original = fs::read(&file).unwrap();
+    // The header, the 19 bytes drawn for this snapshot, then three pieces
+    // with a 16-byte tag each.
+    let start = "pneuma-snapshot/1".len() + 1 + "exact-index".len() + 1 + 8 + PIECE_PREFIX_LEN;
+    let sealed = PIECE_LEN + 16;
+    assert_eq!(original.len(), start + body.len() + 3 * 16);
+    assert!(original.starts_with(b"pneuma-snapshot/1\0exact-index\0"));
+
+    let mut pieces = v.open_index_pieces(&rules).unwrap().unwrap();
+    let mut lens = Vec::new();
+    let mut read = Vec::new();
+    while let Some(piece) = pieces.next_piece().unwrap() {
+        lens.push(piece.len());
+        read.extend_from_slice(&piece);
+    }
+    assert_eq!(lens, [PIECE_LEN, PIECE_LEN, 5]);
+    assert_eq!(read, body);
+    drop(pieces);
+    assert_eq!(
+        v.open_index_snapshot(&rules).unwrap().unwrap().as_slice(),
+        body
+    );
+
+    // Another snapshot of the same body, seq and rules: only the bytes
+    // drawn for it differ.
+    v.seal_index_snapshot(seq, &rules, body.clone()).unwrap();
+    let other = fs::read(&file).unwrap();
+    assert_ne!(other[..start], original[..start]);
+
+    let piece = |of: &[u8], i: usize| {
+        of[start + i * sealed..(start + (i + 1) * sealed).min(of.len())].to_vec()
+    };
+    let build = |parts: &[Vec<u8>]| [original[..start].to_vec(), parts.concat()].concat();
+    let own = |i: usize| piece(&original, i);
+    for (what, damaged) in [
+        ("the first piece missing", build(&[own(1), own(2)])),
+        ("a middle piece missing", build(&[own(0), own(2)])),
+        ("two pieces swapped", build(&[own(1), own(0), own(2)])),
+        ("a piece repeated", build(&[own(0), own(1), own(1), own(2)])),
+        ("cut off after a whole piece", build(&[own(0), own(1)])),
+        (
+            "cut off inside the last piece",
+            original[..original.len() - 1].to_vec(),
+        ),
+        (
+            "another snapshot's piece",
+            build(&[own(0), piece(&other, 1), own(2)]),
+        ),
+        ("only its header", original[..start].to_vec()),
+        ("less than its header", original[..start - 1].to_vec()),
+        (
+            "the first format's bytes",
+            map_file("exact-index", seq.0, &body, &rig.keys().snapshot),
+        ),
+    ] {
+        fs::write(&file, &damaged).unwrap();
+        assert!(v.open_index_snapshot(&rules).unwrap().is_none(), "{what}");
+    }
+
+    // The pieces before a wrong one are given, so a reader must keep
+    // nothing of them: here the first opens and the second is refused.
+    fs::write(&file, build(&[own(0), own(2)])).unwrap();
+    let mut pieces = v.open_index_pieces(&rules).unwrap().unwrap();
+    assert_eq!(pieces.next_piece().unwrap().unwrap().len(), PIECE_LEN);
+    assert_eq!(pieces.next_piece().err(), Some(VaultError::OpenFailed));
+    assert_eq!(pieces.next_piece().err(), Some(VaultError::OpenFailed));
+    drop(pieces);
+
+    fs::write(&file, &original).unwrap();
+    assert!(v.open_index_snapshot(&rules).unwrap().is_some());
+}
+
+#[test]
+fn an_index_snapshot_is_read_in_pieces_and_a_wrong_piece_gives_none() {
+    pieces_on::<MemLog>();
+    pieces_on::<SqliteLog>();
 }
 
 #[test]

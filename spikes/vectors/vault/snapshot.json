@@ -1,0 +1,326 @@
+{
+  "about": "docs/contracts/vault.md section 11.4",
+  "contract": "vault",
+  "version": "1",
+  "cases": [
+    {
+      "name": "V45-two-whole-pieces-and-five-bytes",
+      "input": {
+        "role": {
+          "utf8_hex": "65786163742d696e646578"
+        },
+        "seq": "7",
+        "key": "02c9117ba20ad3dd741b0a1cbd411ec6534328bda2cb8158bba360066ce766f6",
+        "context": {
+          "utf8_hex": "5b22612073796e7468657469632062696e64696e67206f66206f6e6520636865636b6564206f70656e225d"
+        },
+        "body": {
+          "seed": "a2deb407233c02c986ff8fade787ad2462040de2e3aa8f6a1fd0cd27dc6a7a8e",
+          "length": "131077"
+        },
+        "prefix_seed": "65d0a9130eab14c494b1b764f509c4f955a97d1b92bab503e46e9ae5807f764f"
+      },
+      "expect": {
+        "pieces": "3",
+        "length": "131182",
+        "sha256": "d9566a14ee066ce4ab76db1f949864528e13303350d6d7b57bb6f737bb091c38",
+        "header": "706e65756d612d736e617073686f742f310065786163742d696e646578000000000000000007",
+        "prefix": "9b2ac316984dccd375fcdbee32cc10372a1fa7",
+        "tags": [
+          "258ea381b213fb3e2a8b9b14640d01dd",
+          "4cc750625c0f12a196e53921f5fba519",
+          "bddb6c6e50d6016f81c9726dc7edd712"
+        ]
+      }
+    },
+    {
+      "name": "V46-an-empty-body-is-one-empty-piece",
+      "input": {
+        "role": {
+          "utf8_hex": "65786163742d696e646578"
+        },
+        "seq": "1",
+        "key": "02c9117ba20ad3dd741b0a1cbd411ec6534328bda2cb8158bba360066ce766f6",
+        "context": {
+          "utf8_hex": "5b22612073796e7468657469632062696e64696e67206f66206f6e6520636865636b6564206f70656e225d"
+        },
+        "body": {
+          "seed": "7f4f32c3f387da066eec6d77fe3619b92f0a7e14af01ae6e409c4468b57a7509",
+          "length": "0"
+        },
+        "prefix_seed": "7caa797aa2cb4f79f3c30e4057821d2fa5c5372e3bff5d67fe168b64932b1b69"
+      },
+      "expect": {
+        "pieces": "1",
+        "length": "73",
+        "sha256": "b9ef0100e8a5d149f27f32ebe49b43cf39236fb39bd7fd751170ee7c30f6e95a",
+        "header": "706e65756d612d736e617073686f742f310065786163742d696e646578000000000000000001",
+        "prefix": "7be5e14263f73e6ed93f732f787982644473b2",
+        "tags": [
+          "674fab3cd8b779789ad146de94fc4cde"
+        ],
+        "file": "706e65756d612d736e617073686f742f310065786163742d696e6465780000000000000000017be5e14263f73e6ed93f732f787982644473b2674fab3cd8b779789ad146de94fc4cde"
+      }
+    },
+    {
+      "name": "V47-one-whole-piece-is-the-last",
+      "input": {
+        "role": {
+          "utf8_hex": "65786163742d696e646578"
+        },
+        "seq": "2",
+        "key": "02c9117ba20ad3dd741b0a1cbd411ec6534328bda2cb8158bba360066ce766f6",
+        "context": {
+          "utf8_hex": "5b22612073796e7468657469632062696e64696e67206f66206f6e6520636865636b6564206f70656e225d"
+        },
+        "body": {
+          "seed": "2ca7a60f85b69dfed4d7d4a5708fa45863fdc9361a92db9b026ef2f8f77a347d",
+          "length": "65536"
+        },
+        "prefix_seed": "bbd93499577a71d976eb0cdcba1deddf0234581b4dd5eacbd721d01d570b86bf"
+      },
+      "expect": {
+        "pieces": "1",
+        "length": "65609",
+        "sha256": "3980ba4401256fd17c8f3822ed3b03725446298576b32f6e1581e3319d2bd424",
+        "header": "706e65756d612d736e617073686f742f310065786163742d696e646578000000000000000002",
+        "prefix": "50bb5d123a8cf424e8365e900bdafaab7a19d8",
+        "tags": [
+          "e8c2714eeed9bcb4f96149a1e78ded33"
+        ]
+      }
+    },
+    {
+      "name": "V48-five-bytes",
+      "input": {
+        "role": {
+          "utf8_hex": "65786163742d696e646578"
+        },
+        "seq": "3",
+        "key": "02c9117ba20ad3dd741b0a1cbd411ec6534328bda2cb8158bba360066ce766f6",
+        "context": {
+          "utf8_hex": "5b22612073796e7468657469632062696e64696e67206f66206f6e6520636865636b6564206f70656e225d"
+        },
+        "body": {
+          "seed": "777c2707dbd7b473ccb558262b4a7a24218065517270f0604ee6f2fdfbf8bb6c",
+          "length": "5"
+        },
+        "prefix_seed": "e4c9f4a4a603a8d22e56a33c3320d352352525aa516b101ce753ac669cf8aad3"
+      },
+      "expect": {
+        "pieces": "1",
+        "length": "78",
+        "sha256": "4a57880ff4202757419a7c1c374051712ceed5d9bb0ce7765ee36ddd00958eab",
+        "header": "706e65756d612d736e617073686f742f310065786163742d696e646578000000000000000003",
+        "prefix": "a276d2c438534a7dd766503e9baed3a6ff4494",
+        "tags": [
+          "b0592e0eda5e2fe2012f2ee480bed6a1"
+        ],
+        "file": "706e65756d612d736e617073686f742f310065786163742d696e646578000000000000000003a276d2c438534a7dd766503e9baed3a6ff4494353cc4160eb0592e0eda5e2fe2012f2ee480bed6a1"
+      }
+    },
+    {
+      "name": "V49-the-first-piece-missing",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "pieces": [
+            "1",
+            "2"
+          ]
+        },
+        "open": {},
+        "sha256": "b8bb565a5a97f66803ff953f64f34b597f3e3dfe95288c2f1edf8d592502c8cf"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V50-a-middle-piece-missing",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "pieces": [
+            "0",
+            "2"
+          ]
+        },
+        "open": {},
+        "sha256": "43571003b8e329e3012506552d9ab434b8963eaa83b7ba0b74d79c6b31999eeb"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V51-two-pieces-swapped",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "pieces": [
+            "1",
+            "0",
+            "2"
+          ]
+        },
+        "open": {},
+        "sha256": "9d33cfc977f5cadae426a2b5d36e57a3b7d8f4d16fd6c9c50475f1751ea0f102"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V52-a-piece-repeated",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "pieces": [
+            "0",
+            "1",
+            "1",
+            "2"
+          ]
+        },
+        "open": {},
+        "sha256": "1f9e75d39f6a9949177cfdab6072d2764cf795bc3eb00c01c74b274358eb0d15"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V53-cut-off-after-a-whole-piece",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "pieces": [
+            "0",
+            "1"
+          ]
+        },
+        "open": {},
+        "sha256": "4c0d90bd8cadc9e3e3081767c45c1346b2bc73a2e4f4f0a7e7b33453087721c6"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V54-cut-off-inside-the-last-piece",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "cut": "131181"
+        },
+        "open": {},
+        "sha256": "ac42b84263823524bd9fcb8e8a447e16ff1657778a0d8db169c9383935faf92c"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V55-another-snapshot-s-piece",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "piece": "1",
+          "prefix": "bba13f0e744426164d6562621d947a93b18fdf"
+        },
+        "open": {},
+        "sha256": "9f5fe00036aef2a481609c49260a748059519fcb034d0f39da8794dc0bfcd905"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V56-another-context",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {},
+        "open": {
+          "context": {
+            "utf8_hex": "5b22616e6f74686572206f70656e225d"
+          }
+        },
+        "sha256": "d9566a14ee066ce4ab76db1f949864528e13303350d6d7b57bb6f737bb091c38"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V57-another-seq-in-the-header",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "flip": "37"
+        },
+        "open": {},
+        "sha256": "452ac04b8510ed17a69c042413181fb12b02b76b2cb6c8a1c36fef07d97dcbf2"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "V58-another-role",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {},
+        "open": {
+          "role": {
+            "utf8_hex": "6964656d"
+          }
+        },
+        "sha256": "d9566a14ee066ce4ab76db1f949864528e13303350d6d7b57bb6f737bb091c38"
+      },
+      "error": "bad-format"
+    },
+    {
+      "name": "V59-the-first-format-s-id",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "flip": "16"
+        },
+        "open": {},
+        "sha256": "d5d3024c99eec5091fcd5047b82536cb965deb7eaf993cdc088a55dd2f42aafb"
+      },
+      "error": "bad-format"
+    },
+    {
+      "name": "V60-only-the-header-and-the-prefix",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "cut": "57"
+        },
+        "open": {},
+        "sha256": "881020e1a52890a459f5699afd984e46b13ee458b74d11e4eda3a7d59624529f"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "V61-a-last-piece-shorter-than-a-tag",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {
+          "cut": "131164"
+        },
+        "open": {},
+        "sha256": "691d33a17009eed45595db7f18b4119ef87732a3a0c4b035499e30808372b2ae"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "V62-an-empty-last-piece-after-a-whole-one",
+      "input": {
+        "of": "V47-one-whole-piece-is-the-last",
+        "edit": {
+          "empty_last": "1"
+        },
+        "open": {},
+        "sha256": "e4e0b66892229842466f39f2c6b46285b3fd09f2c8f98960f61f11c71a5fceb8"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "V63-another-key",
+      "input": {
+        "of": "V45-two-whole-pieces-and-five-bytes",
+        "edit": {},
+        "open": {
+          "key": "d22b386712eba04ac4b4fe9019eaf8310251333a280049e4671a9e9d83a34ffe"
+        },
+        "sha256": "d9566a14ee066ce4ab76db1f949864528e13303350d6d7b57bb6f737bb091c38"
+      },
+      "error": "open-failed"
+    }
+  ]
+}

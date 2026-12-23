@@ -9,6 +9,7 @@ These rules apply to people and agents alike. The design is [docs/design.md](doc
 - Similarity is never evidence. It proposes; plain code and the rule engine confirm (design section 9).
 - Every change to a grade, place or link is an event that can be reproduced from the log seq, the rule version and the model version.
 - No output waits for approval. Care is inferred from the setting and the person's later acts.
+- A record code answers divisibility and verification, and nothing else. The difference of two codes is never a distance, an exact product is compared only as a fraction, and a path's number orders places and says nothing more ([codes and walks](docs/spikes/codes-and-walks.md), section 4.3).
 
 ## Words
 

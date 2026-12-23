@@ -16,6 +16,7 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `spikes/vectors/vault/aead.json` | V1-V6: the published vectors, and refusals of an altered tag, an altered AAD and keys of 31 and 33 bytes. |
 | `spikes/vectors/vault/blob.json` | V7-V20 and V39: three blobs sealed from seeds, and the refusals of section 3.4. |
 | `spikes/vectors/vault/keys.json` | V21-V38 and V40-V44: key files created from seeds and the next generation of each, `pneuma-keys/0` and `/1`, and the refusals of section 4.4. |
+| `spikes/vectors/vault/snapshot.json` | V45-V63: snapshots sealed in pieces from seeds by `seal_pieces` of `tools/ref/vault.py`, and the refusals of section 11.4. |
 | `spikes/vectors/vault/tombstone.json` | T1-T7: tombstones from what an erasure found, sealed by `tools/ref/profile.py`, and the profile's refusals (section 15.3). |
 | `spikes/vectors/vault/anchor-file.json` | A1-A53: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14); from A25, the tombstones a `pneuma-anchor/1` file lists, each edit of one, and `pneuma-anchor/0` still read; from A43, the person's withdrawals and restores a `pneuma-anchor/2` file lists, each edit of one, and `pneuma-anchor/1` still read (reading 81). |
 | `tools/ref/ed25519.py`, `tools/ref/cerlog.py` | Ed25519 (RFC 8032) and a model of CER's `MemLog`, its objects, attestations, entries, trees, consistency proofs and inclusion proofs, standard library only, for the anchor file's vectors (reading 43). |
@@ -353,7 +354,7 @@ A batch's receipts are read back from the log: every entry, attestations and CER
 
 ### 9.3 The file and its rebuild
 
-`Vault::seal_map()` writes the map to `idem` in the vault folder, through the durable seam (a temporary name, synced, renamed, the folder synced): the snapshot format `pneuma-snapshot/0`, which the index snapshots of F9.1a share (reading 20):
+`Vault::seal_map()` writes the map to `idem` in the vault folder, through the durable seam (a temporary name, synced, renamed, the folder synced): the snapshot format `pneuma-snapshot/0`, which the index snapshots of F9.1a share (reading 20); the thin exact index's own snapshot is `pneuma-snapshot/1`, sealed in pieces (section 11.4):
 
 | Bytes | What they hold |
 |---|---|
@@ -422,9 +423,9 @@ A file in the folder whose name is not a blob id is not a blob file and is ignor
 
 At start-up the vault takes the log's newest checkpoint and calls `prove::inclusion(log, 1, size)` once, which reads every leaf up to the checkpoint's size, checks that they give the root of its checkpoint row and its signed object, and checks the signature. Any refusal leaves every entry that checkpoint covers unverified; with no checkpoint there is nothing to cover. The entries after it, the unsigned tail, are checked along the chain as the lines are read: each entry's `prev` must be the hash of the entry before it, or the log id for the first entry of the log, and the last entry's hash must be the head's entry hash. A line whose entry does not parse breaks the chain there. At the first link that fails both of its entries and every later one are unverified (reading 27). The entries each batch adds after start-up are checked the same way as they are read. The vault keeps each entry's verdict and each object entry's seq by ref (reading 28). `Vault::open_check()` reports the checkpoint's size, whether its root held, the seq at which the chain broke, if it did, and the length of the tail.
 
-The thin exact index uses the same checked open. `Vault::seal_index_snapshot` writes `exact-index` through the durable seam using the existing `pneuma-snapshot/0` codec, role `exact-index` and the current snapshot key. Its header authenticates the applied seq of the last fact. Its sealed body holds the index's saved form ([recall.md](recall.md), section 2.3a) followed by a canonical JSON array of the log id, checkpoint id, covered size, signed root, checked head seq and hash, data-key inventory hash and shipped rule-set hashes in order. The covered size and head seq in that array are decimal strings. The inventory hash is SHA-256 of the ASCII label `pneuma-exact-index-data-keys`, a zero byte and the blob ids with a data key in the current key file, in byte order. Each id contributes its fixed-width bytes. A drop at `DataKeyDeleted` changes that inventory before the snapshot key or log changes.
+The thin exact index uses the same checked open. `Vault::seal_index_snapshot` writes `exact-index` through the durable seam as `pneuma-snapshot/1` (section 11.4), role `exact-index`, under the current snapshot key. Its header names the applied seq of the last fact. Its body is the index's saved form ([recall.md](recall.md), section 2.3a), cut into pieces. Every piece is sealed with the header and a binding to this checked open as its AAD, so the binding is authenticated with each piece and is not stored. The binding is a canonical JSON array of the log id, checkpoint id, covered size, signed root, checked head seq and hash, data-key inventory hash and shipped rule-set hashes in order. The covered size and head seq in that array are decimal strings. The inventory hash is SHA-256 of the ASCII label `pneuma-exact-index-data-keys`, a zero byte and the blob ids with a data key in the current key file, in byte order. Each id contributes its fixed-width bytes. A drop at `DataKeyDeleted` changes that inventory before the snapshot key or log changes.
 
-`Vault::open_index_snapshot` checks the whole observed head against the open-time checks before considering the cache. A failed root, broken or incomplete chain, or missing or altered log object gives `damaged-log`. A checkpoint written since open needs a reopen before use as a snapshot binding. A cache whose authentication, seq or checked binding differs gives no snapshot, so the intact vault can rebuild. The previous key's file after rotation or erasure is unusable. The exact index checks its own identity and rows as described in [recall.md](recall.md), section 2.3.
+`Vault::open_index_pieces` checks the whole observed head against the open-time checks before considering the cache, then gives the saved form a piece at a time; `Vault::open_index_snapshot` gathers every piece and gives the whole, or none when any piece is refused. A failed root, broken or incomplete chain, or missing or altered log object gives `damaged-log`. A checkpoint written since open needs a reopen before use as a snapshot binding. A cache of another format id, role or seq gives no snapshot, and one whose key or checked binding differs is refused at its first piece, so the intact vault can rebuild. A file in `pneuma-snapshot/0`, as the vault wrote before E54-T04, is another format and is never read as good. The previous key's file after rotation or erasure is unusable. The exact index checks its own identity and rows as described in [recall.md](recall.md), section 2.3.
 
 ### 11.2 One hit
 
@@ -449,8 +450,51 @@ No proof is run per hit: one object read, and for a blob record one blob read, o
 | `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` | On `SqliteLog`, a hex digit of a turn's content hash changed in a closed copy of `log.db`: the copy opens, its root holds, that turn's hit is `ObjectAltered` and every other hit verified. |
 | `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check` | On `SqliteLog`, a digit of a covered entry's `received_at` changed in a closed copy of `log.db`: the root fails, every record the checkpoint covers is `Unverified`, and the tail is verified. |
 | `reads::an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key` | The same snapshot loads on either log after a checked reopen. Missing, stale, damaged snapshot bytes and a prior snapshot key give no cached index. Changes to the signed prefix, the unsigned tail or a checked object refuse the log. |
+| `reads::an_index_snapshot_is_read_in_pieces_and_a_wrong_piece_gives_none` | On both logs, a saved form of two whole pieces and five bytes: the file is the header, the 19 drawn bytes and three pieces, and the reader gives them at 65,536, 65,536 and 5 bytes. With the first or a middle piece missing, two swapped, one repeated, the file cut off after a whole piece or inside the last, a piece of another snapshot of the same body, only the header, less than the header, or the same body in `pneuma-snapshot/0`: no snapshot. With a middle piece missing the first still opens and the next is refused, and refused again. The original bytes back, it loads. |
 | `reads::a_record_whose_object_row_is_gone_keeps_its_blob_and_data_key` | On both logs, a turn's object row hidden, as a store that lost it: after a reopen its blob file and data key are there and its hit is not verified; with the row back, the hit verifies and the blob is live (K01). |
 | `reads::the_sweep_removes_nothing_while_the_open_time_check_finds_damage` | On both logs, an orphan from a stop after `KeysWritten`: with an entry edited, and then with an object that does not hash to its ref, a reopen keeps the orphan and its data key; with the log undamaged, the next reopen sweeps both (K01). |
+
+### 11.4 The index snapshot in pieces, `pneuma-snapshot/1`
+
+A load of the exact index used to read the whole sealed file, then open it into a second buffer of the same size, and only then decode it. `pneuma-snapshot/1` seals the body in pieces of one fixed size, so a reader opens a piece, hands it on and lets it go, and the sealed and the opened snapshot are never both held whole ([E54-T04](../../development/epics/epic-54-snapshot-in-pieces/tickets/E54-T04-sealed-pieces.md); the owner's decisions of 2026-12-23 and 2026-12-24). It is the exact index's format alone. The idempotency map and every other derived store keep `pneuma-snapshot/0` (section 9.3).
+
+| Bytes | What they hold |
+|---|---|
+| 17 | `pneuma-snapshot/1` |
+| 1 | 0 |
+| n | the role, `exact-index` |
+| 1 | 0 |
+| 8 | the last seq the index has read, big-endian |
+| 19 | a prefix, drawn fresh for this snapshot |
+| rest | the pieces, one after another |
+
+The bytes before the prefix are the header, laid out as `pneuma-snapshot/0` lays out its own. The body is cut into pieces of 65,536 bytes and a last piece of 1 to 65,536 bytes; an empty body is one empty piece. So a body has one form: a whole number of pieces ends with a whole last piece, and never with an empty one after it. Each piece is sealed by itself with XChaCha20-Poly1305 (section 1) under the snapshot key, and written as its ciphertext and 16-byte tag, so every piece but the last is 65,552 bytes in the file.
+
+**The chaining is STREAM's**, from Hoang, Reyhanitabar, Rogaway and Vizár, "Online Authenticated-Encryption and its Nonce-Reuse Misuse-Resistance" (CRYPTO 2015): the segments of one message are sealed under one key with nonces that carry the segment's number and a mark on the last one. The nonce's layout is the one the RustCrypto `aead` crate calls `StreamBE32`, taken at XChaCha20's nonce length:
+
+| Bytes of the nonce | What they hold |
+|---|---|
+| 19 | the snapshot's prefix |
+| 4 | the piece's number, from 0, big-endian |
+| 1 | 1 for the last piece, 0 for any other |
+
+Nothing in the chaining is this contract's own. Each piece's AAD is the header followed by a context the caller gives, which for the exact index is the binding of section 11.1. A snapshot may hold 2^32 pieces at most, which is 256 TiB; sealing a longer body is `bad-layout`.
+
+What this binds, and what a wrong file gives:
+
+- **Its position.** A piece opens only under its own number, so a piece missing, moved or repeated is `open-failed` at the first number that does not fit.
+- **The last piece.** A reader takes a piece as the last when no byte follows it. A file cut off after a whole piece offers as last a piece that was sealed as not the last, so it is `open-failed`; a file cut inside a piece fails that piece's tag.
+- **The snapshot.** The prefix is drawn for each snapshot, so another snapshot's piece does not open here, whatever its number, even one of the same body, seq and role.
+- **The header and the context.** Another seq in the header, another role's key, or a binding to another open changes every piece's AAD: `open-failed` at the first piece. Asking for another role, or a file with another format id, is `bad-format` before any piece is read.
+- **Layout.** A file that ends before its first piece, a last piece shorter than a tag, and an empty last piece after another piece are `bad-layout`.
+
+A reader (`PieceReader`, and `IndexPieces` over the vault's file) holds two sealed pieces at most: the one it opens and the one after it, which tells it whether the first is the last. It gives the opened pieces in order and then nothing. After a refusal it gives nothing more, and every later call is refused. The pieces before a wrong one were given as they were read, so a caller keeps nothing built from them: the exact index decodes into an index it discards whole on any refusal ([recall.md](recall.md), section 2.3a). The reader uses no memory-mapped file and no `unsafe` code.
+
+The prefix is 19 random bytes under a key that also seals `pneuma-snapshot/0` files with 24 random bytes. Two nonces of the two formats meet only if 24 drawn bytes repeat a prefix and its counter, and their AAD differs by the format id besides.
+
+**Vectors.** `spikes/vectors/vault/snapshot.json`, V45-V63. A sealing case gives the role, seq, key and context, the body as a seed and a length (the first bytes of the seeded stream of section 2.2) and the seed the prefix is drawn from; it expects the file's length and SHA-256, its header, prefix and number of pieces, each piece's tag, and for a short body the whole file. A refusal names a sealing case, the edit made to its file, anything asked differently at the open, the SHA-256 of the edited file and the error. `tools/ref/vault.py` (`seal_pieces`, `open_pieces`) and the crate (`tests/vectors.rs`) each build every file and get every code.
+
+Tests: the unit tests of `src/pieces.rs` (a nonce's three parts; bodies of 0, 1, 65,535, 65,536, 65,537, 131,072 and 131,077 bytes; each way a piece can be wrong; another snapshot's piece; an empty last piece after another; a source that gives a few bytes a read, is interrupted or fails; a refusal that stays refused), `reads::an_index_snapshot_is_read_in_pieces_and_a_wrong_piece_gives_none` (section 11.3) and the two vector tests.
 
 ## 12. Export
 
@@ -757,7 +801,7 @@ The secret reaches only the copies in the folder: each change replaces the previ
 
 ### 16.5 Vectors
 
-`recovery.json`: R1-R3 seal a KEK from a seed to the public key of a secret, R2's being RFC 7748 section 6.1's, whose published public key it gives, and R3 at the largest generation; each gives the ephemeral secret and public key, the agreed secret, the wrap key, the nonce and the file, and opens back. R4-R15 are the refusals: another secret, an altered generation, ephemeral key or sealed byte (`open-failed`); another format id (`bad-format`); a copy a byte short or long, or the format id alone (`bad-layout`); an ephemeral key of small order, and a seal to a public key of small order (`low-order-key`); secrets of 31 and 33 bytes (`short-key`, `long-key`).
+`snapshot.json`: `{role, seq, key, context, body: {seed, length}, prefix_seed}` to `{pieces, length, sha256, header, prefix, tags}` and, for a short body, `file`; `{of, edit, open, sha256}` to an error, where `edit` is one of `{pieces}` (the named case's pieces in this order), `{cut}` (its first bytes), `{flip}` (one bit of the byte at this place), `{piece, prefix}` (that piece from the same body sealed under this prefix), `{empty_last}` (section 11.4) or nothing, and `open` holds a `role`, `context` or `key` asked in place of the named case's. `recovery.json`: R1-R3 seal a KEK from a seed to the public key of a secret, R2's being RFC 7748 section 6.1's, whose published public key it gives, and R3 at the largest generation; each gives the ephemeral secret and public key, the agreed secret, the wrap key, the nonce and the file, and opens back. R4-R15 are the refusals: another secret, an altered generation, ephemeral key or sealed byte (`open-failed`); another format id (`bad-format`); a copy a byte short or long, or the format id alone (`bad-layout`); an ephemeral key of small order, and a seal to a public key of small order (`low-order-key`); secrets of 31 and 33 bytes (`short-key`, `long-key`).
 
 ### 16.6 Tests
 
@@ -912,6 +956,25 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | V42 | V40's file cut one byte below the least `/1` body | `bad-layout` |
 | V43 | V40's body with the store seed's wrap altered, sealed again | `open-failed` |
 | V44 | V40's `/1` body sealed under the format id `pneuma-keys/0` | `bad-layout` |
+| V45 | A body of 131,077 seeded bytes sealed in pieces at seq 7 | Three pieces, the file's length and hash, its header, prefix and three tags |
+| V46 | An empty body at seq 1 | One empty piece: the header, the prefix and a tag |
+| V47 | A body of exactly 65,536 bytes at seq 2 | One whole piece, sealed as the last |
+| V48 | A body of 5 bytes at seq 3 | One piece, the whole file |
+| V49 | V45 without its first piece | `open-failed` |
+| V50 | V45 without its middle piece | `open-failed` |
+| V51 | V45 with its first two pieces swapped | `open-failed` |
+| V52 | V45 with its middle piece twice | `open-failed` |
+| V53 | V45 cut off after its second piece | `open-failed` |
+| V54 | V45 one byte short | `open-failed` |
+| V55 | V45 with the middle piece of the same body sealed under another prefix | `open-failed` |
+| V56 | V45 opened with another context | `open-failed` |
+| V57 | V45 with a bit of the header's seq changed | `open-failed` |
+| V58 | V45 opened as the role `idem` | `bad-format` |
+| V59 | V45 with the format id `pneuma-snapshot/0` | `bad-format` |
+| V60 | V45's header and prefix alone | `bad-layout` |
+| V61 | V45 with its last piece cut to 3 bytes | `bad-layout` |
+| V62 | V47's body as a whole piece that is not the last, then an empty last piece | `bad-layout` |
+| V63 | V45 opened under another key | `open-failed` |
 | A1 | A log of two notes and a checkpoint, from a seed and a script of clock readings | Its anchor file's bytes, log id, store key, size, head, root and signer |
 | A2 | A log of two notes and no checkpoint | `no-checkpoint` |
 | A3 | A1's anchor against A1's log | `equal`, size 4 |
@@ -1171,6 +1234,8 @@ None of the misses is excluded. After the changes below, each of the four that r
 
 The hand list's restore mutant, the re-application run after the log is read, was killed by `restore::an_erasure_undone_by_a_restore_is_reapplied_before_any_read`.
 
+**The snapshot in pieces (E54-T04), on 2026-12-24.** The mutants workflow ran the 136 mutants of the pull request's lines: 97 caught, 28 that do not compile, none missed and 11 timed out. The 11 are all one kind: `PieceReader::next_piece` or `IndexPieces::next_piece` made to give a piece at every call, so that no read of a whole snapshot ever reaches its end. `.cargo/mutants.toml` excludes those as endless, with that reason, as it does the endless mutants of other crates. The mutants of the same two functions that give no piece, or change a comparison, are run and caught.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.
@@ -1278,3 +1343,4 @@ The hand list's restore mutant, the re-application run after the log is read, wa
 
 81. **The person's acts across a restore** (E08-T99, the F5 milestone review's L01, decided by the owner on 2026-12-16). Section 17 re-applied each erasure a restored log lacked, but a withdrawal or a restore the person made after the backup was lost with it, and nothing said so: a withdrawn record came back to recall unseen. Reading: the anchor file becomes `pneuma-anchor/2`, which lists every withdrawal and restore by the person among the entries its checkpoint covers, as it lists tombstones, each with its entry and the inclusion proof of that entry, so the file alone shows each is in the anchored log; a restored vault opened with it writes each act its log lacks again, byte for byte, in the anchored order, as one batch after the erasures, unless an erasure names the act's record or the log never held it. Only withdrawals and restores are listed, since they alone change what is served without a grade, and only the person's, since no service makes them. No event is written with them, as an act is the person's own and its id is the anchored one. A `pneuma-anchor/1` file, which lists no acts, still re-applies its erasures, and `RestoreCheck::Behind` says with `ActsAgain::Unlisted` that the acts after the backup cannot be restored from it. A44-A53 and `restore::a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists` check it.
 82. **One flush per batch** (E09-T05; the owner chose on 2026-12-17 to batch the vault's syncs after E20-T01's Mac numbers, `docs/decisions.md`). The owner's words are that the vault flushes once per batch rather than once per record, and that a receipt still goes out only after its bytes are durable. On a Mac every `File::sync_all` is a full flush, about 19 ms whatever it flushes (E20-T01), so fewer syncs of the same kind could not make a batch cheaper: a blob file, its record's folder and `blobs/` are each written once a batch already. Reading: the vault hands each blob file and folder to the drive with plain `fsync` (`write_out`), which on a Mac moves the file's data and metadata to the drive but not through its cache, and flushes the drive's cache once at the end, with the key file's full flush; Apple's `fcntl(2)` gives `F_FULLFSYNC` as `fsync` followed by a flush of the drive's cache, so every file handed on before it is durable after it. Plain `fsync` on a Mac needs a call std does not expose and the workspace forbids unsafe code, so `pneuma-vault` takes `rustix`'s safe `fsync` on Apple targets only, the one new dependency, already in the lock as `tempfile`'s (foundation 4.3's list gains it). The key file keeps two full flushes, not one: a drive may write what it holds in any order, so a rename handed on with only `fsync` could reach the disk before the file's bytes and leave `keys` unreadable after a power loss, and a commit could reach it before the rename and leave committed records whose data keys are lost. The log's own full flush after the commit stays, as the owner said. A batch therefore makes three full flushes in all, whatever its blobs, where it made 3n + 3. A retry hands every blob record's folder and `blobs/` on again, even for a blob an earlier try wrote, since a stop after `BlobWritten` leaves files whose folders were never handed on; when no data key is new there is no key file to flush, and `blobs/` takes the full flush. A stop or a power loss before the last full flush leaves at most blobs and data keys no entry names, which the start-up sweep removes (section 8.5).
+83. **The index snapshot in pieces** (E54-T04; the owner's decisions of 2026-12-23 and 2026-12-24, `docs/decisions.md`). Reading 20 let index snapshots share `pneuma-snapshot/0`. The owner asked for a sealed form read in pieces under a new format id, for the exact index alone, and said to build it after seeing that it would save tens of megabytes of a load's peak and no more. Reading: the new id is `pneuma-snapshot/1`; the header keeps `/0`'s layout; the chaining is STREAM's with the `StreamBE32` nonce layout and nothing of this contract's own; a piece is 64 KiB, the size the audit named; the binding of section 11.1 moves from the end of the sealed body into every piece's AAD, so a snapshot bound to another open is refused at its first piece and before any row is decoded; a `/0` file under the role `exact-index` is stale and the index rebuilds. The map and other derived stores keep `/0`. The profile's list of file format ids holds each format's first id and is unchanged, as it was for `pneuma-keys/1` and `pneuma-anchor/2`; the design's table of versioned readers lists both snapshot ids.

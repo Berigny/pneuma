@@ -38,9 +38,11 @@ pub const DEADLINE_SECS: u64 = 5 * 60 * 60;
 const INDEX_LOAD_LIMIT_US: u64 = 2_000_000;
 
 /// The most memory a load may add at its peak, a short spike apart from
-/// the indexes' 300 MB held after it (owner's decision, 2026-12-22).
-/// Measured on Linux only; elsewhere a load's memory is `not-measured`.
-const INDEX_LOAD_PEAK_LIMIT_BYTES: u64 = 512_000_000;
+/// the indexes' 300 MB held after it (owner's decision, 2026-12-24; it
+/// was 512 MB from 2026-12-22 until the saved form held each record id
+/// once). Measured on Linux only; elsewhere a load's memory is
+/// `not-measured`.
+const INDEX_LOAD_PEAK_LIMIT_BYTES: u64 = 256_000_000;
 
 /// A measure's limit (foundation 5.11): the member of its line compared,
 /// and the most it may be.
@@ -178,13 +180,13 @@ mod snapshot_tests {
             )["load"]["memory"]
                 .clone()
         };
-        assert_eq!(peaked(true, "512000000")["verdict"], "within");
+        assert_eq!(peaked(true, "256000000")["verdict"], "within");
         assert_eq!(
-            peaked(true, "512000000")["limit"],
-            json!({"member": "peak_added_bytes", "most": "512000000"})
+            peaked(true, "256000000")["limit"],
+            json!({"member": "peak_added_bytes", "most": "256000000"})
         );
-        assert_eq!(peaked(true, "512000001")["verdict"], "within-3-times");
-        assert_eq!(peaked(true, "1536000001")["verdict"], "beyond-3-times");
+        assert_eq!(peaked(true, "256000001")["verdict"], "within-3-times");
+        assert_eq!(peaked(true, "768000001")["verdict"], "beyond-3-times");
         assert_eq!(peaked(false, "1")["verdict"], "not-measured");
         assert_eq!(
             judged_load("5", "5", true, "2000001")["load"]["verdict"],
@@ -231,17 +233,17 @@ mod snapshot_tests {
         );
         assert!(
             ran.contains(
-                "| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 512000000 | not-measured |"
+                "| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 256000000 | not-measured |"
             ),
             "{ran}"
         );
         let peak = table(&json!({"measures": [{
             "measure": "index", "records": "40", "outcome": "ran",
-            "load": {"samples": "2", "peak_added_bytes": "427130880",
+            "load": {"samples": "2", "peak_added_bytes": "183750656",
                 "memory": {"verdict": "within"}},
         }]}));
         assert!(
-            peak.contains("| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 512000000 | within (427130880 bytes) |"),
+            peak.contains("| index-load-peak | 40 |  |  |  | peak_added_bytes ≤ 256000000 | within (183750656 bytes) |"),
             "{peak}"
         );
         let fallback = render("80", "0", "0", "0", "0");

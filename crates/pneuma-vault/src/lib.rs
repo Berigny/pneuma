@@ -145,6 +145,7 @@ mod idem;
 mod key;
 mod keyfile;
 mod ledger;
+mod pieces;
 mod reads;
 mod reapply;
 mod recovery;
@@ -181,10 +182,13 @@ pub use keyfile::{
     WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
+pub use pieces::{
+    open_pieces, seal_pieces, Opened, PieceReader, PIECES_FORMAT, PIECE_LEN, PIECE_PREFIX_LEN,
+};
 pub(crate) use pneuma_store::open_for_sync;
 pub use reads::{
-    BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXACT_INDEX_FILE,
-    EXPORT_FILE,
+    BlobDetail, BlobState, ExportInfo, HitCheck, IndexPieces, OpenedBlob, RecordCodes,
+    EXACT_INDEX_FILE, EXPORT_FILE,
 };
 pub use reapply::{reapplied_event, ActsAgain, Reapplied, RestoreCheck, Unchecked};
 pub use recovery::{
