@@ -121,7 +121,9 @@ def index_case(name, items, lookups=(), key=KEY):
                       "terms": [{"term": t, "records": None if ids is None else sorted(ids)}
                                 for t, ids in recall.recall_terms(ix, scope, text)]})
     check(ix.bytes() == before, f"{name}: a lookup leaves the bytes as they were")
-    case = {"name": name, "input": {"key_hex": key.hex(), "items": items}, "expect": {"lines": lines(before)}}
+    check(ix.saved().count("sha256:") == len(ix.docs), f"{name}: the saved form spells each record id once")
+    case = {"name": name, "input": {"key_hex": key.hex(), "items": items},
+            "expect": {"lines": lines(before), "saved": lines(ix.saved())}}
     if lookups:
         case["input"]["lookups"] = [{"client": s[0], "scope": s[1], "text": t} for s, t in lookups]
         case["expect"]["lookups"] = [{"terms": f["terms"]} for f in found]

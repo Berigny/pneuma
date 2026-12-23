@@ -308,8 +308,16 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
     let hashes = shipped.sets().map(|set| set.hash());
     ix.seal_snapshot(&mut v, shipped).unwrap();
     let sealed_index = v.open_index_snapshot(&hashes).unwrap().unwrap();
-    assert_eq!(sealed_index.as_slice(), ix.bytes());
+    assert_eq!(sealed_index.as_slice(), ix.saved());
+    // A file holding the index's text form, as one did before the saved
+    // form, is not read as good: the index is rebuilt from the log.
     v.seal_index_snapshot(ix.seq(), &hashes, ix.bytes())
+        .unwrap();
+    assert!(matches!(
+        ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),
+        OpenedIndex::Rebuilt(rebuilt) if rebuilt == ix
+    ));
+    v.seal_index_snapshot(ix.seq(), &hashes, ix.saved())
         .unwrap();
     assert!(matches!(
         ExactIndex::open_snapshot(&v, shipped, &VaultTexts(&v)).unwrap(),

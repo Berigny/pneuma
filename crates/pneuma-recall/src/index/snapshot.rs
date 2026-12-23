@@ -4,9 +4,9 @@ use pneuma_decide::Shipped;
 use pneuma_profile::{FactLog, RecordId, Seq};
 use pneuma_vault::{Key, Ledger, Vault, VaultError};
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
-use super::{document, header, ExactIndex, Held, Scope, TextSource};
+use super::{document, header, ExactIndex, Scope, TextSource, SAVED_FORMAT};
 use crate::{RecallError, TermId};
 
 /// Where a vault's usable exact index came from.
@@ -29,7 +29,7 @@ impl ExactIndex {
         if self.key.as_bytes() != vault.term_key().as_bytes() {
             return Err(VaultError::BadLayout.into());
         }
-        vault.seal_index_snapshot(self.seq, &rule_hashes(shipped), self.bytes())?;
+        vault.seal_index_snapshot(self.seq, &rule_hashes(shipped), self.saved())?;
         Ok(())
     }
 
@@ -57,24 +57,39 @@ impl ExactIndex {
         )?))
     }
 
+    /// Read the saved form (contract section 2.3a). Any other format id,
+    /// the text form's included, is not this form and gives nothing, so
+    /// the caller rebuilds.
     fn decode(bytes: &[u8], seq: Seq, key: &Key, log: &dyn FactLog) -> Option<Self> {
         if !bytes.ends_with(b"\n") {
             return None;
         }
         let rows = std::str::from_utf8(bytes)
             .ok()?
-            .strip_prefix(&header(seq))?;
+            .strip_prefix(&header(SAVED_FORMAT, seq))?;
         let mut ix = Self::new(key);
         ix.seq = seq;
+        let mut scopes = Vec::new();
         let mut terms = Vec::new();
         for row in rows.split_terminator('\n') {
             match row.split_once(' ')? {
-                ("doc", fields) if terms.is_empty() => ix.decode_doc(fields, log)?,
-                ("term", fields) => terms.push(fields),
+                ("doc", fields) if scopes.is_empty() => ix.decode_doc(fields, log)?,
+                ("scope", fields) => {
+                    let (client, scope) = fields.split_once(' ')?;
+                    scopes.push(Scope {
+                        client: client.to_string(),
+                        scope: scope.to_string(),
+                    });
+                }
+                // A row stands under the last scope line before it.
+                ("term", fields) => terms.push((scopes.len().checked_sub(1)?, fields)),
                 _ => return None,
             }
         }
-        ix.postings = take_postings(read_postings(&ix.docs, &terms)?)?;
+        // Records were held in id order, so a record's place is its handle.
+        let places: Vec<&Scope> = ix.docs.values().map(|held| &held.doc.scope).collect();
+        let read = read_postings(&places, &scopes, &terms)?;
+        ix.postings = take_postings(scopes, read)?;
         Some(ix)
     }
 
@@ -104,49 +119,61 @@ impl ExactIndex {
     }
 }
 
-/// One posting row and its handles.
-type Posting = (Scope, TermId, Vec<usize>);
+/// One posting row: the scope line it stands under, counted from 0, its
+/// term and its handles.
+type Posting = (usize, TermId, Vec<usize>);
 
-/// The postings of decoded rows, in the bytes' order: each row's scope and
-/// term after the last row's, so scopes do not go back, each scope's rows
-/// are one run, and within it each term follows the last. Each run is
-/// built into its scope's map at once.
-fn take_postings(rows: Vec<Posting>) -> Option<BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>> {
-    if rows
-        .windows(2)
-        .any(|w| (&w[0].0, &w[0].1) >= (&w[1].0, &w[1].1))
-    {
+/// The postings of decoded rows, in the bytes' order: each scope after
+/// the one before it and with at least one row, and within a scope each
+/// term after the last. Each scope's rows are built into its map at once.
+fn take_postings(
+    scopes: Vec<Scope>,
+    rows: Vec<Posting>,
+) -> Option<BTreeMap<Scope, BTreeMap<TermId, Vec<usize>>>> {
+    if scopes.windows(2).any(|w| w[0] >= w[1]) {
         return None;
     }
     let mut postings = BTreeMap::new();
     let mut rows = rows.into_iter().peekable();
-    while let Some((scope, term, handles)) = rows.next() {
-        let mut run = vec![(term, handles)];
-        while rows.peek().is_some_and(|(next, _, _)| *next == scope) {
+    for (at, scope) in scopes.into_iter().enumerate() {
+        let mut run: Vec<(TermId, Vec<usize>)> = Vec::new();
+        while rows.peek().is_some_and(|(under, _, _)| *under == at) {
             let (_, term, handles) = rows.next()?;
+            if run.last().is_some_and(|(last, _)| *last >= term) {
+                return None;
+            }
             run.push((term, handles));
+        }
+        if run.is_empty() {
+            return None;
         }
         postings.insert(scope, run.into_iter().collect());
     }
-    Some(postings)
+    // A row left over stands under no scope line in order.
+    rows.next().is_none().then_some(postings)
 }
 
-/// Decode the posting rows against the held documents. Each row depends
-/// on the documents and itself alone, so the rows are split across the
-/// machine's cores; they come back in the bytes' order, and any row that
-/// does not decode refuses the whole snapshot, as one thread would.
-fn read_postings(docs: &BTreeMap<RecordId, Held>, rows: &[&str]) -> Option<Vec<Posting>> {
+/// Decode the posting rows against the held records' scopes, by place.
+/// Each row depends on those and itself alone, so the rows are split
+/// across the machine's cores; they come back in the bytes' order, and
+/// any row that does not decode refuses the whole snapshot, as one thread
+/// would.
+fn read_postings(
+    places: &[&Scope],
+    scopes: &[Scope],
+    rows: &[(usize, &str)],
+) -> Option<Vec<Posting>> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    // Each id is looked up by its text: one the documents hold is in the
-    // form, so it needs no parse of its own.
-    let docs: &HashMap<&str, &Held> = &docs.iter().map(|(id, held)| (id.as_str(), held)).collect();
     std::thread::scope(|scope| {
         let readers: Vec<_> = rows
             .chunks(part_len(rows.len(), cores))
             .map(|part| {
                 scope.spawn(move || {
                     part.iter()
-                        .map(|row| read_posting(docs, row))
+                        .map(|(under, row)| {
+                            let (term, handles) = read_posting(places, scopes.get(*under)?, row)?;
+                            Some((*under, term, handles))
+                        })
                         .collect::<Option<Vec<_>>>()
                 })
             })
@@ -162,32 +189,46 @@ fn read_postings(docs: &BTreeMap<RecordId, Held>, rows: &[&str]) -> Option<Vec<P
     })
 }
 
-/// One posting row: its scope, its term, and the handles of its ids,
-/// which must be held documents of that scope in strictly rising order.
-fn read_posting(docs: &HashMap<&str, &Held>, fields: &str) -> Option<Posting> {
+/// One posting row under `scope`: its term, then the places of its
+/// records, the first as it is and each later one as what it adds to the
+/// one before. Every place must be a held record of that scope, so the
+/// handles come out in strictly rising order with none twice.
+fn read_posting(places: &[&Scope], scope: &Scope, fields: &str) -> Option<(TermId, Vec<usize>)> {
     let mut fields = fields.split(' ');
-    let scope = Scope {
-        client: fields.next()?.to_string(),
-        scope: fields.next()?.to_string(),
-    };
     let term = TermId::from_hex(fields.next()?)?;
-    // Text orders as ids do.
-    let mut last: Option<&str> = None;
+    let mut last: Option<usize> = None;
     let mut handles = Vec::new();
     for field in fields {
-        let held = docs.get(field)?;
-        if held.doc.scope != scope || last.is_some_and(|last| last >= field) {
+        let n = number(field)?;
+        let place = match last {
+            None => n,
+            Some(_) if n == 0 => return None,
+            Some(last) => last.checked_add(n)?,
+        };
+        if *places.get(place)? != scope {
             return None;
         }
-        handles.push(held.handle);
-        last = Some(field);
+        handles.push(place);
+        last = Some(place);
     }
     if handles.is_empty() {
         return None;
     }
-    handles.sort_unstable();
     handles.shrink_to_fit();
-    Some((scope, term, handles))
+    Some((term, handles))
+}
+
+/// A whole number in its one decimal form: digits only, and no leading
+/// zero but in `0` itself.
+fn number(field: &str) -> Option<usize> {
+    let digits = field.as_bytes();
+    if digits.is_empty()
+        || (digits.len() > 1 && digits[0] == b'0')
+        || !digits.iter().all(u8::is_ascii_digit)
+    {
+        return None;
+    }
+    field.parse().ok()
 }
 
 /// How many rows each reader takes: the rows shared as evenly as can be
@@ -296,8 +337,8 @@ mod tests {
             texts.insert(item.id.clone(), vec![(Form::Text, "almond".into())]);
         }
         let three = ExactIndex::rebuild(&log, Seq(3), &texts, &key).expect("three documents");
-        let mut loaded = ExactIndex::decode(&three.bytes(), Seq(3), &key, &log)
-            .expect("the canonical bytes decode");
+        let mut loaded =
+            ExactIndex::decode(&three.saved(), Seq(3), &key, &log).expect("the saved form decodes");
         loaded.apply(&fourth, &texts).expect("the fourth applies");
         let rebuilt = ExactIndex::rebuild(&log, Seq(4), &texts, &key).expect("four documents");
         assert_eq!(loaded.bytes(), rebuilt.bytes());
@@ -317,6 +358,33 @@ mod tests {
                 .first(),
             Some(&&fourth.id)
         );
+    }
+
+    #[test]
+    fn the_saved_form_does_not_depend_on_the_order_records_were_applied() {
+        // The fourth record is applied last and its id sorts first, so its
+        // handle is 3 and its place among the record lines is 0.
+        let mut items = Facts::new().0.to_vec();
+        let mut fourth = items[0].clone();
+        fourth.seq = Seq(4);
+        fourth.id = RecordId::parse(&format!("sha256:{:064x}", 0)).expect("a record id");
+        items.push(fourth);
+        let log = Four(items);
+        let key = Key::new(&[7; 32]).expect("a synthetic term key");
+        let mut texts = MemTexts::new();
+        for item in &log.0 {
+            texts.insert(item.id.clone(), vec![(Form::Text, "almond".into())]);
+        }
+        let built = ExactIndex::rebuild(&log, Seq(4), &texts, &key).expect("four documents");
+        let saved = String::from_utf8(built.saved()).unwrap();
+        let almond = built.term_id("almond").to_hex();
+        // Scope 1 holds the records at places 0, 1 and 2; scope 2 the last.
+        assert!(saved.contains(&format!("term {almond} 0 1 1\n")), "{saved}");
+        assert!(saved.ends_with(&format!("term {almond} 3\n")), "{saved}");
+        let loaded = ExactIndex::decode(saved.as_bytes(), Seq(4), &key, &log)
+            .expect("the saved form decodes");
+        assert_eq!(loaded.bytes(), built.bytes());
+        assert_eq!(loaded.saved(), built.saved());
     }
 
     /// No posting, and not the list of ids, keeps spare capacity once the
@@ -356,8 +424,8 @@ mod tests {
             !tight(&stepped),
             "applying one at a time grows spare capacity"
         );
-        let mut loaded = ExactIndex::decode(&built.bytes(), Seq(37), &key, &log)
-            .expect("the canonical bytes decode");
+        let mut loaded = ExactIndex::decode(&built.saved(), Seq(37), &key, &log)
+            .expect("the saved form decodes");
         loaded.shrink();
         assert!(tight(&loaded));
     }
@@ -373,46 +441,162 @@ mod tests {
     }
 
     #[test]
+    fn the_saved_form_writes_each_record_id_once_and_decodes_to_the_same_index() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        let almond = ix.term_id("almond").to_hex();
+        let saved = String::from_utf8(ix.saved()).unwrap();
+        let text = String::from_utf8(ix.bytes()).unwrap();
+        // The identity lines but the first, and the record lines, are the
+        // text form's own.
+        let docs: Vec<&str> = text.lines().filter(|l| l.starts_with("doc ")).collect();
+        let mut want: Vec<String> = vec![super::SAVED_FORMAT.to_string()];
+        want.extend(text.lines().skip(1).take(4).map(str::to_string));
+        want.extend(docs.iter().map(|l| l.to_string()));
+        want.extend([
+            format!("scope desktop {:032x}", 1),
+            format!("term {almond} 0 1"),
+            format!("scope desktop {:032x}", 2),
+            format!("term {almond} 2"),
+        ]);
+        assert_eq!(saved.lines().collect::<Vec<_>>(), want);
+        for item in &facts.0 {
+            assert_eq!(saved.matches(item.id.as_str()).count(), 1);
+        }
+        let loaded = ExactIndex::decode(saved.as_bytes(), ix.seq, &ix.key, &facts)
+            .expect("the saved form decodes");
+        assert_eq!(loaded.bytes(), ix.bytes());
+        assert_eq!(loaded.saved(), ix.saved());
+    }
+
+    #[test]
+    fn the_text_form_and_other_format_ids_are_not_read_as_the_saved_form() {
+        let facts = Facts::new();
+        let ix = facts.index();
+        // The text form is what the snapshot held before the saved form.
+        assert_eq!(
+            ExactIndex::decode(&ix.bytes(), ix.seq, &ix.key, &facts),
+            None
+        );
+        let saved = String::from_utf8(ix.saved()).unwrap();
+        for id in [super::super::INDEX_FORMAT, "pneuma-exact-index/2"] {
+            let other = saved.replacen(super::SAVED_FORMAT, id, 1);
+            assert_eq!(
+                ExactIndex::decode(other.as_bytes(), ix.seq, &ix.key, &facts),
+                None,
+                "{id}"
+            );
+        }
+        // Its rows under the text form's id are not that form either.
+        assert_eq!(
+            ExactIndex::decode(saved.as_bytes(), Seq(2), &ix.key, &facts),
+            None
+        );
+    }
+
+    #[test]
     fn snapshot_decoder_requires_canonical_document_and_posting_rows() {
         let facts = Facts::new();
         let ix = facts.index();
-        let canonical = String::from_utf8(ix.bytes()).unwrap();
+        let canonical = String::from_utf8(ix.saved()).unwrap();
         assert_eq!(
             ExactIndex::decode(canonical.as_bytes(), ix.seq, &ix.key, &facts),
             Some(ix.clone())
         );
-        let prefix = header(ix.seq);
+        let prefix = header(super::SAVED_FORMAT, ix.seq);
         let rows: Vec<_> = canonical.strip_prefix(&prefix).unwrap().lines().collect();
-        let [first, second, third, term, other] = rows[..] else {
-            panic!("the fixture gives three documents and two postings");
+        let [first, second, third, scope_one, term, scope_two, other] = rows[..] else {
+            panic!("the fixture gives three documents and a posting in each of two scopes");
         };
         let wrong_metadata = first.replace("hook-stop", "paste");
-        let (term_key, _) = term.rsplit_once(' ').unwrap();
-        let (term_key, _) = term_key.rsplit_once(' ').unwrap();
-        let [one, two, three] = facts.0.each_ref().map(|item| item.id.as_str());
-        let foreign_document = format!("{term_key} {three}");
-        let reversed_ids = format!("{term_key} {two} {one}");
-        let cases: [(&str, &[&str]); 8] = [
+        let (term_key, _) = term.split_at(term.len() - " 0 1".len());
+        let row = |places: &str| format!("{term_key} {places}");
+        let later = term.replace(&term_key[5..], &format!("{:032x}", u128::MAX));
+        let other_scope = row("0 2");
+        let twice = row("0 0");
+        let past = row("0 1 2");
+        let zero = row("0 01");
+        let cases: Vec<(&str, Vec<&str>)> = vec![
             (
                 "document metadata",
-                &[&wrong_metadata, second, third, term, other],
+                vec![
+                    &wrong_metadata,
+                    second,
+                    third,
+                    scope_one,
+                    term,
+                    scope_two,
+                    other,
+                ],
             ),
-            ("document order", &[second, first, third, term, other]),
             (
-                "document after a posting",
-                &[first, second, term, third, other],
+                "document order",
+                vec![second, first, third, scope_one, term, scope_two, other],
             ),
-            ("scope order", &[first, second, third, other, term]),
+            (
+                "document after a scope",
+                vec![first, second, scope_one, third, term, scope_two, other],
+            ),
+            (
+                "scope order",
+                vec![first, second, third, scope_two, other, scope_one, term],
+            ),
+            (
+                "scope twice",
+                vec![
+                    first, second, third, scope_one, term, scope_one, &later, scope_two, other,
+                ],
+            ),
+            (
+                "scope with no row",
+                vec![first, second, third, scope_one, scope_two, other],
+            ),
+            (
+                "row under no scope",
+                vec![
+                    first, second, third, term, scope_one, term, scope_two, other,
+                ],
+            ),
             (
                 "posting in another scope",
-                &[first, second, third, &foreign_document, other],
+                vec![
+                    first,
+                    second,
+                    third,
+                    scope_one,
+                    &other_scope,
+                    scope_two,
+                    other,
+                ],
             ),
             (
-                "posting record order",
-                &[first, second, third, &reversed_ids, other],
+                "a record twice",
+                vec![first, second, third, scope_one, &twice, scope_two, other],
             ),
-            ("empty posting", &[first, second, third, term_key, other]),
-            ("duplicate term", &[first, second, third, term, term, other]),
+            (
+                "a place past the last record",
+                vec![first, second, third, scope_one, &past, scope_two, other],
+            ),
+            (
+                "a leading zero",
+                vec![first, second, third, scope_one, &zero, scope_two, other],
+            ),
+            (
+                "empty posting",
+                vec![first, second, third, scope_one, term_key, scope_two, other],
+            ),
+            (
+                "duplicate term",
+                vec![
+                    first, second, third, scope_one, term, term, scope_two, other,
+                ],
+            ),
+            (
+                "an unknown line",
+                vec![
+                    first, second, third, scope_one, term, "note", scope_two, other,
+                ],
+            ),
         ];
         for (case, rows) in cases {
             let bytes = format!("{prefix}{}\n", rows.join("\n"));
@@ -421,6 +605,11 @@ mod tests {
                 "{case}"
             );
         }
+        // No final line end, and a blank line, are refused too.
+        let cut = canonical.trim_end_matches('\n');
+        assert!(ExactIndex::decode(cut.as_bytes(), ix.seq, &ix.key, &facts).is_none());
+        let blank = format!("{canonical}\n");
+        assert!(ExactIndex::decode(blank.as_bytes(), ix.seq, &ix.key, &facts).is_none());
     }
 
     fn scope(n: u8) -> super::Scope {
@@ -436,10 +625,12 @@ mod tests {
 
     #[test]
     fn decoded_postings_are_taken_in_order_and_refused_out_of_it() {
-        let row = |s: u8, t: u8| (scope(s), term(t), vec![usize::from(t)]);
-        let taken =
-            super::take_postings(vec![row(1, 1), row(1, 2), row(1, 5), row(3, 1), row(3, 2)])
-                .expect("rows in order");
+        let row = |under: usize, t: u8| (under, term(t), vec![usize::from(t)]);
+        let taken = super::take_postings(
+            vec![scope(1), scope(3)],
+            vec![row(0, 1), row(0, 2), row(0, 5), row(1, 1), row(1, 2)],
+        )
+        .expect("rows in order");
         assert_eq!(taken.len(), 2);
         assert_eq!(
             taken[&scope(1)]
@@ -449,61 +640,76 @@ mod tests {
             vec![(term(1), vec![1]), (term(2), vec![2]), (term(5), vec![5])]
         );
         assert_eq!(taken[&scope(3)].len(), 2);
-        assert_eq!(super::take_postings(Vec::new()), Some(Default::default()));
-        // A term again or back within a scope, a scope back, and a scope
-        // taken up again after another: each is refused.
-        for rows in [
-            vec![row(1, 2), row(1, 2)],
-            vec![row(1, 2), row(1, 1)],
-            vec![row(2, 1), row(1, 2)],
-            vec![row(1, 1), row(2, 1), row(1, 2)],
+        assert_eq!(
+            super::take_postings(Vec::new(), Vec::new()),
+            Some(Default::default())
+        );
+        // A term again or back within a scope, a scope back or again, a
+        // scope with no row, and a row under no scope in order: each is
+        // refused.
+        for (scopes, rows) in [
+            (vec![scope(1)], vec![row(0, 2), row(0, 2)]),
+            (vec![scope(1)], vec![row(0, 2), row(0, 1)]),
+            (vec![scope(2), scope(1)], vec![row(0, 1), row(1, 2)]),
+            (vec![scope(1), scope(1)], vec![row(0, 1), row(1, 2)]),
+            (vec![scope(1), scope(2)], vec![row(0, 1)]),
+            (vec![scope(1), scope(2)], vec![row(1, 1)]),
+            (
+                vec![scope(1), scope(2)],
+                vec![row(0, 1), row(1, 1), row(0, 2)],
+            ),
+            (vec![scope(1)], vec![row(0, 1), row(1, 1)]),
+            (Vec::new(), vec![row(0, 1)]),
         ] {
-            assert_eq!(super::take_postings(rows), None);
+            assert_eq!(super::take_postings(scopes, rows), None);
         }
     }
 
     #[test]
-    fn a_posting_row_names_held_records_of_its_scope_in_id_order_once_each() {
-        let doc = |s: u8| crate::Doc {
-            seq: Seq(1),
-            kind: Kind::Turn,
-            path: None,
-            scope: scope(s),
-        };
-        let ids: Vec<String> = (1..=3).map(|n| format!("sha256:{n:064x}")).collect();
-        let held: Vec<super::Held> = [(1, 2), (1, 0), (2, 1)]
-            .into_iter()
-            .map(|(s, handle)| super::Held {
-                doc: doc(s),
-                handle,
-            })
-            .collect();
-        let docs: std::collections::HashMap<&str, &super::Held> =
-            ids.iter().map(String::as_str).zip(&held).collect();
-        let fields = |parts: &[&str]| {
-            [scope(1).client, scope(1).scope, format!("{:032x}", 7)]
-                .into_iter()
-                .chain(parts.iter().map(|p| p.to_string()))
-                .collect::<Vec<_>>()
-                .join(" ")
-        };
-        let (got_scope, got_term, handles) =
-            super::read_posting(&docs, &fields(&[&ids[0], &ids[1]])).expect("a good row");
-        assert_eq!((got_scope, got_term), (scope(1), term(7)));
-        // Handles sorted, with no spare capacity.
-        assert_eq!(handles, vec![0, 2]);
+    fn a_posting_row_names_held_records_of_its_scope_by_rising_place_once_each() {
+        // Records at places 0 to 3: scope 1, scope 2, scope 1, scope 1.
+        let held = [scope(1), scope(2), scope(1), scope(1)];
+        let places: Vec<&super::Scope> = held.iter().collect();
+        let fields = |parts: &str| format!("{:032x} {parts}", 7);
+        let (got, handles) =
+            super::read_posting(&places, &scope(1), &fields("0 2 1")).expect("a good row");
+        assert_eq!(got, term(7));
+        // The places, with no spare capacity.
+        assert_eq!(handles, vec![0, 2, 3]);
         assert_eq!(handles.capacity(), handles.len());
-        let unknown = format!("sha256:{:064x}", 9);
+        assert_eq!(
+            super::read_posting(&places, &scope(2), &fields("1")),
+            Some((term(7), vec![1]))
+        );
         for bad in [
-            fields(&[]),
-            fields(&[&ids[1], &ids[0]]),
-            fields(&[&ids[0], &ids[0]]),
-            fields(&[&ids[0], &ids[2]]),
-            fields(&[&unknown]),
-            fields(&[&ids[0][7..]]),
-            fields(&[&ids[0].to_uppercase()]),
+            fields(""),
+            fields("0 0"),
+            fields("0 1"),
+            fields("1"),
+            fields("0 2 2"),
+            fields("4"),
+            fields("0 +2"),
+            fields("0 02"),
+            fields("0  2"),
+            fields("0 2 "),
+            fields("00"),
+            fields("0 18446744073709551615"),
+            fields("0 99999999999999999999"),
+            format!("{:032x}", 7),
+            format!("{:031x} 0", 7),
+            format!("{:032X} 0", 0xab),
         ] {
-            assert_eq!(super::read_posting(&docs, &bad), None, "{bad}");
+            assert_eq!(super::read_posting(&places, &scope(1), &bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_number_has_one_decimal_form() {
+        for (text, want) in [("0", Some(0)), ("7", Some(7)), ("120", Some(120))] {
+            assert_eq!(super::number(text), want, "{text}");
+        }
+        for bad in ["", "00", "07", "+7", "-7", " 7", "7 ", "7a", "٧", "1e3"] {
+            assert_eq!(super::number(bad), None, "{bad}");
         }
     }
 }

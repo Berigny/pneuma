@@ -91,6 +91,7 @@ pub fn index(a: &Args) -> Result<Value, RunError> {
     }
     let ix = prepared_index.ok_or_else(|| RunError::run("no-index-samples"))?;
     let parts = snapshot_parts(&ix.bytes());
+    let ix_saved = ix.saved().len();
     let plan = b.plan.clone();
     let head = b.head()?;
     drop(b);
@@ -110,6 +111,7 @@ pub fn index(a: &Args) -> Result<Value, RunError> {
         json!({
             "head": head.0.to_string(),
             "index_bytes": bytes.to_string(),
+            "saved_bytes": ix_saved.to_string(),
             "snapshot_parts": parts,
             "load": load,
         }),
@@ -292,8 +294,7 @@ mod snapshot_tests {
         assert_eq!(load["samples"], "2", "{load}");
         assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
         assert_eq!(load["refused"], json!([]), "{load}");
-        // Every byte of the saved index is in exactly one part, and the
-        // sealed file is those bytes with the binding, nonce and tag.
+        // Every byte of the index's text form is in exactly one part.
         let part = |key: &str| -> u64 {
             result["snapshot_parts"][key]
                 .as_str()
@@ -312,7 +313,9 @@ mod snapshot_tests {
         // An id is spelled as a space, `sha256:` and 64 hex digits.
         assert_eq!(part("posting_id_bytes"), part("posting_ids") * 72);
         let sealed: u64 = load["sealed_file_bytes"].as_str().unwrap().parse().unwrap();
-        assert!(sealed > whole, "{load}");
+        // The file holds the saved form, which spells each id once.
+        let saved: u64 = result["saved_bytes"].as_str().unwrap().parse().unwrap();
+        assert!(sealed > saved && saved < whole, "{load}");
 
         let plan = Plan::new(a.seed, a.records).expect("a plan");
         let mut b = Bench::open(&a.root, plan.clone()).expect("an untouched vault");
@@ -354,11 +357,14 @@ mod snapshot_tests {
 
         // Seal invalid bytes with the current key and a valid log binding,
         // so the decoder itself must send each case to the rebuild.
-        let bytes = String::from_utf8(ix.bytes()).unwrap();
+        let bytes = String::from_utf8(ix.saved()).unwrap();
         let first_doc = bytes.lines().find(|line| line.starts_with("doc ")).unwrap();
         let rules = b.shipped.sets().map(|set| set.hash());
         let invalid = [
-            bytes.replacen("pneuma-exact-index/0", "pneuma-exact-index/9", 1),
+            // The text form, which a snapshot held before the saved form.
+            String::from_utf8(ix.bytes()).unwrap(),
+            bytes.replacen("pneuma-exact-index/1", "pneuma-exact-index/0", 1),
+            bytes.replacen("pneuma-exact-index/1", "pneuma-exact-index/9", 1),
             bytes.replacen(&format!("seq {}\n", ix.seq().0), "seq 0\n", 1),
             bytes.replacen(first_doc, &format!("{first_doc}\n{first_doc}"), 1),
             bytes.trim_end_matches('\n').to_string(),
@@ -375,7 +381,7 @@ mod snapshot_tests {
         let mut stale_rules = rules;
         stale_rules[0] = "previous rule hash";
         b.vault
-            .seal_index_snapshot(ix.seq(), &stale_rules, ix.bytes())
+            .seal_index_snapshot(ix.seq(), &stale_rules, ix.saved())
             .unwrap();
         assert!(matches!(
             ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap(),

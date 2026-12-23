@@ -35,7 +35,9 @@ mod terms;
 
 pub use answer::{answer, Answer, Candidate, Hit, Search, Why, SKIPS};
 pub use error::{RecallError, Refusal};
-pub use index::{Doc, ExactIndex, MemTexts, OpenedIndex, Scope, TextSource, INDEXED, INDEX_FORMAT};
+pub use index::{
+    Doc, ExactIndex, MemTexts, OpenedIndex, Scope, TextSource, INDEXED, INDEX_FORMAT, SAVED_FORMAT,
+};
 pub use query::{Filter, Query, CITES, LIMIT};
 pub use recall::{recall, use_fact, Answered, Caller, Reply, UseFact, Verifier, CLIENTS};
 pub use terms::{record_terms, terms, TermId, NORMALISER, TERM_ID_LEN, TERM_LABEL};
