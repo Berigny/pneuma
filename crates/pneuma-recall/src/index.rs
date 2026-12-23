@@ -17,6 +17,10 @@ pub use snapshot::OpenedIndex;
 /// The first line of the index's bytes.
 pub const INDEX_FORMAT: &str = "pneuma-exact-index/0";
 
+/// The id of the form an index is saved in (contract section 2.3a): the
+/// same index, with each record's id written once.
+pub const SAVED_FORMAT: &str = "pneuma-exact-index/1";
+
 /// The kinds the index holds: the graded records, each with a blob
 /// (contract, section 2.1).
 pub const INDEXED: [Kind; 4] = [Kind::Turn, Kind::Note, Kind::Decision, Kind::Supersession];
@@ -256,17 +260,9 @@ impl ExactIndex {
     /// and each scope's term ids in order with the records holding each.
     /// ASCII, every line ending in LF; no word appears, only term ids.
     pub fn bytes(&self) -> Vec<u8> {
-        let mut out = header(self.seq);
+        let mut out = header(INDEX_FORMAT, self.seq);
         for (id, Held { doc: d, .. }) in &self.docs {
-            out.push_str(&format!(
-                "doc {} {} {} {} {} {}\n",
-                id.as_str(),
-                d.seq.0,
-                d.kind.name(),
-                d.path.as_deref().unwrap_or("-"),
-                d.scope.client,
-                d.scope.scope
-            ));
+            out.push_str(&doc_line(id, d));
         }
         for (scope, rows) in &self.postings {
             for (term, handles) in rows {
@@ -285,12 +281,64 @@ impl ExactIndex {
         }
         out.into_bytes()
     }
+
+    /// The index as it is saved (section 2.3a): the identity lines under
+    /// [`SAVED_FORMAT`], each held record once, in id order, then each
+    /// scope that has rows and its rows in term id order. A row names its
+    /// records by their place among the record lines, counted from 0: the
+    /// first one's place, then each later place less the one before it.
+    /// ASCII, every line ending in LF; no word appears, only term ids.
+    pub fn saved(&self) -> Vec<u8> {
+        let mut out = header(SAVED_FORMAT, self.seq);
+        // Each handle's place among the records in id order.
+        let mut place = vec![0; self.ids.len()];
+        for (at, (id, Held { doc: d, handle })) in self.docs.iter().enumerate() {
+            if let Some(slot) = place.get_mut(*handle) {
+                *slot = at;
+            }
+            out.push_str(&doc_line(id, d));
+        }
+        for (scope, rows) in &self.postings {
+            out.push_str(&format!("scope {} {}\n", scope.client, scope.scope));
+            for (term, handles) in rows {
+                out.push_str("term ");
+                out.push_str(&term.to_hex());
+                let mut places: Vec<usize> = handles
+                    .iter()
+                    .filter_map(|h| place.get(*h).copied())
+                    .collect();
+                places.sort_unstable();
+                let mut last = 0;
+                for at in places {
+                    out.push(' ');
+                    out.push_str(&(at - last).to_string());
+                    last = at;
+                }
+                out.push('\n');
+            }
+        }
+        out.into_bytes()
+    }
 }
 
-fn header(seq: Seq) -> String {
+/// A held record's line, the same in both forms.
+fn doc_line(id: &RecordId, d: &Doc) -> String {
+    format!(
+        "doc {} {} {} {} {} {}\n",
+        id.as_str(),
+        d.seq.0,
+        d.kind.name(),
+        d.path.as_deref().unwrap_or("-"),
+        d.scope.client,
+        d.scope.scope
+    )
+}
+
+/// The identity lines of the index's bytes under a format id.
+fn header(format: &str, seq: Seq) -> String {
     let (major, minor, update) = char::UNICODE_VERSION;
     format!(
-        "{INDEX_FORMAT}\nnormaliser {NORMALISER}\ntext-view {TEXT_VIEW_VERSION}\n\
+        "{format}\nnormaliser {NORMALISER}\ntext-view {TEXT_VIEW_VERSION}\n\
          lowercase {major}.{minor}.{update}\nseq {}\n",
         seq.0
     )

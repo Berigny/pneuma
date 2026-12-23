@@ -11,7 +11,9 @@ use pneuma_recall::{Caller, ExactIndex, OpenedIndex, Query, Reply, LIMIT};
 use pneuma_similar::{SimilarIndex, TestModel};
 use pneuma_state::State;
 use pneuma_store::{Head, LogRead, Receipt, ScriptClock, SqliteLog};
-use pneuma_vault::{ErasureReason, Ledger, SeededEntropy, Vault, Written, X25519Seal};
+use pneuma_vault::{
+    ErasureReason, Ledger, SeededEntropy, Vault, Written, X25519Seal, EXACT_INDEX_FILE,
+};
 use pneuma_verify::verify_vault;
 use serde_json::{json, Value};
 
@@ -88,6 +90,8 @@ pub fn index(a: &Args) -> Result<Value, RunError> {
         }
     }
     let ix = prepared_index.ok_or_else(|| RunError::run("no-index-samples"))?;
+    let parts = snapshot_parts(&ix.bytes());
+    let ix_saved = ix.saved().len();
     let plan = b.plan.clone();
     let head = b.head()?;
     drop(b);
@@ -107,6 +111,8 @@ pub fn index(a: &Args) -> Result<Value, RunError> {
         json!({
             "head": head.0.to_string(),
             "index_bytes": bytes.to_string(),
+            "saved_bytes": ix_saved.to_string(),
+            "snapshot_parts": parts,
             "load": load,
         }),
     ))
@@ -134,7 +140,49 @@ fn snapshot_loads(a: &Args, plan: &Plan, ix: ExactIndex) -> Result<Value, RunErr
     ix.seal_snapshot(&mut b.vault, b.shipped)?;
     drop(ix);
     drop(b);
-    Ok(time_snapshot_opens(root, plan, a.runs))
+    let sealed = std::fs::metadata(root.join(VAULT).join(EXACT_INDEX_FILE))?.len();
+    let mut load = time_snapshot_opens(root, plan, a.runs);
+    load["sealed_file_bytes"] = json!(sealed.to_string());
+    Ok(load)
+}
+
+/// What the index's saved bytes are made of (E54-T01): the header, the
+/// record lines, and each posting row split into its scope and term id
+/// and the record ids it spells, with a count of each. Every byte of the
+/// input is counted once, its line ends included. Report only.
+fn snapshot_parts(bytes: &[u8]) -> Value {
+    let (mut header, mut records, mut record_bytes) = (0, 0_u64, 0);
+    let (mut rows, mut row_bytes, mut ids, mut id_bytes) = (0_u64, 0, 0_u64, 0);
+    for line in bytes.split_inclusive(|b| *b == b'\n') {
+        if line.starts_with(b"doc ") {
+            records += 1;
+            record_bytes += line.len();
+        } else if line.starts_with(b"term ") {
+            // `term`, the client, the scope and the term id, then the ids.
+            rows += 1;
+            let mut spaces = line.iter().enumerate().filter(|(_, b)| **b == b' ');
+            let Some((lead, _)) = spaces.nth(3) else {
+                // A row that spells no id is all scope and term id.
+                row_bytes += line.len();
+                continue;
+            };
+            let spelled = line.len() - 1 - lead;
+            row_bytes += lead + 1;
+            ids += line[lead..].iter().filter(|b| **b == b' ').count() as u64;
+            id_bytes += spelled;
+        } else {
+            header += line.len();
+        }
+    }
+    json!({
+        "header_bytes": header.to_string(),
+        "records": records.to_string(),
+        "record_bytes": record_bytes.to_string(),
+        "rows": rows.to_string(),
+        "row_bytes": row_bytes.to_string(),
+        "posting_ids": ids.to_string(),
+        "posting_id_bytes": id_bytes.to_string(),
+    })
 }
 
 fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
@@ -142,6 +190,7 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
     let mut rebuilt = Vec::new();
     let mut refused = Vec::new();
     let mut peaks = Vec::new();
+    let mut held = Vec::new();
     for _ in 0..runs {
         let plan = plan.clone();
         let before = reset_peak();
@@ -157,6 +206,10 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
             (&index, before, peak_resident())
         {
             peaks.push((peak, peak.saturating_sub(before)));
+            // The vault and the index are still held here.
+            if let Some(now) = resident_now() {
+                held.push(now.saturating_sub(before));
+            }
         }
         match index {
             Ok(OpenedIndex::Loaded(_)) => loaded.push(took),
@@ -178,6 +231,11 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
         load["peak_resident_bytes"] = json!(peak.to_string());
         load["peak_added_bytes"] = json!(added.to_string());
     }
+    // What a finished load still holds of that: the open vault and the
+    // index. The peak less this is what the load held only while it ran.
+    if let Some(held) = held.iter().max() {
+        load["held_added_bytes"] = json!(held.to_string());
+    }
     load
 }
 
@@ -186,6 +244,11 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
 /// None where there is no such file, so no load's peak is reported.
 fn reset_peak() -> Option<u64> {
     std::fs::write("/proc/self/clear_refs", "5").ok()?;
+    resident_now()
+}
+
+/// What this process holds resident now, in bytes: `VmRSS`.
+fn resident_now() -> Option<u64> {
     status_kib("VmRSS:").map(|k| k * 1024)
 }
 
@@ -236,6 +299,28 @@ mod snapshot_tests {
         assert_eq!(load["samples"], "2", "{load}");
         assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
         assert_eq!(load["refused"], json!([]), "{load}");
+        // Every byte of the index's text form is in exactly one part.
+        let part = |key: &str| -> u64 {
+            result["snapshot_parts"][key]
+                .as_str()
+                .and_then(|n| n.parse().ok())
+                .unwrap_or_else(|| panic!("a count for {key}: {result}"))
+        };
+        let whole: u64 = result["index_bytes"].as_str().unwrap().parse().unwrap();
+        assert_eq!(
+            part("header_bytes")
+                + part("record_bytes")
+                + part("row_bytes")
+                + part("posting_id_bytes"),
+            whole
+        );
+        assert!(part("records") > 0 && part("rows") > 0 && part("posting_ids") >= part("rows"));
+        // An id is spelled as a space, `sha256:` and 64 hex digits.
+        assert_eq!(part("posting_id_bytes"), part("posting_ids") * 72);
+        let sealed: u64 = load["sealed_file_bytes"].as_str().unwrap().parse().unwrap();
+        // The file holds the saved form, which spells each id once.
+        let saved: u64 = result["saved_bytes"].as_str().unwrap().parse().unwrap();
+        assert!(sealed > saved && saved < whole, "{load}");
 
         let plan = Plan::new(a.seed, a.records).expect("a plan");
         let mut b = Bench::open(&a.root, plan.clone()).expect("an untouched vault");
@@ -277,11 +362,14 @@ mod snapshot_tests {
 
         // Seal invalid bytes with the current key and a valid log binding,
         // so the decoder itself must send each case to the rebuild.
-        let bytes = String::from_utf8(ix.bytes()).unwrap();
+        let bytes = String::from_utf8(ix.saved()).unwrap();
         let first_doc = bytes.lines().find(|line| line.starts_with("doc ")).unwrap();
         let rules = b.shipped.sets().map(|set| set.hash());
         let invalid = [
-            bytes.replacen("pneuma-exact-index/0", "pneuma-exact-index/9", 1),
+            // The text form, which a snapshot held before the saved form.
+            String::from_utf8(ix.bytes()).unwrap(),
+            bytes.replacen("pneuma-exact-index/1", "pneuma-exact-index/0", 1),
+            bytes.replacen("pneuma-exact-index/1", "pneuma-exact-index/9", 1),
             bytes.replacen(&format!("seq {}\n", ix.seq().0), "seq 0\n", 1),
             bytes.replacen(first_doc, &format!("{first_doc}\n{first_doc}"), 1),
             bytes.trim_end_matches('\n').to_string(),
@@ -298,12 +386,37 @@ mod snapshot_tests {
         let mut stale_rules = rules;
         stale_rules[0] = "previous rule hash";
         b.vault
-            .seal_index_snapshot(ix.seq(), &stale_rules, ix.bytes())
+            .seal_index_snapshot(ix.seq(), &stale_rules, ix.saved())
             .unwrap();
         assert!(matches!(
             ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap(),
             OpenedIndex::Rebuilt(rebuilt) if rebuilt == ix
         ));
+    }
+
+    #[test]
+    fn the_snapshot_s_parts_count_every_byte_once() {
+        // A header line, two records, a row that spells two ids, one that
+        // spells one, and one that spells none.
+        let text =
+            "format\nseq 9\ndoc a 1\ndoc bb 2\nterm c s t1 a bb\nterm c s t2 bb\nterm c s t3\n";
+        let parts = super::snapshot_parts(text.as_bytes());
+        assert_eq!(
+            parts,
+            json!({
+                "header_bytes": "13",
+                "records": "2",
+                "record_bytes": "17",
+                "rows": "3",
+                // `term c s t1` and its line end, twice over, and all of
+                // the last row.
+                "row_bytes": "36",
+                "posting_ids": "3",
+                // ` a bb` and ` bb`.
+                "posting_id_bytes": "8",
+            })
+        );
+        assert_eq!(13 + 17 + 36 + 8, text.len());
     }
 
     #[test]
@@ -319,6 +432,9 @@ mod snapshot_tests {
         let load = &result["load"];
         let peak = |key: &str| load.get(key).and_then(Value::as_str).map(str::parse::<u64>);
         if cfg!(target_os = "linux") {
+            let Some(Ok(held)) = peak("held_added_bytes") else {
+                panic!("a Linux load reports what it still holds: {load}");
+            };
             let (Some(Ok(peak)), Some(Ok(added))) =
                 (peak("peak_resident_bytes"), peak("peak_added_bytes"))
             else {
@@ -330,9 +446,11 @@ mod snapshot_tests {
                     .is_some_and(|before| before >= 1 << 20),
                 "{load}"
             );
+            assert!(held <= added, "{load}");
         } else {
             assert_eq!(peak("peak_resident_bytes"), None);
             assert_eq!(peak("peak_added_bytes"), None);
+            assert_eq!(peak("held_added_bytes"), None);
         }
     }
 

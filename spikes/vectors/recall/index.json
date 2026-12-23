@@ -37,6 +37,17 @@
           "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 a2029d2f833313eeb941a6ad76cd6d65 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 d42978d788cd50d80c3f00cf59ec1354 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term a2029d2f833313eeb941a6ad76cd6d65 0",
+          "term d42978d788cd50d80c3f00cf59ec1354 0"
         ]
       }
     },
@@ -125,6 +136,24 @@
           "term claude-code fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term codex-cli fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
           "term codex-cli fcec1af98b54a6067d64de15f93a8566 e76d0c0ecba8252734ea305309af992f sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 3",
+          "doc sha256:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6 3 turn hook-stop claude-code 0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop codex-cli fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code 0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "term dae49bd3e2e0452e0f05772a4f234712 0",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term 4795bc8d46a580953d52b15a942e3737 2",
+          "term dae49bd3e2e0452e0f05772a4f234712 2",
+          "scope codex-cli fcec1af98b54a6067d64de15f93a8566",
+          "term dae49bd3e2e0452e0f05772a4f234712 1",
+          "term e76d0c0ecba8252734ea305309af992f 1"
         ],
         "lookups": [
           {
@@ -307,6 +336,23 @@
           "term claude-code fcec1af98b54a6067d64de15f93a8566 a270343e78154d594577fbd5a99e37ad sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89 sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4 sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 d189fff61c41bf3871b8156a38442326 sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 8",
+          "doc sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89 4 supersession - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4 3 decision - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9 2 note - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term 161e3fffbf20fbd022a9014f7f1bae84 3",
+          "term 9e7b967b1dee13a05f3fe49ee1d11886 0",
+          "term a270343e78154d594577fbd5a99e37ad 2",
+          "term b98eab812d9ba606bc5d4b8272135d64 0 1 1 1",
+          "term d189fff61c41bf3871b8156a38442326 1"
         ]
       }
     },
@@ -384,6 +430,16 @@
           "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
         ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 4",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term dae49bd3e2e0452e0f05772a4f234712 0"
+        ],
         "lookups": [
           {
             "terms": [
@@ -446,6 +502,15 @@
           "seq 2",
           "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
           "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 2",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566"
         ]
       }
     },
@@ -501,6 +566,18 @@
           "term claude-code fcec1af98b54a6067d64de15f93a8566 a11e8c8036c9a1aa0cf4656479f70ea6 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 dc15393fdd08e79111f505ceef0a2dbb sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term a11e8c8036c9a1aa0cf4656479f70ea6 0",
+          "term b98eab812d9ba606bc5d4b8272135d64 0",
+          "term dc15393fdd08e79111f505ceef0a2dbb 0"
         ],
         "lookups": [
           {
@@ -570,6 +647,17 @@
           "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn paste claude-code fcec1af98b54a6067d64de15f93a8566",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
           "term claude-code fcec1af98b54a6067d64de15f93a8566 fe56ae41d43b5b9adecf4121a7557fc3 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ],
+        "saved": [
+          "pneuma-exact-index/1",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn paste claude-code fcec1af98b54a6067d64de15f93a8566",
+          "scope claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term b98eab812d9ba606bc5d4b8272135d64 0",
+          "term fe56ae41d43b5b9adecf4121a7557fc3 0"
         ]
       }
     },

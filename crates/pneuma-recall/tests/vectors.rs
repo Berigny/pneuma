@@ -82,6 +82,12 @@ fn index_bytes_and_lookups() {
             String::from_utf8(joined(&case["expect"]["lines"])).unwrap(),
             "{n}"
         );
+        // The form it is saved in (section 2.3a).
+        assert_eq!(
+            String::from_utf8(ix.saved()).unwrap(),
+            String::from_utf8(joined(&case["expect"]["saved"])).unwrap(),
+            "{n}"
+        );
         let Some(lookups) = case["input"].get("lookups") else {
             continue;
         };

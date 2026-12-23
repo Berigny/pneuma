@@ -33,6 +33,7 @@ NORMALISER = "pneuma-terms/1"
 TERM_LABEL = b"pneuma-term/1"
 TERM_ID_LEN = 16
 INDEX_FORMAT = "pneuma-exact-index/0"
+SAVED_FORMAT = "pneuma-exact-index/1"
 # The Unicode version of std's lowercasing, recorded beside the pinned
 # toolchain (rust-toolchain.toml): part of the index's identity.
 LOWERCASE = tomllib.loads((ROOT / "rust-toolchain.toml").read_text(encoding="utf-8"))["recorded"][
@@ -146,6 +147,28 @@ class Index:
         for scope in sorted(self.postings):
             for t in sorted(self.postings[scope]):
                 out.append(" ".join(["term", scope[0], scope[1], t] + sorted(self.postings[scope][t])))
+        return "".join(line + "\n" for line in out)
+
+
+    def saved(self):
+        """The index as it is saved (section 2.3a), as ASCII text: the
+        identity lines under the saved form's id, each record once, by id,
+        then each scope holding rows and its rows. A row names its records
+        by their place among the record lines, counted from 0: the first
+        one's place, then each later place less the one before it."""
+        out = [SAVED_FORMAT, f"normaliser {NORMALISER}", f"text-view {match.TEXT_VIEW_VERSION}",
+               f"lowercase {LOWERCASE}", f"seq {self.seq}"]
+        place = {}
+        for rid in sorted(self.docs):
+            d = self.docs[rid]
+            place[rid] = len(place)
+            out.append(f"doc {rid} {d['seq']} {d['kind']} {d['path'] or '-'} {d['scope'][0]} {d['scope'][1]}")
+        for scope in sorted(self.postings):
+            out.append(f"scope {scope[0]} {scope[1]}")
+            for t in sorted(self.postings[scope]):
+                places = sorted(place[rid] for rid in self.postings[scope][t])
+                gaps = [places[0]] + [b - a for a, b in zip(places, places[1:])]
+                out.append(" ".join(["term", t] + [str(g) for g in gaps]))
         return "".join(line + "\n" for line in out)
 
 
