@@ -12,6 +12,8 @@ disagree the contract decides. Section numbers below are the contract's.
     final_grade(counted, standing, without=None)                 final (4)
     recall_state(grade, age, ticks, windows, without=None)       windows (5)
     History(write, spans), ticks(h, now, windows, without=None)  ticks (6)
+    needs(counts, target), needs_total(n), needs_kinds(n),
+    needs_persons_acts(n), with_needs(counts, n)                 needs (11)
 
 Grades are named in lowercase, as the profile's grade events write them.
 Nothing here decides whether a supersession or contradiction stands: the
@@ -34,6 +36,24 @@ DISPLAY = ((0, 2, 4, 6), (0, 2, 4, 7), (0, 2, 5, 8))
 # The highest count of each level; level 3 has none.
 BAND_TOPS = (0, 2, 5)
 TIERS = {"collapsed": None, "thin": 1, "disputed": 1, "established": 2, "durable": 3}
+
+# Section 1.1's item kinds, each with the count it adds one to, in the
+# table's order.
+ITEMS = (("object", "intact"), ("hash", "intact"), ("decrypts", "intact"), ("provenance", "intact"),
+         ("capture-path", "intact"), ("schema", "intact"),
+         ("previous-turn", "linked"), ("prompt", "linked"), ("turn-id", "linked"), ("citation", "linked"),
+         ("later-citation", "linked"), ("link", "linked"),
+         ("witness", "constraint"), ("quoted-citation", "constraint"), ("quote-constraint", "constraint"),
+         ("setting", "adaptation"), ("next-prompt", "adaptation"), ("copy", "adaptation"),
+         ("reuse", "adaptation"), ("quoted-later-citation", "adaptation"))
+# The four counts, in the order a counts mapping lists them.
+COUNTS = ("intact", "linked", "constraint", "adaptation")
+# The parts of what a record still needs (section 11): an item of one of the
+# four counts, or of either half of constraint-and-adaptation.
+NEEDS = COUNTS + ("either",)
+# The kinds only the person's later acts give (section 11.2): the next
+# prompt, a copy and a reuse.
+PERSONS_ACTS = ("next-prompt", "copy", "reuse")
 STATES = ("in", "rolled-off", "expired", "faded", "never")
 
 # The enums of the contract, each in the order of its ALL.
@@ -328,3 +348,80 @@ def ticks(h, now, w, without=None):
         if without == "established-at-start" or grade == "established":
             total += _multiples(max(start, 1), min(end - 1, age), every)
     return total
+
+
+# ---------------------------------------------------------------------------
+# 11. What a record still needs (a candidate, outside every tool result)
+
+
+def band_floor(lvl):
+    """The lowest count of a level: 0, 1, 3 and 6 (section 1.3)."""
+    lvl = _level(lvl)
+    return 0 if lvl == 0 else BAND_TOPS[lvl - 1] + 1
+
+
+def needs(counts, target):
+    """{intact, linked, constraint, adaptation, either}: the fewest more
+    items a record's counts need before the count gives the grade target or
+    a higher one. It explains and changes nothing: the counts are read and
+    left as they were, and no grade, rule or order reads the result.
+
+    The lowest level sets the grade, so each factor must reach the target's
+    level by itself. intact and linked: the level's lowest count, less the
+    count. constraint-and-adaptation is 0 while either half is empty, so
+    constraint and adaptation are each 1 for an empty half; either is what
+    the sum then still lacks, in items of either half. A target of
+    Collapsed needs nothing. Raises GradeError("not-counted") for Disputed,
+    which no count gives."""
+    _grade(target)
+    if target not in COUNTED:
+        raise GradeError("not-counted")
+    floor = band_floor(COUNTED.index(target))
+    have = {name: _count(counts[name]) for name in COUNTS}
+    out = {"intact": max(0, floor - have["intact"]), "linked": max(0, floor - have["linked"]),
+           "constraint": 0, "adaptation": 0, "either": 0}
+    if floor > 0:
+        out["constraint"] = int(have["constraint"] == 0)
+        out["adaptation"] = int(have["adaptation"] == 0)
+        out["either"] = max(0, floor - max(have["constraint"], 1) - max(have["adaptation"], 1))
+    return out
+
+
+def _needs(n):
+    if not isinstance(n, dict) or tuple(n) != NEEDS:
+        raise ValueError(f"needs are {NEEDS}, in that order")
+    return {name: _count(n[name]) for name in NEEDS}
+
+
+def needs_total(n):
+    """The fewest more items in all."""
+    return sum(_needs(n).values())
+
+
+def needs_kinds(n):
+    """The item kinds (section 1.1) that can fill each part still short, in
+    the table's order: a part's own kinds, and both halves' for either."""
+    n = _needs(n)
+    out = {}
+    for part in NEEDS:
+        if n[part]:
+            takes = ("constraint", "adaptation") if part == "either" else (part,)
+            out[part] = [kind for kind, factor in ITEMS if factor in takes]
+    return out
+
+
+def needs_persons_acts(n):
+    """The label: among the kinds that can fill what is short, those only
+    the person's later acts give. It names them and asks no one for them."""
+    kinds = {kind for part in needs_kinds(n).values() for kind in part}
+    return [kind for kind, _ in ITEMS if kind in kinds and kind in PERSONS_ACTS]
+
+
+def with_needs(counts, n):
+    """The counts once the fewest items are added, as a new mapping, the
+    items of either half added to constraint: the sum, and so the level, is
+    the same whichever half takes them."""
+    n = _needs(n)
+    out = {name: _count(counts[name]) + n[name] for name in COUNTS}
+    out["constraint"] += n["either"]
+    return out

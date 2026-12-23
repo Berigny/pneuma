@@ -1,6 +1,6 @@
 # Grades: contract
 
-This contract fixes the grade of design 5 in plain code (foundation section 3.3, `pneuma-grade`): the items each factor counts, the bands that turn counts into levels, the exact product, the display values and the score, the counted grade and its recall tier, the model-written cap, the final grade after what the standing set concludes, periods and ages, the windows and the recall state, fade ticks from a grade history, and the comparison with DSS's 64-state truth table. It implements design 5 ("Levels and grades", "What each factor counts", "Example", "Change over time"), with design 7's recall tiers and design 9's split between what the rule engine decides and what plain code counts. Foundation step F2.4 writes it, with the Python reference and six vector files; F2.5 builds the crate against them. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the grade of design 5 in plain code (foundation section 3.3, `pneuma-grade`): the items each factor counts, the bands that turn counts into levels, the exact product, the display values and the score, the counted grade and its recall tier, the model-written cap, the final grade after what the standing set concludes, periods and ages, the windows and the recall state, fade ticks from a grade history, and the comparison with DSS's 64-state truth table. It implements design 5 ("Levels and grades", "What each factor counts", "Example", "Change over time"), with design 7's recall tiers and design 9's split between what the rule engine decides and what plain code counts. Foundation step F2.4 writes it, with the Python reference and six vector files; F2.5 builds the crate against them. E57-T03 adds section 11 and a seventh vector file: what a record's counts still lack for a named grade, a candidate that explains and decides nothing. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design sections 2 (the plain aliases), 5, 7 ("The query", step 4) and 9 ("What it decides", "What stays plain code"); foundation sections 1.2 (integers), 2.2 (vectors), 2.4 (time and purity), 2.5 (removal), 3.3 (`pneuma-grade`), 5.1, 5.3 (T1-T22), 7.1 (F2.4, F2.5) and 12 (question 5's eight readings); `docs/decisions.md`, 2026-12-05 (D2, D3), "Defaults taken" of 2026-12-06 (question 5's first and sixth readings, and question 3: the windows in `pneuma-rules-decay/0`) and of 2026-12-07 (question 5's other six), and the owner's decision of 2026-12-07 on question 5's sixth reading; [reason.md](reason.md) reading 47 (the standing set's `demoted` and `disputed`) and section 9; [profile.md](profile.md) section 7 (periods) and reading 10 (a grade event's `counted`, `capped` and `grade`). CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5` only through the profile: `received_at` is CER's `Timestamp`, and a period is the profile's `period_of` of it. DSS is a source of numbers and test shapes, never of code: `packages/evidence/dss_evidence/quaternary_gradient.py:23-44` (bands, exact values, display values), `soil_grade.py:55-64` and `:129-142` (the lowest level, tiers and the cap), `promotion_decay.py:28-38` (windows) and `:344-352` (one step), `packages/ledger/dss_symbolic_ledger/chain.py:28` (the period), the truth table `docs/schemas/dss-2.0/soil-grade-truth-table-v1.json`, and the tests named in section 8.
 
@@ -8,8 +8,8 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 
 | Path | What it holds |
 |---|---|
-| `tools/make_grades_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; the plan's T-case outcomes; the three properties of section 9 over small inputs; that removing any final step or window rule changes some case; that every error code is some case's; and, through `contract_checks`, that section 4.4's table lists exactly the cases a stricter reading of question 5's sixth would change, that each part in "Ablation" changes the case it names, that "Conformance" lists the error codes in their order, each with a case that gives it, and that each row of "Claims" states what the build gives. It runs `rules/standing.toml` through the reference engine for every case of `final.json`, and reads `rules/decay.toml`'s windows. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. It has no checks against CER. |
-| `tools/ref/grades.py` | The reference: bands, the constraint-and-adaptation count, the intact count, the product, display values and score, the counted grade, the tier, the one-step demotion, the final grade with its `without` seam, the recall state and the fade ticks with theirs, and the history. Standard library only, no floating point. |
+| `tools/make_grades_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; the plan's T-case outcomes; the three properties of section 9 over small inputs; that removing any final step or window rule changes some case; that every error code is some case's; and, through `contract_checks`, that section 4.4's table lists exactly the cases a stricter reading of question 5's sixth would change, that each part in "Ablation" changes the case it names, that "Conformance" lists the error codes in their order, each with a case that gives it, and that each row of "Claims" states what the build gives. It runs `rules/standing.toml` through the reference engine for every case of `final.json`, and reads `rules/decay.toml`'s windows. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. It has no checks against CER. For section 11 it asserts, over every count from 0 to 7 of the four and every target, that the items `needs` gives are enough, that one fewer of any part never is and that the counts are left as they were; and that section 1.1's and section 11.2's tables are the reference's. |
+| `tools/ref/grades.py` | The reference: bands, the constraint-and-adaptation count, the intact count, the product, display values and score, the counted grade, the tier, the one-step demotion, the final grade with its `without` seam, the recall state and the fade ticks with theirs, and the history; and `needs`, what a record's counts still lack for a named grade, with the kinds that fill each part (section 11). Standard library only, no floating point. |
 | `tools/ref/tests/test_grades.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
 | `spikes/vectors/grades/levels.json` | T1-T4 and T6: counts to levels; levels to the lowest level, the counted grade and the product. |
 | `spikes/vectors/grades/scores.json` | T1, T7 and T8: levels to display values and the score; design 5's example as items; the score beside the tier. |
@@ -17,10 +17,12 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 | `spikes/vectors/grades/windows.json` | T5, T9, T10, T20 and T22: a grade, an age and ticks to the recall state; times to periods, the age and the state. |
 | `spikes/vectors/grades/ladder.json` | T5, T10-T14, T20 and T22: a grade history and runs at given periods to fade ticks and states, and the state as each period starts. |
 | `spikes/vectors/grades/claims.json` | The numbers in "Claims", but for its first row's bands and exact values, which T2 and T1 of `levels.json` hold; the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
+| `spikes/vectors/grades/needs.json` | N1-N8: counts and a target grade to the fewest more items each part needs, their total, the kinds only the person's later acts give and the grade the count then gives; the kinds that fill each part. |
 | `crates/pneuma-grade/` | The crate (F2.5): section 10's shape, with no normal dependency but `thiserror`. |
-| `crates/pneuma-grade/tests/vectors.rs` | Every case of the six files through the crate; each final case's standing run through the shipped standing set over its facts; T9's times to periods through the profile; every claim recomputed, T21's scan included. |
+| `crates/pneuma-grade/tests/vectors.rs` | Every case of the first six files through the crate; each final case's standing run through the shipped standing set over its facts; T9's times to periods through the profile; every claim recomputed, T21's scan included. |
 | `crates/pneuma-grade/tests/contract.rs` | Section 1.1's table, section 3.1's grade order against `Grade::ALL` with the derived order ascending (Thin below Disputed) and `Level::ALL` ascending, the Code and Part tables, removal of every part, and section 4.4's table recomputed under the three readings. |
 | `crates/pneuma-grade/tests/documents.rs` | The written numbers of section 2.3: the numbers that bullet lists, of this contract, design 5, foundation 3.3 and 5.3 and `development/INITIATION.md`, each read from the document's text and compared with what the crate gives; section 2.2 recomputed over every triple; and the report each planted mistake gives. |
+| `crates/pneuma-grade/tests/needs.rs` | Section 11: every case of `needs.json` through the crate; the fewest items against a search, over every count from 0 to 7 of the four; that asking changes no count and no grade; section 11.2's table; and that no other Rust file under `crates/` or `spikes/` reads it. |
 | `crates/pneuma-grade/tests/props.rs` | Section 9's properties with `proptest`, fade ticks against a count made period by period, and the widths at the ends of `i64` and `u64`. |
 
 Every count, age, tick, period and record id in these files is a JSON string. Levels, display values, scores and tiers are small JSON numbers.
@@ -245,7 +247,8 @@ F2.5's `tests/props.rs` runs the three with 512 random cases each: the first ove
 The crate as F2.5 builds it (foundation 3.3, with readings 9 to 16 and 23 to 27). Every enum has `ALL` in the order below and, apart from `Level`, a `name` as the vectors and tables write it; `GradeError` has `code`, its conformance code, and its message is that code. The crate denies floats, the disallowed methods and types of its `clippy.toml` and printing at its root, as the other pure crates do.
 
 ```rust
-pub enum Level { L0, L1, L2, L3 }       impl Level { pub fn from_count(v: u64) -> Level; pub fn value(self) -> u8; }
+pub enum Level { L0, L1, L2, L3 }       impl Level { pub fn from_count(v: u64) -> Level; pub fn value(self) -> u8;
+                                                     pub fn floor(self) -> u32; }      // 0, 1, 3, 6
 pub struct Counts { pub intact: u32, pub linked: u32, pub constraint: u32, pub adaptation: u32 }
 pub struct Levels { pub intact: Level, pub linked: Level, pub truth_and_care: Level }
 impl Levels { pub fn triple(&self) -> [Level; 3]; pub fn lowest(&self) -> Level; }
@@ -253,7 +256,8 @@ pub fn truth_and_care(c: &Counts) -> u64;
 pub fn levels(c: &Counts) -> Levels;
 pub enum Factor { Intact, Linked, Constraint, Adaptation }
 pub enum Item { Object, Hash, /* section 1.1's twenty */ QuotedLaterCitation }
-impl Item { pub fn from_name(name: &str) -> Option<Item>; pub fn factor(self) -> Factor; }
+impl Item { pub fn from_name(name: &str) -> Option<Item>; pub fn factor(self) -> Factor;
+            pub fn persons_act(self) -> bool; }                // section 11.2
 pub struct IntactChecks { pub object: bool, pub hash: bool, pub decrypts: bool, pub schema: bool,
                           pub provenance: bool, pub capture_path: bool }
 pub fn intact_count(c: &IntactChecks) -> u32;                  // 0, 4, 5 or 6
@@ -283,7 +287,72 @@ impl History { pub fn new(write: i64, spans: Vec<(u64, Grade)>) -> Result<Histor
 pub fn ticks(h: &History, now: i64, w: &Windows) -> Result<u64, GradeError>;
 pub fn ticks_without(h: &History, now: i64, w: &Windows, rule: WindowRule) -> Result<u64, GradeError>;
 pub enum GradeError { NegativeAge, BadHistory, NotCounted, DemotedAndDisputed, DisputedNotThin }
+pub enum Need { Intact, Linked, Constraint, Adaptation, Either }       // section 11
+impl Need { pub fn takes(self, item: Item) -> bool; }
+pub struct Needs { pub intact: u32, pub linked: u32, pub constraint: u32, pub adaptation: u32, pub either: u32 }
+impl Needs { pub fn of(&self, need: Need) -> u32; pub fn total(&self) -> u32;
+             pub fn kinds(&self) -> Vec<Item>; pub fn persons_acts(&self) -> Vec<Item>; }
+pub fn needs(c: &Counts, target: Grade) -> Result<Needs, GradeError>;
 ```
+
+## 11. What a record still needs (a candidate)
+
+`why` says what holds for a record and what would overturn it. It does not say what the record's counts lack for a higher grade. This section adds that as a candidate ([E57-T03](../../development/epics/epic-57-borrowed-patterns/tickets/E57-T03-grade-needs.md); `docs/decisions.md`, 2026-12-23, "The third audit's epics go ahead"). The idea was noticed in another tool. Nothing here was taken from it: the rule below follows from sections 1 and 3 alone.
+
+### 11.1 The rule
+
+`needs(counts, target)` takes a record's four counts (section 1.2) and a counted grade, and gives the fewest more items with which the count gives that grade or a higher one, in five whole numbers.
+
+- **Each factor by itself.** The lowest level sets the grade (section 3.1), so the count gives the target exactly when each of the three levels is at least the target's: 0 for Collapsed, 1 for Thin, 2 for Established, 3 for Durable. No factor makes up for another, so the fewest items in all is the sum of each factor's fewest.
+- **The floor.** A level's lowest count is 0, 1, 3 or 6 (section 1.3; `Level::floor`).
+- **`intact` and `linked`.** The floor less the count, and 0 when the count is at the floor or past it.
+- **`constraint` and `adaptation`.** The constraint-and-adaptation count is 0 while either half is empty (section 1.2), so an empty half needs one item of its own, which no item of the other half stands in for: each is 1 for an empty half and 0 otherwise.
+- **`either`.** What the sum then still lacks: the floor, less constraint and adaptation once each is at least 1, and 0 when that is nothing or less. These items may be of either half, in any split.
+- **Collapsed** as the target needs nothing, whatever the counts. **Disputed** is refused as `not-counted`: no count gives it (section 3.1), so no count is short of it.
+- **The total** is the five added, 18 at most: 6, 6, 1, 1 and 4, for a record with nothing counted and Durable as the target.
+
+It reads the counts and nothing else:
+
+- **Not the final grade.** The model-written cap, a standing supersession and the mark (section 4) apply after the count. `needs` does not read them, so it says what the count lacks for the counted grade, never what the record's final grade will be.
+- **Not a promise.** A number is how far a count is from a band. It does not say such an item can arrive. Intact's items are the record's own checks and labels (reading 8): a failed check is a verifier finding and a missing label stays missing, so a record short of intact items is not lifted by anything that happens later (design 5: such records "reach established at most").
+- **Not a request.** It names kinds of logged items. It asks no model and no person to supply one, and an item counts only when the log holds it and section 1.1's rule for its kind admits it.
+
+### 11.2 The kinds, and the person's later acts
+
+Each part is filled by items of the kinds below, section 1.1's, in its order. Three kinds come only from the person's later acts: the next prompt, a copy and a reuse. The result names them where they can fill a part that is short (`Needs::persons_acts`). That is a label: it says where such an item comes from. Adaptation is inferred from the setting and the person's later acts, never asked for (design 5).
+
+| Need | Filled by an item of | Of these, only the person's later acts give |
+|---|---|---|
+| `intact` | `object`, `hash`, `decrypts`, `provenance`, `capture-path`, `schema` | none |
+| `linked` | `previous-turn`, `prompt`, `turn-id`, `citation`, `later-citation`, `link` | none |
+| `constraint` | `witness`, `quoted-citation`, `quote-constraint` | none |
+| `adaptation` | `setting`, `next-prompt`, `copy`, `reuse`, `quoted-later-citation` | `next-prompt`, `copy`, `reuse` |
+| `either` | `witness`, `quoted-citation`, `quote-constraint`, `setting`, `next-prompt`, `copy`, `reuse`, `quoted-later-citation` | `next-prompt`, `copy`, `reuse` |
+
+The setting is the project's, "never recorded as human" (design 5), and a later citation that quotes a span is a later captured turn's, so neither is the person's act on the record. `needs` takes counts, so it cannot tell which kinds a record already has: the setting and the next prompt are each one item at most (section 1.1), and a record that has both gains adaptation only by a copy, a reuse or a later quoting citation.
+
+### 11.3 Outside every tool result
+
+`needs` explains only. Until the owner's decision says otherwise:
+
+- no grade, level, product, score, tier, recall state or fade tick reads it, and nothing in `pneuma-grade` calls it;
+- no rule set, fact builder, order or hit reads it;
+- no tool result, MCP response, `why` line, viewer or screen carries it.
+
+`tests/needs.rs` holds the crate to this: over every count from 0 to 7 of the four and all five grades as the target, the counts and everything the crate derives from them are the same before and after it is asked; and no other Rust file under `crates/` or `spikes/` names `needs`, `Needs` or `Need` through this crate.
+
+### 11.4 Tests
+
+- **N1.** `needs.json`: a prompt graded as a reply is (`docs/decisions.md`, 2026-12-23, "Prompts are graded as replies are"), with its six checks, three links, the setting and the next prompt and no transcript copy, counts (6, 3, 0, 2): Collapsed, and one constraint item, its transcript copy, is all it needs for Thin. With it the count gives Established, since 1 + 2 is 3. For Durable it needs 3 linked items, 1 constraint item and 3 of either half. A chat's first prompt, counts (6, 2, 0, 1), needs the same one constraint item for Thin and is then Thin.
+- **N2.** `needs.json`: a reply with 3 linked items, 1 constraint item and 2 adaptation items, counts (6, 3, 1, 2), is Established and needs 3 more linked items and 3 more of either half for Durable; for Established or lower, nothing.
+- **N3.** `needs.json`: design 5's example. The turn as written needs one item of either half for Established, which its next prompt is; then 3 linked items and 3 of either half for Durable. A session's first turn after its next prompt needs one link for Established.
+- **N4.** `needs.json`: constraint and adaptation each at 0, 1, 2, 3, 5 and 6, with intact and linked full, for Thin, Established and Durable.
+- **N5.** `needs.json`: intact at 0, 4, 5 and 6 (reading 8) and linked at 0, 1, 2, 3, 5 and 6, the other counts full, for Thin, Established and Durable.
+- **N6.** `needs.json`: nothing counted needs nothing for Collapsed and 18 items for Durable; counts of 2^32 − 1 need nothing; with no constraint item beside them, one.
+- **N7.** `needs.json`: Disputed as the target is refused as `not-counted`.
+- **N8.** `needs.json`: the table of section 11.2.
+- **The fewest.** The generator checks each count against a search that tries each number of items in turn, and both halves together against every pair of numbers; then, over every count from 0 to 7 of the four and every target, that the items given are enough, that one fewer of any part never is, that the total is 0 exactly when the count already gives the target, and that a higher target never takes fewer. `tests/needs.rs` checks the total against a search over every number of items from 0 to 6 of each count, and every split of the items of either half.
+- **No grade changes.** Section 11.3's two checks, and at random counts across the 32-bit width that each part is within its bound.
 
 ## Cases
 
@@ -301,6 +370,19 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | T7 | Design 5's example: Thin 48, Established 120, Durable 336; a first turn at 60, then 192 | `scores.json` |
 | T8 | Thin (1, 3, 3) scores 112 and Established (2, 2, 2) scores 80, yet recall puts the Established record first | `scores.json` |
 | T21 | No `f32` or `f64` in the crate's source | `claims.json` |
+
+### What a record still needs
+
+| Case | What it checks | File |
+|---|---|---|
+| N1 | A prompt with no transcript copy needs one constraint item to leave Collapsed | `needs.json` |
+| N2 | A reply with 3 linked, 1 constraint and 2 adaptation items needs 3 linked items and 3 of either half for Durable | `needs.json` |
+| N3 | Design 5's example: the written turn needs one item of either half, which its next prompt is | `needs.json` |
+| N4 | Constraint and adaptation at each band's ends, for each target | `needs.json` |
+| N5 | Intact and linked at each band's ends, for each target | `needs.json` |
+| N6 | Nothing counted needs 18 items for Durable and none for Collapsed; the widest counts need none | `needs.json` |
+| N7 | Disputed as the target is refused | `needs.json` |
+| N8 | The kinds that fill each need, and those only the person's later acts give | `needs.json` |
 
 ### The final grade
 
@@ -358,13 +440,14 @@ The generator's contract check reads each row's numbers from its cells and compa
   - `windows.json`: `{grade, age, ticks, windows}` to `{state, tier}` or an error; `{written, now, grade, ticks, windows}`, two CER times, to `{write_period, now_period, age, state}`.
   - `ladder.json`: `{write_period, spans: [{age, grade}], runs: [{period, grade}], series_to_age, windows}` to `{runs: [{age, ticks, new_ticks, state}], series: [{age, grade, ticks, state}]}` or an error.
   - `claims.json`: one case per claim, each with its own small shape; `T21-no-floats` names the crate's source folder and the two types its scan must not find.
+  - `needs.json`: `{counts: {intact, linked, constraint, adaptation}, target}`, the target a grade's name, to `{grade, more_counts: {intact, linked, constraint, adaptation, either}, total_count, persons_acts, reached}` or an error: the counted grade now, the fewest more items of each part and in all, the kinds among those that can fill a part still short that only the person's later acts give, and the counted grade once the items are added. `N8-kinds` takes `{needs}`, the five names, to `{kinds, persons_acts}`, each a list of kinds for each need.
 - **Error codes.** `GradeError::ALL`, in this order. The generator passes the five, and no other code appears.
 
 | Code | Meaning | A case that gives it |
 |---|---|---|
 | `negative-age` | an age below 0, in `recall_state` or `ticks` | `T20-negative-age` |
 | `bad-history` | a history that is empty, does not start at age 0, or does not strictly ascend | `T11-bad-history-empty` |
-| `not-counted` | a counted grade of Disputed | `T15-refused-disputed-counted` |
+| `not-counted` | a counted grade of Disputed, or Disputed as the target of `needs` | `T15-refused-disputed-counted` |
 | `demoted-and-disputed` | both conclusions at once | `T19-refused-both` |
 | `disputed-not-thin` | `disputed` for a record whose grade after the cap is not Thin | `T19-refused-established-disputed` |
 
@@ -405,12 +488,13 @@ F2.5 adds five entries to `tools/hand_mutants.toml`, named `a decay window moved
 
 ## How this was checked
 
-- `python3 tools/make_grades_vectors.py` asserts everything the Files table lists and writes 314 cases in six files, in about a second.
+- `python3 tools/make_grades_vectors.py` asserts everything the Files table lists and writes 472 cases in seven files, in about a second: 314 in the first six, as F2.4 wrote them, and 158 in `needs.json`.
 - `tools/ref/tests/test_grades.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS's truth table was compared once, as section 8 records.
 - F2.5: the crate's tests read every case of the six files: `tests/vectors.rs` checks each case's output and runs the shipped standing set over each `final.json` case's facts; `tests/contract.rs` checks section 1.1, section 3.1's grade order, "Conformance" and "Ablation" against the crate's `ALL` lists and errors, and recomputes section 4.4's table under the three readings through the shipped set; `tests/props.rs` runs section 9's properties.
 - F2.5: `cargo mutants -p pneuma-grade` first missed three mutants, each `&&` to `||` in `intact_count`, since `claim-reading-8-intact-values` checked only the set of values; the claim's test now checks that each of the 64 check combinations gives 0 exactly when one of the four checks fails, and a rerun of the whole crate caught all three ("cargo-mutants").
 - 2026-12-21: `tests/documents.rs` and the generator's check of "Claims" were added (section 2.3). Each mistake that `each_planted_mistake_is_reported` and `test_claims_table_drift_is_caught` keep was planted alone in the files on disk, failed `cargo test -p pneuma-grade --test documents` or `python3 tools/make_grades_vectors.py --check` with the report or the row its plant lists, and was put back. Each number written in digits or as a word in the tables and sentences section 2.3 lists was then changed alone, on disk: each change the test did not report was to a reference, left the sentence true of the crate, or was to a number that bullet does not list. Then, with the documents left as they are, a display value changed in `display.rs`, a band's edge in `level.rs`, each window in `rules/decay.toml` and the period in the profile's `clock.rs` each failed `tests/documents.rs`, with a problem at each listed table or sentence that writes the number, and each file was put back, byte for byte.
+- E57-T03, 2026-12-23: `tests/needs.rs` reads every case of `needs.json`, finds the fewest items by search over every four counts from 0 to 7 and every counted target, and holds that asking changes no count and no grade (section 11.4). `cargo mutants --in-place -p pneuma-grade`, kept to `needs.rs` and the two functions E57-T03 adds to `level.rs`, with cargo-mutants 27.1.0: 36 mutants, 33 caught, 3 unviable, none missed and none timed out. The rest of the crate was not rerun, so the table under "cargo-mutants" stays F2.5's.
 
 ## Readings
 
@@ -443,6 +527,10 @@ Readings 1 to 8 are question 5's of foundation section 12, taken as defaults und
 25. **The product as a type.** Reading: `Product` holds the numerator and the denominator over 27 in lowest terms, each within `u8`, and displays as `"n/d"`, so no caller divides.
 26. **One part per seam.** Reading: `final_grade_without` removes one step and keeps the other two and section 4.3's refusals; without `cap`, `capped` is the counted grade. `recall_state_without` and `ticks_without` remove one window rule each and keep the rest; without `established-at-start`, every positive multiple of `fade_every` up to the age counts, whatever the grade. Each window seam reads only its own rules: `ticks` ignores the three state rules and `recall_state` the two tick rules, which `tests/contract.rs` checks.
 27. **The tests run the shipped sets.** Reading: the crate depends on `thiserror` alone (reading 19); its tests also depend on `pneuma-rules`, `pneuma-profile`, `evidence-core`, `serde_json` and `proptest`, to run `rules/standing.toml` over each case's facts, read `rules/decay.toml`'s windows and period, turn T9's times into periods and read the vectors. Building those facts from a vault's records is F3.4's and F3.5's, not this crate's.
+28. **The target is a counted grade.** `needs` reads counts, so its target is one of the four grades a count gives. Reading: Disputed is refused with the code a counted grade of Disputed already has, `not-counted`, and no new code is added; Collapsed is taken and needs nothing.
+29. **Five parts, not three.** A factor's fewest items would be one number each. Reading: constraint-and-adaptation is given as three, since an empty half needs an item of its own and the others may be of either half; one number would hide which. Their sum is the factor's fewest.
+30. **The person's acts, by kind.** Design 2 calls adaptation the person's later acts, and design 5 counts the setting and a later quoting citation with them. Reading: the label is by kind, and only `next-prompt`, `copy` and `reuse` carry it; no part is filled by the person's acts alone, so the result names the kinds and makes no claim about a whole part.
+31. **Numbers, not kinds already held.** Reading: `needs` takes the four counts, as every function of this crate does (reading 23), so it cannot say which kinds a record has used up. A caller that shows it beside a record's items can; none does yet (section 11.3).
 
 ## Done when
 
@@ -450,4 +538,5 @@ Readings 1 to 8 are question 5's of foundation section 12, taken as defaults und
 - `tests/documents.rs` passes, so the numbers section 2.3 lists are the crate's.
 - F2.5: the crate's tests pass against every case of the six files, T1-T22 and the claims, with no float in its source.
 - F2.5: every part in "Ablation" changes its case when removed, and `cargo mutants -p pneuma-grade` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- E57-T03: every case of `needs.json` passes in the crate, the fewest items agree with a search in both implementations, asking changes no count and no grade, and no other Rust file reads it.
 - Every reading has a default, and question 5's eight are in `docs/decisions.md`.

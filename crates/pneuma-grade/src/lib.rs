@@ -27,6 +27,9 @@
 //! - [`History`], a record's grade as each period starts, and [`ticks`],
 //!   its fade ticks as of a period; [`ticks_without`] leaves out one
 //!   [`WindowRule`] (section 6).
+//! - [`needs`]: the fewest more items a record's counts lack for a named
+//!   grade, as [`Needs`], each part a [`Need`]; it explains only, and
+//!   nothing above reads it (section 11).
 //!
 //! Periods and ages are arguments: nothing here reads a clock (foundation
 //! 2.4). Exact values are fractions of integers (foundation 1.2).
@@ -47,6 +50,7 @@ mod error;
 mod grade;
 mod history;
 mod level;
+mod needs;
 mod standing;
 mod value;
 mod window;
@@ -58,6 +62,7 @@ pub use level::{
     constraint_and_adaptation, intact_count, levels, Counts, Factor, IntactChecks, Item, Level,
     Levels,
 };
+pub use needs::{needs, Need, Needs};
 pub use standing::{final_grade, final_grade_without, FinalStep, Graded, Standing};
 pub use value::{product, Product};
 pub use window::{recall_state, recall_state_without, RecallState, WindowRule, Windows};

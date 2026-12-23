@@ -1,0 +1,271 @@
+{
+  "format": "pneuma-term-fingerprint-vectors/0",
+  "votes": [
+    {
+      "name": "no-votes",
+      "votes": [],
+      "fingerprint": null
+    },
+    {
+      "name": "one-vote-is-itself",
+      "votes": [
+        "ffff0000ffff0000"
+      ],
+      "fingerprint": "ffff0000ffff0000"
+    },
+    {
+      "name": "two-votes-a-tie-clears",
+      "votes": [
+        "f0f0f0f0f0f0f0f0",
+        "ff00ff00ff00ff00"
+      ],
+      "fingerprint": "f000f000f000f000"
+    },
+    {
+      "name": "three-votes-two-of-three",
+      "votes": [
+        "f0f0f0f0f0f0f0f0",
+        "ff00ff00ff00ff00",
+        "0ff00ff00ff00ff0"
+      ],
+      "fingerprint": "fff0fff0fff0fff0"
+    },
+    {
+      "name": "four-votes-need-three",
+      "votes": [
+        "ffffffffffffffff",
+        "ffffffff00000000",
+        "ffff0000ffff0000",
+        "ff00ff00ff00ff00"
+      ],
+      "fingerprint": "ffffff00ff000000"
+    },
+    {
+      "name": "the-same-vote-twice-counts-twice",
+      "votes": [
+        "8000000000000001",
+        "8000000000000001",
+        "0000000000000000"
+      ],
+      "fingerprint": "8000000000000001"
+    },
+    {
+      "name": "all-clear",
+      "votes": [
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000000000"
+      ],
+      "fingerprint": "0000000000000000"
+    },
+    {
+      "name": "the-lowest-and-highest-positions",
+      "votes": [
+        "8000000000000001"
+      ],
+      "fingerprint": "8000000000000001"
+    }
+  ],
+  "texts": [
+    {
+      "name": "no-words",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "",
+      "terms": 0,
+      "ids": [],
+      "fingerprint": null
+    },
+    {
+      "name": "one-word",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "zorvex",
+      "terms": 1,
+      "ids": [
+        "8758828a147cc4fbfb96876d529a05c0"
+      ],
+      "fingerprint": "8758828a147cc4fb"
+    },
+    {
+      "name": "two-words",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "zorvex quilplo",
+      "terms": 2,
+      "ids": [
+        "77fae4544223396235d865bc22f9cd44",
+        "8758828a147cc4fbfb96876d529a05c0"
+      ],
+      "fingerprint": "0758800000200062"
+    },
+    {
+      "name": "six-words",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "the ferret sat on a crate",
+      "terms": 6,
+      "ids": [
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "0b21881b2201ab615e0c40bd40a57563",
+        "22842654afa699c070557d532aa36cb1",
+        "280fce3e61687f171300f83ae054f509",
+        "d033f9cbd00314e4c6307da8a75e9ebc",
+        "d2b23586a7c654f7c49fbe3f929164b5"
+      ],
+      "fingerprint": "0002ac0221001961"
+    },
+    {
+      "name": "a-repeat-counts-once",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "the ferret sat on a crate the the crate",
+      "terms": 9,
+      "ids": [
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "0b21881b2201ab615e0c40bd40a57563",
+        "22842654afa699c070557d532aa36cb1",
+        "280fce3e61687f171300f83ae054f509",
+        "d033f9cbd00314e4c6307da8a75e9ebc",
+        "d2b23586a7c654f7c49fbe3f929164b5"
+      ],
+      "fingerprint": "0002ac0221001961"
+    },
+    {
+      "name": "another-order",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "crate a on sat ferret the",
+      "terms": 6,
+      "ids": [
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "0b21881b2201ab615e0c40bd40a57563",
+        "22842654afa699c070557d532aa36cb1",
+        "280fce3e61687f171300f83ae054f509",
+        "d033f9cbd00314e4c6307da8a75e9ebc",
+        "d2b23586a7c654f7c49fbe3f929164b5"
+      ],
+      "fingerprint": "0002ac0221001961"
+    },
+    {
+      "name": "another-case",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "The Ferret SAT on a Crate",
+      "terms": 6,
+      "ids": [
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "0b21881b2201ab615e0c40bd40a57563",
+        "22842654afa699c070557d532aa36cb1",
+        "280fce3e61687f171300f83ae054f509",
+        "d033f9cbd00314e4c6307da8a75e9ebc",
+        "d2b23586a7c654f7c49fbe3f929164b5"
+      ],
+      "fingerprint": "0002ac0221001961"
+    },
+    {
+      "name": "one-word-changed",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "the ferret sat on a barrel",
+      "terms": 6,
+      "ids": [
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "0b21881b2201ab615e0c40bd40a57563",
+        "22842654afa699c070557d532aa36cb1",
+        "280fce3e61687f171300f83ae054f509",
+        "6b9c4a6c31fbd7954581ab10612a2c88",
+        "d033f9cbd00314e4c6307da8a75e9ebc"
+      ],
+      "fingerprint": "08048a4a21011b41"
+    },
+    {
+      "name": "twelve-words",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "my sister dravmyx keeps a parrot called thalkesh in zorvex vale now",
+      "terms": 12,
+      "ids": [
+        "01569bd50086913d968d3b43fa6e65fc",
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "12af185c3affa9ef6f600da320c38927",
+        "475b073af5457444725bbb50cd14f2d6",
+        "62248b16a78924edc1a45cd062bd6fcb",
+        "7085e79f1513f702d327955090e4292a",
+        "8758828a147cc4fbfb96876d529a05c0",
+        "989c1221f3e46fa643ff3735378a7893",
+        "b79276b6eaf14e4a696fe68b9a7ea4ad",
+        "d4196f5cfe1ff77fc50a73c43e27d973",
+        "f642327eb813ff6caaacc22f844ad381",
+        "f971c40721546e32176efaa75d602ba1"
+      ],
+      "fingerprint": "101002163015676e"
+    },
+    {
+      "name": "twelve-words-one-changed",
+      "key_hex": "7465726d2d66696e6765727072696e74207370696b652c206d6164652075702e",
+      "text": "my sister dravmyx keeps a parrot called thalkesh in zorvex ford now",
+      "terms": 12,
+      "ids": [
+        "01569bd50086913d968d3b43fa6e65fc",
+        "084eaf423d894b73fe5ef00c9bb2fc4f",
+        "12af185c3affa9ef6f600da320c38927",
+        "475b073af5457444725bbb50cd14f2d6",
+        "62248b16a78924edc1a45cd062bd6fcb",
+        "7085e79f1513f702d327955090e4292a",
+        "8758828a147cc4fbfb96876d529a05c0",
+        "a6924647bd7ed1d601807888ab5e8288",
+        "b79276b6eaf14e4a696fe68b9a7ea4ad",
+        "d4196f5cfe1ff77fc50a73c43e27d973",
+        "f642327eb813ff6caaacc22f844ad381",
+        "f971c40721546e32176efaa75d602ba1"
+      ],
+      "fingerprint": "021206163415e56e"
+    },
+    {
+      "name": "another-key",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "text": "the ferret sat on a crate",
+      "terms": 6,
+      "ids": [
+        "31f2a1f177b7c9f0b9b2ccfc628fb4ad",
+        "5385affab8490dddafdf320c2f1e93a8",
+        "6365b28d295214d7d1f4c234095ae726",
+        "69379c8995f6c7f198992038e6aeb3ca",
+        "7276ff1414bf9bab085478e7d9480759",
+        "91b9bd3e7d50dd4c26683dde1c8fce95"
+      ],
+      "fingerprint": "7135bd9835528dd1"
+    }
+  ],
+  "differing_bits": [
+    {
+      "a": "six-words",
+      "b": "another-order",
+      "bits": 0
+    },
+    {
+      "a": "six-words",
+      "b": "one-word-changed",
+      "bits": 11
+    },
+    {
+      "a": "twelve-words",
+      "b": "twelve-words-one-changed",
+      "bits": 7
+    },
+    {
+      "a": "six-words",
+      "b": "twelve-words",
+      "bits": 25
+    },
+    {
+      "a": "six-words",
+      "b": "another-key",
+      "bits": 26
+    }
+  ],
+  "no_tree": {
+    "fingerprints": [
+      "0000000000000000",
+      "0000000000000001",
+      "0000000000000003"
+    ],
+    "bits": [
+      1,
+      1,
+      2
+    ]
+  }
+}
