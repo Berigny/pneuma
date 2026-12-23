@@ -7,13 +7,19 @@ trace = "ticket-walk/0"
 subject = "task:snapshot-format-decision"
 context = "epic-54"
 goal = "Third audit section 4.1 and the decision of 2026-12-22 on a load's memory. Decide whether the index's snapshot gets a new sealed format."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-54-02"
 says = "The owner's decision says whether the index's sealed snapshot gets a new format read in pieces, what happens to a snapshot in the old format, and the limit for the memory a load may add."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "The third audit's epics go ahead", sha256 = "3eec1445502cc3f56abbfdb01dee4dd27c21da2bc60e543298d4eff44b7a110d" },
+  { path = "docs/decisions.md", section = "Five answers on the third audit's work", sha256 = "ba53d8f0dca90d2c825e3a3d7e66dbc460c9e9c60ee9c918f81dd97a0c072915" }
+]
+captured = [
+  { run = "51448184441", job = "scan" },
+  { run = "51448184441", job = "vectors" }
 ]
 ```
 
@@ -30,7 +36,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-54-02. The owner's decision says whether the index's sealed snapshot gets a new format read in pieces, what happens to a snapshot in the old format, and the limit for the memory a load may add.
+- [x] RULE-54-02. The owner's decision says whether the index's sealed snapshot gets a new format read in pieces, what happens to a snapshot in the old format, and the limit for the memory a load may add.
 
 ## Verification
 
@@ -44,6 +50,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds both of the owner's answers. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job. Its `scan` job checked the words of the two decisions, and its `vectors` job walked Epic 54's plan and records. No job can check what the owner decided; that is read in the two sections of the decisions the record now pins, one each, in place of the whole file: a new format read in pieces, an old snapshot rebuilt, and 256 MB as the most a load may add. E54-T01 closed the same day.
 
 **Decided, not closed (2026-12-23).** The owner said to go ahead with the new epics ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). It is read as: a compact body sealed in pieces under new format ids, an old snapshot rebuilt, and the 512 MB limit kept until the new format's figures are in. `snapshot-format-approved` is asserted. The answer came before E54-T01's figures, which this ticket was to put to the owner; they are still measured before anything is built. The record is pinned once a CI run passes at the commit that adds the decision.
 
