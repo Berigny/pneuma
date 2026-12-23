@@ -101,12 +101,12 @@ def make_private(home):
     sid = re.search(r"S-1-[0-9-]+", row.stdout)
     if not sid:
         raise Refused("Windows did not say who is signed in, so the folder cannot be made private.")
-    done = subprocess.run(
-        ["icacls", str(home), "/inheritance:r", "/grant:r", f"*{sid.group()}:(OI)(CI)F"],
-        capture_output=True, text=True,
-    )
-    if done.returncode:
-        raise Refused(f"The folder could not be made private: {done.stderr.strip() or done.stdout.strip()}")
+    # Reset first: entries that came from a folder above can stand as the
+    # folder's own, and dropping what is inherited then leaves them.
+    for change in (["/reset"], ["/inheritance:r", "/grant:r", f"*{sid.group()}:(OI)(CI)F"]):
+        done = subprocess.run(["icacls", str(home), *change], capture_output=True, text=True)
+        if done.returncode:
+            raise Refused(f"The folder could not be made private: {done.stderr.strip() or done.stdout.strip()}")
 
 
 # --- Files ------------------------------------------------------------------
