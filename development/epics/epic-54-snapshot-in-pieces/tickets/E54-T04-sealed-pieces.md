@@ -102,5 +102,25 @@ Hand checks on one Mac; they support nothing until CI passes:
 - The binding moved into the AAD, which the ticket did not ask for. It is what "bound to the snapshot's header" needs if a stale snapshot is to be refused before it is decoded.
 - Sealing still builds the whole file in memory before the durable write. Only the load reads in pieces.
 
-**Remains.** The scale job's figures at 8,000 and 50,000 records, added below when its run ends; a CI run that passes, then the pin and its `captured` jobs. The conclusion reverses if a piece that is missing, moved, repeated, another snapshot's or cut off opens, if a refused piece leaves an index behind, or if a load's peak or time passes the limits of 2026-12-24.
+**Measured.** The scale job twice: at `d088aae`, run [51426813314](https://github.com/Berigny/pneuma/actions/runs/51426813314), and at `d010b2e`, run [51430788576](https://github.com/Berigny/pneuma/actions/runs/51430788576), whose code is the same. Beside them, the compact form alone at `b89cecb`, run [51338185804](https://github.com/Berigny/pneuma/actions/runs/51338185804). Each is five loads on one of CI's four-core Linux machines.
+
+| At 50,000 records | Compact form (E54-T03) | In pieces, first run | In pieces, second run | Limit |
+|---|---|---|---|---|
+| Sealed file | 31,340,506 bytes | 31,347,316 bytes | 31,347,316 bytes | |
+| Most a load added | 183,750,656 bytes | 111,349,760 bytes | 87,474,176 bytes | 256,000,000 bytes |
+| Load, p95 | 0.864 s | 0.954 s | 0.834 s | 2 s |
+| Still held after the load | 50,376,704 bytes | 93,036,544 bytes | 69,091,328 bytes | |
+
+| At 8,000 records | Compact form | In pieces, first run | In pieces, second run |
+|---|---|---|---|
+| Most a load added | 32,571,392 bytes | 14,995,456 bytes | 18,649,088 bytes |
+| Load, p95 | 0.143 s | 0.157 s | 0.140 s |
+
+- The peak fell by 72.4 MB in one run and 96.3 MB in the other, 39% and 52%: the "tens of megabytes" put to the owner. Both limits hold with room in both runs.
+- The load's time is unchanged within what these machines vary by: 0.09 s slower in one run and 0.03 s faster in the other.
+- What a load still holds is not steady between runs: 93.0 MB and 69.1 MB here, 50.4 MB for the compact form, and 102.8 MB in the run before that for the same index. The index built from the log is 96.4 MB. No cause is established, and no limit is set on it.
+- **The first run is marked failed, for another measure.** Recall's p95 at 50,000 records was 50,555 µs against 50,000. Recall does not read the snapshot, and in seven earlier scale runs on these machines that figure was between 33,506 and 69,338 µs, over the limit in three. In the second run it was 34,087 µs and every measure was within its limit.
+- **The second run is marked failed too, for a test.** Its timing job passed. Its release tests failed once in `snapshot_load_prepares_the_index_with_one_requested_run`, a test from E54-T01: it read a load's peak and then what the load still held, and another test's thread took a page between the two readings, so the load seemed to hold 4,096 bytes more than its peak. `time_snapshot_opens` now reads what is held first and takes the lesser of the two. The same job passed on the same commit in the pull request's own run.
+
+**Remains.** A CI run that passes with the scale job in it, then the pin and its `captured` jobs. The conclusion reverses if a piece that is missing, moved, repeated, another snapshot's or cut off opens, if a refused piece leaves an index behind, or if a load's peak or time passes the limits of 2026-12-24.
 
