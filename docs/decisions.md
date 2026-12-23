@@ -2,6 +2,18 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-24
+
+### Five answers on the third audit's work
+
+With eleven tickets of epics 54 to 57 built and open as pull requests 62 to 65, the owner was asked five questions and answered: "1. Merge, 2. Build, 3. 256. 4. Install 5. Yes". Each question, and how its answer is read:
+
+1. **Merge pull requests 62 to 65 into main once each one's CI passes, or hold them for review?** Merge. All four were merged with merge commits on 2026-12-24. Every CI job had passed on each but the macOS one, which no runner took, so no ticket is closed by those runs.
+2. **[E54-T04](../development/epics/epic-54-snapshot-in-pieces/tickets/E54-T04-sealed-pieces.md), the snapshot read in pieces: withdraw it, or build it anyway?** Build. The owner had the figures that it would save 31 to 63 MB of a 184 MB peak and asked for it all the same. It gets a sealed form of its own under a new format id, for the exact index's snapshot alone; the other derived stores keep `pneuma-snapshot/0`.
+3. **Lower the most memory a load may add from 512 MB, now that the peak is 184 MB?** 256 MB (256,000,000 bytes) at Gate C's 50,000 records, in place of the 512 MB of 2026-12-22. At 50,000 records a load added 183,750,656 bytes (scale run [51338185804](https://github.com/Berigny/pneuma/actions/runs/51338185804)). The scale job judges the peak on Linux and fails past it.
+4. **May a solver be installed on the owner's Mac for [E57-T04](../development/epics/epic-57-borrowed-patterns/tickets/E57-T04-formal-check.md)?** Yes. Z3 5.5.0 was installed as the Python package `z3-solver` 5.5.0.0 in an environment of its own outside the repository. Nothing in the build, the tests or CI uses it.
+5. **Should AGENTS.md gain the line that [E55-T03](../development/epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md) drafted?** Yes. It is added under Meaning as drafted.
+
 ## 2026-12-23
 
 ### The third audit's epics go ahead

@@ -71,3 +71,5 @@ Record the revision, evidence, exceptions, unrun checks and conditions that woul
 - The cost is a second sealed format with its own way of chaining pieces, vectors in two languages, the open-time checks rewritten around a partial read, and one more format to carry forever.
 
 Nothing of `pneuma-snapshot/1` was written. The ticket stays open for the owner to withdraw or to ask for. If a lower limit matters more than these figures suggest, the decoder's working memory is the larger part to look at first.
+
+**The owner asked for it (2026-12-24).** Shown these figures and asked whether to withdraw the ticket or build it, the owner answered "Build" ([decisions](../../../../docs/decisions.md#five-answers-on-the-third-audits-work)). The limit on what a load may add is 256 MB from the same day.

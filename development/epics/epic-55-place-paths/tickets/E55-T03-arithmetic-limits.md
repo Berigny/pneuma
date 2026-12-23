@@ -73,6 +73,6 @@ Recomputed here, by hand on one Mac, which supports nothing until a CI run passe
 
 > - A record code answers divisibility and verification, and nothing else. The difference of two codes is never a distance, an exact product is compared only as a fraction, and a path's number orders places and says nothing more ([codes and walks](docs/spikes/codes-and-walks.md), section 4.3).
 
-AGENTS.md is not edited here.
+AGENTS.md is not edited here. The owner agreed to the line on 2026-12-24 and it was added under E55-T04 ([decisions](../../../../docs/decisions.md#five-answers-on-the-third-audits-work)).
 
 **Remains.** A CI run that passes, then the pin and its `captured` jobs; the owner's word on the line above. cargo-mutants was not run, and no library code changed. The conclusion reverses if a derived code or a product differs from the figures above, or if the note's three statements stop matching what the tests recompute.
