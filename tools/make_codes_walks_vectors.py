@@ -636,6 +636,88 @@ def shared_depth(a, b):
     return n
 
 
+def path_number(t):
+    """841*x1 + 29*x2 + x3 (spec section 4.1): z with the slots' weights
+    turned round, so the first slot weighs most."""
+    return 29 * 29 * t[0] + 29 * t[1] + t[2]
+
+
+def path_range(t):
+    """The first and last number of a place and every place under it: its
+    own number, to that plus 840 for one slot, 28 for two and 0 for three."""
+    first = path_number(t)
+    return first, first + (29 * 29 - 1, 29 - 1, 0)[path_length(t) - 1]
+
+
+def under_by_slots(place, t):
+    """Whether path t is the place or under it, slot by slot: t's leading
+    slots are the place's present ones."""
+    n = path_length(place)
+    return t[:n] == place[:n]
+
+
+def path_number_vectors(paths):
+    """Spec section 4.1 and T16: the numbers, their order, and every pair of
+    a place with an empty slot and a path, by range against slot by slot."""
+    numbers = [path_number(t) for t in paths]
+    # Distinct, and in path order: a dictionary order of the slots.
+    assert all(a < b for a, b in zip(numbers, numbers[1:]))
+    assert sorted(paths) == paths
+    assert (numbers[0], numbers[-1]) == (841, 22646) and numbers[-1] < 1 << 16
+    assert max(path_range(t)[1] for t in paths) == 22706 < 1 << 16
+    places = [t for t in paths if path_length(t) < 3]
+    pairs = under = 0
+    for place in places:
+        first, last = path_range(place)
+        n = path_length(place)
+        head = place[:n]
+        by_range = [t for t, k in zip(paths, numbers) if first <= k <= last]
+        by_slots = [t for t in paths if t[:n] == head]
+        assert by_range == by_slots, place
+        pairs += len(paths)
+        under += len(by_slots)
+    for t in paths:
+        if path_length(t) == 3:
+            assert path_range(t) == (path_number(t), path_number(t))
+    assert len(places) == 26 + 26 * 26 == 702
+    assert pairs == 702 * 18278 == 12831156
+    assert under == 26 * 703 + 26 * 26 * 27 == 36530
+    cases = []
+    for t in [(1, 0, 0), (1, 3, 0), (1, 3, 7), (12, 0, 0), (12, 5, 0), (26, 26, 26),
+              (1, 1, 0), (1, 1, 1), (1, 26, 26), (2, 0, 0), (26, 0, 0), (26, 26, 0)]:
+        # The range as a list: a number, a first and a last that were all
+        # one prime, as (1,26,26)'s 1,621 is, would read as words beside
+        # lattice primes (docs/contracts/scan.md, section 11.3).
+        cases.append({"path": list(t), "number": path_number(t), "range": list(path_range(t))})
+    by_path = {tuple(c["path"]): (c["number"], *c["range"]) for c in cases}
+    # The third audit's vectors, as E55-T01 states them.
+    assert by_path[(1, 0, 0)] == (841, 841, 1681)
+    assert by_path[(1, 3, 0)] == (928, 928, 956)
+    assert by_path[(1, 3, 7)][0] == 935
+    assert by_path[(12, 0, 0)] == (10092, 10092, 10932)
+    assert by_path[(12, 5, 0)] == (10237, 10237, 10265)
+    assert by_path[(26, 26, 26)][0] == 22646
+    # The last path under a block is short of the end of the block's range.
+    assert by_path[(1, 26, 26)][0] == 1621 < 1681 < by_path[(2, 0, 0)][0] == 1682
+    digest = hashlib.sha256(b"".join(k.to_bytes(2, "big") for k in numbers)).hexdigest()
+    return {
+        "about": "a path's number, under which a place and every place under it are one range; spec section 4.1",
+        "number": "x1*29^2 + x2*29 + x3",
+        "range": "first and last: from the place's own number to that number plus 840 for a path of one slot, 28 for two and 0 for three",
+        "first": numbers[0],
+        "last": numbers[-1],
+        "sha256": digest,
+        "layout": "the 18,278 numbers in path order, two bytes each, high byte first; 36,556 bytes",
+        "cases": cases,
+        "every_pair": {
+            "places": len(places),
+            "paths": len(paths),
+            "pairs": pairs,
+            "under": under,
+        },
+    }
+
+
 def depth_table_digest(paths):
     """SHA-256 over every ordered pair's shared depth, one byte each, rows in
     path order. Built two ways, by leading slots and by powers of 29, which
@@ -1330,6 +1412,7 @@ def shared_depth_vectors():
             "identical_pairs_by_depth": identical,
         },
         "pairs": pairs,
+        "path_number": path_number_vectors(paths),
     }
 
 

@@ -5833,5 +5833,166 @@
       "z_b": 9161,
       "depth": 1
     }
-  ]
+  ],
+  "path_number": {
+    "about": "a path's number, under which a place and every place under it are one range; spec section 4.1",
+    "number": "x1*29^2 + x2*29 + x3",
+    "range": "first and last: from the place's own number to that number plus 840 for a path of one slot, 28 for two and 0 for three",
+    "first": 841,
+    "last": 22646,
+    "sha256": "133254108ebc688654d895642ee42240f4d3677e4a58c351027ac3acbeb3d95c",
+    "layout": "the 18,278 numbers in path order, two bytes each, high byte first; 36,556 bytes",
+    "cases": [
+      {
+        "path": [
+          1,
+          0,
+          0
+        ],
+        "number": 841,
+        "range": [
+          841,
+          1681
+        ]
+      },
+      {
+        "path": [
+          1,
+          3,
+          0
+        ],
+        "number": 928,
+        "range": [
+          928,
+          956
+        ]
+      },
+      {
+        "path": [
+          1,
+          3,
+          7
+        ],
+        "number": 935,
+        "range": [
+          935,
+          935
+        ]
+      },
+      {
+        "path": [
+          12,
+          0,
+          0
+        ],
+        "number": 10092,
+        "range": [
+          10092,
+          10932
+        ]
+      },
+      {
+        "path": [
+          12,
+          5,
+          0
+        ],
+        "number": 10237,
+        "range": [
+          10237,
+          10265
+        ]
+      },
+      {
+        "path": [
+          26,
+          26,
+          26
+        ],
+        "number": 22646,
+        "range": [
+          22646,
+          22646
+        ]
+      },
+      {
+        "path": [
+          1,
+          1,
+          0
+        ],
+        "number": 870,
+        "range": [
+          870,
+          898
+        ]
+      },
+      {
+        "path": [
+          1,
+          1,
+          1
+        ],
+        "number": 871,
+        "range": [
+          871,
+          871
+        ]
+      },
+      {
+        "path": [
+          1,
+          26,
+          26
+        ],
+        "number": 1621,
+        "range": [
+          1621,
+          1621
+        ]
+      },
+      {
+        "path": [
+          2,
+          0,
+          0
+        ],
+        "number": 1682,
+        "range": [
+          1682,
+          2522
+        ]
+      },
+      {
+        "path": [
+          26,
+          0,
+          0
+        ],
+        "number": 21866,
+        "range": [
+          21866,
+          22706
+        ]
+      },
+      {
+        "path": [
+          26,
+          26,
+          0
+        ],
+        "number": 22620,
+        "range": [
+          22620,
+          22648
+        ]
+      }
+    ],
+    "every_pair": {
+      "places": 702,
+      "paths": 18278,
+      "pairs": 12831156,
+      "under": 36530
+    }
+  }
 }

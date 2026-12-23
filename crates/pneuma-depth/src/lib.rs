@@ -9,6 +9,11 @@
 //! The shared depth of two different paths is the number of leading slots
 //! they share, 0, 1 or 2, which is also the number of times 29 divides
 //! z_a − z_b. Identical paths share all the slots they have, 1, 2 or 3.
+//!
+//! A path also has a number, 29²·x1 + 29·x2 + x3 (section 4.1). z weighs
+//! the last slot most; the number weighs the first, so a place and every
+//! place under it are exactly one range of numbers. It numbers paths and
+//! nothing else: no term id and no record is given a place in it.
 //! Integers only, never floating point.
 
 // A pure crate (foundation 1.2): integers only, and none of the file
@@ -21,6 +26,8 @@
     clippy::disallowed_types,
     clippy::print_stderr
 )]
+
+use std::ops::RangeInclusive;
 
 use pneuma_lattice::Place;
 
@@ -66,6 +73,36 @@ impl Path {
     pub fn z(self) -> u32 {
         let [x1, x2, x3] = self.0.map(u32::from);
         x1 + 29 * x2 + 29 * 29 * x3
+    }
+
+    /// The path's number, 841·x1 + 29·x2 + x3, from 841 to 22,646: distinct
+    /// for every valid path, and in path order, so (1,0,0) is 841, (1,3,0)
+    /// is 928 and (1,3,7) is 935. Where [`Path::z`] weighs the last slot
+    /// most, this weighs the first.
+    ///
+    /// It orders places and nothing else: the difference of two numbers
+    /// says nothing of how far apart two places lie ([`steps`] does).
+    pub fn number(self) -> u16 {
+        let [x1, x2, x3] = self.0.map(u16::from);
+        29 * 29 * x1 + 29 * x2 + x3
+    }
+
+    /// The numbers of this place and of every place under it, and of no
+    /// other path: from its own number to that number plus 840 for a block,
+    /// plus 28 for a kind, and its own number alone for a kind of a kind.
+    /// So (1,0,0) has 841 to 1,681 and (1,3,0) has 928 to 956.
+    ///
+    /// The range ends just before the next place beside this one would
+    /// begin. Slots stop at 26, so its last few numbers belong to no path:
+    /// the last path under (1,0,0) is (1,26,26), 1,621.
+    pub fn range(self) -> RangeInclusive<u16> {
+        let first = self.number();
+        let span = match self.length() {
+            1 => 29 * 29 - 1,
+            2 => 29 - 1,
+            _ => 0,
+        };
+        first..=first + span
     }
 
     /// Every valid path in path order: x1 ascending, then x2, then x3, with

@@ -17,7 +17,7 @@ Phase 0's "Codes and walks" item (design section 10), written as a spec that tes
 | `spikes/vectors/claims.json` | The design's worked numbers, recomputed, each confirmed or wrong. |
 | `spikes/vectors/walks.json` | 115 walks with their verdicts, including every row of design 4's table. |
 | `spikes/vectors/queries.json` | Design 3's four queries over the records. |
-| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair. |
+| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair; under `path_number`, each path's number and a place's range (section 4.1). |
 | `spikes/vectors/round-trip.json` | The 194-bit code in an MCP message, an export file and the double it must never become. |
 
 Every code in these files is a JSON string. Primes are JSON numbers, as in coordinate/0 dictionaries.
@@ -398,6 +398,34 @@ Expected (`shared-depth.json`, `table`):
 
 The counts follow from the layout: 18,278² − 26·703² pairs differ in x1; 26·(703² − (1 + 26·27²)) share only x1; 26·26·(27² − 27) share x1 and x2. The generator builds every row both ways and compares them before hashing. `pairs` holds 377 sample pairs with their z values and depths, including the boundary cases (a path against its own parent, its sibling and its child; (1,0,0) against (26,26,26)).
 
+### 4.1 A path's number
+
+Added by E55-T01 on 2026-12-23, from the third audit's section 4.1. It changes nothing above: z and shared depth stay as they are, and nothing shipped reads the number yet.
+
+- **The number.** A path's number is x1·29² + x2·29 + x3, that is 841·x1 + 29·x2 + x3. It is z with the weights turned round: z weighs the last slot most, the number the first. Every slot is below 29, so the number is distinct for every valid path, from 841 for (1,0,0) to 22,646 for (26,26,26), and a whole number below 2^16. Sorting by number gives path order, the slots in dictionary order with an absent slot first.
+- **A place's range.** From the place's own number to that number plus 840 for a path of one slot, plus 28 for two slots, and the number alone for three. A path's number lies in a place's range exactly when the path is the place or a place under it. So a place and everything under it are one range, and the place alone is one number.
+- **Where a range ends.** Just before the next place beside it would begin. Slots stop at 26 and the weights are powers of 29, so the last numbers of a range belong to no path: block 1 has 841 to 1,681, its last path (1,26,26) is 1,621, and block 2 begins at 1,682. The highest end of any range is block 26's, 22,706.
+- **What it numbers.** Paths, and nothing else. No term id and no record code is ever given a place in it (design 3: words get term ids in their own keyspace). It is not design 3's "numbered by path in bijective base 26" either (section 7, item 16). What it must not be used for is in section 4.3.
+
+| Path | Number | Range |
+|---|---|---|
+| (1,0,0) | 841 | 841 to 1,681 |
+| (1,3,0) | 928 | 928 to 956 |
+| (1,3,7) | 935 | 935 |
+| (12,0,0) | 10,092 | 10,092 to 10,932 |
+| (12,5,0) | 10,237 | 10,237 to 10,265 |
+| (26,26,26) | 22,646 | 22,646 |
+
+These are the audit's vectors, recomputed. `shared-depth.json` holds them and six more under `path_number`, with the counts below and a SHA-256 of the 18,278 numbers in path order, two bytes each with the high byte first: `133254108ebc688654d895642ee42240f4d3677e4a58c351027ac3acbeb3d95c`.
+
+**The test over every pair (T16).** A place with an empty slot can hold kinds: the 26 blocks and their 676 kinds, 702 places. For each of them and each of the 18,278 paths, 12,831,156 pairs:
+
+1. work out, slot by slot, whether the path is the place or under it: the path's leading slots are the place's present ones;
+2. work out whether the path's number lies in the place's range;
+3. the two must agree.
+
+Of the pairs, 36,530 are a place with itself or a path under it: 26 × 703 + 676 × 27. The test also checks that the numbers are distinct and rise along path order, that a place of three slots has its own number as its whole range, and that z is unchanged. The generator makes the same comparison in Python before it writes the vectors, and `pneuma-depth`'s `tests/all_pairs.rs` makes it in Rust in every build: an unoptimised run takes under a second.
+
 ## 5. The round trip
 
 Design 10: "a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports". Design 3 and AGENTS.md: codes are decimal strings in every layer, never JSON numbers or fixed-width integers.
@@ -452,7 +480,7 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 13. **"Exactly at" the core.** Stopped records (5 and 10) are "exactly at" the core: 5 divides and 13 does not. Harmless, since the core is never a place, but recall treats `place: core` as an unknown place rather than return stopped records. Default taken on 2026-12-06 under the owner's approval of recommended defaults (2026-12-05); the owner may change it before the first vault.
 14. **Tagged-form errors.** coordinate/0 defines no codes for a tagged form whose profile does not match or whose dictionary the reader lacks; CER leaves them to its milestone M4b. Reading: until then pneuma refuses such a tagged form with its own reason and, where the coordinate fails to decode, the decode error.
 15. **"Beyond it, JavaScript numbers are inexact."** Not every code above 2^53 − 1 loses digits as a double: the two-citation Text+Actions code survives exactly, being a multiple of 8 below 2^55. Reading: "not guaranteed exact". The round-trip test uses the 194-bit code, whose double is wrong, and checks that the value is a string, not only its digits.
-16. **"Numbered by path in bijective base 26."** Design 3 gives no formula and nothing reads the number. Reading: slots are digits 1 to 26 with no zero digit, which is why there are 26 + 26² + 26³ paths; absent slots are 0 only in design 7's z. No code here needs a single path number. If one is wanted, reading the slots as a bijective base-26 numeral with x1 first maps the paths one to one onto 1 to 18,278.
+16. **"Numbered by path in bijective base 26."** Design 3 gives no formula and nothing reads the number. Reading: slots are digits 1 to 26 with no zero digit, which is why there are 26 + 26² + 26³ paths; absent slots are 0 only in design 7's z. No code here needs a single path number. If one is wanted, reading the slots as a bijective base-26 numeral with x1 first maps the paths one to one onto 1 to 18,278. Section 4.1's number, added later for ranges, is another thing: it leaves gaps, and is no reading of this sentence.
 17. **Every block a multiset.** Only the core's primes ever repeat in a derived walk, so `set` families for blocks 1 to 26 would catch a walk that repeats a place's primes. Reading: follow design 3 and D5, every block `multiset`; the walk checker and `check` against the derived walk catch that bug instead.
 18. **Inward hops and open categories.** R9 says routes lead to open categories, which settles outward hops. Reading: every hop's target must be open, inward too (`inward-to-closed-pair`). Inner categories are open whenever their outer ones are (design 8's prerequisites), so this only matters for an open set that breaks them, and the checker does not check that the open set is consistent; that belongs to category claims.
 19. **"Outward is always allowed" (R7).** Reading: always without a full round, but still only along a route to an open category (R9).
