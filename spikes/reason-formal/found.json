@@ -1,0 +1,241 @@
+[
+ {
+  "name": "a-new-pair-turns-a-held-atom-undecided",
+  "instances": 4,
+  "rules": [
+   [
+    "id = \"pneuma-rules-found-a/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\", \"m2\", \"m3\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"k0\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r2\", kind = \"default\", head = [\"k0\", \"m0\"], body = [] },",
+    "  { id = \"r0\", kind = \"default\", head = [\"k0\", \"m1\"], body = [] },",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1a\", \"m2\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"k1b\", \"m3\"], body = [[\"k0\", \"m1\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c0\", predicate = \"k0\", key = [], may_be_undecided = true },",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]"
+   ],
+   [
+    "id = \"pneuma-rules-found-b/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\", \"m2\", \"m3\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"k0\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r2\", kind = \"default\", head = [\"k0\", \"m0\"], body = [] },",
+    "  { id = \"r0\", kind = \"default\", head = [\"k0\", \"m1\"], body = [] },",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1a\", \"m2\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"k1b\", \"m3\"], body = [[\"k0\", \"m1\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c0\", predicate = \"k0\", key = [], may_be_undecided = true },",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]",
+    "outranks = [",
+    "  { higher = \"r0\", lower = \"r2\" },",
+    "]"
+   ]
+  ],
+  "facts": []
+ },
+ {
+  "name": "the-same-candidates-are-not-enough",
+  "instances": 3,
+  "rules": [
+   [
+    "id = \"pneuma-rules-found-a/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"d2\", args = [], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1a\", \"m0\"], body = [] },",
+    "  { id = \"r2\", kind = \"default\", head = [\"k1b\", \"m1\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"d2\"], body = [] },",
+    "]",
+    "overturn = [",
+    "  { id = \"o2-0\", targets = [\"r3\"], body = [[\"k1a\", \"m0\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]"
+   ],
+   [
+    "id = \"pneuma-rules-found-b/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"d2\", args = [], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1a\", \"m0\"], body = [] },",
+    "  { id = \"r2\", kind = \"default\", head = [\"k1b\", \"m1\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"d2\"], body = [] },",
+    "]",
+    "overturn = [",
+    "  { id = \"o2-0\", targets = [\"r3\"], body = [[\"k1a\", \"m0\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]",
+    "outranks = [",
+    "  { higher = \"r1\", lower = \"r2\" },",
+    "]"
+   ]
+  ],
+  "facts": []
+ },
+ {
+  "name": "a-new-pair-turns-a-held-atom-undecided-among-the-same-candidates",
+  "instances": 4,
+  "rules": [
+   [
+    "id = \"pneuma-rules-found-a/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\", \"m2\", \"m3\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"k0a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k0b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r0\", kind = \"default\", head = [\"k0a\", \"m0\"], body = [] },",
+    "  { id = \"r2\", kind = \"default\", head = [\"k0b\", \"m1\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"k1a\", \"m2\"], body = [] },",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1b\", \"m3\"], body = [] },",
+    "]",
+    "overturn = [",
+    "  { id = \"o2-0\", targets = [\"r3\"], body = [[\"undecided:c0\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c0\", a = \"k0a\", b = \"k0b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]"
+   ],
+   [
+    "id = \"pneuma-rules-found-b/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\", \"m2\", \"m3\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"k0a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k0b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r0\", kind = \"default\", head = [\"k0a\", \"m0\"], body = [] },",
+    "  { id = \"r2\", kind = \"default\", head = [\"k0b\", \"m1\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"k1a\", \"m2\"], body = [] },",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1b\", \"m3\"], body = [] },",
+    "]",
+    "overturn = [",
+    "  { id = \"o2-0\", targets = [\"r3\"], body = [[\"undecided:c0\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c0\", a = \"k0a\", b = \"k0b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]",
+    "outranks = [",
+    "  { higher = \"r2\", lower = \"r0\" },",
+    "]"
+   ]
+  ],
+  "facts": []
+ },
+ {
+  "name": "a-pair-key-with-a-record-holds-an-atom",
+  "instances": 3,
+  "rules": [
+   [
+    "id = \"pneuma-rules-found-a/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m0\", \"m1\", \"m3\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"k1a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k1b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r3\", kind = \"default\", head = [\"k1b\", \"m0\"], body = [] },",
+    "  { id = \"r2\", kind = \"default\", head = [\"k1b\", \"m1\"], body = [] },",
+    "  { id = \"r1\", kind = \"default\", head = [\"k1a\", \"m3\"], body = [] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c1\", a = \"k1a\", b = \"k1b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]",
+    "outranks = [",
+    "  { higher = \"r2\", lower = \"r1\" },",
+    "]"
+   ]
+  ],
+  "facts": []
+ },
+ {
+  "name": "a-key-can-be-undecided-and-a-later-stage-reads-it",
+  "instances": 3,
+  "rules": [
+   [
+    "id = \"pneuma-rules-found-a/0\"",
+    "engine = \"pneuma-reason/0\"",
+    "enums = { mark = [\"m1\", \"m2\"] }",
+    "limits = { max_facts = 1000, max_candidates = 1000, max_held = 1000 }",
+    "predicate = [",
+    "  { name = \"d3\", args = [], origin = \"derived\" },",
+    "  { name = \"k0a\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "  { name = \"k0b\", args = [\"enum:mark\"], origin = \"derived\" },",
+    "]",
+    "rule = [",
+    "  { id = \"r1\", kind = \"default\", head = [\"k0a\", \"m1\"], body = [] },",
+    "  { id = \"r3\", kind = \"default\", head = [\"k0b\", \"m2\"], body = [] },",
+    "  { id = \"r0\", kind = \"default\", head = [\"d3\"], body = [[\"undecided:c0\"]] },",
+    "]",
+    "conflict = [",
+    "  { id = \"c0\", a = \"k0a\", b = \"k0b\", key_a = [], key_b = [], may_be_undecided = true },",
+    "]"
+   ]
+  ],
+  "facts": []
+ },
+ {
+  "name": "the-place-set-leaves-a-key-undecided",
+  "instances": 2,
+  "set": "rules/place.toml",
+  "facts": [
+   [
+    "person_claim",
+    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "b1"
+   ],
+   [
+    "person_claim",
+    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "b2"
+   ]
+  ]
+ }
+]
