@@ -1,0 +1,34 @@
+contract_id: epic-55-place-paths
+version: 0.1.0
+epic: PNEUMA-EPIC-55
+name: "Place paths in order and a finer near"
+scope: "Number place paths so that a place and everything under it form one range, count the steps between two places, and test both as a place filter and a finer `near` order, changing no shipped recall order, tool result or record format without the owner's decision."
+goals:
+  - "Every pair of a place and a path agrees with the slot-by-slot answer, the comparison of the finer order on and off is in the owner's hands, and with the switch off recall returns what it returned before."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/spikes/codes-and-walks.md"
+entry_requirements:
+  - "E55-T01 has no dependency inside or outside this plan."
+  - "E55-T02 has no dependency inside or outside this plan."
+  - "E55-T03 has no dependency inside or outside this plan."
+  - "E55-T04 requires E55-T01, E55-T02, E55-T03."
+  - "E55-T05 requires E55-T04, E15-T99 accepted."
+  - "E55-T06 requires E55-T04, E15-T99 accepted."
+  - "E55-T99 requires E55-T01, E55-T02, E55-T03, E55-T04, E55-T05, E55-T06."
+rules:
+  - RULE-55-01: "`pneuma-depth` gives each of the 18,278 paths the number 841 × x1 + 29 × x2 + x3, under which a place and every place under it are exactly one range. A test checks all 12,831,156 pairs of a place that can hold kinds and a path against the slot-by-slot answer, and the Python reference agrees on the vectors."
+  - RULE-55-02: "`pneuma-depth` gives the steps between two paths through the place they share: length(a) + length(b) − 2 × shared depth. It tells a place's own kind, 1 step, from its cousins, 4 steps, where shared depth gives 1 for both. Tests check the vectors, that it is a distance on every pair of one block's 703 paths, and the four-point rule of a tree on sampled paths, and the Python reference agrees."
+  - RULE-55-03: "The codes-and-walks spike says, with a test that recomputes a case for each, that the difference of two record codes is no distance, that grades are ordered only as fractions, and that a path's number orders places and nothing else. Each case shows the wrong use ranking unrelated records ahead of related ones, or reversing two grades."
+  - RULE-55-04: "The owner's decision says whether `near` may be tried with steps and shared modes after shared depth, whether an inferred list may carry a notice of how far apart its places lie, that both stay behind a switch outside the shipped order until measured, and whether AGENTS.md gains the limits of E55-T03."
+  - RULE-55-05: "Behind a switch, a place filter answers 'under X' and 'exactly at X' from one list sorted by path number with two searches, and returns exactly the records the slot-by-slot filter returns on every vector and on the 50,000-record vault. Its size and time are reported beside the layout E15-T01 ships, both measured."
+  - RULE-55-05-ORDER: "Behind the same switch, `near` orders by shared depth, then fewer steps, then more shared modes, then fewer unshared modes, before the rest of design section 7's order, and every tie still ends in the record id. The eval runs with the switch on and off and reports each query whose order changed. With it off recall is byte-equal."
+  - RULE-55-06: "Behind the switch, recall's notice gives for an inferred list the number of blocks and of kinds its places span, the least shared depth and the sum of steps between them, in whole numbers. A test shows no rule, grade, order or abstention reads it. The audit's four bands are tried on the eval's queries before any is named in a result."
+  - RULE-55-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. With the switch off a hit or its order changes, a range returns a record the slot-by-slot filter does not, the spread notice reaches a rule, a grade or an abstention, or a difference of record codes is used as a distance."
+handoff: "Give E15-T01 the path numbering and the measured filter, and the owner the comparison for a decision on recall's order under a new recall version."

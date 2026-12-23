@@ -1,0 +1,122 @@
+; PNEUMA-EPIC-55
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-55-01-reviewed.
+; Assert shipped-order-changed on a demonstrated failure. Record claim-55-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-55")
+  (title "Place paths in order and a finer near")
+  (description "Number place paths so that a place and everything under it form one range, count the steps between two places, and test both as a place filter and a finer `near` order, changing no shipped recall order, tool result or record format without the owner's decision.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-23")
+  (updated "2026-12-23")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-55-place-paths/epic-55.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-finer-near-approved agent-reviewer-available (not finer-near-approved))
+(normally r-pending-epic-15-handoff-accepted agent-reviewer-available (not epic-15-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-55-01-reviewed agent-reviewer-available (not claim-55-01-reviewed))
+(normally r-pending-shipped-order-changed agent-reviewer-available (not shipped-order-changed))
+(normally r-pending-claim-55-01-remediation-verified agent-reviewer-available (not claim-55-01-remediation-verified))
+
+(given no-deps-path-order)
+(given task-path-order)
+(meta task-path-order
+  (description "E55-T01 Number place paths so a place and all under it are one range")
+  (acceptance "`pneuma-depth` gives each of the 18,278 paths the number 841 × x1 + 29 × x2 + x3, under which a place and every place under it are exactly one range. A test checks all 12,831,156 pairs of a place that can hold kinds and a path against the slot-by-slot answer, and the Python reference agrees on the vectors."))
+(normally r-ready-path-order
+  (and task-path-order no-deps-path-order)
+  ready-path-order)
+(normally r-assign-path-order-engineer
+  (and ready-path-order agent-engineer-available)
+  assign-to-path-order-engineer)
+
+(given no-deps-steps-between)
+(given task-steps-between)
+(meta task-steps-between
+  (description "E55-T02 Count the steps between two places")
+  (acceptance "`pneuma-depth` gives the steps between two paths through the place they share: length(a) + length(b) − 2 × shared depth. It tells a place's own kind, 1 step, from its cousins, 4 steps, where shared depth gives 1 for both. Tests check the vectors, that it is a distance on every pair of one block's 703 paths, and the four-point rule of a tree on sampled paths, and the Python reference agrees."))
+(normally r-ready-steps-between
+  (and task-steps-between no-deps-steps-between)
+  ready-steps-between)
+(normally r-assign-steps-between-engineer
+  (and ready-steps-between agent-engineer-available)
+  assign-to-steps-between-engineer)
+
+(given no-deps-arithmetic-limits)
+(given task-arithmetic-limits)
+(meta task-arithmetic-limits
+  (description "E55-T03 Write down what this arithmetic must not be used for")
+  (acceptance "The codes-and-walks spike says, with a test that recomputes a case for each, that the difference of two record codes is no distance, that grades are ordered only as fractions, and that a path's number orders places and nothing else. Each case shows the wrong use ranking unrelated records ahead of related ones, or reversing two grades."))
+(normally r-ready-arithmetic-limits
+  (and task-arithmetic-limits no-deps-arithmetic-limits)
+  ready-arithmetic-limits)
+(normally r-assign-arithmetic-limits-engineer
+  (and ready-arithmetic-limits agent-engineer-available)
+  assign-to-arithmetic-limits-engineer)
+
+(given task-near-decision)
+(meta task-near-decision
+  (description "E55-T04 Decide whether recall may try a finer order and a spread notice")
+  (acceptance "The owner's decision says whether `near` may be tried with steps and shared modes after shared depth, whether an inferred list may carry a notice of how far apart its places lie, that both stay behind a switch outside the shipped order until measured, and whether AGENTS.md gains the limits of E55-T03."))
+(normally r-ready-near-decision
+  (and task-near-decision completed-path-order completed-steps-between completed-arithmetic-limits)
+  ready-near-decision)
+(normally r-assign-near-decision-reviewer
+  (and ready-near-decision agent-reviewer-available)
+  assign-to-near-decision-reviewer)
+
+(given task-filter-and-order)
+(meta task-filter-and-order
+  (description "E55-T05 Prototype the range filter and the finer near")
+  (acceptance "Behind a switch, a place filter answers 'under X' and 'exactly at X' from one list sorted by path number with two searches, and returns exactly the records the slot-by-slot filter returns on every vector and on the 50,000-record vault. Its size and time are reported beside the layout E15-T01 ships, both measured. Behind the same switch, `near` orders by shared depth, then fewer steps, then more shared modes, then fewer unshared modes, before the rest of design section 7's order, and every tie still ends in the record id. The eval runs with the switch on and off and reports each query whose order changed. With it off recall is byte-equal."))
+(normally r-ready-filter-and-order
+  (and task-filter-and-order completed-near-decision finer-near-approved epic-15-handoff-accepted)
+  ready-filter-and-order)
+(normally r-assign-filter-and-order-engineer
+  (and ready-filter-and-order agent-engineer-available)
+  assign-to-filter-and-order-engineer)
+
+(given task-spread-notice)
+(meta task-spread-notice
+  (description "E55-T06 Report how far apart an inferred list's places lie")
+  (acceptance "Behind the switch, recall's notice gives for an inferred list the number of blocks and of kinds its places span, the least shared depth and the sum of steps between them, in whole numbers. A test shows no rule, grade, order or abstention reads it. The audit's four bands are tried on the eval's queries before any is named in a result."))
+(normally r-ready-spread-notice
+  (and task-spread-notice completed-near-decision finer-near-approved epic-15-handoff-accepted)
+  ready-spread-notice)
+(normally r-assign-spread-notice-engineer
+  (and ready-spread-notice agent-engineer-available)
+  assign-to-spread-notice-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E55-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-path-order completed-steps-between completed-arithmetic-limits completed-near-decision completed-filter-and-order completed-spread-notice finer-near-approved epic-15-handoff-accepted)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-path-order completed-steps-between completed-arithmetic-limits completed-near-decision completed-filter-and-order completed-spread-notice completed-finalise contract-rules-hold review-evidence-recorded claim-55-01-cleared)
+  epic-55-closure-ready)
+(normally r-claim-55-01-reviewed (and claim-55-01-reviewed) claim-55-01-cleared)
+(normally d-shipped-order-changed (and shipped-order-changed) (not claim-55-01-cleared))
+(meta d-shipped-order-changed
+  (description "With the switch off a hit or its order changes, a range returns a record the slot-by-slot filter does not, the spread notice reaches a rule, a grade or an abstention, or a difference of record codes is used as a distance.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-55-01-remediated
+  (and claim-55-01-reviewed claim-55-01-remediation-verified)
+  claim-55-01-cleared)
+(prefer d-shipped-order-changed r-claim-55-01-reviewed)
+(prefer r-claim-55-01-remediated d-shipped-order-changed)
+
+(claims agent:reviewer
+  :at "2026-12-23T12:27:35Z"
+  (given finer-near-approved))

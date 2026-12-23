@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-54-01
+    epic: PNEUMA-EPIC-54
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A new layout or sealing alters a hit, its order, an explanation or an abstention, an old, cut-off or reordered snapshot is read as good, or a figure comes from a run smaller than 50,000 records."
+        mitigating_ticket: E54-T99
+    spl_overturn_rule: d-snapshot-read-wrongly
+    tickets: [E54-T01, E54-T02, E54-T03, E54-T04, E54-T99]

@@ -1,0 +1,97 @@
+; PNEUMA-EPIC-57
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-57-01-reviewed.
+; Assert borrowed-code-or-evidence on a demonstrated failure. Record claim-57-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-57")
+  (title "Patterns from a comparable tool")
+  (description "By the owner's decision, try three patterns seen in a comparable open-source tool, each written afresh from its public description: a small fingerprint of a record's term ids as a similarity fallback, what a record still needs for its next grade, and a formal second check of the rule engine.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-23")
+  (updated "2026-12-23")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-57-borrowed-patterns/epic-57.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-borrowed-patterns-approved agent-reviewer-available (not borrowed-patterns-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-57-01-reviewed agent-reviewer-available (not claim-57-01-reviewed))
+(normally r-pending-borrowed-code-or-evidence agent-reviewer-available (not borrowed-code-or-evidence))
+(normally r-pending-claim-57-01-remediation-verified agent-reviewer-available (not claim-57-01-remediation-verified))
+
+(given no-deps-patterns-decision)
+(given task-patterns-decision)
+(meta task-patterns-decision
+  (description "E57-T01 Decide which borrowed patterns to try")
+  (acceptance "The owner's decision says which of the three patterns to try and whether a build may leave the similarity model out, that nothing is copied from or linked to the other tool, whose licence the ticket confirms first, and that the rule engine keeps reporting an unresolved conflict as undecided."))
+(normally r-ready-patterns-decision
+  (and task-patterns-decision no-deps-patterns-decision)
+  ready-patterns-decision)
+(normally r-assign-patterns-decision-reviewer
+  (and ready-patterns-decision agent-reviewer-available)
+  assign-to-patterns-decision-reviewer)
+
+(given task-term-fingerprint)
+(meta task-term-fingerprint
+  (description "E57-T02 Spike a fingerprint of term ids as a similarity fallback")
+  (acceptance "A 64-bit fingerprint is counted in whole numbers from a record's keyed term ids, holds no word, is derived, and goes when the record is erased. On the eval's records it is compared with the test model at finding near-copies and pastes: found, falsely matched, size and time. It feeds `inferred[]` alone: no hit, rule, grade or record tree reads it."))
+(normally r-ready-term-fingerprint
+  (and task-term-fingerprint completed-patterns-decision borrowed-patterns-approved)
+  ready-term-fingerprint)
+(normally r-assign-term-fingerprint-engineer
+  (and ready-term-fingerprint agent-engineer-available)
+  assign-to-term-fingerprint-engineer)
+
+(given task-grade-needs)
+(meta task-grade-needs
+  (description "E57-T03 Say what a record still needs for its next grade")
+  (acceptance "From a record's counts and the level bands, plain code gives the fewest more items each factor needs for a named grade, in whole numbers, the same in the Python reference and in Rust, with vectors that include a prompt with no transcript copy. It explains and changes no grade, and no tool result or screen carries it until the owner's decision says so."))
+(normally r-ready-grade-needs
+  (and task-grade-needs completed-patterns-decision borrowed-patterns-approved)
+  ready-grade-needs)
+(normally r-assign-grade-needs-engineer
+  (and ready-grade-needs agent-engineer-available)
+  assign-to-grade-needs-engineer)
+
+(given task-formal-check)
+(meta task-formal-check
+  (description "E57-T04 Spike a formal second check of the rule engine")
+  (acceptance "A formal model of the rule engine's stages, for a stated part of `pneuma-reason/0`, agrees with the Python reference and the Rust crate on that part's vectors, run by hand and outside CI. The findings say what it found that two implementations and 2,000 random rule sets had not, and what keeping it would cost."))
+(normally r-ready-formal-check
+  (and task-formal-check completed-patterns-decision borrowed-patterns-approved)
+  ready-formal-check)
+(normally r-assign-formal-check-engineer
+  (and ready-formal-check agent-engineer-available)
+  assign-to-formal-check-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E57-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-patterns-decision completed-term-fingerprint completed-grade-needs completed-formal-check borrowed-patterns-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-patterns-decision completed-term-fingerprint completed-grade-needs completed-formal-check completed-finalise contract-rules-hold review-evidence-recorded claim-57-01-cleared)
+  epic-57-closure-ready)
+(normally r-claim-57-01-reviewed (and claim-57-01-reviewed) claim-57-01-cleared)
+(normally d-borrowed-code-or-evidence (and borrowed-code-or-evidence) (not claim-57-01-cleared))
+(meta d-borrowed-code-or-evidence
+  (description "Code or a dependency comes from the other tool, a fingerprint admits a hit, reaches a rule or groups records into a tree, an explanation changes a grade, or the rule engine drops an unresolved conflict.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-57-01-remediated
+  (and claim-57-01-reviewed claim-57-01-remediation-verified)
+  claim-57-01-cleared)
+(prefer d-borrowed-code-or-evidence r-claim-57-01-reviewed)
+(prefer r-claim-57-01-remediated d-borrowed-code-or-evidence)
+
+(claims agent:reviewer
+  :at "2026-12-23T12:27:35Z"
+  (given borrowed-patterns-approved))

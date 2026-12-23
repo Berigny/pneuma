@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-55-01
+    epic: PNEUMA-EPIC-55
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "With the switch off a hit or its order changes, a range returns a record the slot-by-slot filter does not, the spread notice reaches a rule, a grade or an abstention, or a difference of record codes is used as a distance."
+        mitigating_ticket: E55-T99
+    spl_overturn_rule: d-shipped-order-changed
+    tickets: [E55-T01, E55-T02, E55-T03, E55-T04, E55-T05, E55-T06, E55-T99]

@@ -1,0 +1,27 @@
+contract_id: epic-56-term-order-and-saturation
+version: 0.1.0
+epic: PNEUMA-EPIC-56
+name: "A stable order of terms and finer saturation counts"
+scope: "Give the category experiments two bounded candidate orders of terms, a rule for terms first seen inside a measuring window that moves no existing branch, and saturation counts at each level of a place, as reference code and synthetic runs only."
+goals:
+  - "Each candidate order and the window rule has a reference, a stated limit, a failure case and a rerunnable synthetic run that E46-T03 can take as its inputs."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/proposed-growth.md"
+entry_requirements:
+  - "E56-T01 has no dependency inside or outside this plan."
+  - "E56-T02 requires E56-T01."
+  - "E56-T03 has no dependency inside or outside this plan."
+  - "E56-T99 requires E56-T01, E56-T02, E56-T03."
+rules:
+  - RULE-56-01: "The Python reference gives two named candidate orders in whole numbers only: fewest records first among eligible terms, and a co-occurrence score over at most 128 terms and 16 terms of each record, compared by cross-multiplying. Each states its limit and what happens past it, ends its ties with the term id, maps no term to a prime, gives the same order under 20 shuffles of records and terms, and stays linear in the record count from 500 to 50,000 synthetic records."
+  - RULE-56-02: "A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives."
+  - RULE-56-03: "For each gained record the counts of gained and of adding nothing rise at its place and at each place above it, at most three additions. The reference reports each child's share of its parent's count as exact fractions that add back to the parent's, on a synthetic run with one child at 9 in 10 and its siblings near 3 in 10, and says what this shows that each open category's own mark does not."
+  - RULE-56-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A candidate order maps a term to a prime, uses a float or a seed, passes its stated limit, depends on the order records or terms arrive in, or an extension inside a window moves a record between existing branches."
+handoff: "Give E46-T03 the two candidates, the window rule and their failure cases, and E30-T06 the checker for a change of order inside a window."

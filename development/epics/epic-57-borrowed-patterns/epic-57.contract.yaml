@@ -1,0 +1,29 @@
+contract_id: epic-57-borrowed-patterns
+version: 0.1.0
+epic: PNEUMA-EPIC-57
+name: "Patterns from a comparable tool"
+scope: "By the owner's decision, try three patterns seen in a comparable open-source tool, each written afresh from its public description: a small fingerprint of a record's term ids as a similarity fallback, what a record still needs for its next grade, and a formal second check of the rule engine."
+goals:
+  - "The owner has a recorded decision on each pattern, and each approved spike has figures from the eval's records or the rule engine's vectors, with no code or dependency taken from the other tool."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../NOTICE"
+entry_requirements:
+  - "E57-T01 has no dependency inside or outside this plan."
+  - "E57-T02 requires E57-T01."
+  - "E57-T03 requires E57-T01."
+  - "E57-T04 requires E57-T01."
+  - "E57-T99 requires E57-T01, E57-T02, E57-T03, E57-T04."
+rules:
+  - RULE-57-01: "The owner's decision says which of the three patterns to try and whether a build may leave the similarity model out, that nothing is copied from or linked to the other tool, whose licence the ticket confirms first, and that the rule engine keeps reporting an unresolved conflict as undecided."
+  - RULE-57-02: "A 64-bit fingerprint is counted in whole numbers from a record's keyed term ids, holds no word, is derived, and goes when the record is erased. On the eval's records it is compared with the test model at finding near-copies and pastes: found, falsely matched, size and time. It feeds `inferred[]` alone: no hit, rule, grade or record tree reads it."
+  - RULE-57-03: "From a record's counts and the level bands, plain code gives the fewest more items each factor needs for a named grade, in whole numbers, the same in the Python reference and in Rust, with vectors that include a prompt with no transcript copy. It explains and changes no grade, and no tool result or screen carries it until the owner's decision says so."
+  - RULE-57-04: "A formal model of the rule engine's stages, for a stated part of `pneuma-reason/0`, agrees with the Python reference and the Rust crate on that part's vectors, run by hand and outside CI. The findings say what it found that two implementations and 2,000 random rule sets had not, and what keeping it would cost."
+  - RULE-57-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. Code or a dependency comes from the other tool, a fingerprint admits a hit, reaches a rule or groups records into a tree, an explanation changes a grade, or the rule engine drops an unresolved conflict."
+handoff: "Give E21 the fingerprint's figures as a candidate beside the models, E24 and E27 the explanation if the owner approves it for a tool result or the viewer, and E44 the formal check's findings."
