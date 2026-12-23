@@ -4,6 +4,22 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-23
 
+### The trial may share one memory across chats and devices
+
+Asked whether one memory could serve every chat, the owner answered: "We can use a git repo as an option to use across devices; can you try that and fix lock (as optional too)". [E24-T09](../development/epics/epic-24-mcp-server/tickets/E24-T09-shared-memory.md) builds both as options of the [thin trial](spikes/mcp-thin.md#one-shared-memory). The answer is read as follows, and the owner may correct any of it:
+
+- **For the trial only.** Scripted or trial text, in throwaway projects. What may leave the machine in the product stays with [E53-T01](../development/epics/epic-53-durable-across-years/tickets/E53-T01-durability-decision.md).
+- **Off unless asked for.** `--shared` and `--git` each have to be given.
+- **What may leave the machine:** sealed hook entries, with their times and sizes, and each device's public keys. The memory's key leaves only sealed to a device the person let in.
+- **One memory is one memory.** Claude Code and Codex read each other's records in it, since the owner uses one on each device.
+
+The owner then pointed to two earlier projects "for how it does this by providing a DID for the agent that is minted on the [record] it writes, as the human too", and answered "Yes please" to adding this before the trial on two computers:
+
+- **Ids.** The person has one random id, and each client on each device its own, in the forms a record's actor takes. The setup makes them. No model is asked who it is, and no id comes from a name or an address.
+- **Stand-ins only.** They are not the DID that an account will give ([auth.md](auth.md)), and no record holds them. A captured reply is still written under the app's own id. Changing that changes a record's format, which stays the owner's to decide.
+- **Signatures.** Each shared entry is signed by the device that wrote it. That shows which installed client on which device sent it, not which model wrote the words.
+- **Joining and leaving.** The first device lets another in by a code the person reads on it, and can put it out. No key file is copied.
+
 ### Prompts are graded as replies are
 
 The owner decided that "prompts would need to adopt the same grading as replies", and, asked what stands for the constraint half, answered "Yes, use transcript". A prompt takes the reply's four counts, levels, grades and windows, each counted from the prompt's own evidence:

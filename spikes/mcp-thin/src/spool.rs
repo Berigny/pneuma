@@ -27,6 +27,10 @@ pub const REJECTED: &str = "rejected";
 /// The client every hook entry names.
 pub const CLIENT: Client = Client::ClaudeCode;
 
+/// The clients whose hooks this server's adapters read, each with a spool of
+/// its own beside a shared vault.
+pub const CAPTURING: [Client; 2] = [CLIENT, Client::CodexCli];
+
 /// The spool folder of a vault folder: `<vault>.spool` beside it, never
 /// inside it. None for a vault path with no last name.
 pub fn spool_of(vault: &Path) -> Option<PathBuf> {

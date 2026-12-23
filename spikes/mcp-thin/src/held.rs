@@ -5,10 +5,12 @@
 //! at start, it drains the hooks' spool into the vault through one
 //! capturer kept across calls.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, Prior, SessionRef, Turn,
@@ -19,7 +21,9 @@ use pneuma_profile::{
     deterministic_at, period_of, seal, Actor, Content, Data, FactLog, Kind, LogItem, Record,
     RecordId, Seq, Subject, SubjectType, Timestamp,
 };
-use pneuma_recall::{recall, Caller, ExactIndex, Query, RecallError, Reply, TextSource, LIMIT};
+use pneuma_recall::{
+    recall, use_fact, Answer, Caller, ExactIndex, Query, RecallError, Reply, TextSource, LIMIT,
+};
 use pneuma_state::{RecordView, State};
 use pneuma_store::{LogRead, SqliteLog, SystemClock};
 use pneuma_vault::{
@@ -30,7 +34,8 @@ use pneuma_verify::{codes_as_of, verify_vault};
 use serde_json::{json, Map, Value};
 
 use crate::args::Paths;
-use crate::spool::{self, client_spool, Entry, Turns, REJECTED};
+use crate::share;
+use crate::spool::{self, client_spool, Entry, Turns, CAPTURING, REJECTED};
 
 /// The client the server names when `--client` is not given: design 6's
 /// row for a desktop chat through a local server. The host is not asked.
@@ -57,6 +62,27 @@ pub const INIT_NAMES: [&str; 4] = [KEYS, KEYS_NEXT, "store", "blobs"];
 /// The notice every quote and recall carries (design 7).
 pub const VERIFIED: &str = "verified means unaltered since recording, not correct";
 
+/// What a person is told when another open chat holds the vault.
+pub const IN_USE: &str = "Another open chat is using this memory. Close that chat and try again, or set the trial up again with --shared so that open chats take turns.";
+
+/// How long a call to a shared vault waits for its turn, and how often it
+/// asks.
+const TURN_WAIT: Duration = Duration::from_secs(20);
+const TURN_ASK: Duration = Duration::from_millis(20);
+
+/// How long after a chat's last entry a shared vault's spool lets the chat
+/// go, when the client never said it ended.
+const LET_GO: Duration = Duration::from_secs(12 * 60 * 60);
+
+/// Abstain reasons by how far a search got, the furthest last.
+const REACHED: [&str; 5] = [
+    "out-of-scope",
+    "unknown-place",
+    "unknown-terms",
+    "none-verified",
+    "no-match",
+];
+
 /// Why the vault was not opened: a code and what it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
@@ -73,6 +99,11 @@ impl Refusal {
             code: code.to_string(),
             detail: detail.into(),
         }
+    }
+
+    /// Whether another process holds the vault.
+    pub fn is_locked(&self) -> bool {
+        self.code == "S_LOCKED" || self.detail.contains("S_LOCKED")
     }
 }
 
@@ -242,7 +273,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// A fresh key of 16 bytes from the system's randomness, as 32 lowercase
 /// hex.
-fn fresh_key() -> Result<String, Refusal> {
+pub fn fresh_key() -> Result<String, Refusal> {
     let mut b = [0u8; 16];
     OsEntropy.fill(&mut b)?;
     Ok(hex(&b))
@@ -447,27 +478,57 @@ pub struct Held {
     spool: Option<PathBuf>,
     capture: Option<Memory>,
     turns: Turns,
-    setting_on: bool,
+    setting_on: BTreeSet<&'static str>,
     spooled: Spooled,
+    // The vault's folder when open chats take turns with it.
+    shared: Option<PathBuf>,
+    // Who wrote what, when that memory is shared with other devices.
+    authors: Option<share::Authors>,
 }
 
 impl Held {
-    /// Open or make the vault, then fold its log and index it.
-    pub fn open(paths: &Paths, client: Client) -> Result<Held, Refusal> {
-        let vault = open_vault(paths)?;
+    /// Open or make the vault, then fold its log and index it. `session` is
+    /// the key this process's use facts carry.
+    pub fn open(paths: &Paths, client: Client, session: String) -> Result<Held, Refusal> {
+        Held::over(open_vault(paths)?, paths, client, session, None)
+    }
+
+    /// The same for one call to a vault that open chats take turns with:
+    /// wait for the turn, and read every client's records and spool.
+    pub fn open_shared(paths: &Paths, client: Client, session: String) -> Result<Held, Refusal> {
+        let since = Instant::now();
+        let vault = loop {
+            match open_vault(paths) {
+                Err(e) if e.is_locked() && since.elapsed() < TURN_WAIT => thread::sleep(TURN_ASK),
+                other => break other?,
+            }
+        };
+        let shared = Some(paths.vault.clone());
+        Held::over(vault, paths, client, session, shared)
+    }
+
+    fn over(
+        vault: Vault<SqliteLog>,
+        paths: &Paths,
+        client: Client,
+        session: String,
+        shared: Option<PathBuf>,
+    ) -> Result<Held, Refusal> {
         let shipped = pneuma_decide::shipped().map_err(|e| Refusal::new("decide", e.code()))?;
         let mut held = Held {
             index: ExactIndex::new(vault.term_key()),
             state: State::new(shipped),
             vault,
             shipped,
-            session: fresh_key()?,
+            session,
             client,
             spool: client_spool(&paths.vault, client),
             capture: None,
             turns: Turns::default(),
-            setting_on: false,
+            setting_on: BTreeSet::new(),
             spooled: Spooled::default(),
+            authors: shared.as_deref().and_then(share::Authors::of),
+            shared,
         };
         held.catch_up()
             .map_err(|code| Refusal::new(&code, "the log did not fold"))?;
@@ -478,7 +539,10 @@ impl Held {
     /// Run one call, after draining the spool; the result says what the
     /// drains did since the last result said so.
     pub fn run(&mut self, call: Call) -> Outcome {
-        self.drain();
+        // A shared vault was drained as it was opened, for this call alone.
+        if self.shared.is_none() {
+            self.drain();
+        }
         let mut out = self.call(call);
         self.report(&mut out);
         out
@@ -684,35 +748,53 @@ impl Held {
     }
 
     fn recall_inner(&mut self, query: &Query) -> Result<Outcome, String> {
-        let caller = Caller {
-            client: self.client.name().to_string(),
+        let caller = |client: Client| Caller {
+            client: client.name().to_string(),
             scope: SCOPE.to_string(),
             session: self.session.clone(),
         };
         let now = SystemClock.now_ts();
-        let reply = recall(&self.index, &self.state, &self.vault, query, &caller, now)
+        let mut answers = Vec::new();
+        for client in self.reads() {
+            let reply = recall(
+                &self.index,
+                &self.state,
+                &self.vault,
+                query,
+                &caller(client),
+                now,
+            )
             .map_err(|e| e.to_string())?;
-        let a = match reply {
-            Reply::Refused(why) => {
-                let codes: Vec<&str> = why.iter().map(|r| r.code()).collect();
-                return Ok(Outcome::refused("Refused before any search.", &codes));
+            match reply {
+                Reply::Refused(why) => {
+                    let codes: Vec<&str> = why.iter().map(|r| r.code()).collect();
+                    return Ok(Outcome::refused("Refused before any search.", &codes));
+                }
+                Reply::Answered(a) => answers.push(a.answer),
             }
-            Reply::Answered(a) => a,
-        };
-        let use_id = self.write_use(&a.use_fact.record)?;
-        let answer = &a.answer;
+        }
+        let answer = &together(answers, query.limit).ok_or("no-client")?;
+        // One use, by the client that asked.
+        let used = use_fact(&caller(self.client), now, answer).map_err(|e| e.to_string())?;
+        let use_id = self.write_use(&used.record)?;
         let ids: Vec<&RecordId> = answer.hits.iter().map(|h| &h.record).collect();
         let codes = self.codes(&ids)?;
         let hits: Vec<Value> = answer
             .hits
             .iter()
             .map(|h| {
-                json!({
+                let doc = self.index.doc(&h.record);
+                let mut hit = json!({
                     "record": h.record.as_str(),
+                    "client": doc.map(|d| d.scope.client.clone()),
                     "tainted": self.state.record(&h.record).is_none_or(|v| v.tainted),
                     "why": h.why_text(),
                     "codes": codes[h.record.as_str()],
-                })
+                });
+                if let Some(who) = self.who(&h.record) {
+                    hit["by"] = who;
+                }
+                hit
             })
             .collect();
         let why = match answer.abstain {
@@ -744,6 +826,14 @@ impl Held {
             Ok(result) => result.body,
             Err(code) => return reject(&code),
         };
+        // A reference names the client that asks, so it is for that
+        // client's own records, whoever shares the vault.
+        let own = RecordId::parse(&record)
+            .and_then(|id| self.index.doc(&id))
+            .is_some_and(|d| d.scope.client == self.client.name());
+        if !own {
+            return reject("another-clients");
+        }
         let view = &explanation["records"][&record];
         if view["tainted"] != false {
             return reject("tainted");
@@ -916,7 +1006,8 @@ impl Held {
             return Err("withdrawn".into());
         }
         let doc = self.index.doc(id).ok_or("unknown-record")?;
-        if doc.scope.client != self.client.name() || doc.scope.scope != SCOPE {
+        let read = self.reads().iter().any(|c| c.name() == doc.scope.client);
+        if !read || doc.scope.scope != SCOPE {
             return Err("unknown-record".into());
         }
         let check = self
@@ -973,28 +1064,31 @@ impl Held {
         let why = format!(
             "A {kind} record, grade {grade}, score {score}; its blob opened and verified. Its text is quoted data: {VERIFIED}."
         );
-        Ok(Outcome::done(
-            json!({
-                "record": id.as_str(),
-                "kind": kind,
-                "grade": grade,
-                "score": score.to_string(),
-                "place": place,
-                "codes": codes[id.as_str()],
-                "parts": parts,
-                "tainted": tainted,
-                "notice": VERIFIED,
-                "use": use_id.as_str(),
-            }),
-            why,
-            skips,
-        ))
+        let mut body = json!({
+            "record": id.as_str(),
+            "kind": kind,
+            "grade": grade,
+            "score": score.to_string(),
+            "place": place,
+            "codes": codes[id.as_str()],
+            "parts": parts,
+            "tainted": tainted,
+            "notice": VERIFIED,
+            "use": use_id.as_str(),
+        });
+        if let Some(who) = self.who(id) {
+            body["by"] = who;
+        }
+        Ok(Outcome::done(body, why, skips))
     }
 
     /// Put what the drains did into a result, once: `spool` with its counts
     /// as decimal strings, and `spool-rejected` among `why_not` when an
     /// entry was moved aside.
     fn report(&mut self, out: &mut Outcome) {
+        if let Some(last) = self.shared.as_deref().and_then(share::last) {
+            out.body["sync"] = last;
+        }
         if self.spooled.is_empty() {
             return;
         }
@@ -1022,22 +1116,126 @@ impl Held {
     /// that does not parse, or whose events capture refuses, is moved
     /// aside. One the vault or the fold refused stays for the next drain.
     fn drain(&mut self) {
+        if let Some(vault) = self.shared.clone() {
+            for client in CAPTURING {
+                if let Some(spool) = client_spool(&vault, client) {
+                    self.drain_chats(&spool, client);
+                }
+            }
+            return;
+        }
         let Some(spool) = self.spool.clone() else {
             return;
         };
-        let Ok(dir) = fs::read_dir(&spool) else {
-            return;
-        };
-        let mut entries: Vec<PathBuf> = dir
-            .filter_map(Result::ok)
-            .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
-            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
-            .map(|e| e.path())
-            .collect();
-        entries.sort();
-        for path in entries {
+        for path in waiting(&spool) {
             if !self.take(&path) {
                 break;
+            }
+        }
+    }
+
+    /// Drain a shared vault's spool of one client, a chat at a time. The
+    /// next call may come to another server, which knows nothing of a turn
+    /// this one left open. So a chat's entries stay in the spool until the
+    /// chat ends, each drain feeds them from the chat's first, and the vault
+    /// finds what it holds already by each entry's name. A chat that waits
+    /// at a finished reply has that turn closed, so another chat can recall
+    /// it at once.
+    fn drain_chats(&mut self, spool: &Path, client: Client) {
+        let mut chats: BTreeMap<String, Vec<(PathBuf, String, Entry)>> = BTreeMap::new();
+        for path in waiting(spool) {
+            let Ok(bytes) = fs::read(&path) else {
+                self.spooled.note("spool-unread");
+                continue;
+            };
+            let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+            match Entry::from_bytes(&bytes) {
+                Ok(e) => chats.entry(e.session().to_string()).or_default().push((
+                    path,
+                    name.unwrap_or_default(),
+                    e,
+                )),
+                Err(code) => {
+                    self.reject(&path, code);
+                }
+            }
+        }
+        if chats.is_empty() {
+            return;
+        }
+        if let Err(code) = self.setting(client) {
+            self.spooled.note(&code);
+            return;
+        }
+        for (id, chat) in chats {
+            self.drain_chat(client, &id, &chat);
+        }
+    }
+
+    /// Note the records that a chat's entry gave, and whose they are.
+    fn written(&mut self, records: Vec<String>, entry: &str, client: Client) {
+        if let Some(authors) = &mut self.authors {
+            for r in &records {
+                authors.note(r, entry, client);
+            }
+        }
+        self.spooled.records.extend(records);
+    }
+
+    /// Who wrote a record, in a memory shared with other devices.
+    fn who(&self, record: &RecordId) -> Option<Value> {
+        self.authors.as_ref()?.who(record.as_str())
+    }
+
+    fn drain_chat(&mut self, client: Client, id: &str, chat: &[(PathBuf, String, Entry)]) {
+        let mut turns = Turns::default();
+        for (path, name, entry) in chat {
+            let events = match turns.events_for(client, entry, name) {
+                Ok(e) => e,
+                Err(code) => {
+                    self.reject(path, code);
+                    continue;
+                }
+            };
+            match self.feed(events) {
+                Ok(records) => self.written(records, name, client),
+                Err(e @ (CaptureError::Vault(_) | CaptureError::Fold(_))) => {
+                    self.spooled.note("spool-held");
+                    self.spooled.note(e.code());
+                    return;
+                }
+                Err(e) => {
+                    self.reject(path, e.code());
+                }
+            }
+        }
+        let Some((_, name, last)) = chat.last() else {
+            return;
+        };
+        let gone = matches!(last, Entry::End { .. }) || let_go(name);
+        if matches!(last, Entry::Stop { .. }) || gone {
+            let session = SessionRef {
+                client,
+                id: id.as_bytes().to_vec(),
+            };
+            match self.feed(vec![HookEvent::SessionEnded(session)]) {
+                Ok(records) => self.written(records, name, client),
+                Err(e) => {
+                    self.spooled.note("spool-held");
+                    self.spooled.note(e.code());
+                    return;
+                }
+            }
+        }
+        if !gone {
+            return;
+        }
+        for (path, _, _) in chat.iter().filter(|(p, _, _)| p.exists()) {
+            self.spooled.fed += 1;
+            // The whole chat is in the vault, so its entries go.
+            let removed = fs::remove_file(path); // DELETE-OK(spool entry held in the vault)
+            if removed.is_err() {
+                self.spooled.note("spool-unremoved");
             }
         }
     }
@@ -1069,7 +1267,7 @@ impl Held {
             Ok(e) => e,
             Err(code) => return self.reject(path, code),
         };
-        if let Err(code) = self.setting() {
+        if let Err(code) = self.setting(self.adapter()) {
             self.spooled.note(&code);
             return false;
         }
@@ -1115,6 +1313,17 @@ impl Held {
         true
     }
 
+    /// The clients whose records this server reads: its own, and with a
+    /// shared vault every client that can write to one.
+    fn reads(&self) -> Vec<Client> {
+        let mut out = vec![self.client];
+        if self.shared.is_some() {
+            let others = CAPTURING.into_iter().chain([CLIENT]);
+            out.extend(others.filter(|c| *c != self.client));
+        }
+        out
+    }
+
     fn adapter(&self) -> Client {
         if self.client == Client::CodexCli {
             self.client
@@ -1127,19 +1336,21 @@ impl Held {
     /// client, written before its first capture unless the scope's latest
     /// project setting already has capture on: installing the hooks in a
     /// project is the person's opt-in (design 6, "Copy per client").
-    fn setting(&mut self) -> Result<(), String> {
-        if self.setting_on {
+    fn setting(&mut self, client: Client) -> Result<(), String> {
+        if self.setting_on.contains(client.name()) {
             return Ok(());
         }
-        let latest = FactLog::upto(self.vault.facts(), Seq(u64::MAX))
+        let settings: Vec<&LogItem> = FactLog::upto(self.vault.facts(), Seq(u64::MAX))
             .iter()
-            .rev()
-            .find(|i| {
-                i.record.kind == Kind::Setting
-                    && i.record.subject.key == SCOPE
-                    && inline_text(&i.record, "client") == Some(self.adapter().name())
-                    && inline_text(&i.record, "applies-to") == Some("project")
-            });
+            .filter(|i| i.record.kind == Kind::Setting && i.record.subject.key == SCOPE)
+            .collect();
+        let latest = settings.iter().rev().find(|i| {
+            inline_text(&i.record, "client") == Some(client.name())
+                && inline_text(&i.record, "applies-to") == Some("project")
+        });
+        // The project has one current setting, so a second client's follows
+        // the first's.
+        let prev = settings.last().map(|i| i.id.clone()).into_iter().collect();
         if !latest.is_some_and(|i| inline_text(&i.record, "capture") == Some("on")) {
             let setting = Record {
                 kind: Kind::Setting,
@@ -1149,9 +1360,9 @@ impl Held {
                 },
                 actor: Actor::Service,
                 at: deterministic_at(SystemClock.now_ts(), &[]),
-                prev: Vec::new(),
+                prev,
                 content: Content::Inline(Data::map([
-                    ("client", Data::text(self.adapter().name())),
+                    ("client", Data::text(client.name())),
                     ("applies-to", Data::text("project")),
                     ("capture", Data::text("on")),
                     ("session", Data::set([])),
@@ -1160,7 +1371,7 @@ impl Held {
             };
             self.write_use(&setting)?;
         }
-        self.setting_on = true;
+        self.setting_on.insert(client.name());
         Ok(())
     }
 
@@ -1244,6 +1455,76 @@ impl Held {
         };
         Outcome::done(json!({ "report": value }), why, found)
     }
+}
+
+/// The entries waiting in a spool, oldest first.
+fn waiting(spool: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = fs::read_dir(spool)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .map(|e| e.path())
+        .collect();
+    out.sort();
+    out
+}
+
+/// Whether an entry was written so long ago that its chat is let go. Its
+/// name starts with the time, in nanoseconds; one that does not is kept.
+fn let_go(name: &str) -> bool {
+    let written = name.split('-').next().and_then(|n| n.parse::<u128>().ok());
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    match (written, now) {
+        (Some(w), Ok(now)) => w + LET_GO.as_nanos() < now.as_nanos(),
+        _ => false,
+    }
+}
+
+/// The answers of a search of several clients' records as one: each
+/// client's hits in their own rule order, a hit from each in turn, since
+/// the rules rank one client's records only. It abstains when all do, with
+/// the reason of the search that got furthest.
+fn together(answers: Vec<Answer>, limit: u32) -> Option<Answer> {
+    let reached = |a: &Answer| {
+        a.abstain
+            .and_then(|r| REACHED.iter().position(|n| *n == r.name()))
+    };
+    // The last of equals is the greatest, so the asking client's is last.
+    let mut out = answers.iter().rev().max_by_key(|a| reached(a))?.clone();
+    if answers.len() == 1 {
+        return Some(out);
+    }
+    out.unknown = answers.iter().map(|a| a.unknown).min()?;
+    // Why a search abstained is the furthest one's to say; why records
+    // were skipped is each one's.
+    let skips = |a: &Answer| -> Vec<&'static str> {
+        let skip = a.why_not.iter().filter(|c| !REACHED.contains(c));
+        skip.copied().collect()
+    };
+    let skipped: Vec<&'static str> = answers.iter().flat_map(skips).collect();
+    let mut each: Vec<_> = answers.into_iter().map(|a| a.hits.into_iter()).collect();
+    let mut hits = Vec::new();
+    loop {
+        let round: Vec<_> = each.iter_mut().filter_map(Iterator::next).collect();
+        if round.is_empty() {
+            break;
+        }
+        hits.extend(round);
+    }
+    hits.truncate(limit as usize);
+    if !hits.is_empty() {
+        out.abstain = None;
+        out.why_not.clear();
+    }
+    for code in skipped {
+        if !out.why_not.contains(&code) {
+            out.why_not.push(code);
+        }
+    }
+    out.hits = hits;
+    Some(out)
 }
 
 /// The system clock's reading.

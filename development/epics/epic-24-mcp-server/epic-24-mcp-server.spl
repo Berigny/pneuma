@@ -70,6 +70,21 @@
   (and ready-trial-setup agent-engineer-available)
   assign-to-trial-setup-engineer)
 
+; One memory for open chats, both clients and several devices, as options of
+; the trial and outside the production server handoff. The owner asked for it
+; on 2026-12-23, recorded as its selection. It is not Epic 53's sync study.
+(normally r-pending-stretch-shared-memory-selected agent-reviewer-available (not stretch-shared-memory-selected))
+(given task-shared-memory)
+(meta task-shared-memory
+  (description "E24-T09 One trial memory for open chats and devices")
+  (acceptance "With the option on, open chats of Claude Code and Codex take turns with one memory and read each other's records. With a git repository named, a second device that has the key recalls what the first captured, and the repository holds only sealed entries. Without the options the trial works as before."))
+(normally r-ready-shared-memory
+  (and task-shared-memory completed-code-tab-hooks stretch-shared-memory-selected)
+  ready-shared-memory)
+(normally r-assign-shared-memory-engineer
+  (and ready-shared-memory agent-engineer-available)
+  assign-to-shared-memory-engineer)
+
 (given task-mcp-crate-setup)
 (meta task-mcp-crate-setup
   (description "E24-T01 Add the MCP server crate")
@@ -184,3 +199,7 @@
 (claims agent:reviewer
   :at "2026-12-23T07:44:28Z"
   (given stretch-trial-setup-selected))
+
+(claims agent:reviewer
+  :at "2026-12-23T09:52:55Z"
+  (given stretch-shared-memory-selected))

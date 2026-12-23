@@ -50,6 +50,7 @@ Call recall over stdio from a client: codes arrive as strings and stdout holds o
 | [E24-T06 · Code tab hook capture in the thin MCP spike](tickets/E24-T06-code-tab-hooks.md) | engineer | [E24-T05](tickets/E24-T05-thin-mcp-spike.md) | Done |
 | [E24-T07 Local desktop memory trial](tickets/E24-T07-desktop-memory.md) | engineer | [E24-T06](tickets/E24-T06-code-tab-hooks.md) and selection of the trial | [record](tickets/E24-T07-desktop-memory.md) |
 | [E24-T08 · One command to set up the trial](tickets/E24-T08-trial-setup.md) | engineer | [E24-T06](tickets/E24-T06-code-tab-hooks.md) | [record](tickets/E24-T08-trial-setup.md) |
+| [E24-T09 · One trial memory for open chats and devices](tickets/E24-T09-shared-memory.md) | engineer | [E24-T08](tickets/E24-T08-trial-setup.md) | [record](tickets/E24-T09-shared-memory.md) |
 | [E24-T99 · Finalise and hand off](tickets/E24-T99-finalise.md) | reviewer | [E24-T04](tickets/E24-T04-stdout-and-protocol-checks.md) | Planned |
 
 Handoffs are whole-epic. The crate comes first; the read and write tools build on it side by side, and the checks need both.

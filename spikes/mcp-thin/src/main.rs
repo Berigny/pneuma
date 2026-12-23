@@ -6,11 +6,17 @@
 //! `pneuma-mcp-thin hook --vault DIR`: one Claude Code hook call, written
 //! into the spool beside the vault. Exit 0 when written, 1 otherwise, never
 //! 2, and nothing on standard output.
+//!
+//! `pneuma-mcp-thin share` and `pneuma-mcp-thin sync` share the vault's
+//! entries with other devices through a git repository
+//! ([`pneuma_mcp_thin::share`]).
 
 use std::process::ExitCode;
 
 use pneuma_mcp_thin::args::{read, Read, USAGE};
+use pneuma_mcp_thin::held::IN_USE;
 use pneuma_mcp_thin::server::{start, Server};
+use pneuma_mcp_thin::share::COMMANDS;
 use rmcp::ServiceExt;
 
 fn main() -> ExitCode {
@@ -18,6 +24,9 @@ fn main() -> ExitCode {
     if let Some((first, rest)) = argv.split_first() {
         if first == "hook" {
             return pneuma_mcp_thin::hook::main(rest);
+        }
+        if let Some(command) = first.to_str().filter(|c| COMMANDS.contains(c)) {
+            return pneuma_mcp_thin::share::main(command, rest);
         }
     }
     let args = match read(argv) {
@@ -32,10 +41,13 @@ fn main() -> ExitCode {
         }
     };
     pneuma_mcp_thin::log::install(args.level);
-    let (jobs, worker) = match start(args.paths, args.client) {
+    let (jobs, worker) = match start(args.paths, args.client, args.shared) {
         Ok(started) => started,
         Err(r) => {
             eprintln!("pneuma-mcp-thin: refused: {}: {}", r.code, r.detail);
+            if r.is_locked() {
+                eprintln!("{IN_USE}");
+            }
             return ExitCode::from(1);
         }
     };

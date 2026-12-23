@@ -652,6 +652,7 @@ dependencies = [
 name = "pneuma-mcp-thin"
 version = "0.1.0"
 dependencies = [
+ "ed25519-dalek",
  "pneuma-capture",
  "pneuma-decide",
  "pneuma-evidence",

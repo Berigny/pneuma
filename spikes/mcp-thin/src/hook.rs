@@ -22,6 +22,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde_json::Value;
 
 use crate::held::outside_repository;
+use crate::share::{sync_after, Share};
 use crate::spool::{client_spool, Entry, Snapshot};
 
 /// The usage line.
@@ -85,8 +86,20 @@ pub fn run(args: &[OsString], input: &mut impl Read) -> Result<PathBuf, String> 
     } else {
         Entry::from_hook_input(&value, read_patiently).map_err(str::to_string)?
     };
+    // A prompt goes with its reply, so one sync carries both.
+    let prompt = matches!(entry, Entry::Prompt { .. });
     let body = serde_json::to_vec(&entry.to_json()).map_err(|_| "entry".to_string())?;
-    write_entry(&spool, &body).map_err(|e| format!("spool: {}", e.kind()))
+    let written = write_entry(&spool, &body).map_err(|e| format!("spool: {}", e.kind()))?;
+    // A memory shared with other devices: a sealed copy for them, under the
+    // same name.
+    if let Some(share) = Share::of(&vault)? {
+        let name = written.file_stem().and_then(|n| n.to_str());
+        share.send(client, name.ok_or("entry")?, &entry)?;
+        if !prompt {
+            sync_after(&vault);
+        }
+    }
+    Ok(written)
 }
 
 /// Codex supplies a turn id. A missing id must never borrow the
@@ -314,13 +327,19 @@ fn entry_name() -> String {
 /// when absent: a temporary file whose name starts with a dot, synced, then
 /// renamed to `<name>.json`, so the server only ever sees a whole entry.
 pub fn write_entry(spool: &Path, body: &[u8]) -> io::Result<PathBuf> {
+    put(spool, &format!("{}.json", entry_name()), body)
+}
+
+/// Write a whole file into a folder, both readable by their owner alone,
+/// through a temporary one, synced, whose name starts with a dot.
+pub(crate) fn put(spool: &Path, name: &str, body: &[u8]) -> io::Result<PathBuf> {
     let mut dirs = DirBuilder::new();
     dirs.recursive(true);
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut dirs, 0o700);
     dirs.create(spool)?;
-    let name = entry_name();
-    let tmp = spool.join(format!(".tmp-{name}"));
+    // Two processes may write one name, so each has a temporary of its own.
+    let tmp = spool.join(format!(".tmp-{}", entry_name()));
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -329,7 +348,7 @@ pub fn write_entry(spool: &Path, body: &[u8]) -> io::Result<PathBuf> {
     f.write_all(body)?;
     f.sync_all()?;
     drop(f);
-    let to = spool.join(format!("{name}.json"));
+    let to = spool.join(name);
     fs::rename(&tmp, &to)?;
     Ok(to)
 }
