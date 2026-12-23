@@ -25,7 +25,7 @@ artifacts = [
 
 ## Tasks
 
-1. Run each prototype alone and all together on Epic 47's seeds.
+1. Run each prototype alone and all together on Epic 47's seeds. Run E52-T08's twice, with prompts ungraded and graded ([decision](../../../../docs/decisions.md#prompts-are-graded-as-replies-are)); state which sessions give a transcript copy.
 2. Report gains and losses per measure, and put the result to the owner. With E52-T08's result, ask whether the shipped recall should serve prompts ([decision](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead), item 3).
 
 ## Acceptance criteria
