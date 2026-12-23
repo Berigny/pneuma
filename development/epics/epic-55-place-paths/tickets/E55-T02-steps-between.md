@@ -16,7 +16,13 @@ artifacts = [
   { path = "crates/pneuma-depth/src/lib.rs" },
   { path = "crates/pneuma-depth/tests/depth.rs" },
   { path = "tools/make_codes_walks_vectors.py" },
-  { path = "docs/spikes/codes-and-walks.md" }
+  { path = "spikes/vectors/shared-depth.json" },
+  { path = "docs/spikes/codes-and-walks.md", section = "4.2 Steps between two paths" }
+]
+checks = [
+  { command = "cargo test --locked -p pneuma-depth", by = "local" },
+  { command = "cargo test --locked --release -p pneuma-depth", by = "local" },
+  { command = "python3 tools/check_vectors.py", by = "local" }
 ]
 ```
 
@@ -50,3 +56,19 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Built, not closed (2026-12-23).** `steps(a, b)` in `pneuma-depth` gives length(a) + length(b) − 2 × shared depth, beside `shared_depth`, which is as it was. The Python reference has the same function and writes its vectors under `steps` in `spikes/vectors/shared-depth.json`: the ticket's five pairs, the 377 sample pairs of shared depth, one block's table of steps as a SHA-256, and that block's pairs counted by shared depth and steps. The spike's note has it as section 4.2, with the tests as T17. The work began on 2026-12-23 and the checks below ran on the 24th.
+
+Run by hand on one Mac, which supports nothing until a CI run passes:
+
+- `cargo test --locked -p pneuma-depth`: 16 passed, 2 ignored, the two that an unoptimised build skips. `cargo test --locked --release -p pneuma-depth`: 18 passed, none ignored. The new tests are in `tests/depth.rs`: `t17_steps_vectors`, `t17_steps_is_a_distance_on_every_pair_of_one_block`, `t17_no_way_round_is_shorter_on_every_three_paths_of_one_block`, `t17_steps_tell_apart_pairs_that_shared_depth_ties`, `t17_the_four_point_rule_on_sampled_paths`, `t17_steps_say_nothing_of_which_blocks_are_alike`, and two generated ones, `steps_count_the_places_not_shared` and `no_way_round_is_shorter`.
+- The vectors: all 382 cases give their steps, the ticket's five among them, 1, 2, 3, 4 and 2.
+- A distance on one block: on all 494,209 ordered pairs of block 1's 703 paths, steps are 0 only for equal paths, the same both ways round, and equal to a count made from the places themselves. On all 347,428,927 sets of three, going by way of the third is never shorter; that test runs in release only, where it took under a second, since an unoptimised build took several. Rust and Python give the same SHA-256 of the table, `a537b3041424ae861407c830e0ceb6de4d3d4cd85fff7869169daad41cc1e818`, and all 26 blocks have that table.
+- The counts: one block has 246,753 pairs of different paths. At shared depth 1 there are 237,627: 26 at 1 step, 1,001 at 2, 16,900 at 3 and 219,700 at 4. At shared depth 2 there are 9,126: 676 at 1 step and 8,450 at 2.
+- The four-point rule held on 200,000 sets of four paths drawn from all 18,278, on 200,000 drawn from one block, both from one fixed seed, and on all 531,441 sets of four of one kind's 27 paths. In 41,774 and 41,721 of the drawn sets the smallest of the three sums was below the other two, so the rule was not met by sums that never vary.
+- Unoptimised, `tests/depth.rs` took about three seconds in all.
+- `python3 tools/check_vectors.py`, `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`, `pneuma-scan` `leak`, `purity`, `deps` and `primes`, `spl_lint.py` and `plan_walk.py --strict --offline --no-hence`: no finding.
+
+**Differs from the ticket.** Nothing in its figures: the five vectors, 237,627, 26 and 219,700 were recomputed and hold. The record now lists the vector file and pins the note by its section. The check over every three paths is a test of its own that a debug build skips, as T14 is; CI's release tests run it.
+
+**Remains.** A CI run that passes, then the pin and its `captured` jobs. cargo-mutants was not run by hand. Nothing reads the steps yet: `near` keeps its order until the owner's decision (E55-T04) and a new recall version, and the Python reference does not check the sets of three or of four. The conclusion reverses if any vector differs, any three paths of a block break the rule, or a sampled set of four breaks the four-point rule.

@@ -17,7 +17,7 @@ Phase 0's "Codes and walks" item (design section 10), written as a spec that tes
 | `spikes/vectors/claims.json` | The design's worked numbers, recomputed, each confirmed or wrong. |
 | `spikes/vectors/walks.json` | 115 walks with their verdicts, including every row of design 4's table. |
 | `spikes/vectors/queries.json` | Design 3's four queries over the records. |
-| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair. |
+| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair; under `path_number`, each path's number and a place's range (section 4.1); under `steps`, the steps between two paths (section 4.2). |
 | `spikes/vectors/round-trip.json` | The 194-bit code in an MCP message, an export file and the double it must never become. |
 
 Every code in these files is a JSON string. Primes are JSON numbers, as in coordinate/0 dictionaries.
@@ -398,6 +398,126 @@ Expected (`shared-depth.json`, `table`):
 
 The counts follow from the layout: 18,278² − 26·703² pairs differ in x1; 26·(703² − (1 + 26·27²)) share only x1; 26·26·(27² − 27) share x1 and x2. The generator builds every row both ways and compares them before hashing. `pairs` holds 377 sample pairs with their z values and depths, including the boundary cases (a path against its own parent, its sibling and its child; (1,0,0) against (26,26,26)).
 
+### 4.1 A path's number
+
+Added by E55-T01 on 2026-12-23, from the third audit's section 4.1. It changes nothing above: z and shared depth stay as they are, and nothing shipped reads the number yet.
+
+- **The number.** A path's number is x1·29² + x2·29 + x3, that is 841·x1 + 29·x2 + x3. It is z with the weights turned round: z weighs the last slot most, the number the first. Every slot is below 29, so the number is distinct for every valid path, from 841 for (1,0,0) to 22,646 for (26,26,26), and a whole number below 2^16. Sorting by number gives path order, the slots in dictionary order with an absent slot first.
+- **A place's range.** From the place's own number to that number plus 840 for a path of one slot, plus 28 for two slots, and the number alone for three. A path's number lies in a place's range exactly when the path is the place or a place under it. So a place and everything under it are one range, and the place alone is one number.
+- **Where a range ends.** Just before the next place beside it would begin. Slots stop at 26 and the weights are powers of 29, so the last numbers of a range belong to no path: block 1 has 841 to 1,681, its last path (1,26,26) is 1,621, and block 2 begins at 1,682. The highest end of any range is block 26's, 22,706.
+- **What it numbers.** Paths, and nothing else. No term id and no record code is ever given a place in it (design 3: words get term ids in their own keyspace). It is not design 3's "numbered by path in bijective base 26" either (section 7, item 16). What it must not be used for is in section 4.3.
+
+| Path | Number | Range |
+|---|---|---|
+| (1,0,0) | 841 | 841 to 1,681 |
+| (1,3,0) | 928 | 928 to 956 |
+| (1,3,7) | 935 | 935 |
+| (12,0,0) | 10,092 | 10,092 to 10,932 |
+| (12,5,0) | 10,237 | 10,237 to 10,265 |
+| (26,26,26) | 22,646 | 22,646 |
+
+These are the audit's vectors, recomputed. `shared-depth.json` holds them and six more under `path_number`, with the counts below and a SHA-256 of the 18,278 numbers in path order, two bytes each with the high byte first: `133254108ebc688654d895642ee42240f4d3677e4a58c351027ac3acbeb3d95c`.
+
+**The test over every pair (T16).** A place with an empty slot can hold kinds: the 26 blocks and their 676 kinds, 702 places. For each of them and each of the 18,278 paths, 12,831,156 pairs:
+
+1. work out, slot by slot, whether the path is the place or under it: the path's leading slots are the place's present ones;
+2. work out whether the path's number lies in the place's range;
+3. the two must agree.
+
+Of the pairs, 36,530 are a place with itself or a path under it: 26 × 703 + 676 × 27. The test also checks that the numbers are distinct and rise along path order, that a place of three slots has its own number as its whole range, and that z is unchanged. The generator makes the same comparison in Python before it writes the vectors, and `pneuma-depth`'s `tests/all_pairs.rs` makes it in Rust in every build: an unoptimised run takes under a second.
+
+### 4.2 Steps between two paths
+
+Added by E55-T02 on 2026-12-24, from the third audit's section 4.2. It changes nothing above: shared depth stays as it is, and nothing shipped reads the steps yet. `near` orders by shared depth (design 7); whether steps may follow it there is the owner's decision (E55-T04).
+
+- **Steps.** The steps between two paths are the slots each has beyond the leading slots they share: length(a) + length(b) − 2 × shared depth. It is the number of moves from one place to the other through the place they share, each move going from a place to the one above it or to one of its kinds. Identical paths are 0 steps apart, since they share all the slots they have.
+- **What it adds.** Shared depth says how much two paths share, and not how far each goes on from there. A block and one of its own kinds share depth 1. So do two kinds of kinds under different kinds of that block, cousins. Steps gives 1 for the first and 4 for the second.
+- **A distance.** Steps are 0 only between a path and itself, the same both ways round, and never fewer by way of a third path. They also meet the four-point rule of a tree: split any four paths into two pairs in each of the three ways and add each split's steps; the two largest of the three sums are equal.
+- **Not between blocks.** Two blocks share no slot, so their paths are as many steps apart as their lengths added, 2 for the blocks themselves and 6 at most, whichever blocks they are. Steps says nothing about which blocks are alike: which modes two blocks share is the lattice's to say (section 1.3), in E55-T05.
+
+| a | b | Shared depth | Steps |
+|---|---|---|---|
+| (1,0,0) | (1,3,0) | 1 | 1 |
+| (1,0,0) | (1,3,7) | 1 | 2 |
+| (1,3,0) | (1,5,2) | 1 | 3 |
+| (1,3,7) | (1,5,2) | 1 | 4 |
+| (1,0,0) | (12,0,0) | 0 | 2 |
+
+These are the audit's vectors, recomputed. `shared-depth.json` holds them under `steps`, with the steps of section 4's 377 sample pairs.
+
+**Where shared depth ties.** One block has 703 paths and 246,753 pairs of different paths. All share the block, so shared depth gives 1 or 2. Steps tells them apart further:
+
+| Shared depth | Steps | Pairs | What they are |
+|---|---|---|---|
+| 1 | 1 | 26 | The block and one of its kinds |
+| 1 | 2 | 1,001 | The block and a kind of a kind (676); two kinds (325) |
+| 1 | 3 | 16,900 | A kind and a kind of another kind |
+| 1 | 4 | 219,700 | Two kinds of kinds under different kinds |
+| 2 | 1 | 676 | A kind and one of its own kinds |
+| 2 | 2 | 8,450 | Two kinds of one kind |
+
+So of the 237,627 pairs at shared depth 1, 26 are 1 step apart and 219,700 are 4.
+
+**The tests (T17).** In `pneuma-depth`'s `tests/depth.rs`:
+
+1. every case of `steps.cases` gives its steps, both ways round, and the count made from the places themselves agrees: the places on one path's way up, itself included, that are not on the other's;
+2. on every ordered pair of block 1's 703 paths, 494,209 pairs, steps are 0 only for equal paths, the same both ways round, and equal to that count;
+3. on every three of those paths in order, 347,428,927 sets, going by way of the third is never shorter. This one runs in release, as T14 does: an unoptimised build takes several seconds;
+4. the 494,209 steps, one byte each with rows and columns in path order, hash to the SHA-256 in `steps.one_block`, `a537b3041424ae861407c830e0ceb6de4d3d4cd85fff7869169daad41cc1e818`, and every other block has the same table;
+5. the pairs of the table above are counted and compared with `steps.one_block`;
+6. the four-point rule holds on 200,000 sets of four paths drawn from all 18,278 and 200,000 drawn from one block, with a fixed seed, and on every set of four of one kind's 27 paths, 531,441 of them;
+7. every two blocks are 2 steps apart, and every path of block 1 is as far from every path of block 2 as their lengths added.
+
+The generator makes checks 1, 2 and 5 in Python and builds the table of 4 before it writes the vectors. It does not make check 3 or 6, and of 7 only the blocks themselves.
+
+### 4.3 What this arithmetic must not be used for
+
+Added by E55-T03 on 2026-12-24, from the third audit's section 3. Three uses of the numbers above look natural and give wrong answers. Each is stated here with a case that a test recomputes (T18). Record codes stay for what section 2 uses them for: divisibility, which answers the queries of section 2.4, and verification, the `check` of a walk's facets against its code.
+
+**1. The difference of two record codes is no distance.** A code is a product of primes, and the question it answers is whether one number divides another. Subtracting two codes mixes every prime of both. Neither the size of the difference nor how often a prime divides it says how alike two records are.
+
+The case, with codes derived by `pneuma-codes` from the lattice:
+
+| Record | Lattice code |
+|---|---|
+| Text (`b1`), one citation | 8473324860 |
+| Images (`b2`), one citation | 86245138980 |
+| The Text record again, at two citations | 3914676085320 |
+
+| Pair | Difference | In primes |
+|---|---|---|
+| Unrelated: the Text and the Images record | 77771814120 | 2³ · 3³ · 5 · 7² · 11 · 13 · 43 · 239 |
+| Related: the Text record at one and at two citations | 3906202760460 | 2² · 3² · 5 · 7 · 11 · 13 · 31 · 37 · 41 · 461 |
+
+By size, the two unrelated records are about fifty times nearer than the record is to itself one citation later. By how often a prime divides the difference, 2, 3 and 7 each divide the unrelated pair's more often. Either reading ranks the unrelated records first. Divisibility gives the right answers: the Text record's earlier code divides its later one, and neither of the two unrelated codes divides the other.
+
+The reason is in the walk (section 2.1). Every record with both items has the core's 5 · 2 · 3 · 13 in its code and 7 · 11 · 2 · 3 for each citation, so those primes divide the difference of any two cited records' codes, whatever the places. A citation multiplies a code by 462, so a record's own two codes differ by 461 times the earlier one, and 461 is prime: the difference gains nothing from the record being the same. And a place's primes are all odd, so the difference of two blocks' parts is even, on top of the core's 2 × 2.
+
+The table, recomputed over every pair of the 26 blocks, 325 pairs, each block's record at one citation. For each of the core's ten primes it counts the pairs whose difference the prime divides more often than it divides either block's own difference between one and two citations:
+
+| Prime | 2 | 3 | 5 | 7 | 11 | 13 | 17 | 19 | 23 | 29 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Times it divides a block's own difference | 2 | 2 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| Pairs of blocks whose difference it divides more often | 325 | 160 | 81 | 55 | 26 | 24 | 25 | 21 | 12 | 14 |
+
+So 2 puts every unrelated pair ahead, and each of the others some. By size, the difference of 274 of the 325 pairs is below both blocks' own.
+
+**2. An exact product is compared only as a fraction.** A record's stored product is a fraction in lowest terms, one of 11 ([grades contract](../contracts/grades.md), section 2.1): 0/1, 1/27, 2/27, 1/9, 4/27, 2/9, 8/27, 1/3, 4/9, 2/3 and 1/1, lowest first. Two of them compare as fractions of whole numbers, n1 × d2 against n2 × d1, as `pneuma-grade`'s tests do; the grade itself is set by the lowest level and by no product (that contract's section 3).
+
+The wrong use reduces n/d to one whole number below a power of 29, the x for which d × x − n is a multiple of that power, and compares those. Under 29^4 = 707,281 the 11 products, in the order above, become:
+
+0, 130,978, 261,956, 392,934, 523,912, 78,587, 340,543, 471,521, 157,174, 235,761 and 1.
+
+They stay 11 different numbers and lose their order: 26 of the 55 pairs are reversed. The full product, 1/1, becomes 1, below every product but 0/1, so a Durable record at levels (3, 3, 3) would sort below a Thin one at (1, 1, 1), whose 1/27 becomes 130,978. No other power helps: under 29, 29² and 29³ the reversed pairs number 32, 28 and 24.
+
+**3. A path's number orders places and nothing else.** Section 4.1's number says which of two paths comes first and which paths lie under a place. It says nothing more:
+
+- **Its differences are no distance.** (1,26,26) is 1,621 and (2,0,0) is 1,682: they differ by 61 and share nothing, 4 steps apart. (1,0,0) is 841: it differs from (1,26,26) by 780, and the two are a block and a place under it, 2 steps apart. The same 61 lies between the last path of each block and the next block, 25 times. Section 4.2's steps are the distance.
+- **Counting 29s in a difference of numbers is not shared depth.** That count belongs to z. (1,0,0) and (2,0,0) share nothing, and their numbers differ by 841, which 29 divides twice. (1,3,7) and (1,3,8) share two slots, and their numbers differ by 1. From the number the count gives the trailing slots two paths share, not the leading ones: over the 987,715 pairs of different paths in two blocks it differs from the shared depth for 494,209.
+- **It numbers paths.** No term id and no record is given a number in it, and no record code is compared with one.
+
+**The tests (T18).** `pneuma-codes`' `tests/limits.rs` derives the codes of limit 1 and recomputes the case and the table, on decimal strings throughout; `pneuma-grade`'s `tests/order.rs` recomputes limit 2 from the crate's own products; `pneuma-depth`'s `tests/limits.rs` recomputes limit 3.
+
 ## 5. The round trip
 
 Design 10: "a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports". Design 3 and AGENTS.md: codes are decimal strings in every layer, never JSON numbers or fixed-width integers.
@@ -452,7 +572,7 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 13. **"Exactly at" the core.** Stopped records (5 and 10) are "exactly at" the core: 5 divides and 13 does not. Harmless, since the core is never a place, but recall treats `place: core` as an unknown place rather than return stopped records. Default taken on 2026-12-06 under the owner's approval of recommended defaults (2026-12-05); the owner may change it before the first vault.
 14. **Tagged-form errors.** coordinate/0 defines no codes for a tagged form whose profile does not match or whose dictionary the reader lacks; CER leaves them to its milestone M4b. Reading: until then pneuma refuses such a tagged form with its own reason and, where the coordinate fails to decode, the decode error.
 15. **"Beyond it, JavaScript numbers are inexact."** Not every code above 2^53 − 1 loses digits as a double: the two-citation Text+Actions code survives exactly, being a multiple of 8 below 2^55. Reading: "not guaranteed exact". The round-trip test uses the 194-bit code, whose double is wrong, and checks that the value is a string, not only its digits.
-16. **"Numbered by path in bijective base 26."** Design 3 gives no formula and nothing reads the number. Reading: slots are digits 1 to 26 with no zero digit, which is why there are 26 + 26² + 26³ paths; absent slots are 0 only in design 7's z. No code here needs a single path number. If one is wanted, reading the slots as a bijective base-26 numeral with x1 first maps the paths one to one onto 1 to 18,278.
+16. **"Numbered by path in bijective base 26."** Design 3 gives no formula and nothing reads the number. Reading: slots are digits 1 to 26 with no zero digit, which is why there are 26 + 26² + 26³ paths; absent slots are 0 only in design 7's z. No code here needs a single path number. If one is wanted, reading the slots as a bijective base-26 numeral with x1 first maps the paths one to one onto 1 to 18,278. Section 4.1's number, added later for ranges, is another thing: it leaves gaps, and is no reading of this sentence.
 17. **Every block a multiset.** Only the core's primes ever repeat in a derived walk, so `set` families for blocks 1 to 26 would catch a walk that repeats a place's primes. Reading: follow design 3 and D5, every block `multiset`; the walk checker and `check` against the derived walk catch that bug instead.
 18. **Inward hops and open categories.** R9 says routes lead to open categories, which settles outward hops. Reading: every hop's target must be open, inward too (`inward-to-closed-pair`). Inner categories are open whenever their outer ones are (design 8's prerequisites), so this only matters for an open set that breaks them, and the checker does not check that the open set is consistent; that belongs to category claims.
 19. **"Outward is always allowed" (R7).** Reading: always without a full round, but still only along a route to an open category (R9).
@@ -461,6 +581,7 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 ## 8. Done when
 
 - T1 to T15 pass in Rust against `evidence-coordinate` at the pinned commit, and T15 in Node 22 as well.
+- T16 to T18, added by Epic 55 with sections 4.1 to 4.3, pass in Rust, and the generator writes T16's and T17's vectors.
 - `python3 tools/make_codes_walks_vectors.py --check` passes, so the vectors match the rules in this note.
 - Items 6, 12 and 13 of section 7 hold as defaults (taken 2026-12-06) unless the owner changes them; the others stand unless the design changes.
 - `cargo mutants -p <crate>` finds no missed or timed-out mutant in any of the four crates, apart from those `.cargo/mutants.toml` excludes with a reason (section 9.2).
