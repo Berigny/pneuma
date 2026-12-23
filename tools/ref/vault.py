@@ -1,6 +1,6 @@
-"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
-14 to 17): pneuma-blob/0, pneuma-keys/1 and /0, pneuma-anchor/2, /1 and /0 and the
-recovery copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure
+"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4, 11.4
+and 14 to 17): pneuma-blob/0, pneuma-keys/1 and /0, pneuma-snapshot/1,
+pneuma-anchor/2, /1 and /0 and the recovery copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure
 appends and the event pneuma/erasure-reapplied@1 a restored vault writes
 when it re-applies one, the seeded entropy stream that the
 vectors draw from, the keyed witness hash and the content hash. Standard
@@ -17,6 +17,7 @@ crates/pneuma-vault and are not mirrored here.
     blob_plain      the blob's plaintext; parse_blob_plain reads it back
     seal_blob       a blob file; open_blob reads one, checking each layer
     KeyFile         a key file's contents; seal_keys and open_keys
+    seal_pieces     a snapshot sealed in pieces; open_pieces reads one
     seal_recovery   a recovery copy: a generation's KEK sealed to the
                     recovery public key; open_recovery reads one with the
                     recovery secret
@@ -338,6 +339,91 @@ def open_keys(file, generation, kek):
 
 
 # -- pneuma-recovery/0 -------------------------------------------------------
+
+# -- pneuma-snapshot/1: a snapshot sealed in pieces (section 11.4) -----------
+
+SNAPSHOT_FORMAT = b"pneuma-snapshot/0"
+PIECES_FORMAT = b"pneuma-snapshot/1"
+PIECE_LEN = 65536
+PIECE_PREFIX_LEN = NONCE_LEN - 5
+SEALED_PIECE_LEN = PIECE_LEN + TAG_LEN
+
+
+def pieces_lead(role, fmt=PIECES_FORMAT):
+    """The header's bytes before the seq: the format id, a zero byte, the
+    role and a zero byte."""
+    return fmt + b"\x00" + role + b"\x00"
+
+
+def pieces_header(role, seq, fmt=PIECES_FORMAT):
+    """The header: the lead and the seq, eight bytes big-endian."""
+    return pieces_lead(role, fmt) + struct.pack(">Q", seq)
+
+
+def piece_nonce(prefix, number, last):
+    """A piece's nonce, as STREAM chains pieces: the snapshot's prefix, the
+    piece's number from 0 as four bytes big-endian, then 1 for the last
+    piece and 0 for any other."""
+    assert len(prefix) == PIECE_PREFIX_LEN
+    return prefix + struct.pack(">I", number) + (b"\x01" if last else b"\x00")
+
+
+def seal_piece(key, prefix, number, last, aad, piece):
+    return xchacha.xseal(key, piece_nonce(prefix, number, last), aad, piece)
+
+
+def seal_pieces(role, seq, context, body, key, prefix):
+    """The header, the prefix, then the body in pieces of PIECE_LEN bytes
+    and a last one of 1 to PIECE_LEN, each sealed under the snapshot key
+    with the header and the context as its AAD. An empty body is one empty
+    piece."""
+    header = pieces_header(role, seq)
+    aad = header + context
+    count = max(1, -(-len(body) // PIECE_LEN))
+    if count > 2 ** 32:
+        raise VaultError("bad-layout")
+    out = [header, prefix]
+    for number in range(count):
+        piece = body[number * PIECE_LEN:(number + 1) * PIECE_LEN]
+        out.append(seal_piece(key, prefix, number, number == count - 1, aad, piece))
+    return b"".join(out)
+
+
+def open_pieces(file, role, context, key):
+    """A snapshot sealed in pieces: (seq, body). bad-format for another
+    format id or role, bad-layout when it ends before its first piece or
+    holds bytes that are no whole piece, open-failed for a piece that is
+    missing, moved, repeated, another snapshot's, altered or cut off."""
+    lead = pieces_lead(role)
+    if file[:len(lead)] != lead:
+        raise VaultError("bad-format")
+    at = len(lead) + 8 + PIECE_PREFIX_LEN
+    if len(file) < at:
+        raise VaultError("bad-layout")
+    seq = struct.unpack(">Q", file[len(lead):len(lead) + 8])[0]
+    prefix = file[len(lead) + 8:at]
+    aad = pieces_header(role, seq) + context
+    body = []
+    number = 0
+    while True:
+        sealed = file[at:at + SEALED_PIECE_LEN]
+        at += len(sealed)
+        last = at == len(file)
+        # A last piece holds at least one byte unless it is the only one.
+        if len(sealed) < TAG_LEN or (len(sealed) == TAG_LEN and number != 0):
+            raise VaultError("bad-layout")
+        try:
+            body.append(xchacha.xopen(key, piece_nonce(prefix, number, last), aad, sealed))
+        except xchacha.OpenError:
+            raise VaultError("open-failed") from None
+        if last:
+            return seq, b"".join(body)
+        number += 1
+        if number >= 2 ** 32:
+            raise VaultError("bad-layout")
+
+
+# -- pneuma-recovery/0 --------------------------------------------------------
 
 RECOVERY_FORMAT = b"pneuma-recovery/0"
 # The header: the format id, a zero byte, the generation and the ephemeral

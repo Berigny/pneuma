@@ -752,6 +752,120 @@ def recovery_cases():
     return cases
 
 
+# -- Section 11.4: a snapshot sealed in pieces -------------------------------
+
+PIECES_ROLE = b"exact-index"
+PIECES_KEY = seed(b"snapshot key")
+PIECES_CONTEXT = b'["a synthetic binding of one checked open"]'
+
+
+def pieces_body(label, length):
+    """A body: the first `length` bytes of the seeded stream of a label's
+    seed."""
+    return Seeded(seed(label)).draw(length)
+
+
+def pieces_start():
+    return len(vault.pieces_header(PIECES_ROLE, 0)) + vault.PIECE_PREFIX_LEN
+
+
+def pieces_of(file):
+    """A file's sealed pieces, in order."""
+    at = pieces_start()
+    return [file[i:i + vault.SEALED_PIECE_LEN] for i in range(at, len(file), vault.SEALED_PIECE_LEN)]
+
+
+def snapshot_cases():
+    start = pieces_start()
+    sealed_len = vault.SEALED_PIECE_LEN
+    made = {}
+
+    def seal_case(name, label, length, seq, whole):
+        body = pieces_body(label, length)
+        prefix = Seeded(seed(label + b" prefix")).draw(vault.PIECE_PREFIX_LEN)
+        file = vault.seal_pieces(PIECES_ROLE, seq, PIECES_CONTEXT, body, PIECES_KEY, prefix)
+        assert vault.open_pieces(file, PIECES_ROLE, PIECES_CONTEXT, PIECES_KEY) == (seq, body), name
+        pieces = pieces_of(file)
+        assert len(file) == start + length + len(pieces) * vault.TAG_LEN, name
+        made[name] = (file, body, prefix, seq)
+        expect = {"pieces": str(len(pieces)), "length": str(len(file)),
+                  "sha256": hashlib.sha256(file).hexdigest(),
+                  "header": file[:start - vault.PIECE_PREFIX_LEN].hex(), "prefix": prefix.hex(),
+                  "tags": [p[-vault.TAG_LEN:].hex() for p in pieces]}
+        if whole:
+            expect["file"] = file.hex()
+        return {"name": name,
+                "input": {"role": text(PIECES_ROLE), "seq": str(seq), "key": PIECES_KEY.hex(),
+                          "context": text(PIECES_CONTEXT),
+                          "body": {"seed": seed(label).hex(), "length": str(length)},
+                          "prefix_seed": seed(label + b" prefix").hex()},
+                "expect": expect}
+
+    seals = [
+        seal_case("V45-two-whole-pieces-and-five-bytes", b"three pieces", 2 * vault.PIECE_LEN + 5, 7, False),
+        seal_case("V46-an-empty-body-is-one-empty-piece", b"empty", 0, 1, True),
+        seal_case("V47-one-whole-piece-is-the-last", b"one piece", vault.PIECE_LEN, 2, False),
+        seal_case("V48-five-bytes", b"five bytes", 5, 3, True),
+    ]
+    base, body, prefix, seq = made["V45-two-whole-pieces-and-five-bytes"]
+    own = pieces_of(base)
+    assert [len(p) for p in own] == [sealed_len, sealed_len, 5 + vault.TAG_LEN]
+    other_prefix = Seeded(seed(b"another snapshot's prefix")).draw(vault.PIECE_PREFIX_LEN)
+    other = pieces_of(vault.seal_pieces(PIECES_ROLE, seq, PIECES_CONTEXT, body, PIECES_KEY, other_prefix))
+    assert other_prefix != prefix and other[1] != own[1]
+
+    def ordered(order):
+        return base[:start] + b"".join(own[i] for i in order)
+
+    def refusal(name, code, edit, file, role=PIECES_ROLE, context=PIECES_CONTEXT, key=PIECES_KEY):
+        asked = {}
+        if role != PIECES_ROLE:
+            asked["role"] = text(role)
+        if context != PIECES_CONTEXT:
+            asked["context"] = text(context)
+        if key != PIECES_KEY:
+            asked["key"] = key.hex()
+        return {"name": name,
+                "input": {"of": "V45-two-whole-pieces-and-five-bytes", "edit": edit, "open": asked,
+                          "sha256": hashlib.sha256(file).hexdigest()},
+                "error": refused(code, lambda: vault.open_pieces(file, role, context, key))}
+
+    def pieces_edit(order):
+        return {"pieces": [str(i) for i in order]}
+
+    seq_at = start - vault.PIECE_PREFIX_LEN - 1
+    # One whole piece that is not the last, then an empty last piece: a
+    # second form of V47's body, sealed as the format would seal it.
+    one, one_body, one_prefix, one_seq = made["V47-one-whole-piece-is-the-last"]
+    aad = vault.pieces_header(PIECES_ROLE, one_seq) + PIECES_CONTEXT
+    two_forms = (one[:start] + vault.seal_piece(PIECES_KEY, one_prefix, 0, False, aad, one_body)
+                 + vault.seal_piece(PIECES_KEY, one_prefix, 1, True, aad, b""))
+    empty_last = {"name": "V62-an-empty-last-piece-after-a-whole-one",
+                  "input": {"of": "V47-one-whole-piece-is-the-last", "edit": {"empty_last": "1"}, "open": {},
+                            "sha256": hashlib.sha256(two_forms).hexdigest()},
+                  "error": refused("bad-layout", lambda: vault.open_pieces(two_forms, PIECES_ROLE, PIECES_CONTEXT,
+                                                                           PIECES_KEY))}
+    return seals + [
+        refusal("V49-the-first-piece-missing", "open-failed", pieces_edit([1, 2]), ordered([1, 2])),
+        refusal("V50-a-middle-piece-missing", "open-failed", pieces_edit([0, 2]), ordered([0, 2])),
+        refusal("V51-two-pieces-swapped", "open-failed", pieces_edit([1, 0, 2]), ordered([1, 0, 2])),
+        refusal("V52-a-piece-repeated", "open-failed", pieces_edit([0, 1, 1, 2]), ordered([0, 1, 1, 2])),
+        refusal("V53-cut-off-after-a-whole-piece", "open-failed", pieces_edit([0, 1]), ordered([0, 1])),
+        refusal("V54-cut-off-inside-the-last-piece", "open-failed", {"cut": str(len(base) - 1)}, base[:-1]),
+        refusal("V55-another-snapshot-s-piece", "open-failed", {"piece": "1", "prefix": other_prefix.hex()},
+                base[:start] + own[0] + other[1] + own[2]),
+        refusal("V56-another-context", "open-failed", {}, base, context=b'["another open"]'),
+        refusal("V57-another-seq-in-the-header", "open-failed", {"flip": str(seq_at)}, flip(base, seq_at)),
+        refusal("V58-another-role", "bad-format", {}, base, role=b"idem"),
+        refusal("V59-the-first-format-s-id", "bad-format", {"flip": "16"}, flip(base, 16)),
+        refusal("V60-only-the-header-and-the-prefix", "bad-layout", {"cut": str(start)}, base[:start]),
+        refusal("V61-a-last-piece-shorter-than-a-tag", "bad-layout", {"cut": str(start + 2 * sealed_len + 3)},
+                base[:start + 2 * sealed_len + 3]),
+        empty_last,
+        refusal("V63-another-key", "open-failed", {}, base, key=seed(b"another snapshot key")),
+    ]
+
+
 ERROR_LINE = re.compile(r"^- \*\*Error codes\.\*\* `VaultError::ALL`, in this order: (.*)$", re.M)
 
 
@@ -774,6 +888,7 @@ def build():
         "aead.json": envelope("section 1", aead_cases()),
         "blob.json": envelope("section 3", blob_cases()),
         "keys.json": envelope("section 4", keys_cases()),
+        "snapshot.json": envelope("section 11.4", snapshot_cases()),
         "anchor-file.json": envelope("section 14", anchor_cases()),
         "tombstone.json": envelope("section 15", tombstone_cases()),
         "recovery.json": envelope("section 16", recovery_cases()),

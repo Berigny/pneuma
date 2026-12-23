@@ -13,20 +13,26 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-54-04"
 says = "The snapshot is sealed in pieces of one fixed size with the vault's own cipher, each bound to its position, to the last piece and to the snapshot's header, so a missing, moved, repeated, swapped or cut-off piece is refused and the index rebuilds. The way pieces are chained is a published one, with vectors the Python reference and Rust both produce."
 artifacts = [
-  { path = "crates/pneuma-vault/src/idem.rs" },
+  { path = "crates/pneuma-vault/src/pieces.rs" },
   { path = "crates/pneuma-vault/src/reads.rs" },
-  { path = "crates/pneuma-profile/src/lib.rs" },
-  { path = "tools/ref/profile.py" },
-  { path = "docs/contracts/vault.md" }
+  { path = "crates/pneuma-vault/tests/vectors.rs" },
+  { path = "crates/pneuma-vault/tests/reads.rs" },
+  { path = "tools/ref/vault.py" },
+  { path = "tools/make_vault_vectors.py" },
+  { path = "spikes/vectors/vault/snapshot.json" },
+  { path = "tools/ref/tests/test_profile_inventory.py" },
+  { path = "docs/contracts/vault.md", section = "11.4 The index snapshot in pieces, `pneuma-snapshot/1`" },
+  { path = "docs/design.md", section = "Versioned readers and bounds" }
 ]
 
 [[claim]]
 id = "rule-54-04-peak"
 says = "A load holds a stated number of pieces at once, in safe Rust. The scale job at 50,000 records reports the peak added and the load's time within the limits of E54-T02, and the open-time checks of E09-T09 are unchanged."
 artifacts = [
-  { path = "crates/pneuma-vault/src/reads.rs" },
-  { path = "docs/contracts/synth.md" },
-  { path = "docs/decisions.md" }
+  { path = "crates/pneuma-recall/src/index/snapshot.rs" },
+  { path = "crates/pneuma-vault/src/pieces.rs" },
+  { path = "docs/contracts/recall.md", section = "2.3a The saved form" },
+  { path = "docs/decisions.md", section = "Five answers on the third audit's work" }
 ]
 ```
 
@@ -73,3 +79,28 @@ Record the revision, evidence, exceptions, unrun checks and conditions that woul
 Nothing of `pneuma-snapshot/1` was written. The ticket stays open for the owner to withdraw or to ask for. If a lower limit matters more than these figures suggest, the decoder's working memory is the larger part to look at first.
 
 **The owner asked for it (2026-12-24).** Shown these figures and asked whether to withdraw the ticket or build it, the owner answered "Build" ([decisions](../../../../docs/decisions.md#five-answers-on-the-third-audits-work)). The limit on what a load may add is 256 MB from the same day.
+
+**Built, not closed (2026-12-24).** It waits for a CI run that passes and for E54-T02 and E54-T03 to close; no criterion is ticked and the record is not pinned. On branch `e54-sealed-pieces`:
+
+- **The format.** `pneuma-snapshot/1` ([vault contract](../../../../docs/contracts/vault.md#114-the-index-snapshot-in-pieces-pneuma-snapshot1), section 11.4): the header of `/0`, 19 bytes drawn for the snapshot, then the body in pieces of 65,536 bytes, each sealed by itself with XChaCha20-Poly1305 under the snapshot key. The chaining is STREAM's (Hoang, Reyhanitabar, Rogaway and Vizár, CRYPTO 2015), with the nonce layout the RustCrypto `aead` crate calls `StreamBE32`: the prefix, the piece's number as four bytes, and one byte that marks the last piece. Nothing in it is new.
+- **The binding.** The index's binding to its checked open (log id, checkpoint, head, data-key inventory, rule-set hashes) was the tail of the sealed body. It is now part of every piece's AAD and is not stored, so a snapshot bound to another open is refused at its first piece, before a row is decoded.
+- **The vault.** `crates/pneuma-vault/src/pieces.rs` (`seal_pieces`, `open_pieces`, `PieceReader`), and in `reads.rs` `Vault::open_index_pieces`, which gives the saved form a piece at a time and holds two sealed pieces at most. `open_index_snapshot` still gives it whole, for tests. A `/0` file under the role `exact-index` is stale and the index rebuilds.
+- **The decoder.** `ExactIndex::open_snapshot` takes the pieces as they are opened and decodes them 64 at a time (4 MiB): whole lines only, the rows of a batch on up to eight cores, each scope built into the index at once. A refused piece or a bad line gives no index, whatever was read before.
+- **Vectors.** `spikes/vectors/vault/snapshot.json`, V45 to V63: four sealed snapshots and fifteen refusals, each built by `tools/ref/vault.py` and by the crate from the same seeds.
+- **The inventory.** The design's table of versioned readers lists both snapshot ids, with a test in `test_profile_inventory.py`.
+
+Hand checks on one Mac; they support nothing until CI passes:
+
+- `cargo test --locked -p pneuma-vault -p pneuma-recall -p pneuma-synth -p pneuma-profile`: all pass, from a rebuild of this branch's own sources. New among them: 12 unit tests in `pieces.rs`, `reads::an_index_snapshot_is_read_in_pieces_and_a_wrong_piece_gives_none` on both logs, the two vector tests, and four decoder tests in `snapshot.rs`.
+- Every decoding test of `snapshot.rs` now reads its bytes through pieces of 1, 5, 7, 64 and 1,000 bytes in batches of 1, 64, 200 and all, and each must give the same index.
+- `python3 tools/check_vectors.py`, `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`, `pneuma-scan` `leak`, `purity`, `deps`, `primes` and `deletes`, `spl_lint.py` and `plan_walk.py --strict --offline --no-hence`: no finding.
+
+**Differs from the ticket.**
+
+- Task 2 names the profile's list of formats. That list holds each file format's first id and was left alone when `pneuma-keys/1` and `pneuma-anchor/2` arrived, so it is unchanged here too, and the profile's vectors with it. The new id is in the design's inventory of versioned readers, which is where E44-T01 put those.
+- The record named `idem.rs`, `pneuma-profile` and `tools/ref/profile.py`; none of them changed. The record now lists the files that did.
+- The binding moved into the AAD, which the ticket did not ask for. It is what "bound to the snapshot's header" needs if a stale snapshot is to be refused before it is decoded.
+- Sealing still builds the whole file in memory before the durable write. Only the load reads in pieces.
+
+**Remains.** The scale job's figures at 8,000 and 50,000 records, added below when its run ends; a CI run that passes, then the pin and its `captured` jobs. The conclusion reverses if a piece that is missing, moved, repeated, another snapshot's or cut off opens, if a refused piece leaves an index behind, or if a load's peak or time passes the limits of 2026-12-24.
+

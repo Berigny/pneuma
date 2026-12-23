@@ -18,13 +18,14 @@ use common::*;
 use pneuma_profile::RecordId;
 use pneuma_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
 use pneuma_vault::{
-    aead, check_anchor_file, create_keys, open_blob, open_recovery, rotate, seal_blob,
-    seal_recovery, witness_hash, AnchorFile, AnchorVerdict, BlobId, BlobPlain, Entropy, Found,
-    IdemKey, Key, KeyFile, KeyStore, MemKeyStore, NoFaults, RecoverySeal, RecoverySecret, Remains,
-    SeededEntropy, SyncDurable, Tombstone, VaultError, X25519Seal, KEYS, KEYS_HEADER,
-    KEYS_RECOVERY, RECOVERY_HEADER,
+    aead, check_anchor_file, create_keys, open_blob, open_pieces, open_recovery, rotate, seal_blob,
+    seal_pieces, seal_recovery, witness_hash, AnchorFile, AnchorVerdict, BlobId, BlobPlain,
+    Entropy, Found, IdemKey, Key, KeyFile, KeyStore, MemKeyStore, NoFaults, RecoverySeal,
+    RecoverySecret, Remains, SeededEntropy, SyncDurable, Tombstone, VaultError, X25519Seal, KEYS,
+    KEYS_HEADER, KEYS_RECOVERY, PIECES_FORMAT, PIECE_LEN, PIECE_PREFIX_LEN, RECOVERY_HEADER,
 };
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 fn key(v: &Value) -> Result<Key, VaultError> {
     Key::new(&bytes(v))
@@ -352,6 +353,193 @@ fn key_file_refusals_give_their_codes() {
     assert_eq!(seen, 18);
 }
 
+/// Lowercase hex.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// A carried text as a string.
+fn carried(v: &Value) -> String {
+    String::from_utf8(bytes(v)).unwrap()
+}
+
+/// Entropy that gives these bytes, in order, and then fails.
+struct Given(Vec<u8>);
+
+impl Entropy for Given {
+    fn fill(&mut self, buf: &mut [u8]) -> Result<(), VaultError> {
+        if buf.len() > self.0.len() {
+            return Err(VaultError::Entropy);
+        }
+        let rest = self.0.split_off(buf.len());
+        buf.copy_from_slice(&self.0);
+        self.0 = rest;
+        Ok(())
+    }
+}
+
+/// A snapshot case's body, from its seed.
+fn pieces_body(case: &Value) -> Vec<u8> {
+    let body = &case["input"]["body"];
+    let mut out = vec![0; usize::try_from(decimal(&body["length"])).unwrap()];
+    SeededEntropy::new(&bytes(&body["seed"]))
+        .fill(&mut out)
+        .unwrap();
+    out
+}
+
+/// A snapshot case's file, sealed in pieces from its seeds, or with the
+/// prefix given.
+fn pieces_file(case: &Value, prefix: Option<Vec<u8>>) -> Vec<u8> {
+    let input = &case["input"];
+    let mut seeded = SeededEntropy::new(&bytes(&input["prefix_seed"]));
+    let mut given = Given(prefix.clone().unwrap_or_default());
+    let e: &mut dyn Entropy = if prefix.is_some() {
+        &mut given
+    } else {
+        &mut seeded
+    };
+    seal_pieces(
+        &carried(&input["role"]),
+        decimal(&input["seq"]),
+        &bytes(&input["context"]),
+        &pieces_body(case),
+        &key(&input["key"]).unwrap(),
+        e,
+    )
+    .unwrap()
+}
+
+/// Where a snapshot's pieces begin: after its header and its prefix.
+fn pieces_start(case: &Value) -> usize {
+    PIECES_FORMAT.len() + 1 + carried(&case["input"]["role"]).len() + 1 + 8 + PIECE_PREFIX_LEN
+}
+
+/// A file's sealed pieces, in order.
+fn pieces_of(file: &[u8], start: usize) -> Vec<Vec<u8>> {
+    file[start..]
+        .chunks(PIECE_LEN + aead::TAG_LEN)
+        .map(<[u8]>::to_vec)
+        .collect()
+}
+
+#[test]
+fn snapshots_in_pieces_reproduce_from_their_seeds() {
+    let mut seen = 0;
+    for case in cases("snapshot.json") {
+        if error(&case).is_some() {
+            continue;
+        }
+        seen += 1;
+        let n = name(&case);
+        let (input, expect) = (&case["input"], &case["expect"]);
+        let file = pieces_file(&case, None);
+        let start = pieces_start(&case);
+        let pieces = pieces_of(&file, start);
+        assert_eq!(file.len().to_string(), expect["length"], "{n}");
+        assert_eq!(hex(&Sha256::digest(&file)), expect["sha256"], "{n}");
+        assert_eq!(
+            hex(&file[..start - PIECE_PREFIX_LEN]),
+            expect["header"],
+            "{n}"
+        );
+        assert_eq!(
+            hex(&file[start - PIECE_PREFIX_LEN..start]),
+            expect["prefix"],
+            "{n}"
+        );
+        assert_eq!(pieces.len().to_string(), expect["pieces"], "{n}");
+        let tags: Vec<String> = pieces
+            .iter()
+            .map(|p| hex(&p[p.len() - aead::TAG_LEN..]))
+            .collect();
+        assert_eq!(serde_json::json!(tags), expect["tags"], "{n}");
+        if let Some(whole) = expect.get("file") {
+            assert_eq!(file, bytes(whole), "{n}");
+        }
+        let (seq, body) = open_pieces(
+            &file,
+            &carried(&input["role"]),
+            &bytes(&input["context"]),
+            &key(&input["key"]).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(seq, decimal(&input["seq"]), "{n}");
+        assert_eq!(body.as_slice(), pieces_body(&case), "{n}");
+    }
+    assert_eq!(seen, 4);
+}
+
+/// The file a refusal case opens: the case it names, edited as it says.
+fn edited_pieces(of: &Value, edit: &Value) -> Vec<u8> {
+    let base = pieces_file(of, None);
+    let start = pieces_start(of);
+    let own = pieces_of(&base, start);
+    let number = |v: &Value| usize::try_from(decimal(v)).unwrap();
+    let mut file = base.clone();
+    if let Some(order) = edit.get("pieces") {
+        file.truncate(start);
+        for i in order.as_array().unwrap() {
+            file.extend_from_slice(&own[number(i)]);
+        }
+    }
+    if let Some(cut) = edit.get("cut") {
+        file.truncate(number(cut));
+    }
+    if let Some(at) = edit.get("flip") {
+        file[number(at)] ^= 1;
+    }
+    if let Some(prefix) = edit.get("prefix") {
+        // The same body sealed again with another prefix gives the piece.
+        let other = pieces_file(of, Some(bytes(prefix)));
+        let at = start + number(&edit["piece"]) * (PIECE_LEN + aead::TAG_LEN);
+        let end = (at + PIECE_LEN + aead::TAG_LEN).min(file.len());
+        file[at..end].copy_from_slice(&other[at..end]);
+    }
+    if edit.get("empty_last").is_some() {
+        // The whole piece sealed as one that is not the last, then an
+        // empty last piece, as the format would seal them.
+        let input = &of["input"];
+        let k = key(&input["key"]).unwrap();
+        let mut aad = base[..start - PIECE_PREFIX_LEN].to_vec();
+        aad.extend(bytes(&input["context"]));
+        let nonce = |number: u8, last: u8| {
+            let mut out = [0; aead::NONCE_LEN];
+            out[..PIECE_PREFIX_LEN].copy_from_slice(&base[start - PIECE_PREFIX_LEN..start]);
+            out[aead::NONCE_LEN - 2] = number;
+            out[aead::NONCE_LEN - 1] = last;
+            out
+        };
+        file.truncate(start);
+        file.extend(aead::seal(&k, &nonce(0, 0), &aad, &pieces_body(of)).unwrap());
+        file.extend(aead::seal(&k, &nonce(1, 1), &aad, &[]).unwrap());
+    }
+    file
+}
+
+#[test]
+fn snapshot_refusals_give_their_codes() {
+    let all = cases("snapshot.json");
+    let mut seen = 0;
+    for case in &all {
+        let Some(want) = error(case) else { continue };
+        seen += 1;
+        let n = name(case);
+        let input = &case["input"];
+        let of = all.iter().find(|c| c["name"] == input["of"]).expect(n);
+        let file = edited_pieces(of, &input["edit"]);
+        assert_eq!(hex(&Sha256::digest(&file)), input["sha256"], "{n}");
+        let asked = |member: &str| input["open"].get(member).unwrap_or(&of["input"][member]);
+        let got = match key(asked("key")) {
+            Ok(k) => open_pieces(&file, &carried(asked("role")), &bytes(asked("context")), &k)
+                .map(|_| ()),
+            Err(e) => Err(e),
+        };
+        assert_eq!(code(&got), want, "{n}");
+    }
+    assert_eq!(seen, 15);
+}
+
 #[test]
 fn every_vector_error_is_a_code_of_the_crate() {
     let codes: Vec<&str> = VaultError::ALL.iter().map(VaultError::code).collect();
@@ -359,6 +547,7 @@ fn every_vector_error_is_a_code_of_the_crate() {
         "aead.json",
         "blob.json",
         "keys.json",
+        "snapshot.json",
         "anchor-file.json",
         "recovery.json",
     ] {

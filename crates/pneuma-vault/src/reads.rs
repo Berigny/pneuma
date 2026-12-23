@@ -24,10 +24,11 @@ use crate::durable::{read_if_any, write_file};
 use crate::erasure::kept_of;
 use crate::error::VaultError;
 use crate::hits::{Hits, OpenCheck};
-use crate::idem::{open_snapshot_body, seal_snapshot, IdemMap, IDEM_FILE};
+use crate::idem::{IdemMap, IDEM_FILE};
 use crate::key::Key;
 use crate::keyfile::KeyFile;
 use crate::ledger::Ledger;
+use crate::pieces::{seal_pieces, PieceReader};
 use crate::vault::{blob_folder, Vault};
 
 /// How many lines the vault asks its log for at a time.
@@ -41,6 +42,21 @@ pub const EXPORT_FILE: &str = "pneuma.json";
 
 /// The thin exact index's snapshot file and its seal's role.
 pub const EXACT_INDEX_FILE: &str = "exact-index";
+
+/// The saved exact index of a checked open, opened a piece at a time. It
+/// holds two sealed pieces at most.
+pub struct IndexPieces<'v> {
+    reader: PieceReader<'v, fs::File>,
+}
+
+impl IndexPieces<'_> {
+    /// The next piece of the saved form, or `None` after the last. A
+    /// refusal makes the whole snapshot unusable: the caller keeps nothing
+    /// built from the pieces before it and rebuilds.
+    pub fn next_piece(&mut self) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
+        self.reader.next_piece()
+    }
+}
 
 /// 2^1024, which every code is below (design 3), in decimal.
 const CODE_LIMIT: &str = "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216";
@@ -315,23 +331,24 @@ impl<L: Ledger> Vault<L> {
         write_file(&self.dir, IDEM_FILE, &file, self.seams.durable.as_ref())
     }
 
-    /// Save a thin exact index at the last fact read, under the current
-    /// snapshot key. The newest checkpoint must have passed the open-time
-    /// check and the checked chain must reach the current head.
+    /// Save a thin exact index at the last fact read, sealed in pieces
+    /// under the current snapshot key (section 11.4), each piece bound to
+    /// this checked open. The newest checkpoint must have passed the
+    /// open-time check and the checked chain must reach the current head.
     pub fn seal_index_snapshot(
         &mut self,
         applied: Seq,
         rules: &[&str],
-        mut bytes: Vec<u8>,
+        bytes: Vec<u8>,
     ) -> Result<(), VaultError> {
         let (seq, binding) = self.index_binding(rules)?.ok_or(VaultError::NoCheckpoint)?;
         if seq != applied {
             return Err(VaultError::BadLayout);
         }
-        bytes.extend_from_slice(&binding);
-        let file = seal_snapshot(
+        let file = seal_pieces(
             EXACT_INDEX_FILE,
             seq.0,
+            &binding,
             &bytes,
             &self.keys.snapshot,
             self.seams.entropy.as_mut(),
@@ -344,30 +361,43 @@ impl<L: Ledger> Vault<L> {
         )
     }
 
-    /// The authenticated exact-index bytes for this checked open. An
-    /// absent or unusable cache on an intact log asks the caller to
-    /// rebuild. Damage in the log refuses both paths.
+    /// The saved exact index for this checked open, a piece at a time
+    /// (section 11.4). An absent cache, or one of another format, seq or
+    /// role, on an intact log gives none and asks the caller to rebuild;
+    /// one bound to another open is refused at its first piece. Damage in
+    /// the log refuses both paths.
+    pub fn open_index_pieces(&self, rules: &[&str]) -> Result<Option<IndexPieces<'_>>, VaultError> {
+        let Some((seq, binding)) = self.index_binding(rules)? else {
+            return Ok(None);
+        };
+        let Ok(file) = fs::File::open(self.dir.join(EXACT_INDEX_FILE)) else {
+            return Ok(None);
+        };
+        let Ok(reader) = PieceReader::open(file, EXACT_INDEX_FILE, &binding, &self.keys.snapshot)
+        else {
+            return Ok(None);
+        };
+        Ok((reader.seq() == seq.0).then_some(IndexPieces { reader }))
+    }
+
+    /// The authenticated exact-index bytes for this checked open, held
+    /// whole: every piece of [`Vault::open_index_pieces`], or none when
+    /// any piece is refused. A load reads the pieces instead.
     pub fn open_index_snapshot(
         &self,
         rules: &[&str],
     ) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
-        let Some((seq, binding)) = self.index_binding(rules)? else {
+        let Some(mut pieces) = self.open_index_pieces(rules)? else {
             return Ok(None);
         };
-        let Ok(Some(file)) = read_if_any(&self.dir.join(EXACT_INDEX_FILE)) else {
-            return Ok(None);
-        };
-        let Ok((applied, mut bytes)) =
-            open_snapshot_body(&file, EXACT_INDEX_FILE, &self.keys.snapshot)
-        else {
-            return Ok(None);
-        };
-        if applied != seq.0 || !bytes.ends_with(&binding) {
-            return Ok(None);
+        let mut bytes = Zeroizing::new(Vec::new());
+        loop {
+            match pieces.next_piece() {
+                Ok(Some(piece)) => bytes.extend_from_slice(&piece),
+                Ok(None) => return Ok(Some(bytes)),
+                Err(_) => return Ok(None),
+            }
         }
-        let len = bytes.len() - binding.len();
-        bytes.truncate(len);
-        Ok(Some(bytes))
     }
 
     fn index_binding(&self, rules: &[&str]) -> Result<Option<(Seq, Vec<u8>)>, VaultError> {

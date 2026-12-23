@@ -55,6 +55,28 @@ class Inventory(unittest.TestCase):
             open_key_file(fixture(file, "V26-other-format")["input"])
         self.assertEqual(error.exception.code, "bad-format")
 
+    def test_snapshot_versions_and_unknown_id(self):
+        versions = self.versions("Index snapshot")
+        self.assertEqual(versions, ("pneuma-snapshot/0", "pneuma-snapshot/1"))
+        self.assertEqual(versions, (vault.SNAPSHOT_FORMAT.decode("ascii"), vault.PIECES_FORMAT.decode("ascii")))
+        file = "vault/snapshot.json"
+        for name in ("V46-an-empty-body-is-one-empty-piece", "V48-five-bytes"):
+            with self.subTest(name):
+                case = fixture(file, name)
+                given, sealed = case["input"], bytes.fromhex(case["expect"]["file"])
+                self.assertTrue(sealed.startswith(vault.PIECES_FORMAT + b"\x00"))
+                seq, body = vault.open_pieces(sealed, bytes.fromhex(given["role"]["utf8_hex"]),
+                                              bytes.fromhex(given["context"]["utf8_hex"]), bytes.fromhex(given["key"]))
+                self.assertEqual(str(seq), given["seq"])
+                self.assertEqual(body, vault.Seeded(bytes.fromhex(given["body"]["seed"])).draw(len(body)))
+                self.assertEqual(str(len(body)), given["body"]["length"])
+                # The first format's id on the same bytes is another format.
+                old = vault.SNAPSHOT_FORMAT + sealed[len(vault.PIECES_FORMAT):]
+                with self.assertRaises(vault.VaultError) as error:
+                    vault.open_pieces(old, b"exact-index", b"", bytes.fromhex(given["key"]))
+                self.assertEqual(error.exception.code, "bad-format")
+        self.assertEqual(fixture(file, "V59-the-first-format-s-id")["error"], "bad-format")
+
     def test_anchor_versions_and_unknown_id(self):
         versions = self.versions("Vault anchor")
         self.assertEqual(versions, ("pneuma-anchor/0", "pneuma-anchor/1", "pneuma-anchor/2"))
