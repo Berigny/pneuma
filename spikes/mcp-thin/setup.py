@@ -5,6 +5,14 @@
     python3 spikes/mcp-thin/setup.py uninstall PROJECT [--client ...] [--erase-records]
     python3 spikes/mcp-thin/setup.py status
 
+With --shared, a project uses a memory that others use too: every project
+and client installed with it reads and writes one memory, and open chats take
+turns with it. With --git URL that memory is shared with other devices too,
+through a git repository that holds only sealed entries (E24-T09):
+
+    python3 spikes/mcp-thin/setup.py install PROJECT --git URL [--key FILE]
+    python3 spikes/mcp-thin/setup.py sync
+
 install builds the server, copies it to a private folder outside the
 repository, gives the project and client a vault of their own there, writes
 the capture hooks and the server into the project's own settings, and runs a
@@ -26,6 +34,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
 
@@ -44,6 +53,7 @@ CLIENTS = {
 START = "# pneuma trial: start (written by spikes/mcp-thin/setup.py)"
 END = "# pneuma trial: end"
 STATE = "project.json"
+MEMORY = "memory.json"
 
 
 class Refused(Exception):
@@ -89,6 +99,18 @@ def folder_of(home, project, client):
     key = os.path.normcase(str(project)) + "\0" + client
     name = re.sub(r"[^A-Za-z0-9]+", "-", project.name).strip("-")[:32] or "project"
     return home / "projects" / f"{name}-{client}-{hashlib.sha256(key.encode()).hexdigest()[:12]}"
+
+
+def memory_of(home, name):
+    """The private folder of a memory that projects share."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", name):
+        raise Refused("A memory's name takes lowercase letters, digits and hyphens, 32 at most.")
+    return home / "memories" / name
+
+
+def records_of(home, folder, state):
+    """The folder that holds a project's records: a shared memory's or its own."""
+    return memory_of(home, state["memory"]) if state.get("memory") else folder
 
 
 def make_private(home):
@@ -160,8 +182,8 @@ def as_json(value):
 # --- The entries ------------------------------------------------------------
 
 
-def server_argv(binary, vault, client):
-    return [str(binary), "--vault", str(vault), "--client", CLIENTS[client][0]]
+def server_argv(binary, vault, client, shared=False):
+    return [str(binary), "--vault", str(vault), "--client", CLIENTS[client][0]] + ["--shared"] * shared
 
 
 def hook_command(binary, vault, client):
@@ -305,7 +327,7 @@ def with_block(text, argv):
     )
 
 
-def edits(project, client, home, binary=None, vault=None):
+def edits(project, client, home, binary=None, vault=None, shared=False):
     """Each settings file's new text, None for one with nothing left in it.
 
     Everything is read and checked before anything is written. With no
@@ -321,14 +343,14 @@ def edits(project, client, home, binary=None, vault=None):
         before = read_text(server_path)
         text = without_block(before, server_path)
         if binary:
-            text = with_block(text, server_argv(binary, vault, client))
+            text = with_block(text, server_argv(binary, vault, client, shared))
         if before != text:
             check_toml(text, server_path)
         out[server_file] = text or None
     else:
         servers = without_server(read_object(server_path), home, server_path)
         if binary:
-            servers = with_server(servers, server_argv(binary, vault, client))
+            servers = with_server(servers, server_argv(binary, vault, client, shared))
         out[server_file] = as_json(servers) if servers else None
     return out
 
@@ -446,7 +468,7 @@ def tidy(home):
                 p.unlink()
             except OSError:
                 pass  # A chat still runs it. The next run removes it.
-    for p in (folder, home / "projects", home):
+    for p in (folder, home / "projects", home / "memories", home):
         if p.is_dir() and not any(p.iterdir()):
             p.rmdir()
 
@@ -575,11 +597,66 @@ def exercise(client, command, argv):
                 raise Refused("The scripted chat's vault did not pass its check.")
 
 
-def self_check(client, binary):
+def self_check(client, binary, shared=False):
     """exercise, in a throwaway vault."""
     with tempfile.TemporaryDirectory(prefix="pneuma check ") as tmp:
         vault = Path(tmp).resolve() / "vault"
-        exercise(client, hook_command(binary, vault, client), server_argv(binary, vault, client))
+        exercise(client, hook_command(binary, vault, client), server_argv(binary, vault, client, shared))
+
+
+# --- A memory shared through git --------------------------------------------
+
+
+def address(url):
+    """A repository's address: a folder's in full, since git runs elsewhere."""
+    path = Path(url).expanduser()
+    return str(path.resolve()) if path.is_dir() else url
+
+
+def same_repository(a, b):
+    """Whether two addresses name one repository, by https, ssh or path."""
+    def plain(url):
+        url = re.sub(r"^[a-z+]+://", "", url.strip().lower()).rsplit("@", 1)[-1]
+        return re.sub(r"(\.git)?/*$", "", url.replace(":", "/", 1))
+
+    return plain(a) == plain(b)
+
+
+def check_address(url):
+    """Refuse this project's own repository, which other people read."""
+    git = shutil.which("git")
+    if not git:
+        raise Refused("git is needed to share a memory between devices. Install it and run this again.")
+    here = subprocess.run([git, "-C", str(ROOT), "remote", "get-url", "origin"], capture_output=True, text=True)
+    if in_repository(Path(url)) or (not here.returncode and same_repository(url, here.stdout)):
+        raise Refused("That is pneuma's own repository. Use a private repository of your own. Nothing was changed.")
+
+
+def share(binary, vault, url, key):
+    """Share the vault's memory through a repository. git may ask to sign in."""
+    argv = [str(binary), "share", "--vault", str(vault), "--url", url]
+    if key:
+        argv += ["--key", str(Path(key).expanduser().resolve())]
+    if subprocess.run(argv).returncode:
+        raise Refused("The memory was not shared. The lines above say why. The project was not changed.")
+
+
+def sharing(vault):
+    """The sharing folder of a vault, or none."""
+    folder = vault.with_name(vault.name + ".share")
+    return folder if folder.is_dir() else None
+
+
+def sync(home, name):
+    """Sync one memory now, with the build a connected project uses."""
+    vault = memory_of(home, name) / "vault"
+    if not sharing(vault):
+        raise Refused(f"The memory {name} is not shared through a repository.")
+    builds = [home / "bin" / s["binary"] for _, s in states(home) if s["connected"] and s.get("memory") == name]
+    if not builds:
+        raise Refused(f"No project uses the memory {name}. Install one with --shared first.")
+    if subprocess.run([str(builds[0]), "sync", "--vault", str(vault)]).returncode:
+        raise Refused("The sync did not finish. Nothing was lost: the entries wait for the next one.")
 
 
 # --- The commands -----------------------------------------------------------
@@ -600,12 +677,23 @@ NEXT = {
 }
 
 
-def install(project, client, home, binary=None):
+# What replaces the step about closing the chat, when chats take turns.
+TURNS = "Chat with made-up text. The chat may stay open: open chats take turns with the memory."
+
+
+def install(project, client, home, binary=None, memory=None, url=None, key=None):
     project = check_project(project)
     if in_repository(home):
         raise Refused("The trial's private folder lies in the pneuma repository. Pass another --home.")
     folder = folder_of(home, project, client)
-    vault = folder / "vault"
+    before = read_state(folder) or {}
+    if not memory and before.get("connected"):
+        memory = before.get("memory")  # An update keeps the memory it has.
+    records = memory_of(home, memory) if memory else folder
+    vault = records / "vault"
+    if url:
+        url = address(url)
+        check_address(url)
     # Refuse settings that cannot be taken before a build is spent on them.
     edits(project, client, home)
     built = Path(binary).resolve() if binary else build()
@@ -614,10 +702,14 @@ def install(project, client, home, binary=None):
     make_private(home)
     placed = place_binary(home, built)
     try:
-        self_check(client, placed)
-        new = edits(project, client, home, placed, vault)
-        before = read_state(folder) or {}
+        self_check(client, placed, shared=bool(memory))
+        new = edits(project, client, home, placed, vault, shared=bool(memory))
         state = {"project": str(project), "client": client, "binary": placed.name}
+        if memory:
+            state["memory"] = memory
+            write_whole(records / MEMORY, as_json({"memory": memory}))
+        if url:
+            share(placed, vault, url, key)
         # Said to be connected before the project is touched, so a run cut
         # short can still be uninstalled.
         write_state(folder, connected=True, created=before.get("created", []), **state)
@@ -629,20 +721,35 @@ def install(project, client, home, binary=None):
     print(f"\nThe trial is set up for {project}.")
     print("A scripted chat was captured, recalled in a second session and checked.\n")
     for i, step in enumerate(NEXT[client], 1):
-        print(f"  {i}. {step}")
-    print(f"\nRecords stay on this computer, in {folder}")
+        step = TURNS if memory and step.startswith("Chat with") else step
+        print(f"  {i}. {step.replace('that folder', str(project))}")
+    print(f"\nRecords are kept on this computer, in {records}")
+    if memory and (folder / "vault").is_dir():
+        print(f"This project's earlier records are not in it. They stay in {folder}")
+    if memory:
+        print(f"Every project installed with --shared reads and writes this memory ({memory}).")
+    if sharing(vault):
+        file = sharing(vault) / "key"
+        print("\nIt is shared with your other devices through git, sealed. Entries go out within seconds")
+        print("and come in twice a minute while a chat is open. To add a device, copy this key file to it")
+        print("yourself, never through the repository or a chat, and give it there with --key:")
+        print(f"  {file}")
+        print("Anyone with that file and the repository can read the memory.")
+    print()
     print("Don't commit " + " or ".join(str(f) for f in CLIENTS[client][1:]) + ": they name folders on this computer.")
     return folder
 
 
 def held(folder):
-    """Whether a chat still holds the vault: its writer's lock is taken.
+    """Whether a chat still holds the vault, or a sync of it runs."""
+    return taken(folder / "vault" / "store" / "LOCK") or taken(folder / "vault.share" / "lock")
 
-    The lock is the store's own, flock on Unix and LockFileEx on Windows
-    (crates/pneuma-store/src/sqlite/lease.rs).
-    """
+
+def taken(path):
+    """Whether a lock file is locked: flock on Unix and LockFileEx on Windows
+    (crates/pneuma-store/src/sqlite/lease.rs)."""
     try:
-        lock = open(folder / "vault" / "store" / "LOCK", "r+b")
+        lock = open(path, "r+b")
     except FileNotFoundError:
         return False
     with lock:
@@ -663,8 +770,14 @@ def held(folder):
 
 
 def erase(home, folder):
-    if folder.parent != home / "projects" or folder.is_symlink() or not read_state(folder):
+    ours = {home / "projects": STATE, home / "memories": MEMORY}.get(folder.parent)
+    if not ours or folder.is_symlink() or not (folder / ours).is_file():
         raise Refused(f"{folder} is not a folder this setup made. It was not erased.")
+    if WINDOWS:
+        # git marks its objects read-only, which Windows will not remove.
+        for p in folder.rglob("*"):
+            if p.is_file() and not p.is_symlink():
+                os.chmod(p, stat.S_IWRITE)
     shutil.rmtree(folder)
 
 
@@ -676,15 +789,32 @@ def uninstall(project, client, home, erase_records=False, yes=False):
         found = [(f, s) for f, s in found if s["connected"]]
     if not found:
         raise Refused(f"The trial is not set up for {project}. Nothing was changed.")
+    places = {f: records_of(home, f, s) for f, s in found}
+    shared = sorted({p for f, p in places.items() if p != f})
     if erase_records:
-        for folder, _ in found:
+        for f, s in states(home):
+            if s["connected"] and f not in places and records_of(home, f, s) in shared:
+                raise Refused(
+                    f"{s['project']} ({s['client']}) uses the same memory. Uninstall it first. Nothing was changed."
+                )
+        for folder in {*places, *shared}:
+            # A chat that just ended may still be sending its last reply.
+            for _ in range(50):
+                if not taken(folder / "vault.share" / "lock"):
+                    break
+                time.sleep(0.2)
             if held(folder):
                 raise Refused("A chat still holds these records. Close it and run this again. Nothing was changed.")
+        remote = [m for m in shared if sharing(m / "vault")]
         if not yes:
             print("This erases the trial's records for good:")
-            for folder, _ in found:
+            for folder in sorted({*places, *shared}):
                 print(f"  {folder}")
             print("A backup of this computer may still hold copies.")
+            if remote:
+                print("Your other devices keep theirs, and the git repository keeps its sealed entries.")
+            if shared:
+                print("Close every chat that uses this memory first.")
             if not sys.stdin.isatty() or input("Type erase to go on: ").strip() != "erase":
                 raise Refused("Nothing was changed.")
     plans = [(f, s, edits(project, s["client"], home) if s["connected"] else {}) for f, s in found]
@@ -698,8 +828,15 @@ def uninstall(project, client, home, erase_records=False, yes=False):
         else:
             write_state(folder, **dict(state, connected=False, created=created))
             print(f"Removed the trial for {state['client']} from {project}.")
-            print(f"Its records are kept in {folder}")
+            print(f"Its records are kept in {places[folder]}")
             print("Install again to use them, or uninstall with --erase-records to erase them.")
+    if erase_records:
+        for folder in shared:
+            if folder.exists():
+                erase(home, folder)
+        if remote:
+            print("Your other devices still hold their copies, and the git repository its sealed entries.")
+            print("They stay readable to any device with the key. Delete that repository, or its branch, too.")
     tidy(home)
 
 
@@ -709,7 +846,17 @@ def status(home):
         print("The trial is not set up for any project.")
     for folder, state in rows:
         what = "connected" if state["connected"] else "not connected, records kept"
-        print(f"{state['project']} ({state['client']}): {what}\n  records: {folder}")
+        records = records_of(home, folder, state)
+        print(f"{state['project']} ({state['client']}): {what}\n  records: {records}")
+        if state.get("memory"):
+            print(f"  shared memory: {state['memory']}")
+        there = sharing(records / "vault")
+        if there:
+            try:
+                last = json.loads((there / "last.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                last = {"why_not": "not synced yet"}
+            print(f"  shared through git: {last.get('why_not') or 'last sync finished'}")
 
 
 def main(argv=None):
@@ -721,17 +868,29 @@ def main(argv=None):
     one.add_argument("project", help="a throwaway project's folder, made if it is absent")
     one.add_argument("--client", choices=CLIENTS, default="claude-code", help="default: claude-code")
     one.add_argument("--binary", type=Path, help="use this build instead of building one")
+    one.add_argument("--shared", action="store_true",
+                     help="use one memory with every project and client installed this way; open chats take turns")
+    one.add_argument("--memory", metavar="NAME", help="which shared memory, when you keep several (default: main)")
+    one.add_argument("--git", metavar="URL", help="share that memory with your other devices through this repository")
+    one.add_argument("--key", type=Path, metavar="FILE", help="the key file of a device that already shares it")
     two = commands.add_parser("uninstall", help="disconnect a project, keeping its records")
     two.add_argument("project")
     two.add_argument("--client", choices=CLIENTS, help="default: each one set up")
     two.add_argument("--erase-records", action="store_true", help="erase the records too")
     two.add_argument("--yes", action="store_true", help="erase without asking")
     commands.add_parser("status", help="list the projects set up")
+    three = commands.add_parser("sync", help="sync a memory shared through git now")
+    three.add_argument("--memory", metavar="NAME", default="main", help="default: main")
     args = parser.parse_args(argv)
     try:
         home = (args.home.expanduser() if args.home else default_home()).resolve()
         if args.command == "install":
-            install(args.project, args.client, home, args.binary)
+            if args.key and not args.git:
+                raise Refused("--key goes with --git. Nothing was changed.")
+            memory = args.memory or ("main" if args.shared or args.git else None)
+            install(args.project, args.client, home, args.binary, memory, args.git, args.key)
+        elif args.command == "sync":
+            sync(home, args.memory)
         elif args.command == "uninstall":
             uninstall(args.project, args.client, home, args.erase_records, args.yes)
         else:

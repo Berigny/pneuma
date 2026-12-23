@@ -33,6 +33,8 @@
 //!   as one entry in the spool beside the vault, which [`spool`] reads and
 //!   maps to the capturer's hook events, and the server drains before each
 //!   tool call.
+//! - [`share`] seals entries into a git repository the person chooses and
+//!   takes other devices' entries from it, never opening the vault.
 
 // pneuma denies float arithmetic in every crate but the test-data crate
 // (foundation 1.2 and 3.2); the spike keeps the rule.
@@ -43,4 +45,5 @@ pub mod held;
 pub mod hook;
 pub mod log;
 pub mod server;
+pub mod share;
 pub mod spool;

@@ -26,7 +26,7 @@ Either client works on either system: `--client` is `claude-code`, the default, 
 | Check | A scripted chat captured through the hook command and recalled in a second session, in a throwaway vault. If it fails, the project is not touched |
 | Connect | Three hooks and one server added to the project's own settings: `.claude/settings.local.json` and `.mcp.json`, or `.codex/hooks.json` and `.codex/config.toml` |
 
-The private folder is `~/Library/Application Support/Pneuma/ProjectTrial` on a Mac and `%LOCALAPPDATA%\Pneuma\ProjectTrial` on Windows, open to the person alone. `--home DIR`, before the command, names another. Each project and client has a vault of its own there, so one never reads another's records. Installing again updates the build and keeps the records.
+The private folder is `~/Library/Application Support/Pneuma/ProjectTrial` on a Mac and `%LOCALAPPDATA%\Pneuma\ProjectTrial` on Windows, open to the person alone. `--home DIR`, before the command, names another. Each project and client has a vault of its own there, so one never reads another's records unless both use [one shared memory](#one-shared-memory). Installing again updates the build and keeps the records.
 
 ```sh
 python3 spikes/mcp-thin/setup.py status
@@ -38,8 +38,54 @@ Uninstalling takes out only the entries this setup wrote and keeps the records. 
 
 - **What is refused.** A project inside a checkout of this repository, or one that holds the home folder. Settings that are not valid JSON, or that already name another `pneuma` server or a trial's hooks set up by hand. Nothing is changed when it refuses.
 - **What changes in the files.** JSON settings are written again with the same values, so their spacing may differ. `config.toml` gets one marked block and is otherwise unchanged, byte for byte.
-- **One chat at a time.** The server holds the vault while a chat is open ([Departures from the design](#departures-from-the-design)). Close one chat before you start the next.
+- **One chat at a time.** The server holds the vault while a chat is open ([Departures from the design](#departures-from-the-design)). Close one chat before you start the next, or install with `--shared` ([One shared memory](#one-shared-memory)).
 - **Codex.** Its hooks give `session_id`, `turn_id`, the reply and the transcript's path, and the transcript has the form the [Windows desktop trial](#windows-desktop-trial)'s adapter reads. Seen on 2026-12-23 with Codex CLI 0.146.0 on a Mac, on scripted text: a chat was captured by its hooks and recalled from a second one. Codex runs a hook only once the person has approved it, and asks again when its command changes, as it does after an install with a new build. The earlier plugin's server has the same name, so remove the plugin first.
+
+## One shared memory
+
+[E24-T09](../../development/epics/epic-24-mcp-server/tickets/E24-T09-shared-memory.md). Two options of the setup command, both off unless given. Scripted or trial text only, as everywhere in this trial.
+
+**Open chats on one computer.** Every project and client installed with `--shared` uses one memory, and its chats may stay open together:
+
+```sh
+python3 spikes/mcp-thin/setup.py install ~/pneuma-demo --shared
+python3 spikes/mcp-thin/setup.py install ~/pneuma-demo --client codex --shared
+```
+
+`--memory NAME` keeps a second one apart. A project's earlier records stay in its own folder and are not moved.
+
+**Several devices.** `--git URL` shares that memory through a git repository, and implies `--shared`. Use a new private repository of your own that git can already push to. On the first device:
+
+```sh
+python3 spikes/mcp-thin/setup.py install ~/pneuma-demo --git URL
+```
+
+It prints where its key file is. Copy that file to the other device yourself, on a USB stick or through a password manager, never through the repository or a chat. Then, on Windows with Codex:
+
+```powershell
+python spikes/mcp-thin/setup.py install $HOME\pneuma-demo --client codex --git URL --key KEYFILE
+```
+
+A reply is sent when it is done. A device receives twice a minute while a chat is open there, and at once with `setup.py sync`. `setup.py status` and the `sync` field of each result say whether the last sync finished.
+
+### How it works
+
+- **Taking turns.** With `--shared` the server opens the vault for one call and closes it before it answers. A call that finds the vault taken waits up to 20 seconds. A call costs the opening of the vault each time, which grows with the records.
+- **Open chats stay in the spool.** The next call may come to another server, which knows nothing of a turn left open. So a chat's entries stay in the spool, in plain text, until the chat ends or has been silent for 12 hours, and each call feeds them from the chat's first. The vault finds what it holds already by each entry's name, so nothing is written twice.
+- **A finished reply is written at once,** so another chat can recall it. In the unshared trial it waits for the next prompt or the end of the chat. The cost: a reply written before the next prompt never counts that prompt as evidence, so it can score lower and leave recall sooner than the same reply in an unshared memory.
+- **Both clients.** Recall searches each client's records in turn, the asking client's first, and takes a hit from each in turn, since the rules rank one client's records only. Each hit names its `client`. One use is written, as the asking client's. `handover` stays within one client.
+- **What git carries.** Hook entries, never the vault. Each is sealed with XChaCha20-Poly1305 under the shared key, with its device and name bound in, and written once into its device's folder on the branch `pneuma-memory`. No file changes after it is written, so nothing conflicts. Each device writes the others' entries into its own vault.
+- **Who runs git.** Only `share` and `sync`, which never open the vault. The hook and the server start `sync` as a process of its own. The commits carry the name `pneuma trial`, not the person's.
+
+### Limits
+
+- **What the repository shows.** When each entry was written, its size, how many devices there are and which wrote it. The host also knows the account that pushed.
+- **Erasing does not reach the others.** `--erase-records` erases one device. The other devices keep their records, and the repository keeps its sealed entries in its history, readable to anyone with the key. The product's answer is [Epic 53](../../development/epics/epic-53-durable-across-years/README.md)'s.
+- **The key is the only guard.** Anyone with the key file and the repository can read every entry and add their own. There is no way to change the key or remove a device.
+- **From now on.** Only entries written after sharing starts are sent, though a new device receives everything sent so far.
+- **Import time.** A record from another device takes the time it was received there, so decay and order may differ a little between devices.
+- **Use facts are not shared.** Each device counts its own recalls, so a record's grade can differ between devices.
+- **This repository is refused** as the place to share.
 
 ## Windows desktop trial
 
@@ -130,12 +176,12 @@ rmcp 3.12.1 offers 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28
 ## Departures from the design
 
 - **The server writes the vault directly.** The design makes the app's ingester the vault's only writer, and the server a client of the app. That app does not exist yet ([E23-T01](../../development/epics/epic-23-app-and-ingester/tickets/E23-T01-app-binary.md)), so the spike holds the vault itself, as the synth runner does.
-- **One process per vault folder.** CER's SQLite log takes an exclusive lease on `store/LOCK` while it is open, so a second writer is refused with `S_LOCKED`. For the Windows trial opening is deferred to first use, so a refusal reaches the tool. Other clients exit 1. Nothing else may write the vault while the server runs. The lease goes when the server ends.
+- **One process per vault folder.** CER's SQLite log takes an exclusive lease on `store/LOCK` while it is open, so a second writer is refused with `S_LOCKED`. For the Windows trial opening is deferred to first use, so a refusal reaches the tool. Other clients exit 1. Nothing else may write the vault while the server runs. The lease goes when the server ends, or with `--shared` after each call.
 - **A file key store, not the keychain.** The vault's keys are in a file key store, as in the synth runner; the keychain is E22-T03's. The key store's folder is `--keys`, by default the vault folder's sibling `<name>.keys`. The vault refuses a key folder inside the vault folder (`under-backup`).
 - **The store key** that signs the log's genesis is a random seed kept in the key folder as `store-key` (64 hex digits, readable by its owner alone). The vault's key file seals the same seed, so a restore recovers it ([vault.md](../contracts/vault.md), reading 80). The vault's recovery public key is that of a secret drawn at the vault's creation and kept nowhere, since the screen that shows it once is [E25-T03](../../development/epics/epic-25-keys-and-signing/tickets/E25-T03-recovery-screens.md)'s: the vault writes its recovery copies ([E08-T06](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)), which open for no one. An all-zero key, which the spike gave before, is of small order and refused. Losing the key folder loses the vault.
 - **Manual capture has no setting or witness.** `capture_answer` writes no capture setting and has no witness, so every `capture_answer` record stays at the lowest grade, as the design says it must without a witness. The hook path writes the project setting ([Hooks for the Code tab](#hooks-for-the-code-tab)), which does not lift `capture_answer` records: they still have no witness. Reads expose the stored taint flag. This trial does not track downstream use of tool results as taint sources. The text is screened and redacted by the capturer as on every path.
 - **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts to it between captures. So each `capture_answer` makes its own capturer, with fresh session and turn keys, and a turn links to no previous turn. Without a logged setting the design would not link them either. The hook path keeps one capturer across calls instead.
-- **One scope, and one client per server.** Every record and query uses one fixed project scope key. The client is the desktop chat unless `--client claude-code` or `--client codex-cli` is given; recall and `get` read that client's records only, since the read scope is the client and the project (design 7, step 1), and `capture_answer` writes as it. The person's configuration names the client; the host is not asked. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
+- **One scope, and one client per server.** Every record and query uses one fixed project scope key. The client is the desktop chat unless `--client claude-code` or `--client codex-cli` is given; recall and `get` read that client's records only, since the read scope is the client and the project (design 7, step 1), and `capture_answer` writes as it. With `--shared` they read every client's ([One shared memory](#one-shared-memory)). The person's configuration names the client; the host is not asked. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
 - **No idle pass.** The server makes no checkpoint and no grade event. `verify` reports the unsigned tail.
 
 ## Build and run
@@ -260,7 +306,7 @@ Open the project in the Code tab and approve the project's server when asked. Ch
 - **The client's prompt id is the turn id.** The design's turn ids come from the client. Claude Code's hooks give `prompt_id`, which the spike takes with the `turn-id` label; with no `prompt_id`, it mints one per session and sets no label.
 - **Every prompt is the person's.** The hook input does not say whether a prompt was typed by the person or sent by the client, so every `UserPromptSubmit` is origin `person`, and `prompt-origin` is never set.
 - **The setting is written by the server.** The project setting is written at the first hook event, not by the app's per-project opt-in. In the server's one scope it also counts for `capture_answer` records written after it, which keep the lowest grade without a witness.
-- **One capturer while the server runs.** The capturer's memory lives in the server process. When the server restarts, a session's next turn does not link to its turns before the restart, and a minted turn id starts again at 1.
+- **One capturer while the server runs.** Unless `--shared` is given, the capturer's memory lives in the server process. When the server restarts, a session's next turn does not link to its turns before the restart, and a minted turn id starts again at 1.
 - **Recall per client.** The Code tab's server runs with `--client claude-code`, so recall reads the hook turns; the desktop app's server, with the default client, does not, and the Code tab's server does not read `capture_answer` records of the desktop chat.
 - **Left out.** Tool use (`PostToolUse`) and taint signals are the Claude Code plugin's, [E26-T01](../../development/epics/epic-26-capture-paths/tickets/E26-T01-claude-code-plugin.md), with taint sources at [E14-T03](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md). Session lineage (a resumed or forked session's parent) is [E14-T06](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T06-session-lineage.md), and capture gaps (`not-captured`) and the `capture-on` event are [E14-T07](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T07-capture-gaps.md). The idle timeout is not set, so a session the client never ends keeps its last turn open until its next prompt. The spool's `rejected` folder and the temporary files of a hook that stopped part-way are kept, never cleaned.
 

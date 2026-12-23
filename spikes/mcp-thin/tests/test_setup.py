@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -52,9 +53,9 @@ def tree(folder):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="pneuma setup test ")
-        self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name).resolve()
+        # A sync that a hook started may still run as the test ends.
+        self.tmp = Path(tempfile.mkdtemp(prefix="pneuma setup test ")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         # Both names hold a space, as Application Support does.
         self.home = self.tmp / "private folder"
         self.project = self.tmp / "my project"
@@ -306,6 +307,124 @@ class Records(Case):
         else:
             self.assertEqual(stat.S_IMODE(os.stat(self.home).st_mode), 0o700)
         self.assertTrue((self.home / "bin" / "NOTICE").is_file())
+
+
+class Shared(Case):
+    """One memory for several projects, clients and devices (E24-T09)."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = self.tmp / "other project"
+        self.memory = self.home / "memories" / "main"
+
+    def add(self, project, client, *more, home=None):
+        with mock.patch.object(setup, "self_check"):
+            return quiet("--home", home or self.home, "install", project, "--client", client,
+                         "--binary", BUILT, *more)
+
+    def argv(self, project, client):
+        with mock.patch.object(self, "project", project):
+            return self.written(client)
+
+    def say(self, project, client, text):
+        """A scripted chat left open at its reply, through a real shell."""
+        command, _ = self.argv(project, client)
+        for payload in setup.script(client, self.tmp, text)[:2]:
+            setup.run_hook(command, payload)
+
+    def recall(self, project, client, query):
+        with setup.Session(self.argv(project, client)[1]) as session:
+            return self.texts(session, query)
+
+    def texts(self, session, query):
+        hits = session.call("recall", query=query)["hits"]
+        return [session.call("get", record=h["record"])["parts"][0]["text"] for h in hits]
+
+    def origin(self):
+        repo = self.tmp / "a private repository"
+        subprocess.run(["git", "init", "-q", "--bare", str(repo)], check=True)
+        return repo
+
+    def test_projects_and_clients_share_one_memory_while_their_chats_are_open(self):
+        with mock.patch.object(setup, "build", return_value=BUILT):
+            code, out, err = quiet("--home", self.home, "install", self.project, "--shared")
+        self.assertEqual(code, 0, err)
+        self.assertIn("The chat may stay open", out)
+        self.assertIn(str(self.project), out.split("1. ")[1].splitlines()[0])
+        self.assertEqual(self.add(self.other, "codex", "--shared")[0], 0)
+        with setup.Session(self.argv(self.project, "claude-code")[1]) as first:
+            first.call("verify")
+            self.say(self.project, "claude-code", "The synthetic awning is purple.")
+            with setup.Session(self.argv(self.other, "codex")[1]) as second:
+                self.assertEqual(self.texts(second, "awning"), ["The synthetic awning is purple."])
+                self.say(self.other, "codex", "The synthetic funnel is yellow.")
+                self.assertEqual(self.texts(first, "funnel"), ["The synthetic funnel is yellow."])
+                self.assertTrue(second.call("verify")["report"]["passed"])
+        self.assertTrue((self.memory / "vault" / "store" / "log.db").is_file())
+
+    def test_an_update_keeps_the_shared_memory_and_another_name_is_another_memory(self):
+        self.assertEqual(self.add(self.project, "claude-code", "--shared")[0], 0)
+        before = tree(self.project)
+        self.assertEqual(self.add(self.project, "claude-code")[0], 0)
+        self.assertEqual(tree(self.project), before)
+        self.assertEqual(self.add(self.other, "claude-code", "--memory", "work")[0], 0)
+        self.say(self.project, "claude-code", "The synthetic awning is purple.")
+        self.assertEqual(self.recall(self.other, "claude-code", "awning"), [])
+        self.assertEqual(len(self.recall(self.project, "claude-code", "awning")), 1)
+        for name in ("../out", "", "A b", "x" * 33):
+            code, _, _ = self.add(self.other, "claude-code", "--memory", name, "--shared")
+            self.assertEqual(code, 1 if name else 0, name)
+
+    def test_a_shared_memory_is_erased_only_when_no_other_project_uses_it(self):
+        self.add(self.project, "claude-code", "--shared")
+        self.add(self.other, "claude-code", "--shared")
+        self.say(self.project, "claude-code", "The synthetic awning is purple.")
+        self.recall(self.other, "claude-code", "awning")
+        before = tree(self.tmp)
+        code, _, err = self.uninstall("--erase-records", "--yes")
+        self.assertEqual(code, 1)
+        self.assertIn("other project", err)
+        self.assertEqual(tree(self.tmp), before)
+        self.assertEqual(self.uninstall()[0], 0)
+        self.assertEqual(len(self.recall(self.other, "claude-code", "awning")), 1)
+        self.assertEqual(quiet("--home", self.home, "uninstall", self.other, "--erase-records", "--yes")[0], 0)
+        self.assertFalse(self.memory.exists())
+
+    def test_two_devices_share_a_memory_through_git(self):
+        repo, windows = self.origin(), self.tmp / "second device"
+        code, out, err = self.add(self.project, "claude-code", "--git", repo)
+        self.assertEqual(code, 0, err)
+        key = self.memory / "vault.share" / "key"
+        self.assertIn(str(key), out)
+        self.assertNotIn(key.read_text(encoding="utf-8").strip(), out)
+        # With no key the second device is refused, and its project is left.
+        self.assertEqual(self.add(self.other, "codex", "--git", repo, home=windows)[0], 1)
+        self.assertEqual(self.add(self.other, "codex", "--key", key, home=windows)[0], 1)
+        self.assertFalse(self.other.exists())
+        code, _, err = self.add(self.other, "codex", "--git", repo, "--key", key, home=windows)
+        self.assertEqual(code, 0, err)
+        self.say(self.project, "claude-code", "The synthetic awning is purple.")
+        for home in (self.home, windows):
+            self.assertEqual(quiet("--home", home, "sync")[0], 0)
+            self.assertIn("last sync finished", quiet("--home", home, "status")[1])
+        self.assertEqual(self.recall(self.other, "codex", "awning"), ["The synthetic awning is purple."])
+        # Erasing one device's records says what is left, and takes git's
+        # read-only files too.
+        code, out, err = self.uninstall("--erase-records", "--yes")
+        self.assertEqual(code, 0, err)
+        self.assertIn("other devices still hold their copies", out)
+        self.assertFalse(self.home.exists())
+        self.assertEqual(len(self.recall(self.other, "codex", "awning")), 1)
+
+    def test_this_projects_own_repository_is_refused(self):
+        for a, b in (("https://github.com/x/y", "git@github.com:X/y.git"),
+                     ("ssh://git@github.com/x/y.git", "https://token@github.com/x/y/")):
+            self.assertTrue(setup.same_repository(a, b), (a, b))
+        self.assertFalse(setup.same_repository("https://github.com/x/y", "https://github.com/x/y2"))
+        code, _, err = self.add(self.project, "claude-code", "--git", setup.ROOT)
+        self.assertEqual(code, 1)
+        self.assertIn("pneuma's own repository", err)
+        self.assertFalse(self.project.exists())
 
 
 class Refusals(Case):

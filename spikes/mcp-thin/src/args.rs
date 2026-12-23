@@ -1,7 +1,8 @@
 //! The command line: `--vault DIR`, required; `--keys DIR`, the key store's
 //! folder, by default the vault folder's sibling `<name>.keys`;
 //! `--client NAME`, the client the server serves, `desktop` by default or
-//! `claude-code` or `codex-cli`; and `--log LEVEL`, by default `warn`. `hook --vault DIR`
+//! `claude-code` or `codex-cli`; `--shared`, for open chats of any client to
+//! take turns with the vault; and `--log LEVEL`, by default `warn`. `hook --vault DIR`
 //! is read by [`crate::hook`].
 
 use std::ffi::OsString;
@@ -22,6 +23,9 @@ pub struct Args {
     /// The client whose read scope recall and `get` use, and whose
     /// records `capture_answer` writes.
     pub client: Client,
+    /// Whether open chats take turns with one vault, whichever client each
+    /// is in (`--shared`).
+    pub shared: bool,
 }
 
 /// The vault folder and the key store's folder, which lies outside it.
@@ -46,7 +50,7 @@ pub enum Read {
 }
 
 /// The usage line.
-pub const USAGE: &str = "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--client desktop|claude-code|codex-cli] [--log error|warn|info|debug|trace]\n       pneuma-mcp-thin hook [--client codex-cli] --vault DIR";
+pub const USAGE: &str = "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--client desktop|claude-code|codex-cli] [--shared] [--log error|warn|info|debug|trace]\n       pneuma-mcp-thin hook [--client codex-cli] --vault DIR";
 
 /// The level a name gives.
 pub fn level_of(name: &str) -> Option<Level> {
@@ -75,11 +79,16 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
     let mut keys = None;
     let mut level = Level::WARN;
     let mut client = None;
+    let mut shared = false;
     let mut it = args.into_iter();
     while let Some(arg) = it.next() {
         let flag = arg.to_string_lossy().into_owned();
         if flag == "--help" || flag == "-h" {
             return Read::Help;
+        }
+        if flag == "--shared" {
+            shared = true;
+            continue;
         }
         let Some(value) = it.next() else {
             return Read::Usage(format!("{flag} needs a value"));
@@ -111,6 +120,7 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
         paths: Paths { vault, keys },
         level,
         client: client.unwrap_or(CLIENT),
+        shared,
     })
 }
 
@@ -161,6 +171,11 @@ mod tests {
             panic!("not run");
         };
         assert_eq!(a.client, Client::ClaudeCode);
+        assert!(!a.shared);
+        let Read::Run(a) = of(&["--shared", "--vault", "/v"]) else {
+            panic!("not run");
+        };
+        assert!(a.shared);
         for bad in [
             &["--vault", "/v", "--client", "cursor"][..],
             &[

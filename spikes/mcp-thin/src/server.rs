@@ -17,7 +17,7 @@ use tokio::sync::oneshot;
 use pneuma_capture::Client;
 
 use crate::args::Paths;
-use crate::held::{Call, Held, Outcome, Refusal};
+use crate::held::{fresh_key, Call, Held, Outcome, Refusal, IN_USE};
 
 /// What the model is told when the server starts as the desktop chat's.
 pub const INSTRUCTIONS: &str = "pneuma keeps a person's chats as records with grades. Call capture_answer once with each answer you give and this chat's session id: it is written at once, at the grade its evidence gives it. recall searches the records by their words and abstains, with reasons, when none qualifies; get reads one record by id; verify checks the whole vault. Every code is a decimal string. A tool that refuses says why in why_not.";
@@ -34,7 +34,18 @@ pub struct Job {
 
 /// Start the serial vault worker. The trial defers opening until a tool
 /// runs, so discovery alone cannot contend for the writer lease.
-pub fn start(paths: Paths, client: Client) -> Result<(mpsc::Sender<Job>, JoinHandle<()>), Refusal> {
+///
+/// With `shared`, the worker opens the vault for each call, waiting its turn,
+/// and closes it after, so every open chat can use one vault.
+pub fn start(
+    paths: Paths,
+    client: Client,
+    shared: bool,
+) -> Result<(mpsc::Sender<Job>, JoinHandle<()>), Refusal> {
+    let session = fresh_key()?;
+    if shared {
+        crate::share::watch(paths.vault.clone());
+    }
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), Refusal>>();
     let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
     let worker = thread::Builder::new()
@@ -42,10 +53,10 @@ pub fn start(paths: Paths, client: Client) -> Result<(mpsc::Sender<Job>, JoinHan
         .spawn(move || {
             // Desktop discovery may launch several short-lived probes.
             // Let them list tools without taking the one writer's lease.
-            let mut vault = if client == Client::CodexCli {
+            let mut vault = if shared || client == Client::CodexCli {
                 None
             } else {
-                match Held::open(&paths, client) {
+                match Held::open(&paths, client, session.clone()) {
                     Ok(held) => Some(held),
                     Err(e) => {
                         let _ = ready_tx.send(Err(e));
@@ -57,15 +68,25 @@ pub fn start(paths: Paths, client: Client) -> Result<(mpsc::Sender<Job>, JoinHan
             for job in jobs_rx {
                 let held = match vault.as_mut() {
                     Some(held) => held,
-                    None => match Held::open(&paths, client) {
-                        Ok(held) => vault.insert(held),
-                        Err(e) => {
-                            let _ = job
-                                .answer
-                                .send(Outcome::refused("The vault did not open.", &[&e.code]));
-                            continue;
+                    None => {
+                        let opened = if shared {
+                            Held::open_shared(&paths, client, session.clone())
+                        } else {
+                            Held::open(&paths, client, session.clone())
+                        };
+                        match opened {
+                            Ok(held) => vault.insert(held),
+                            Err(e) => {
+                                let why = if e.is_locked() {
+                                    IN_USE
+                                } else {
+                                    "The vault did not open."
+                                };
+                                let _ = job.answer.send(Outcome::refused(why, &[&e.code]));
+                                continue;
+                            }
                         }
-                    },
+                    }
                 };
                 let kind = match &job.call {
                     Call::Capture { .. } => "capture_answer",
@@ -78,6 +99,10 @@ pub fn start(paths: Paths, client: Client) -> Result<(mpsc::Sender<Job>, JoinHan
                 };
                 let out = held.run(job.call);
                 tracing::info!(tool = kind, refused = out.refused, "call");
+                if shared {
+                    // The next chat's turn, before this one has its answer.
+                    vault = None;
+                }
                 let _ = job.answer.send(out);
             }
         })
