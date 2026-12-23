@@ -4,6 +4,17 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-24
 
+### Merge on the Linux and Windows jobs when no macOS runner comes, for now
+
+On pull requests 62 to 66 and 68 GitHub had no macOS runner to give: the `macos` job was cancelled with no step run, and each run was marked failed though every other job had passed. Told that pull request 68 was waiting on that job alone, the owner said: "with this issue with mac lack of runner, happy we leverage windows or linux for now".
+
+- **What it means.** A pull request the owner has said to merge is merged on its Linux and Windows jobs when no macOS runner takes the `macos` job. The merge commit says that the job did not run. Pull request 68 was merged so.
+- **What it does not cover.** A `macos` job that ran and failed is a failure like any other.
+- **Tickets.** A record's check reads the conclusion of each job the record cites, not the run's ([ticket records](../development/ticket-records.md)). So a ticket whose record cites no `macos` job can be pinned to a run in which only that job was cancelled, and one that cites the `macos` job, or a test in its report, still needs a run in which it passed.
+- **Tried, and not kept.** The owner first asked for the `macos` job to be made unable to fail a run, and it was given `continue-on-error: true`, as the `stable` job has ([pull request 69](https://github.com/Berigny/pneuma/pull/69), closed unmerged). That pull request's own run, [51449755858](https://github.com/Berigny/pneuma/actions/runs/51449755858), met the case: no runner took the job, it was cancelled after 15 minutes with no step run, every other job passed, and the run was still marked failed. The line covers a job that runs and fails, not one GitHub cancels for want of a runner, so it would have given up a run's failure on a real macOS test failure for nothing. Shown that, the owner chose: "Record decision only". The workflow is unchanged, and a run still shows as failed when no macOS runner comes.
+- **Not taken up.** Moving the `macos` job to a workflow of its own would let the main run conclude without it; the workflow rules, the test report, the record check and the CI contract all take the job to be part of the main run. Nor were GitHub's Intel macOS runners tried.
+- **For now.** The owner's words. No date is set.
+
 ### Five answers on the third audit's work
 
 With eleven tickets of epics 54 to 57 built and open as pull requests 62 to 65, the owner was asked five questions and answered: "1. Merge, 2. Build, 3. 256. 4. Install 5. Yes". Each question, and how its answer is read:
