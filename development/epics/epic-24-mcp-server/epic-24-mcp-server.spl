@@ -20,7 +20,7 @@
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-21")
+  (updated "2026-12-23")
   (author "pneuma maintainers")
   (spec "development/epics/epic-24-mcp-server/epic-24.contract.yaml"))
 
@@ -55,6 +55,19 @@
 (normally r-assign-desktop-memory-engineer
   (and ready-desktop-memory agent-engineer-available)
   assign-to-desktop-memory-engineer)
+
+; One-command setup for the trial, after E24-T06 and outside the production
+; server handoff. The owner asked for it on 2026-12-23.
+(given task-trial-setup)
+(meta task-trial-setup
+  (description "E24-T08 One command to set up the trial on a Mac or on Windows")
+  (acceptance "One command builds the thin trial, connects it to one project for Claude Code or Codex on macOS or Windows, and checks itself with a scripted chat. Uninstalling removes only its own entries and keeps the records unless asked."))
+(normally r-ready-trial-setup
+  (and task-trial-setup completed-code-tab-hooks)
+  ready-trial-setup)
+(normally r-assign-trial-setup-engineer
+  (and ready-trial-setup agent-engineer-available)
+  assign-to-trial-setup-engineer)
 
 (given task-mcp-crate-setup)
 (meta task-mcp-crate-setup
