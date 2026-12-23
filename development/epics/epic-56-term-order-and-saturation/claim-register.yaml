@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-56-01
+    epic: PNEUMA-EPIC-56
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A candidate order maps a term to a prime, uses a float or a seed, passes its stated limit, depends on the order records or terms arrive in, or an extension inside a window moves a record between existing branches."
+        mitigating_ticket: E56-T99
+    spl_overturn_rule: d-order-breaks-its-limits
+    tickets: [E56-T01, E56-T02, E56-T03, E56-T99]

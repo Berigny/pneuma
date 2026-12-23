@@ -11,6 +11,11 @@ From the [second audit](roadmap.md#0-priority-work-from-the-second-audit), plann
 1. Take [E48-T01](epics/epic-48-compact-index/tickets/E48-T01-record-handles.md) for index memory, which E09-T03 now waits for, and [E47-T01](epics/epic-47-assistant-eval/tickets/E47-T01-synthetic-person.md) for the eval, on separate branches.
 2. Put the decision tickets [E49-T01](epics/epic-49-capture-card-reliability/tickets/E49-T01-fold-decision.md), [E50-T01](epics/epic-50-browser-capture/tickets/E50-T01-extension-decision.md), [E51-T01](epics/epic-51-first-users-sooner/tickets/E51-T01-trial-decision.md), [E51-T05](epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md) and [E53-T01](epics/epic-53-durable-across-years/tickets/E53-T01-durability-decision.md) to the owner.
 
+From the [third audit](roadmap.md#0b-work-from-the-third-audit), planned on 2026-12-23, after the items above:
+
+1. Take [E54-T01](epics/epic-54-snapshot-in-pieces/tickets/E54-T01-snapshot-parts.md) to measure the snapshot, and [E55-T01](epics/epic-55-place-paths/tickets/E55-T01-path-order.md), [E55-T02](epics/epic-55-place-paths/tickets/E55-T02-steps-between.md) and [E55-T03](epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md) in `pneuma-depth` and the codes spike. The three tickets of [Epic 56](epics/epic-56-term-order-and-saturation/README.md) are reference code for E46-T03.
+2. Put the decision tickets [E54-T02](epics/epic-54-snapshot-in-pieces/tickets/E54-T02-snapshot-format-decision.md), [E55-T04](epics/epic-55-place-paths/tickets/E55-T04-near-decision.md) and [E57-T01](epics/epic-57-borrowed-patterns/tickets/E57-T01-patterns-decision.md) to the owner.
+
 ## Next work
 
 1. Use separate branches for [E09-T07](epics/epic-09-scale-and-gate-c/tickets/E09-T07-indexed-verification.md) verification, [E09-T08](epics/epic-09-scale-and-gate-c/tickets/E09-T08-capture-contention.md) contention and [E09-T09](epics/epic-09-scale-and-gate-c/tickets/E09-T09-snapshot-load.md) thin snapshot load. Combine the changes for [E09-T03](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) and compare with the [post-fold measurements](epics/epic-09-scale-and-gate-c/findings/04-after-the-fold.md). Keep reporting missing measures as missing.

@@ -29,6 +29,31 @@ A second audit, received on 2026-12-21, proposes how to clear Gate C and capture
 | 6, timestamps and sync | [Epic 53](epics/epic-53-durable-across-years/README.md), decision first. E39 and E38 keep their place unless it changes them. |
 | 7 and 8, the eval | [Epic 47](epics/epic-47-assistant-eval/README.md), from the [proposal](../docs/proposed-assistant-eval.md). Its tickets replace the audit's sketch of an Epic 47. The audit's prototype results are not reproduced. A model-answer stage runs by hand only. |
 
+## 0b. Work from the third audit
+
+A third audit, received on 2026-12-23, reviews how the design's prime and path arithmetic is used and compares pneuma with another open-source tool. Its text is not in the repository: it uses internal terms that the scan refuses. Its arithmetic was recomputed on 2026-12-23 and holds. Its savings and timings are modelled, several against an index layout this repository does not have, so the epics below measure before they build. None of its orders, limits, formats or rule changes is an owner decision, and none of this work displaces P1 to P4 above.
+
+| Order | Work and dependencies | Why |
+|---|---|---|
+| A | [E54-T01](epics/epic-54-snapshot-in-pieces/tickets/E54-T01-snapshot-parts.md), [E55-T01](epics/epic-55-place-paths/tickets/E55-T01-path-order.md), [E55-T02](epics/epic-55-place-paths/tickets/E55-T02-steps-between.md), [E55-T03](epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md) and [Epic 56](epics/epic-56-term-order-and-saturation/README.md) can start now. | Each measures, adds a pure function with its tests, or is reference code over synthetic records. None changes a result. |
+| B | The owner takes [E54-T02](epics/epic-54-snapshot-in-pieces/tickets/E54-T02-snapshot-format-decision.md), [E55-T04](epics/epic-55-place-paths/tickets/E55-T04-near-decision.md) and [E57-T01](epics/epic-57-borrowed-patterns/tickets/E57-T01-patterns-decision.md). | A new sealed snapshot format, a change to recall's order and anything taken from another tool's ideas are the owner's. |
+| C | [E54-T03](epics/epic-54-snapshot-in-pieces/tickets/E54-T03-compact-body.md) and [E54-T04](epics/epic-54-snapshot-in-pieces/tickets/E54-T04-sealed-pieces.md) after their decision. The [Epic 57](epics/epic-57-borrowed-patterns/README.md) spikes after theirs. | A load's peak, 427 MB against a 512 MB limit, is the bottleneck the audit names that a run here confirms. |
+| D | [E55-T05](epics/epic-55-place-paths/tickets/E55-T05-filter-and-order.md) and [E55-T06](epics/epic-55-place-paths/tickets/E55-T06-spread-notice.md) after their decision and E15's handoff. | `place` and `near` arrive with recall in full. |
+
+| Audit section | Disposition |
+|---|---|
+| 1, where the arithmetic is used | Matches the code: `pneuma-depth` alone works on paths, and record codes are used for divisibility and verification. The design keeps its section 2 names and shipped text its plain ones. No action. |
+| 2, another tool's patterns | [Epic 57](epics/epic-57-borrowed-patterns/README.md), decision first, written afresh from public descriptions. The audit reports that tool's licence as AGPL-3.0; the decision ticket confirms it. Its way of resolving conflicts is not adopted: the rule engine keeps reporting an unresolved conflict as undecided. Caching by content hash and a flat layout are already Epic 48's and E09-T07's direction. |
+| 3, three limits | [E55-T03](epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md) records them with tests. Recomputed here: reducing the 11 exact grade products modulo 29^4 reverses 26 of their 55 pairs. The audit's table of block pairs is recomputed by the ticket. A line for AGENTS.md is the owner's, in E55-T04. |
+| 4.1, a place and all under it as one range | [E55-T01](epics/epic-55-place-paths/tickets/E55-T01-path-order.md) and [E55-T05](epics/epic-55-place-paths/tickets/E55-T05-filter-and-order.md). All 12,831,156 pairs agree with the slot-by-slot answer. The saving of 18 to 54 times is against per-place rows of prime factors that `ExactIndex` does not hold, and nothing filters by place until E15-T01. |
+| 4.1, a smaller snapshot opened in pieces | [Epic 54](epics/epic-54-snapshot-in-pieces/README.md). The 10 MB snapshot, 97 ms load and 42 times smaller peak are modelled. Measured here: a 199.9 MB snapshot and 427 MB added at a load's peak. Index memory, 95.3 MB, is already within Gate C. |
+| 4.2, steps between two places | [E55-T02](epics/epic-55-place-paths/tickets/E55-T02-steps-between.md), then the owner's decision before recall's order changes. Recomputed: of 237,627 pairs in one block at shared depth 1, 26 are 1 step apart and 219,700 are 4. |
+| 4.3, saturation at each level | [E56-T03](epics/epic-56-term-order-and-saturation/tickets/E56-T03-level-counts.md), as reference code. A kind already has a mark of its own, so the ticket says what level counts add. The audit's further measures are optional there. |
+| 4.4, the order of terms and a window rule | [E56-T01](epics/epic-56-term-order-and-saturation/tickets/E56-T01-bounded-orders.md) and [E56-T02](epics/epic-56-term-order-and-saturation/tickets/E56-T02-window-rule.md), as inputs to E46-T03, which already compares frequency and co-occurrence orders, and E30-T06. The audit's corpus and the score's formula did not arrive with its text, so its purity and moved-record figures are rerun here. |
+| 4.5, how far apart an inferred list's places lie | [E55-T06](epics/epic-55-place-paths/tickets/E55-T06-spread-notice.md), a notice only. Its four bands are tried on the eval's queries before any is named. |
+| 5, code sketches and vectors | A guide only. Each ticket writes the Python reference first and its own vectors. The path and step vectors were recomputed and are adopted. The fingerprint's vector cannot be reproduced: its word sets are not given. |
+| 6, phases | The order above. Its first phase assumed a category index that does not exist yet, so E54-T01 measures first. |
+
 ## 1. Establish rigour
 
 | Order | Work and dependencies | Evidence required to move on |

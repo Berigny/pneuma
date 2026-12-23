@@ -18,6 +18,17 @@ Planned on 2026-12-21. See the roadmap's [section 0](../roadmap.md#0-priority-wo
 | [52 · Lasting facts for a long-lived assistant](epic-52-lasting-facts/README.md) | E47-T03's findings and the owner's decision. | Each prototype tested and measured by Epic 47, with the owner's decision on which move to the product. |
 | [53 · Durability across years and devices](epic-53-durable-across-years/README.md) | The owner's decision. | A recorded decision on an external timestamp service and on sync before accounts, from offline-verified spikes. |
 
+## Work from the third audit
+
+Planned on 2026-12-23. See the roadmap's [section 0b](../roadmap.md#0b-work-from-the-third-audit) for the order and the audit's disposition. Decision tickets need the owner.
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [54 · A smaller index snapshot, opened in pieces](epic-54-snapshot-in-pieces/README.md) | E54-T01 now. The format needs the owner's decision. | A load's peak and time at 50,000 records within the decided limits, with recall byte-equal and a wrong piece refused. |
+| [55 · Place paths in order and a finer near](epic-55-place-paths/README.md) | E55-T01 to T03 now. The prototypes need the owner's decision and E15. | Every pair of a place and a path agrees with the slot-by-slot answer, and the finer order is compared on and off for the owner. |
+| [56 · A stable order of terms and finer saturation counts](epic-56-term-order-and-saturation/README.md) | Now, as reference code. Hands to E46-T03 and E30-T06. | Two bounded candidate orders, a window rule that moves no branch and level counts, each rerunnable. |
+| [57 · Patterns from a comparable tool](epic-57-borrowed-patterns/README.md) | The owner's decision. | A recorded decision on each pattern, with figures from each approved spike and nothing copied. |
+
 ## Restore scale and check evidence
 
 | Epic | Entry | Exit check |

@@ -1,0 +1,30 @@
+contract_id: epic-54-snapshot-in-pieces
+version: 0.1.0
+epic: PNEUMA-EPIC-54
+name: "A smaller index snapshot, opened in pieces"
+scope: "Cut the memory that loading the exact index's snapshot adds at its peak, with a smaller snapshot that is sealed and opened in pieces, without changing what recall returns or any record format."
+goals:
+  - "The scale job at 50,000 records reports the snapshot's size and a load's peak and time against the limits of E54-T02, recall's hits, order, explanations and abstentions are byte-equal to the present index on the same vault, and a snapshot in the old format or with a damaged piece is rebuilt, never read as good."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/contracts/vault.md"
+entry_requirements:
+  - "E54-T01 has no dependency inside or outside this plan."
+  - "E54-T02 requires E54-T01."
+  - "E54-T03 requires E54-T02."
+  - "E54-T04 requires E54-T03."
+  - "E54-T99 requires E54-T01, E54-T02, E54-T03, E54-T04."
+rules:
+  - RULE-54-01: "A report run with the scale job breaks the 50,000-record snapshot's bytes into record lines, term ids and the record ids of its posting rows, and a load's peak into the buffers held at once, on Linux, with the figures in a findings file."
+  - RULE-54-02: "The owner's decision says whether the index's sealed snapshot gets a new format read in pieces, what happens to a snapshot in the old format, and the limit for the memory a load may add."
+  - RULE-54-03: "Under a new format id the snapshot holds each record id once and each posting row as packed handles. The Python reference writes the same bytes, a snapshot in the old format is rebuilt and never misread, and recall's hits, order, explanations and abstentions are byte-equal to the present index on the same vault."
+  - RULE-54-04: "The snapshot is sealed in pieces of one fixed size with the vault's own cipher, each bound to its position, to the last piece and to the snapshot's header, so a missing, moved, repeated, swapped or cut-off piece is refused and the index rebuilds. The way pieces are chained is a published one, with vectors the Python reference and Rust both produce."
+  - RULE-54-04-PEAK: "A load holds a stated number of pieces at once, in safe Rust. The scale job at 50,000 records reports the peak added and the load's time within the limits of E54-T02, and the open-time checks of E09-T09 are unchanged."
+  - RULE-54-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A new layout or sealing alters a hit, its order, an explanation or an abstention, an old, cut-off or reordered snapshot is read as good, or a figure comes from a run smaller than 50,000 records."
+handoff: "Give E15-T01 the snapshot path for the full exact index, and E47-T04 the load figures its review of the limit needs."

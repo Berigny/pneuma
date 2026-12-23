@@ -1,0 +1,82 @@
+; PNEUMA-EPIC-56
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-56-01-reviewed.
+; Assert order-breaks-its-limits on a demonstrated failure. Record claim-56-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-56")
+  (title "A stable order of terms and finer saturation counts")
+  (description "Give the category experiments two bounded candidate orders of terms, a rule for terms first seen inside a measuring window that moves no existing branch, and saturation counts at each level of a place, as reference code and synthetic runs only.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-23")
+  (updated "2026-12-23")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-56-term-order-and-saturation/epic-56.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-56-01-reviewed agent-reviewer-available (not claim-56-01-reviewed))
+(normally r-pending-order-breaks-its-limits agent-reviewer-available (not order-breaks-its-limits))
+(normally r-pending-claim-56-01-remediation-verified agent-reviewer-available (not claim-56-01-remediation-verified))
+
+(given no-deps-bounded-orders)
+(given task-bounded-orders)
+(meta task-bounded-orders
+  (description "E56-T01 Write two bounded candidate orders of terms")
+  (acceptance "The Python reference gives two named candidate orders in whole numbers only: fewest records first among eligible terms, and a co-occurrence score over at most 128 terms and 16 terms of each record, compared by cross-multiplying. Each states its limit and what happens past it, ends its ties with the term id, maps no term to a prime, gives the same order under 20 shuffles of records and terms, and stays linear in the record count from 500 to 50,000 synthetic records."))
+(normally r-ready-bounded-orders
+  (and task-bounded-orders no-deps-bounded-orders)
+  ready-bounded-orders)
+(normally r-assign-bounded-orders-engineer
+  (and ready-bounded-orders agent-engineer-available)
+  assign-to-bounded-orders-engineer)
+
+(given task-window-rule)
+(meta task-window-rule
+  (description "E56-T02 Put terms first seen inside a window after every ranked term")
+  (acceptance "A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives."))
+(normally r-ready-window-rule
+  (and task-window-rule completed-bounded-orders)
+  ready-window-rule)
+(normally r-assign-window-rule-engineer
+  (and ready-window-rule agent-engineer-available)
+  assign-to-window-rule-engineer)
+
+(given no-deps-level-counts)
+(given task-level-counts)
+(meta task-level-counts
+  (description "E56-T03 Count saturation at each level of a place")
+  (acceptance "For each gained record the counts of gained and of adding nothing rise at its place and at each place above it, at most three additions. The reference reports each child's share of its parent's count as exact fractions that add back to the parent's, on a synthetic run with one child at 9 in 10 and its siblings near 3 in 10, and says what this shows that each open category's own mark does not."))
+(normally r-ready-level-counts
+  (and task-level-counts no-deps-level-counts)
+  ready-level-counts)
+(normally r-assign-level-counts-engineer
+  (and ready-level-counts agent-engineer-available)
+  assign-to-level-counts-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E56-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-bounded-orders completed-window-rule completed-level-counts)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-bounded-orders completed-window-rule completed-level-counts completed-finalise contract-rules-hold review-evidence-recorded claim-56-01-cleared)
+  epic-56-closure-ready)
+(normally r-claim-56-01-reviewed (and claim-56-01-reviewed) claim-56-01-cleared)
+(normally d-order-breaks-its-limits (and order-breaks-its-limits) (not claim-56-01-cleared))
+(meta d-order-breaks-its-limits
+  (description "A candidate order maps a term to a prime, uses a float or a seed, passes its stated limit, depends on the order records or terms arrive in, or an extension inside a window moves a record between existing branches.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-56-01-remediated
+  (and claim-56-01-reviewed claim-56-01-remediation-verified)
+  claim-56-01-cleared)
+(prefer d-order-breaks-its-limits r-claim-56-01-reviewed)
+(prefer r-claim-56-01-remediated d-order-breaks-its-limits)

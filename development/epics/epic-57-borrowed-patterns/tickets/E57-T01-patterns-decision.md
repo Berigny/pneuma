@@ -1,0 +1,47 @@
+# E57-T01 · Decide which borrowed patterns to try
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:patterns-decision"
+context = "epic-57"
+goal = "Third audit section 2. Decide which patterns from the other tool to try, and on what terms."
+path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
+
+[[claim]]
+id = "rule-57-01"
+says = "The owner's decision says which of the three patterns to try and whether a build may leave the similarity model out, that nothing is copied from or linked to the other tool, whose licence the ticket confirms first, and that the rule engine keeps reporting an unresolved conflict as undecided."
+artifacts = [
+  { path = "docs/decisions.md" }
+]
+```
+
+## Summary
+
+**Role** reviewer. **Depends on** none.
+
+**Origin** Third audit section 2. Read the [contract](../epic-57.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
+
+## Tasks
+
+1. Confirm the other tool's licence from its own repository. Whatever it is, work from public descriptions only and read none of its source.
+2. Put the three patterns and the fourth question to the owner, with what each would touch: E21's comparison, a tool result or the viewer, and the engine's checks.
+3. Record the decision and assert `borrowed-patterns-approved` once it is in `docs/decisions.md`.
+
+## Acceptance criteria
+
+- [ ] RULE-57-01. The owner's decision says which of the three patterns to try and whether a build may leave the similarity model out, that nothing is copied from or linked to the other tool, whose licence the ticket confirms first, and that the rule engine keeps reporting an unresolved conflict as undecided.
+
+## Verification
+
+```sh
+hence query explain ready-patterns-decision development/epics/epic-57-borrowed-patterns/epic-57-borrowed-patterns.spl
+hence task assert '(given borrowed-patterns-approved)' development/epics/epic-57-borrowed-patterns/epic-57-borrowed-patterns.spl --agent reviewer --task patterns-decision
+```
+
+Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before putting the question. Record the owner's words in `docs/decisions.md` and pin this record at the commit that adds them. A decision is not evidence that anything works: the tickets it unblocks carry that.
+
+## Result
+
+Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
