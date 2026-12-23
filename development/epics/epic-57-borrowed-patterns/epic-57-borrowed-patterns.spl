@@ -91,3 +91,7 @@
   claim-57-01-cleared)
 (prefer d-borrowed-code-or-evidence r-claim-57-01-reviewed)
 (prefer r-claim-57-01-remediated d-borrowed-code-or-evidence)
+
+(claims agent:reviewer
+  :at "2026-12-23T12:27:35Z"
+  (given borrowed-patterns-approved))

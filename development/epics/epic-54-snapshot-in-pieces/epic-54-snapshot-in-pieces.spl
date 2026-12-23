@@ -91,3 +91,7 @@
   claim-54-01-cleared)
 (prefer d-snapshot-read-wrongly r-claim-54-01-reviewed)
 (prefer r-claim-54-01-remediated d-snapshot-read-wrongly)
+
+(claims agent:reviewer
+  :at "2026-12-23T12:27:35Z"
+  (given snapshot-format-approved))

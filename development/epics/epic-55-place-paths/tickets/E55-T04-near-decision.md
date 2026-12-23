@@ -45,3 +45,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Decided in part, not closed (2026-12-23).** The owner said to go ahead with the new epics ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). It is read as: the finer order and the spread notice may be tried behind a switch once recall in full arrives. `finer-near-approved` is asserted. The line for AGENTS.md is not decided and waits for E55-T03's draft. The answer came before E55-T01 to T03 closed. The record is pinned once a CI run passes at the commit that adds the decision.

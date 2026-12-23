@@ -4,6 +4,14 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-23
 
+### The third audit's epics go ahead
+
+Shown the four epics planned from the third audit ([roadmap](../development/roadmap.md#0b-work-from-the-third-audit)) and the three decisions they wait on, the owner answered: "Please just go ahead and implement all those new epics". The answer is read as follows, and the owner may correct any of it:
+
+- **The index's snapshot** ([E54-T02](../development/epics/epic-54-snapshot-in-pieces/tickets/E54-T02-snapshot-format-decision.md)). It gets a compact body and a sealed form read in pieces, each under a new format id. A snapshot in the old format is stale: the index rebuilds from the log and nothing reads the old file as good. The idempotency map and the other derived stores keep `pneuma-snapshot/0`. The limit on what a load may add stays at 512 MB (2026-12-22) until the scale job reports the new format's figures, and a lower limit is then the owner's to set. The answer came before E54-T01's figures. They are still measured first, and a figure that shows the format would not help comes back to the owner before it is built.
+- **A finer `near` and the spread notice** ([E55-T04](../development/epics/epic-55-place-paths/tickets/E55-T04-near-decision.md)). Both may be tried behind a switch, outside the shipped order, once recall in full arrives. Shipping either still needs the comparison and a new recall version. Not decided: whether AGENTS.md gains a line for the limits of E55-T03. The ticket drafts it and the file stays as it is.
+- **Patterns from another tool** ([E57-T01](../development/epics/epic-57-borrowed-patterns/tickets/E57-T01-patterns-decision.md)). All three may be tried as spikes: the fingerprint of term ids, what a record still needs for its next grade, and a formal second check of the rule engine. Nothing is copied from or linked to that tool, and none of its source is read. Its own pages, read on 2026-12-23, give AGPL-3.0 for the tool and LGPL-3.0-or-later for its rule engine; its repository pages could not be read. The rule engine keeps reporting an unresolved conflict as undecided. Not decided: whether a build may leave the similarity model out. The design ships it inside the app until the owner says otherwise.
+
 ### The trial may share one memory across chats and devices
 
 Asked whether one memory could serve every chat, the owner answered: "We can use a git repo as an option to use across devices; can you try that and fix lock (as optional too)". [E24-T09](../development/epics/epic-24-mcp-server/tickets/E24-T09-shared-memory.md) builds both as options of the [thin trial](spikes/mcp-thin.md#one-shared-memory). The answer is read as follows, and the owner may correct any of it:

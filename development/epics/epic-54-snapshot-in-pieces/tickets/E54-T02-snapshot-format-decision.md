@@ -44,3 +44,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Decided, not closed (2026-12-23).** The owner said to go ahead with the new epics ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). It is read as: a compact body sealed in pieces under new format ids, an old snapshot rebuilt, and the 512 MB limit kept until the new format's figures are in. `snapshot-format-approved` is asserted. The answer came before E54-T01's figures, which this ticket was to put to the owner; they are still measured before anything is built. The record is pinned once a CI run passes at the commit that adds the decision.

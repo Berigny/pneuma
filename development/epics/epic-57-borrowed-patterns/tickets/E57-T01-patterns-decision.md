@@ -45,3 +45,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Decided in part, not closed (2026-12-23).** The owner said to go ahead with the new epics ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). It is read as: all three patterns may be tried as spikes, written afresh. `borrowed-patterns-approved` is asserted. The other tool's own pages give AGPL-3.0 for the tool and LGPL-3.0-or-later for its rule engine, read on 2026-12-23; its repository pages could not be read, so the licence files themselves are unconfirmed. Whether a build may leave the similarity model out is not decided. The record is pinned once a CI run passes at the commit that adds the decision.

@@ -116,3 +116,7 @@
   claim-55-01-cleared)
 (prefer d-shipped-order-changed r-claim-55-01-reviewed)
 (prefer r-claim-55-01-remediated d-shipped-order-changed)
+
+(claims agent:reviewer
+  :at "2026-12-23T12:27:35Z"
+  (given finer-near-approved))
