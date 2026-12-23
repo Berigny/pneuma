@@ -1,0 +1,73 @@
+[package]
+name = "pneuma-lasting-facts"
+description = "Epic 52's prototypes for a long-lived assistant, outside the shipped rules: E52-T08's prompt pairs, a candidate index that also finds the person's own prompts and returns each with its reply. A spike, outside the workspace (spikes/lasting-facts/README.md)."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+
+# Its own workspace, so the repository's workspace neither builds it nor
+# takes it as a member. Its lock file is its own and committed, so --locked
+# holds; it was started from the assistant eval's lock, so the crates they
+# share are at the same versions.
+[workspace]
+
+[dependencies]
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-grade = { path = "../../crates/pneuma-grade" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-state = { path = "../../crates/pneuma-state" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+
+# The tests write each case through the capturer into a vault in a
+# throwaway folder, on synthetic text only.
+[dev-dependencies]
+pneuma-capture = { path = "../../crates/pneuma-capture" }
+pneuma-log = { path = "../../crates/pneuma-log" }
+pneuma-place = { path = "../../crates/pneuma-place" }
+pneuma-store = { path = "../../crates/pneuma-store" }
+tempfile = "3"
+
+# The workspace's lint floor, repeated: a crate outside the workspace cannot
+# inherit it (foundation 4.2).
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+
+# As in the workspace and the assistant eval: the coordinate arithmetic,
+# SHA-256, the store's signatures and the blob cipher dominate each write in
+# an unoptimised build.
+[profile.dev.package.pneuma-coordinate]
+opt-level = 3
+
+[profile.dev.package.pneuma-evidence]
+opt-level = 3
+
+[profile.dev.package.pneuma-vault]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.crypto-common]
+opt-level = 3

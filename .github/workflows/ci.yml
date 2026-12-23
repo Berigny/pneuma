@@ -265,6 +265,11 @@ jobs:
       # runs here (spikes/assistant-eval/README.md, "The harness").
       - name: The eval harness's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test harness
+      # E52-T08: prompts returned with their replies, a prototype outside the
+      # shipped rules. Each case goes through the capturer into a vault in a
+      # throwaway folder, on synthetic text (spikes/lasting-facts/README.md).
+      - name: The prompt-pairs prototype's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test prompt_pairs
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.
