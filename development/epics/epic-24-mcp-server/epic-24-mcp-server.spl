@@ -57,13 +57,14 @@
   assign-to-desktop-memory-engineer)
 
 ; One-command setup for the trial, after E24-T06 and outside the production
-; server handoff. The owner asked for it on 2026-12-23.
+; server handoff. The owner asked for it on 2026-12-23, recorded as its selection.
+(normally r-pending-stretch-trial-setup-selected agent-reviewer-available (not stretch-trial-setup-selected))
 (given task-trial-setup)
 (meta task-trial-setup
   (description "E24-T08 One command to set up the trial on a Mac or on Windows")
   (acceptance "One command builds the thin trial, connects it to one project for Claude Code or Codex on macOS or Windows, and checks itself with a scripted chat. Uninstalling removes only its own entries and keeps the records unless asked."))
 (normally r-ready-trial-setup
-  (and task-trial-setup completed-code-tab-hooks)
+  (and task-trial-setup completed-code-tab-hooks stretch-trial-setup-selected)
   ready-trial-setup)
 (normally r-assign-trial-setup-engineer
   (and ready-trial-setup agent-engineer-available)
@@ -179,3 +180,7 @@
 (claims agent:engineer
   :at "2026-12-15T21:08:12Z"
   (given completed-code-tab-hooks))
+
+(claims agent:reviewer
+  :at "2026-12-23T07:44:28Z"
+  (given stretch-trial-setup-selected))

@@ -2,6 +2,45 @@
 
 [E24-T05](../../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md): a thin MCP server over the vault as it stands today, so the owner can try pneuma from the Claude desktop app before [Epic 24](../../development/epics/epic-24-mcp-server/README.md)'s server. The owner chose to run it early, alongside the foundation ([decisions, 2026-12-15](../decisions.md#2026-12-15)). [E24-T06](../../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md) adds hook capture for the Claude Code tab, so a person's Code tab turns are captured and come back from `recall` ([decisions, 2026-12-16](../decisions.md#2026-12-16); [Hooks for the Code tab](#hooks-for-the-code-tab)). It calls the workspace's library crates and adds no decision logic. Where it departs from the design, it says so below.
 
+## One-command setup
+
+[E24-T08](../../development/epics/epic-24-mcp-server/tickets/E24-T08-trial-setup.md). `spikes/mcp-thin/setup.py` builds the trial, connects it to one project and removes it again, on a Mac or on Windows. Use a throwaway project, and chat with scripted or trial text only. It needs Python 3.9 or later and [Rust](https://rustup.rs), and on Windows the Visual Studio C++ build tools. Run it from the repository root.
+
+For Claude Code on a Mac:
+
+```sh
+python3 spikes/mcp-thin/setup.py install ~/pneuma-demo
+```
+
+For Codex on Windows, in PowerShell:
+
+```powershell
+python spikes/mcp-thin/setup.py install $HOME\pneuma-demo --client codex
+```
+
+Either client works on either system: `--client` is `claude-code`, the default, or `codex`. Claude Code on Windows has not been tried in a live chat. The command prints what to do next in the client, which asks for its own approvals: Claude Code for the project's server, Codex for the folder, the three hooks and each tool. The setup never answers those for the person.
+
+| Step | What it does |
+|---|---|
+| Build | The locked release, copied under its hash into a private folder, with the notice and licence |
+| Check | A scripted chat captured through the hook command and recalled in a second session, in a throwaway vault. If it fails, the project is not touched |
+| Connect | Three hooks and one server added to the project's own settings: `.claude/settings.local.json` and `.mcp.json`, or `.codex/hooks.json` and `.codex/config.toml` |
+
+The private folder is `~/Library/Application Support/Pneuma/ProjectTrial` on a Mac and `%LOCALAPPDATA%\Pneuma\ProjectTrial` on Windows, open to the person alone. `--home DIR`, before the command, names another. Each project and client has a vault of its own there, so one never reads another's records. Installing again updates the build and keeps the records.
+
+```sh
+python3 spikes/mcp-thin/setup.py status
+python3 spikes/mcp-thin/setup.py uninstall ~/pneuma-demo
+python3 spikes/mcp-thin/setup.py uninstall ~/pneuma-demo --erase-records
+```
+
+Uninstalling takes out only the entries this setup wrote and keeps the records. `--erase-records` asks first, then removes the project's records and keys. It refuses while a chat holds them. A backup of the computer may still hold copies.
+
+- **What is refused.** A project inside a checkout of this repository, or one that holds the home folder. Settings that are not valid JSON, or that already name another `pneuma` server or a trial's hooks set up by hand. Nothing is changed when it refuses.
+- **What changes in the files.** JSON settings are written again with the same values, so their spacing may differ. `config.toml` gets one marked block and is otherwise unchanged, byte for byte.
+- **One chat at a time.** The server holds the vault while a chat is open ([Departures from the design](#departures-from-the-design)). Close one chat before you start the next.
+- **Codex.** Its hooks give `session_id`, `turn_id`, the reply and the transcript's path, and the transcript has the form the [Windows desktop trial](#windows-desktop-trial)'s adapter reads. Seen on 2026-12-23 with Codex CLI 0.146.0 on a Mac, on scripted text: a chat was captured by its hooks and recalled from a second one. Codex runs a hook only once the person has approved it, and asks again when its command changes, as it does after an install with a new build. The earlier plugin's server has the same name, so remove the plugin first.
+
 ## Windows desktop trial
 
 [E24-T07](../../development/epics/epic-24-mcp-server/tickets/E24-T07-desktop-memory.md) uses one synthetic project, one local vault and one active writer. The trial has no real conversation hooks. Keep real transcripts, keys and projects out of it.

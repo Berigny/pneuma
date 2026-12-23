@@ -158,6 +158,10 @@ jobs:
       # its first client (docs/spikes/mcp-thin.md).
       - name: The thin MCP spike's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/mcp-thin/Cargo.toml --locked
+      # E24-T08: the trial's one-command setup, its hook and server commands
+      # run as each client runs them (docs/contracts/ci.md, reading 60).
+      - name: The trial setup's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/mcp-thin/tests -p 'test_*.py' -v
       # E22-T04: the render probe, hostile records rendered in WKWebView,
       # built by the runner's Xcode, with a listener on 127.0.0.1 as its
       # network log (spikes/render-probe/README.md).
@@ -195,6 +199,40 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-report-macos
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
+
+  # E24-T08: the trial's one-command setup on Windows, with the server it
+  # installs built there. It is the only job on Windows, and it checks the
+  # setup, not the workspace (docs/contracts/ci.md, reading 60).
+  windows:
+    name: the trial setup's tests on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        shell: bash
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: The trial setup's tests
+        shell: bash
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/mcp-thin/tests -p 'test_*.py' -v
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-windows
           path: target/test-report.json
           if-no-files-found: error
           retention-days: 90
