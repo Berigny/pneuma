@@ -19,6 +19,18 @@ only the report at the foot reads a clock.
     measure(corpus, order)            purity with coverage, missed groups,
                                       memory and pair count, in whole numbers
 
+A change of order inside a measuring window (E56-T02):
+
+    check_change(old, new)            whether the new order begins with the
+                                      whole old order; anything else is refused
+    extend(old, recounted)            the old order, then the terms it does
+                                      not rank, in the recounted order
+    moved(records, old, new)          the records a change of order moves
+                                      between the branches that existed
+    window(base, gained, start, end)  what a window counts under the order
+                                      held at its end, and the mark it gives
+    mark(gained, nothing)             saturated, clear or as it was
+
 The limits, and what happens past each (the findings give the reasons):
 
     LEAST_RECORDS   a term is eligible when at least this many records hold
@@ -192,7 +204,7 @@ def _weights(count, skewed):
 
 
 def corpus(seed, sizes, name="corpus", two_scripts=(), sparse_in=0, long_in=0, skewed=True,
-           noise_pool=None, start=0):
+           noise_pool=None, start=0, key_seed=None):
     """Synthetic records in len(sizes) planted groups.
 
     A plain record holds 3 to 6 of its group's 12 words, 2 to 4 of 10 words
@@ -207,9 +219,12 @@ def corpus(seed, sizes, name="corpus", two_scripts=(), sparse_in=0, long_in=0, s
 
     The term key is SHA-256 of a label and the seed, so term ids are keyed
     hashes and say nothing of the words. Record ids count from `start`.
+    With `key_seed`, the key is another corpus's, so that records gained
+    later share its term ids: a group at the same position in `sizes` has
+    the same words in both, and a size of 0 keeps a group's words unused.
     """
     draws = Draws(seed)
-    key = corpus_key(seed)
+    key = corpus_key(seed if key_seed is None else key_seed)
     total = sum(sizes)
     if noise_pool is None:
         noise_pool = max(1, total)
@@ -518,6 +533,7 @@ def by_score(records, least=LEAST_RECORDS, most=MOST_TERMS, of_record=MOST_OF_RE
 
 
 ORDERS = {FEWEST_FIRST: fewest_first, BY_SCORE: by_score, LEXICAL: lexical}
+ORDER_NAMES = {make: name for name, make in ORDERS.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -618,6 +634,197 @@ def measure(corp, order, depth=DEPTH, branch_records=BRANCH_RECORDS):
         "cost": order.cost.total(),
     }
 
+
+# ---------------------------------------------------------------------------
+# A change of order inside a measuring window (E56-T02)
+
+# Why a change is allowed, and why one is refused.
+ALLOWED = ("same", "extended")
+REFUSED = ("repeated-term", "past-the-limit", "term-dropped", "term-moved", "term-put-before")
+MARKS = ("saturated", "clear")
+# The fewest gained records a mark is judged on. The design leaves the
+# floor to calibration (section 12, item 4); 20 is a stand-in for the runs
+# here and nothing more.
+FLOOR = 20
+
+
+def check_change(old, new, most=MOST_TERMS):
+    """Whether order `new` may replace order `old` inside a measuring
+    window, as (allowed, why). Both are term ids in order.
+
+    It may only when it begins with the whole old order: the same terms in
+    the same positions, with any new terms after every one of them. Then
+    `why` is "same" or "extended". Anything else is a new order, to be
+    taken only between windows as a logged change of rule version, and
+    `why` says what it did: repeated a term, passed the limit, dropped a
+    ranked term, moved one, or put a new term before one."""
+    old, new = tuple(old), tuple(new)
+    if len(set(new)) != len(new):
+        return False, "repeated-term"
+    if len(new) > most and len(new) > len(old):
+        return False, "past-the-limit"
+    if new[:len(old)] == old:
+        return True, "same" if len(new) == len(old) else "extended"
+    ranked = set(old)
+    if ranked - set(new):
+        return False, "term-dropped"
+    if tuple(t for t in new if t in ranked) != old:
+        return False, "term-moved"
+    return False, "term-put-before"
+
+
+def extend(old, recounted, most=MOST_TERMS):
+    """The old order, then each term of `recounted` it does not rank, in
+    the recounted order's own order, up to `most` terms in all.
+
+    Past the limit nothing more is added: a term that finds no room stays
+    unranked until the next window. A term the recount no longer ranks
+    keeps its position, since the old order is kept whole."""
+    old = tuple(old)
+    ranked = set(old)
+    room = max(0, most - len(old))
+    return old + tuple(t for t in recounted if t not in ranked)[:room]
+
+
+def _starts(p):
+    """Every branch a path passes through."""
+    return [p[:cut] for cut in range(1, len(p) + 1)]
+
+
+def moved(records, old, new, depth=DEPTH):
+    """The ids of the records a change of order moves between existing
+    branches, in order.
+
+    The existing branches are those of the tree of `records` under `old`.
+    A record has moved when the set of existing branches it is in differs
+    under `new`: it left one, or joined one it was not in. A record that
+    only goes deeper, into a branch that did not exist, has not moved."""
+    old_rank, new_rank = ranks(old), ranks(new)
+    before = {rid: _starts(path(terms, old_rank, depth)) for rid, terms in records}
+    existing = {p for starts in before.values() for p in starts}
+    out = []
+    for rid, terms in records:
+        after = [p for p in _starts(path(terms, new_rank, depth)) if p in existing]
+        if after != before[rid]:
+            out.append(rid)
+    return sorted(out)
+
+
+def mark(gained, nothing, floor=FLOOR, before=None):
+    """A category's saturation mark for a window (design section 8): of
+    `gained` records, `nothing` added nothing.
+
+    Saturated when 3 * nothing >= 2 * gained, clear when 3 * nothing <=
+    gained, and as it was (`before`: "saturated", "clear" or None for
+    never marked) in between or under the floor."""
+    if not 0 <= nothing <= gained:
+        raise OrderError("the records that add nothing are among those gained")
+    if gained < floor or gained == 0:
+        return before
+    if 3 * nothing >= 2 * gained:
+        return "saturated"
+    if 3 * nothing <= gained:
+        return "clear"
+    return before
+
+
+def window(base, gained, start, end, depth=DEPTH, floor=FLOOR, before="clear", erased=()):
+    """What a measuring window counts under the order `end` held at its
+    end, having begun under the order `start`.
+
+    `base` is the records before the window and `gained` those gained
+    inside it, in log order. A gained record began a branch when it is the
+    first record, in that order, in some branch of the tree under `end`.
+    The design does not say at which level a new branch counts, so both
+    readings are counted: a branch at any level, and a first-level branch
+    only. This run has no replies and no levels of a grade, so a gained
+    record that began no branch added nothing. Records whose ids are in
+    `erased` are left out as if never written; the orders are not
+    recounted for them.
+
+    Returns the verdict of `check_change`, the base records moved between
+    existing branches, the gained records, and under each reading how many
+    began a branch, how many added nothing and the mark; with the number
+    of branches begun at any level."""
+    gone = set(erased)
+    base = [r for r in base if r[0] not in gone]
+    gained = [r for r in gained if r[0] not in gone]
+    rank = ranks(end)
+    existing = {p for _, terms in base for p in _starts(path(terms, rank, depth))}
+    began = began_first = new = 0
+    for _, terms in gained:
+        fresh = [p for p in _starts(path(terms, rank, depth)) if p not in existing]
+        if fresh:
+            began += 1
+            began_first += len(fresh[0]) == 1
+            new += len(fresh)
+            existing.update(fresh)
+    start_terms = start.terms if isinstance(start, Order) else tuple(start)
+    end_terms = end.terms if isinstance(end, Order) else tuple(end)
+    count = len(gained)
+    return {
+        "change": check_change(start_terms, end_terms),
+        "ranked": len(end_terms),
+        "base": len(base),
+        "moved": len(moved(base, start_terms, end_terms, depth)),
+        "gained": count,
+        "began": began,
+        "new_branches": new,
+        "nothing": count - began,
+        "mark": mark(count, count - began, floor, before),
+        "began_first": began_first,
+        "nothing_first": count - began_first,
+        "mark_first": mark(count, count - began_first, floor, before),
+    }
+
+
+# The windows the findings report: records before the window, then skewed
+# records gained inside it, most of them of the first group and the rest of
+# a group whose words no earlier record holds. Each seed is fixed.
+WINDOWS = {
+    "plain": (lambda: corpus(5621, (30, 30, 30, 30, 0), name="plain, before"),
+              lambda: corpus(5622, (48, 0, 0, 0, 12), name="plain, gained", key_seed=5621, start=120)),
+    "mixed": (lambda: corpus(5623, (300, 300, 240, 180, 120, 60, 0), name="mixed, before", two_scripts=(2,),
+                             sparse_in=10, long_in=40),
+              lambda: corpus(5624, (100, 0, 0, 0, 0, 0, 20), name="mixed, gained", key_seed=5623, start=1200,
+                             sparse_in=10)),
+}
+TREATMENTS = ("held", "extended", "recounted")
+
+
+def window_case(name):
+    """The records before one of the findings' windows, and those gained."""
+    before, gained = WINDOWS[name]
+    return before(), gained()
+
+
+def window_run(name, make, treatment):
+    """One row of the findings' window table: the order `make` taken at
+    the window's start, then held, extended or recounted at its end. With
+    the counts of `window`, `new_group` is the largest share of the group
+    first seen inside the window that one branch 4/5 its own holds, and
+    that group's size."""
+    if treatment not in TREATMENTS:
+        raise OrderError("unknown treatment: " + treatment)
+    before, gained = window_case(name)
+    start = make(before.records)
+    recounted = make(before.records + gained.records)
+    if treatment == "held":
+        end = start.terms
+    elif treatment == "extended":
+        end = extend(start.terms, recounted.terms)
+    else:
+        end = recounted.terms
+    out = window(before.records, gained.records, start, end)
+    sizes = [a + b for a, b in zip(before.sizes, gained.sizes)]
+    group = dict(before.group)
+    group.update(gained.group)
+    both = Corpus(name, before.seed, before.records + gained.records, group, {}, sizes)
+    held = Order(treatment, end, len(both.records), recounted.different, recounted.eligible, Cost(),
+                 recounted.least, recounted.most)
+    newest = max(g for g, size in enumerate(gained.sizes) if size)
+    out["new_group"] = (measure(both, held)["best"][newest], sizes[newest])
+    return out
 
 # ---------------------------------------------------------------------------
 # The report the findings quote: python3 -I tools/ref/record_tree.py
@@ -747,8 +954,24 @@ def report_shuffles(out):
             out("| %s | %s | 20 | %d | %d |" % (name, base.name, same_terms, same_tree))
 
 
+def report_window(out):
+    out("| Window | Order at the start | At the end | Allowed | Terms ranked | Base records moved | Gained "
+        "| Began a branch, any level | Branches begun | Added nothing | Mark | Began a first-level branch "
+        "| Added nothing | Mark | New group in one branch |")
+    out("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for name in WINDOWS:
+        for make in (fewest_first, by_score):
+            for treatment in TREATMENTS:
+                w = window_run(name, make, treatment)
+                allowed, why = w["change"]
+                out("| %s | %s | %s | %s: %s | %d | %d of %d | %d | %d | %d | %d | %s | %d | %d | %s | %d of %d |" % (
+                    name, ORDER_NAMES[make], treatment, "yes" if allowed else "no", why, w["ranked"], w["moved"],
+                    w["base"], w["gained"], w["began"], w["new_branches"], w["nothing"], w["mark"],
+                    w["began_first"], w["nothing_first"], w["mark_first"], w["new_group"][0], w["new_group"][1]))
+
+
 REPORTS = {"orders": report_orders, "levels": report_levels, "best": report_best, "formulas": report_formulas,
-           "cost": report_cost, "shuffles": report_shuffles}
+           "cost": report_cost, "shuffles": report_shuffles, "window": report_window}
 
 
 def main(argv):

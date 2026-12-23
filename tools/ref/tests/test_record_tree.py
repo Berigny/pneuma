@@ -1,15 +1,18 @@
-"""The record tree's candidate orders of terms (E56-T01; design section 8).
+"""The record tree's candidate orders of terms (E56-T01) and a change of
+order inside a measuring window (E56-T02); design section 8.
 
 Runs with the package's other tests, and alone:
 
     python3 -I -m unittest discover -s tools/ref/tests -p 'test_record_tree.py' -v
 
 Every seed here is fixed and written out: the corpora's in
-`record_tree.NAMED` and `record_tree.SCALE`, the shuffles' 1 to 20.
+`record_tree.NAMED`, `record_tree.SCALE` and `record_tree.WINDOWS`, the
+shuffles' 1 to 20, and the larger cases' 5630.
 """
 
 import ast
 import fractions
+import itertools
 import pathlib
 import sys
 import unittest
@@ -516,6 +519,387 @@ class CostTest(unittest.TestCase):
             with self.subTest(records=records):
                 self.assertLessEqual(len(pairs), rt.MOST_TERMS * rt.MOST_TERMS)
                 self.assertEqual(len(taken), len(kept))
+
+
+# ---------------------------------------------------------------------------
+# E56-T02: a change of order inside a measuring window
+
+FIVE = tuple(ids("a", "b", "c", "d", "e"))
+
+
+def selections(terms):
+    """Every order of every subset of `terms`."""
+    return [order for size in range(len(terms) + 1) for order in itertools.permutations(terms, size)]
+
+
+def subsets(terms):
+    """Every set of `terms`, as a record's terms."""
+    return [tuple(t for at, t in enumerate(terms) if bits >> at & 1) for bits in range(1 << len(terms))]
+
+
+def starts(p):
+    return [p[:cut] for cut in range(1, len(p) + 1)]
+
+
+class CheckerTest(unittest.TestCase):
+    def setUp(self):
+        self.a, self.b, self.c, self.d, self.e = FIVE
+
+    def test_the_same_order_and_an_extension_are_allowed(self):
+        old = (self.a, self.b)
+        self.assertEqual(rt.check_change(old, old), (True, "same"))
+        self.assertEqual(rt.check_change(old, old + (self.c,)), (True, "extended"))
+        self.assertEqual(rt.check_change(old, old + (self.d, self.c)), (True, "extended"))
+        self.assertEqual(rt.check_change((), (self.a,)), (True, "extended"))
+        self.assertEqual(rt.check_change((), ()), (True, "same"))
+
+    def test_every_other_change_is_refused_with_its_reason(self):
+        old = (self.a, self.b, self.c)
+        for new, why in (
+                ((self.a, self.b), "term-dropped"),
+                ((self.a, self.b, self.d), "term-dropped"),
+                ((), "term-dropped"),
+                ((self.b, self.a, self.c), "term-moved"),
+                ((self.a, self.c, self.b, self.d), "term-moved"),
+                ((self.d, self.a, self.b, self.c), "term-put-before"),
+                ((self.a, self.b, self.d, self.c), "term-put-before"),
+                ((self.a, self.b, self.c, self.d, self.d), "repeated-term"),
+                ((self.a, self.a, self.b, self.c), "repeated-term")):
+            with self.subTest(why=why, new=len(new)):
+                self.assertEqual(rt.check_change(old, new), (False, why))
+        self.assertEqual(set(rt.REFUSED), {"repeated-term", "past-the-limit", "term-dropped", "term-moved",
+                                           "term-put-before"})
+
+    def test_an_extension_past_the_limit_is_refused(self):
+        terms = tuple(ids(*("w%d" % n for n in range(130))))
+        self.assertEqual(rt.check_change(terms[:127], terms[:128]), (True, "extended"))
+        self.assertEqual(rt.check_change(terms[:127], terms[:129]), (False, "past-the-limit"))
+        self.assertEqual(rt.check_change(terms[:128], terms[:128]), (True, "same"))
+        self.assertEqual(rt.check_change(terms[:2], terms[:4], most=3), (False, "past-the-limit"))
+
+    def test_extend_keeps_the_old_order_whole_and_adds_after_it(self):
+        old = (self.c, self.a)
+        recounted = (self.b, self.a, self.d, self.c, self.e)
+        new = rt.extend(old, recounted)
+        self.assertEqual(new, (self.c, self.a, self.b, self.d, self.e))
+        self.assertEqual(rt.check_change(old, new), (True, "extended"))
+        # A term the recount no longer ranks keeps its position.
+        self.assertEqual(rt.extend(old, (self.b,)), (self.c, self.a, self.b))
+        # Past the limit nothing more is added.
+        self.assertEqual(rt.extend(old, recounted, most=3), (self.c, self.a, self.b))
+        self.assertEqual(rt.extend(old, recounted, most=2), old)
+        self.assertEqual(rt.check_change(old, rt.extend(old, recounted, most=3), most=3), (True, "extended"))
+
+    def test_moved_by_hand(self):
+        records = [("r1", (self.a, self.b)), ("r2", (self.b,))]
+        # Swapping two ranked terms moves the record that holds both.
+        self.assertEqual(rt.moved(records, (self.a, self.b), (self.b, self.a)), ["r1"])
+        # Going deeper, into a branch that did not exist, is not a move.
+        self.assertEqual(rt.moved(records, (self.a,), (self.a, self.b)), [])
+        self.assertEqual(rt.tree(records, (self.a,)), {(self.a,): ["r1"]})
+        self.assertEqual(rt.tree(records, (self.a, self.b)),
+                         {(self.a,): ["r1"], (self.a, self.b): ["r1"], (self.b,): ["r2"]})
+        # A dropped term moves its records out, and a new term put first
+        # takes them from the branch they were in.
+        self.assertEqual(rt.moved(records, (self.a, self.b), (self.a,)), ["r1", "r2"])
+        self.assertEqual(rt.moved(records, (self.b,), (self.a, self.b)), ["r1"])
+
+
+class SmallTreeTest(unittest.TestCase):
+    """Every case of a tree over five terms read three deep.
+
+    The tree of all 32 records, one for each set of the five terms, has
+    every branch any tree over these terms can have. A record's own
+    branches depend on its terms alone, so if no record moves in that tree
+    none moves in a tree of any of those records, however many of each."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.orders = selections(FIVE)
+        cls.records = [("r%02d" % n, terms) for n, terms in enumerate(subsets(FIVE))]
+        cls.paths = {}
+        for order in cls.orders:
+            rank = rt.ranks(order)
+            cls.paths[order] = [starts(rt.path(terms, rank)) for _, terms in cls.records]
+
+    def extensions(self, old):
+        left = [t for t in FIVE if t not in old]
+        return [old + more for more in selections(left)]
+
+    def any_moved(self, old, new):
+        was, now = self.paths[old], self.paths[new]
+        existing = {p for line in was for p in line}
+        return any([p for p in now[i] if p in existing] != was[i] for i in range(len(was)))
+
+    def test_the_cases(self):
+        self.assertEqual(len(self.orders), 326)
+        self.assertEqual(len(self.records), 32)
+        self.assertEqual(sum(len(self.extensions(old)) for old in self.orders), 1631)
+        self.assertEqual(rt.DEPTH, 3)
+
+    def test_an_extension_moves_no_record_between_existing_branches(self):
+        deeper = full = 0
+        for old in self.orders:
+            for new in self.extensions(old):
+                self.assertEqual(rt.check_change(old, new)[0], True)
+                self.assertEqual(rt.moved(self.records, old, new), [])
+                fresh = set(new[len(old):])
+                for was, now in zip(self.paths[old], self.paths[new]):
+                    # Every branch the record was in, it is still in.
+                    self.assertEqual(now[:len(was)], was)
+                    if len(was) == 3:
+                        self.assertEqual(now, was)
+                        full += 1
+                    elif len(now) > len(was):
+                        # A record with fewer ranked terms than the tree
+                        # reads splits further, by new terms only.
+                        self.assertLessEqual(set(now[-1][len(was):]), fresh)
+                        deeper += 1
+        self.assertEqual((deeper, full), (31000, 5520))
+
+    def test_every_other_change_is_refused_and_moves_some_record(self):
+        allowed = refused = 0
+        for old in self.orders:
+            for new in self.orders:
+                ok, why = rt.check_change(old, new)
+                if ok:
+                    allowed += 1
+                    self.assertFalse(self.any_moved(old, new))
+                else:
+                    refused += 1
+                    self.assertIn(why, ("term-dropped", "term-moved", "term-put-before"))
+                    self.assertTrue(self.any_moved(old, new), (old, new))
+        self.assertEqual((allowed, refused), (1631, 326 * 326 - 1631))
+
+    def test_moved_agrees_on_changes_that_are_refused(self):
+        for old in self.orders[::7]:
+            for new in self.orders[::11]:
+                with self.subTest(old=len(old), new=len(new)):
+                    self.assertEqual(bool(rt.moved(self.records, old, new)), self.any_moved(old, new))
+
+    def test_the_tree_of_every_record_stands_for_every_tree(self):
+        # Checked outright on three terms: every set of the 8 records.
+        three = FIVE[:3]
+        kinds = subsets(three)
+        for old in selections(three):
+            left = [t for t in three if t not in old]
+            for new in (old + more for more in selections(left)):
+                for bits in range(1 << len(kinds)):
+                    records = [("r%d" % n, kinds[n]) for n in range(len(kinds)) if bits >> n & 1]
+                    self.assertEqual(rt.moved(records, old, new), [])
+
+
+class LargerCasesTest(unittest.TestCase):
+    """A property test over larger trees, with seed 5630."""
+
+    def test_an_extension_moves_nothing_and_any_other_change_can(self):
+        draws = rt.Draws(5630)
+        terms = ids(*("t%d" % n for n in range(40)))
+        split = 0
+        for trial in range(300):
+            depth = draws.between(1, 5)
+            order = draws.shuffled(terms)
+            old = tuple(order[:draws.between(0, 25)])
+            more = draws.shuffled(order[len(old):])
+            new = old + tuple(more[:draws.below(len(more) + 1)])
+            records = [("r%03d" % n, tuple(draws.shuffled(terms)[:draws.below(9)])) for n in range(80)]
+            with self.subTest(trial=trial):
+                self.assertEqual(rt.check_change(old, new)[0], True)
+                self.assertEqual(rt.moved(records, old, new, depth), [])
+                was, now = rt.tree(records, old, depth), rt.tree(records, new, depth)
+                for p, members in was.items():
+                    self.assertEqual(now[p], members)
+                split += len(now) > len(was)
+                if len(old) < 2:
+                    continue
+                # Three changes that are not extensions, each with a record
+                # that shows the move.
+                i = draws.below(len(old) - 1)
+                swapped = old[:i] + (old[i + 1], old[i]) + old[i + 2:]
+                both = records + [("w", (old[i], old[i + 1])), ("x", (old[i + 1],))]
+                self.assertEqual(rt.check_change(old, swapped), (False, "term-moved"))
+                self.assertIn("w", rt.moved(both, old, swapped, max(depth, 2)))
+                dropped = old[:i] + old[i + 1:]
+                self.assertEqual(rt.check_change(old, dropped), (False, "term-dropped"))
+                self.assertIn("w", rt.moved(records + [("w", (old[i],))], old, dropped, depth))
+                if len(old) < len(terms):
+                    other = order[len(old)]
+                    before = (other,) + old
+                    self.assertEqual(rt.check_change(old, before), (False, "term-put-before"))
+                    self.assertIn("w", rt.moved(records + [("w", (other, old[0]))], old, before, depth))
+        self.assertGreater(split, 100)
+
+
+class MarkTest(unittest.TestCase):
+    def test_the_thresholds_in_whole_counts(self):
+        self.assertEqual(rt.mark(60, 40), "saturated")
+        self.assertEqual(rt.mark(60, 39, before="clear"), "clear")
+        self.assertEqual(rt.mark(60, 39, before="saturated"), "saturated")
+        self.assertIsNone(rt.mark(60, 39))
+        self.assertEqual(rt.mark(60, 21, before="saturated"), "saturated")
+        self.assertEqual(rt.mark(60, 20, before="saturated"), "clear")
+        self.assertEqual(rt.mark(60, 0), "clear")
+        self.assertEqual(rt.mark(60, 60), "saturated")
+
+    def test_the_ticket_s_worked_case(self):
+        # 60 gained and 50 adding nothing: 3 * 50 >= 2 * 60, saturated.
+        self.assertGreaterEqual(3 * 50, 2 * 60)
+        self.assertEqual(rt.mark(60, 50, before="clear"), "saturated")
+        # A recount makes 16 of the 50 begin a branch: 34 add nothing,
+        # 3 * 34 < 2 * 60, and the mark does not turn.
+        self.assertLess(3 * (50 - 16), 2 * 60)
+        self.assertGreater(3 * (50 - 16), 60)
+        self.assertEqual(rt.mark(60, 50 - 16, before="clear"), "clear")
+
+    def test_under_the_floor_the_mark_stays(self):
+        self.assertEqual(rt.FLOOR, 20)
+        self.assertEqual(rt.mark(19, 19, before="clear"), "clear")
+        self.assertEqual(rt.mark(20, 20, before="clear"), "saturated")
+        self.assertIsNone(rt.mark(0, 0, floor=0))
+        self.assertEqual(rt.mark(3, 3, floor=1), "saturated")
+        with self.assertRaises(rt.OrderError):
+            rt.mark(3, 4)
+
+
+class WindowTest(unittest.TestCase):
+    def setUp(self):
+        self.a, self.b, self.c, self.d, self.e = FIVE
+
+    def test_a_window_by_hand(self):
+        base = [("r1", (self.a,)), ("r2", (self.a, self.b))]
+        gained = [("g1", (self.b,)), ("g2", (self.b,)), ("g3", (self.a, self.b)), ("g4", (self.c,))]
+        held = rt.window(base, gained, (self.a, self.b), (self.a, self.b), floor=4)
+        self.assertEqual(held["change"], (True, "same"))
+        # g1 is the first record whose path begins with b. g2 follows it,
+        # g3 follows r2, and g4 holds no ranked term.
+        self.assertEqual((held["moved"], held["gained"], held["began"], held["new_branches"], held["nothing"]),
+                         (0, 4, 1, 1, 3))
+        self.assertEqual((held["began_first"], held["nothing_first"]), (1, 3))
+        self.assertEqual((held["mark"], held["mark_first"]), ("saturated", "saturated"))
+        wider = rt.window(base, gained, (self.a, self.b), (self.a, self.b, self.c), floor=4)
+        self.assertEqual(wider["change"], (True, "extended"))
+        self.assertEqual((wider["moved"], wider["began"], wider["nothing"], wider["mark"]), (0, 2, 2, "clear"))
+        other = rt.window(base, gained, (self.a, self.b), (self.b, self.a), floor=4)
+        self.assertEqual(other["change"], (False, "term-moved"))
+        self.assertEqual((other["moved"], other["base"]), (1, 2))
+
+    def test_a_branch_below_the_first_level_counts_in_one_reading_only(self):
+        base = [("r1", (self.a,))]
+        gained = [("g1", (self.a, self.b)), ("g2", (self.a, self.b))]
+        w = rt.window(base, gained, (self.a, self.b), (self.a, self.b), floor=2)
+        self.assertEqual((w["began"], w["nothing"], w["mark"]), (1, 1, "clear"))
+        self.assertEqual((w["began_first"], w["nothing_first"], w["mark_first"]), (0, 2, "saturated"))
+
+    def test_an_extension_moves_nothing_on_the_corpora(self):
+        for name in rt.WINDOWS:
+            before, gained = rt.window_case(name)
+            for make in (rt.fewest_first, rt.by_score):
+                start = make(before.records)
+                recounted = make(before.records + gained.records)
+                new = rt.extend(start.terms, recounted.terms)
+                with self.subTest(window=name, order=start.name):
+                    self.assertGreater(len(new), len(start.terms))
+                    self.assertEqual(rt.check_change(start.terms, new), (True, "extended"))
+                    self.assertEqual(rt.moved(before.records, start.terms, new), [])
+                    self.assertEqual(rt.check_change(start.terms, recounted.terms)[0], False)
+                    self.assertTrue(rt.moved(before.records, start.terms, recounted.terms))
+                    was = rt.tree(before.records, start.terms)
+                    now = rt.tree(before.records, new)
+                    self.assertEqual({p: now[p] for p in was}, was)
+
+    def test_the_window_run(self):
+        seen = {}
+        for name in rt.WINDOWS:
+            for make in (rt.fewest_first, rt.by_score):
+                for treatment in rt.TREATMENTS:
+                    w = rt.window_run(name, make, treatment)
+                    seen[(name, rt.ORDER_NAMES[make], treatment)] = (
+                        w["change"][1], w["ranked"], w["moved"], w["gained"], w["began"], w["nothing"], w["mark"],
+                        w["began_first"], w["mark_first"], w["new_group"])
+        self.maxDiff = None
+        self.assertEqual(seen, WINDOW_FIGURES)
+
+    def test_a_recount_alone_can_turn_the_mark(self):
+        held = rt.window_run("plain", rt.by_score, "held")
+        extended = rt.window_run("plain", rt.by_score, "extended")
+        recounted = rt.window_run("plain", rt.by_score, "recounted")
+        self.assertEqual((held["mark"], extended["mark"], recounted["mark"]), ("clear", "clear", "saturated"))
+        self.assertEqual((held["moved"], extended["moved"]), (0, 0))
+        self.assertGreater(recounted["moved"], 0)
+
+
+class ErasedTest(unittest.TestCase):
+    """A record erased inside the window: the order is held, the record
+    leaves its branches, and the counts are those of the records left."""
+
+    def setUp(self):
+        self.a, self.b, self.c, self.d, self.e = FIVE
+        self.order = (self.a, self.b)
+        self.base = [("r1", (self.a,)), ("r2", (self.b,)), ("r3", (self.a, self.b))]
+        self.gained = [("g1", (self.a, self.c)), ("g2", (self.b, self.a)), ("g3", (self.b, self.a))]
+
+    def test_no_other_record_s_path_changes(self):
+        rank = rt.ranks(self.order)
+        records = self.base + self.gained
+        was = {rid: rt.path(terms, rank) for rid, terms in records}
+        for gone in ("r1", "r3", "g2"):
+            left = [r for r in records if r[0] != gone]
+            with self.subTest(erased=gone):
+                self.assertEqual({rid: rt.path(terms, rank) for rid, terms in left},
+                                 {rid: p for rid, p in was.items() if rid != gone})
+                self.assertEqual(rt.moved(left, self.order, self.order), [])
+
+    def test_the_counts_are_those_of_the_records_left(self):
+        whole = rt.window(self.base, self.gained, self.order, self.order, floor=1)
+        self.assertEqual((whole["gained"], whole["began"], whole["nothing"]), (3, 0, 3))
+        for gone in (("g1",), ("r3",), ("r3", "g2"), ("r1", "r2", "r3")):
+            with self.subTest(erased=gone):
+                got = rt.window(self.base, self.gained, self.order, self.order, floor=1, erased=gone)
+                want = rt.window([r for r in self.base if r[0] not in gone],
+                                 [r for r in self.gained if r[0] not in gone], self.order, self.order, floor=1)
+                self.assertEqual(got, want)
+
+    def test_erasing_the_record_that_held_a_branch_lets_the_next_begin_it(self):
+        # r3 alone held the branch a then b before the window.
+        w = rt.window(self.base, self.gained, self.order, self.order, floor=1, erased=("r3",))
+        self.assertEqual((w["gained"], w["began"], w["nothing"], w["mark"]), (3, 1, 2, "saturated"))
+        # With g2 erased as well, g3 is the one that began it.
+        w = rt.window(self.base, self.gained, self.order, self.order, floor=1, erased=("r3", "g2"))
+        self.assertEqual((w["gained"], w["began"], w["nothing"], w["mark"]), (2, 1, 1, "clear"))
+
+    def test_a_recount_after_erasure_is_another_order_and_can_move_a_record(self):
+        rare, wide = ids("rare", "wide")
+        base = records_of((8, [rare, wide]), (8, [wide]))
+        start = rt.fewest_first(base)
+        self.assertEqual(start.terms, (rare, wide))
+        left = base[1:]
+        recounted = rt.fewest_first(left)
+        self.assertEqual(recounted.terms, (wide,))
+        self.assertEqual(rt.check_change(start.terms, recounted.terms), (False, "term-dropped"))
+        self.assertEqual(len(rt.moved(left, start.terms, recounted.terms)), 7)
+        # Held, nothing moves and the branch keeps its seven records.
+        self.assertEqual(rt.moved(left, start.terms, start.terms), [])
+        self.assertEqual(len(rt.tree(left, start.terms)[(rare,)]), 7)
+
+
+# What the findings report for each window, order and treatment: the
+# checker's verdict, terms ranked at the end, base records moved, records
+# gained, how many began a branch at any level, how many added nothing, the
+# mark, the same at the first level only, and the new group's best branch.
+WINDOW_FIGURES = {
+    ("plain", "fewest-records-first/0", "held"): ("same", 37, 0, 60, 33, 27, "clear", 4, "saturated", (0, 12)),
+    ("plain", "fewest-records-first/0", "extended"): ("extended", 46, 0, 60, 33, 27, "clear", 4, "saturated", (0, 12)),
+    ("plain", "fewest-records-first/0", "recounted"): ("term-moved", 46, 64, 60, 50, 10, "clear", 3, "saturated", (8, 12)),
+    ("plain", "co-occurrence/0", "held"): ("same", 37, 0, 60, 21, 39, "clear", 6, "saturated", (8, 12)),
+    ("plain", "co-occurrence/0", "extended"): ("extended", 46, 0, 60, 22, 38, "clear", 6, "saturated", (8, 12)),
+    ("plain", "co-occurrence/0", "recounted"): ("term-moved", 46, 21, 60, 19, 41, "saturated", 4, "saturated", (10, 12)),
+    ("mixed", "fewest-records-first/0", "held"): ("same", 104, 0, 120, 47, 73, "clear", 0, "saturated", (0, 20)),
+    ("mixed", "fewest-records-first/0", "extended"): ("extended", 109, 0, 120, 54, 66, "clear", 1, "saturated", (0, 20)),
+    ("mixed", "fewest-records-first/0", "recounted"): ("term-moved", 109, 97, 120, 55, 65, "clear", 3, "saturated", (8, 20)),
+    ("mixed", "co-occurrence/0", "held"): ("same", 104, 0, 120, 26, 94, "saturated", 1, "saturated", (0, 20)),
+    ("mixed", "co-occurrence/0", "extended"): ("extended", 109, 0, 120, 33, 87, "saturated", 2, "saturated", (0, 20)),
+    ("mixed", "co-occurrence/0", "recounted"): ("term-moved", 109, 65, 120, 28, 92, "saturated", 4, "saturated", (14, 20)),
+}
 
 
 if __name__ == "__main__":
