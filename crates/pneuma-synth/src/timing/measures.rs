@@ -159,14 +159,14 @@ fn snapshot_parts(bytes: &[u8]) -> Value {
             record_bytes += line.len();
         } else if line.starts_with(b"term ") {
             // `term`, the client, the scope and the term id, then the ids.
-            let lead = line
-                .iter()
-                .enumerate()
-                .filter(|(_, b)| **b == b' ')
-                .nth(3)
-                .map_or(line.len() - 1, |(at, _)| at);
-            let spelled = line.len() - 1 - lead;
             rows += 1;
+            let mut spaces = line.iter().enumerate().filter(|(_, b)| **b == b' ');
+            let Some((lead, _)) = spaces.nth(3) else {
+                // A row that spells no id is all scope and term id.
+                row_bytes += line.len();
+                continue;
+            };
+            let spelled = line.len() - 1 - lead;
             row_bytes += lead + 1;
             ids += line[lead..].iter().filter(|b| **b == b' ').count() as u64;
             id_bytes += spelled;
@@ -207,8 +207,8 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
         {
             peaks.push((peak, peak.saturating_sub(before)));
             // The vault and the index are still held here.
-            if let Some(now) = status_kib("VmRSS:") {
-                held.push((now * 1024).saturating_sub(before));
+            if let Some(now) = resident_now() {
+                held.push(now.saturating_sub(before));
             }
         }
         match index {
@@ -244,6 +244,11 @@ fn time_snapshot_opens(root: &Path, plan: &Plan, runs: u64) -> Value {
 /// None where there is no such file, so no load's peak is reported.
 fn reset_peak() -> Option<u64> {
     std::fs::write("/proc/self/clear_refs", "5").ok()?;
+    resident_now()
+}
+
+/// What this process holds resident now, in bytes: `VmRSS`.
+fn resident_now() -> Option<u64> {
     status_kib("VmRSS:").map(|k| k * 1024)
 }
 
@@ -387,6 +392,31 @@ mod snapshot_tests {
             ExactIndex::open_snapshot(&b.vault, b.shipped, &VaultTexts(&b.vault)).unwrap(),
             OpenedIndex::Rebuilt(rebuilt) if rebuilt == ix
         ));
+    }
+
+    #[test]
+    fn the_snapshot_s_parts_count_every_byte_once() {
+        // A header line, two records, a row that spells two ids, one that
+        // spells one, and one that spells none.
+        let text =
+            "format\nseq 9\ndoc a 1\ndoc bb 2\nterm c s t1 a bb\nterm c s t2 bb\nterm c s t3\n";
+        let parts = super::snapshot_parts(text.as_bytes());
+        assert_eq!(
+            parts,
+            json!({
+                "header_bytes": "13",
+                "records": "2",
+                "record_bytes": "17",
+                "rows": "3",
+                // `term c s t1` and its line end, twice over, and all of
+                // the last row.
+                "row_bytes": "36",
+                "posting_ids": "3",
+                // ` a bb` and ` bb`.
+                "posting_id_bytes": "8",
+            })
+        );
+        assert_eq!(13 + 17 + 36 + 8, text.len());
     }
 
     #[test]
