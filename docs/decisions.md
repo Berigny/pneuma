@@ -4,6 +4,15 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-24
 
+### The macOS job cannot fail a CI run, for now
+
+On pull requests 62 to 66 and 68 GitHub had no macOS runner to give: the `macos` job was cancelled with no step run, and each run was marked failed though every other job had passed. Told that pull request 68 was waiting on that job alone, the owner said: "with this issue with mac lack of runner, happy we leverage windows or linux for now". Pull request 68 was merged on its Linux and Windows jobs. Asked then whether to record this and make the macOS job unable to fail a run, the owner said: "Yes, do both".
+
+- **What changes.** The `macos` job has `continue-on-error: true`, and no job may need it, as for `stable` ([CI contract](contracts/ci.md), section 9.2; [E01-T07](../development/epics/epic-01-guards-and-plumbing/tickets/E01-T07-mac-job-soft.md)). A pull request may be merged on the Linux and Windows jobs when no macOS runner takes the job.
+- **What does not.** The job still runs whenever a runner comes, none of its steps may be skipped or fail softly, and its own check shows a failure. A ticket's record that cites the `macos` job or a test in its report is supported only by a run in which that job passed.
+- **What it gives up.** A test that fails only on macOS no longer fails a run. It shows on the job alone.
+- **For now.** The owner's words. The line comes out when runners are to be had again; no date is set.
+
 ### Five answers on the third audit's work
 
 With eleven tickets of epics 54 to 57 built and open as pull requests 62 to 65, the owner was asked five questions and answered: "1. Merge, 2. Build, 3. 256. 4. Install 5. Yes". Each question, and how its answer is read:

@@ -45,3 +45,4 @@ Plant a lexicon term, a HashMap in a pure crate or a moved canary step, and watc
 | [E01-T05 · F0.5 No-network job with its canary step, mutants job and hand-mutant runner](tickets/E01-T05-no-network-and-mutants.md) | engineer | [E01-T01](tickets/E01-T01-workspace-manifest.md) | Done |
 | [E01-T06 · F0.6 Toolchain pin, stable early-warning job and macos job](tickets/E01-T06-toolchain-pin.md) | engineer | [E01-T01](tickets/E01-T01-workspace-manifest.md) | Done |
 | [E01-T99 · Finalise and hand off](tickets/E01-T99-finalise.md) | reviewer | [E01-T02](tickets/E01-T02-vector-layout.md), [E01-T04](tickets/E01-T04-scan-guards.md), [E01-T05](tickets/E01-T05-no-network-and-mutants.md) and [E01-T06](tickets/E01-T06-toolchain-pin.md) | Done |
+| [E01-T07 · The macOS job cannot fail a CI run](tickets/E01-T07-mac-job-soft.md) | engineer | [E01-T06](tickets/E01-T06-toolchain-pin.md) | [record](tickets/E01-T07-mac-job-soft.md) |

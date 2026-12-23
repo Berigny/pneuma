@@ -112,6 +112,21 @@
   (and ready-toolchain-pin agent-engineer-available)
   assign-to-toolchain-pin-engineer)
 
+; The macOS job made unable to fail a run, after the epic closed. The owner
+; asked for it on 2026-12-24, recorded as its selection (docs/decisions.md).
+; It is outside the epic's closure and its handoff.
+(normally r-pending-stretch-mac-job-soft-selected agent-reviewer-available (not stretch-mac-job-soft-selected))
+(given task-mac-job-soft)
+(meta task-mac-job-soft
+  (description "E01-T07 The macOS job cannot fail a CI run")
+  (acceptance "The macos job has continue-on-error and no job needs it, so a run in which no macOS runner takes it, or in which it fails, is concluded by the other jobs. It stays a pinned job with no step that can be skipped or fail softly, and a rule and its tests fail if any of that changes. The contract, AGENTS.md and the decisions log say so."))
+(normally r-ready-mac-job-soft
+  (and task-mac-job-soft completed-toolchain-pin stretch-mac-job-soft-selected)
+  ready-mac-job-soft)
+(normally r-assign-mac-job-soft-engineer
+  (and ready-mac-job-soft agent-engineer-available)
+  assign-to-mac-job-soft-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E01-T99 Finalise and hand off")
@@ -241,3 +256,7 @@
 (claims agent:reviewer
   :at "2026-12-11T04:49:57Z"
   (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-23T22:06:37Z"
+  (given stretch-mac-job-soft-selected))

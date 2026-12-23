@@ -122,9 +122,13 @@ jobs:
   # The Apple paths compile and run: the workspace checked, then the spike's
   # tests, then pneuma-vault's (F4.1; F4.2a adds more) and the spine (F4.7);
   # there is no network namespace on macOS (docs/contracts/ci.md, section 9).
+  # GitHub often has no macOS runner to give, and cancels the job. Neither
+  # that nor a failure here fails the run, and no job waits for it; its own
+  # check still shows what happened (section 9.2; the owner, 2026-12-24).
   macos:
     name: workspace check and the spike's tests on macOS
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: The pinned toolchain, from rust-toolchain.toml

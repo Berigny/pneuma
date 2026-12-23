@@ -22,8 +22,9 @@ listing every problem, unless every pinned job installs and checks the pin
 before it runs anything else, the jobs with a toolchain of their own name it
 in every Cargo command, the stable job runs the rust job's checks on the
 newest release and cannot fail the run, the macos job checks the
-workspace and runs the spike's tests on macos-latest, and each tool's own
-tests run in their job right after the pin's check.
+workspace and runs the spike's tests on macos-latest and cannot fail the
+run either, and each tool's own tests run in their job right after the
+pin's check.
 
 Exit 2 means the check could not run: a usage error, a pin it cannot read
 for report, or a rustc that does not run. Standard library only.
@@ -344,7 +345,8 @@ def rule_pinned(flows):
             if not isinstance(job, dict) or not steps(job):
                 out.append(f"{path}: no job {name} with a list of steps")
                 continue
-            if "continue-on-error" in job:
+            # The macos job's own rule says what it must have.
+            if "continue-on-error" in job and name != MACOS:
                 out.append(f"{where} has continue-on-error")
             if env_sets(job.get("env"), "RUSTUP_TOOLCHAIN"):
                 out.append(f"{where} sets RUSTUP_TOOLCHAIN")
@@ -430,6 +432,17 @@ def rule_stable(flows):
     return out
 
 
+def needed(flows, job):
+    """A problem for each job, in either workflow, that needs this one."""
+    out = []
+    for path, doc in flows.items():
+        for name, other in jobs_of(doc).items():
+            needs = other.get("needs") if isinstance(other, dict) else None
+            if needs == job or (isinstance(needs, list) and job in needs):
+                out.append(f"{path}: job {name} needs {job}")
+    return out
+
+
 def rule_stable_soft(flows):
     """A failure in the stable job cannot fail the run or hold up any job,
     and a manual run can plant one to show it."""
@@ -441,11 +454,7 @@ def rule_stable_soft(flows):
     out = []
     if job.get("continue-on-error") != "true":
         out.append(f"{where} does not have continue-on-error: true, so its failure would fail the run")
-    for path, doc in flows.items():
-        for name, other in jobs_of(doc).items():
-            needs = other.get("needs") if isinstance(other, dict) else None
-            if needs == STABLE or (isinstance(needs, list) and STABLE in needs):
-                out.append(f"{path}: job {name} needs {STABLE}")
+    out += needed(flows, STABLE)
     on = flows[CI].get("on")
     manual = on.get("workflow_dispatch") if isinstance(on, dict) else None
     inputs = manual.get("inputs") if isinstance(manual, dict) else None
@@ -460,7 +469,9 @@ def rule_stable_soft(flows):
 
 def rule_macos(flows):
     """The macos job runs on the workflow's triggers on macos-latest,
-    checks the workspace, then runs the spike's tests."""
+    checks the workspace, then runs the spike's tests. Neither a failure
+    in it nor a run with no macOS runner can fail the run or hold up any
+    job, and no step of it can be skipped or fail softly."""
     job = jobs_of(flows[CI]).get(MACOS)
     where = f"{CI}: job {MACOS}"
     if not isinstance(job, dict) or not steps(job):
@@ -468,7 +479,11 @@ def rule_macos(flows):
     out = []
     if job.get("runs-on") != "macos-latest":
         out.append(f"{where} does not run on macos-latest")
-    out += [f"{where} has {key}" for key in soft(job)]
+    if "if" in job:
+        out.append(f"{where} has if")
+    if job.get("continue-on-error") != "true":
+        out.append(f"{where} does not have continue-on-error: true, so a run with no macOS runner would fail")
+    out += needed(flows, MACOS)
     runs = [run_of(s) for s in steps(job)]
     if runs.count(CHECK) != 1:
         out.append(f"{where}: no one step runs {CHECK}")
@@ -554,7 +569,8 @@ def run_jobs(root, out, err):
     print(
         f"toolchain: {PIN} pins {channel}, with char::UNICODE_VERSION {unicode}; every pinned job checks it, "
         f"{STABLE} runs the {REFERENCE} job's checks on the newest release and may fail, {MACOS} checks "
-        "the workspace and runs the spike's tests on macos-latest, and each tool's tests run in their job",
+        "the workspace and runs the spike's tests on macos-latest and may fail or find no runner, "
+        "and each tool's tests run in their job",
         file=out,
     )
     return 0

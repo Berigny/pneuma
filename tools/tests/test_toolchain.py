@@ -319,6 +319,10 @@ def plant_macos_runner(f):
     job(f, "macos")["runs-on"] = "macos-14"
 
 
+def plant_macos_hard(f):
+    del job(f, "macos")["continue-on-error"]
+
+
 def plant_no_pull_requests(f):
     del f[tc.CI]["on"]["pull_request"]
 
@@ -331,6 +335,7 @@ FAULTS = {
     "stable's clippy differs from the rust job's": (plant_stable_clippy, "rule_stable"),
     "stable may fail the run": (plant_stable_hard, "rule_stable_soft"),
     "macos on another runner": (plant_macos_runner, "rule_macos"),
+    "macos may fail the run": (plant_macos_hard, "rule_macos"),
     "no pull requests": (plant_no_pull_requests, "rule_triggers"),
 }
 
@@ -545,10 +550,10 @@ class Jobs(unittest.TestCase):
             f = flows()
             job(f, "macos")["runs-on"] = runner
             self.assertFails(f, "job macos does not run on macos-latest")
+        f = flows()
+        job(f, "macos")["if"] = "github.event_name == 'push'"
+        self.assertFails(f, "job macos has if")
         for key, value in (("if", "github.event_name == 'push'"), ("continue-on-error", "true")):
-            f = flows()
-            job(f, "macos")[key] = value
-            self.assertFails(f, f"job macos has {key}")
             for run in (tc.CHECK, SPIKE):
                 f = flows()
                 step(job(f, "macos"), run=run)[key] = value
@@ -576,6 +581,29 @@ class Jobs(unittest.TestCase):
         j["steps"].append({"run": "cargo test --locked -p pneuma-codes -p pneuma-depth"})
         j["steps"].append({"run": "cargo test --locked -p pneuma-synth --test spine"})
         self.assertEqual(tc.check_flows(f), [])
+
+    def test_j53_the_macos_job_cannot_fail_the_run_and_nothing_waits_for_it(self):
+        self.assertEqual(job(flows(), "macos")["continue-on-error"], "true")
+        f = flows()
+        plant_macos_hard(f)
+        self.assertFails(f, "job macos does not have continue-on-error: true, so a run with no macOS runner would fail")
+        f = flows()
+        job(f, "macos")["continue-on-error"] = "false"
+        self.assertFails(f, "job macos does not have continue-on-error: true")
+        for path, name, needs in ((tc.CI, "rust", "macos"), (tc.CI, "windows", ["rust", "macos"]), (tc.MUTANTS, "mutants", "macos")):
+            f = flows()
+            job(f, name, path)["needs"] = needs
+            self.assertFails(f, f"{path}: job {name} needs macos")
+        # It stays a pinned job: its rustc is still checked against the
+        # pin, and no other pinned job may fail softly.
+        f = flows()
+        j = job(f, "macos")
+        del j["steps"][at(j, run=tc.COMPARE)]
+        self.assertFails(f, "job macos: command 2 is")
+        for name in ("rust", "windows", "no-network", "vectors", "purity", "scan", "scale"):
+            f = flows()
+            job(f, name)["continue-on-error"] = "true"
+            self.assertFails(f, f"job {name} has continue-on-error")
 
     def test_j39_the_workflow_keeps_each_trigger(self):
         for event in ("push", "pull_request", "workflow_dispatch", "schedule"):

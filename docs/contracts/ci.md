@@ -246,7 +246,7 @@ A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `windows`,
 
 1. the first step that runs a command runs exactly `rustup toolchain install --no-self-update`, which installs the release, profile and components that `rust-toolchain.toml` names, and nothing else;
 2. the second runs exactly `rustc -V` and then `python3 -B tools/toolchain.py check`: the job prints `rustc -V` and compares it, and the Unicode version, with the pin before it runs anything else;
-3. neither of the two has `if` or `continue-on-error`, and the job has no `continue-on-error`, so a rustc that is not the pin fails the run;
+3. neither of the two has `if` or `continue-on-error`, and the job has no `continue-on-error`, so a rustc that is not the pin fails the run. `macos` alone has `continue-on-error: true` on the job (section 9.2), so there a rustc that is not the pin fails the job's own check and not the run;
 4. no step uses a toolchain action (`dtolnay/rust-toolchain`, `actions-rs/toolchain`, `actions-rust-lang/setup-rust-toolchain`);
 5. nothing chooses another toolchain: no `RUSTUP_TOOLCHAIN` in the workflow's, the job's or a step's `env`, or anywhere in a step's commands (set for one command, exported, or written to `$GITHUB_ENV` for the steps after), no `+toolchain` after `cargo`, `rustc`, `rustdoc` or `rustfmt`, and no `rustup run`, `default`, `override`, `update`, `install` or `toolchain install` of a named toolchain.
 
@@ -285,16 +285,26 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 
 ### 9.1 Its steps
 
-`macos` runs on `macos-latest` on the workflow's triggers, with no `if` and no `continue-on-error`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
+`macos` runs on `macos-latest` on the workflow's triggers, with no `if`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
 
 1. `cargo check --workspace --all-targets --locked`;
 2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run. The test report's prefix may stand before it (section 12), and in `ci.yml` does.
 
 Neither step has `if` or `continue-on-error`. There is no network namespace. F4.1 and F4.2a add `pneuma-vault`'s tests to this job, and F4.7 a step of its own for the spine, `cargo test --locked -p pneuma-synth --test spine` through the test report's prefix ([synth.md](synth.md), section 6); a later `cargo test` step, or more crates in this one, leave the rule satisfied. E24-T05 adds such a step after the spine for the thin MCP spike, outside the workspace (reading 50), E22-T04 one after it for the render probe's tests (reading 51), E22-T01 one after that for the MCP probe, also outside the workspace (reading 52), E22-T03 one after that for the keychain probe, outside the workspace too (reading 56), and E19-T04 one after that for the capture-card probe's tests (reading 58). On Linux the `rust` job runs the spine with the rest of the workspace, in a debug and a release build.
 
-### 9.2 Tests
+### 9.2 It cannot fail the run
 
-- **J38.** The job removed fails; on `macos-14` or `ubuntu-latest` it fails; `if` or `continue-on-error` on the job, the check or the tests fails. The check without `--all-targets` fails. The tests without any one spike crate, with `|| true`, or before the check fail. The spike's crates split over two steps, with `pneuma-vault` and the spine beside them, pass.
+GitHub often has no macOS runner to give. The job then waits, is cancelled with no step run, and until 2026-12-24 that marked the whole run failed though every other job had passed. The owner chose to go by the Linux and Windows jobs for now ([E01-T07](../../development/epics/epic-01-guards-and-plumbing/tickets/E01-T07-mac-job-soft.md); `docs/decisions.md`, 2026-12-24). So, as for `stable` (section 8.2):
+
+- `continue-on-error: true` on the job: a failure in it, or a run in which no runner takes it, shows on its own check and leaves the run's conclusion to the other jobs.
+- No job in either workflow `needs` it, so nothing waits for it or is skipped by it.
+- It is not a required check, which the owner keeps in the repository's settings.
+
+What this gives up: a test that fails only on macOS no longer fails the run. It still fails the job, which shows on the pull request, and no step of the job may be skipped or fail softly, as before. A ticket's record that cites the `macos` job, or a test in `test-report-macos`, is still supported only by a run in which that job passed, since the record's check reads the job's own conclusion and not the run's ([ticket records](../../development/ticket-records.md)). This is for now: when runners are to be had again, the owner may take the line out, and `rule_macos` then changes with it.
+
+### 9.3 Tests
+
+- **J38.** The job removed fails; on `macos-14` or `ubuntu-latest` it fails; `if` on the job fails, and `if` or `continue-on-error` on the check or the tests fails. The check without `--all-targets` fails. The tests without any one spike crate, with `|| true`, or before the check fail. The spike's crates split over two steps, with `pneuma-vault` and the spine beside them, pass.
 
 ## 10. The rules for the jobs
 
@@ -307,7 +317,7 @@ Neither step has `if` or `continue-on-error`. There is no network namespace. F4.
 | `rule_own` | `msrv` and `deny` name their one exact release in every `cargo` command (section 7.2). |
 | `rule_stable` | `stable` runs, on the newest release, the `rust` job's Cargo steps and the report (section 8.1). |
 | `rule_stable_soft` | `stable` cannot fail the run, nothing needs it, and a manual run can plant a failure in it (section 8.2). |
-| `rule_macos` | `macos` runs on `macos-latest`, checks the workspace and then runs the spike's tests (section 9.1). |
+| `rule_macos` | `macos` runs on `macos-latest`, checks the workspace and then runs the spike's tests (section 9.1); it cannot fail the run and nothing needs it (section 9.2). |
 | `rule_guards` | Each tool's own tests run in their job as its third command, right after the pin's check: `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network`, the reference package's tests in `vectors` and `test_hand_mutants.py` in `hand-mutants` (`GUARDS`), each step exactly that command with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two. In `ci.yml` the command is the test report's prefix, `python3 -I tools/test_report.py run`, then the tests (section 12). |
 
 `check_flows(flows, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). The `rust` job runs these tests, J33 among them, before its Cargo steps, as the `no-network` job runs its workflow test first. The two keep each other: `rule_guards` requires the workflow test's step and its own, and the workflow test's `rule_guard` requires the toolchain tests' step. A change that drops both at once is caught by J45, a Rust test that `cargo test` runs in the `rust`, `stable` and `no-network` jobs, which reads both workflows' text and requires each step of `GUARDS`, exactly, with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two.
@@ -436,7 +446,7 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J35 | `msrv` and `deny` with a bare or wrong `cargo +` | Each fails |
 | J36 | `stable` removed, on the pin, without its env, components or report, with `RUSTUP_TOOLCHAIN` in a step, with a Cargo step that differs from the `rust` job's | Each fails |
 | J37 | `stable` without `continue-on-error: true`; a job that needs it; no planted step or manual input | Each fails |
-| J38 | `macos` removed, on another runner, soft, without the check or a spike crate's tests | Each fails; more test steps pass |
+| J38 | `macos` removed, on another runner, with `if`, with a soft step, without the check or a spike crate's tests | Each fails; more test steps pass |
 | J39 | `ci.yml` without `pull_request` or `push` | Each fails |
 | J40 | Each rule removed in turn, against its planted fault | The fault passes only without its rule |
 | J41 | A pin and a workflow with problems, one that cannot be read, one missing | The path and each problem, exit 1 |
@@ -451,6 +461,7 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J50 | `write` with and without `--vectors` and a job key; bad arguments; nothing kept | Every key; exit 2; empty lists |
 | J51 | The jobs of `ci.yml` | The jobs that run tests keep and upload their report; no other job does |
 | J52 | The `no-network` job's report steps moved, changed or taken out of the namespace | Each fails; the repository's passes |
+| J53 | `macos` without `continue-on-error: true`, or with `false`; a job that needs it; `macos` without the pin's check; any other pinned job with `continue-on-error` | Each fails; the repository's `macos` has it |
 
 ## Claims
 
@@ -469,7 +480,7 @@ None: the design quotes no number for these checks.
 | Part | `ALL` list | Seam | A case that fails without it |
 |---|---|---|---|
 | Each rule of the workflow test | `check_workflow.RULES` | `check(text, rules)` with the rule left out | J17: the canary removed (`rule_canary`), the tests without `--offline` (`rule_tests`), the fetch removed (`rule_fetch`), the open removed (`rule_open`), a step outside after the open (`rule_inside`), a build before it (`rule_before`), a soft canary (`rule_unconditional`), a macOS runner (`rule_job`), no pull requests (`rule_triggers`), the `rust` job without the toolchain tests (`rule_guard`) |
-| Each rule for the jobs that use the pin | `toolchain.RULES` | `check_flows(flows, rules)` with the rule left out | J40: the `scan` job taking the newest stable release (`rule_pinned`), the `rust` job without the toolchain tests (`rule_guards`), `deny` running a bare `cargo` (`rule_own`), `stable`'s clippy unlike the `rust` job's (`rule_stable`), `stable` able to fail the run (`rule_stable_soft`), `macos` on another runner (`rule_macos`), no pull requests (`rule_triggers`) |
+| Each rule for the jobs that use the pin | `toolchain.RULES` | `check_flows(flows, rules)` with the rule left out | J40: the `scan` job taking the newest stable release (`rule_pinned`), the `rust` job without the toolchain tests (`rule_guards`), `deny` running a bare `cargo` (`rule_own`), `stable`'s clippy unlike the `rust` job's (`rule_stable`), `stable` able to fail the run (`rule_stable_soft`), `macos` on another runner and `macos` able to fail the run (`rule_macos`), no pull requests (`rule_triggers`) |
 
 ## Mutants
 
@@ -525,6 +536,12 @@ For E42-T10, the test report, on 2026-12-13:
 - `development/tools/plan_walk.py`'s download of a run's artifact through `gh`, on a `mutants.out` artifact of run 49031551390: the bytes matched the sha256 GitHub's record gives it.
 - Both workflow files read through this repository's reader and through Ruby's YAML library.
 - Not run: the jobs on GitHub's runners, so the first artifacts `test-report-<job>`, their upload with the prefix inside the namespace, and the action's retention are first seen in the first run after a push.
+
+For E01-T07, the macOS job that cannot fail the run, on 2026-12-24:
+
+- `python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py`: J53 and every earlier case of the toolchain rules, J38 and J40 as changed among them; `python3 -B tools/toolchain.py jobs` on the repository.
+- Seen before the change: on pull requests 62 to 66 and 68 the `macos` job was cancelled with no step run and no runner named, and each run was marked failed with every other job passed.
+- Not shown: that GitHub counts a job it cancels for want of a runner as it counts a failed one under `continue-on-error`. Its documentation says the line keeps a run from failing "when a job fails". The first run after this change in which no runner comes shows it, and the ticket's Result records what it showed.
 
 ## Readings
 
@@ -627,6 +644,8 @@ E24-T08 takes no default of foundation section 12; this is its own reading.
 
 60. **The trial setup in the macos job and a windows job.** The setup writes hook commands that each client runs through its own shell, `cmd.exe` on Windows, and makes a private folder through Windows' own access lists, so tests on one platform say little about the other. Reading: its tests run in `macos`, after the thin MCP spike's, whose debug build they use, and in `windows`, a job on `windows-latest` that builds the server and runs only them. Both use the prefix of section 12.2, and a record cites a test by its id in `test-report-macos` or `test-report-windows`, `test_setup.<Class>.<name>`. `windows` is a pinned job (section 7) and keeps a report without `--vectors`, since it reads none. Its steps that are compared with the rules name `bash`, so that each command's failure stops the step. The tests use throwaway folders and scripted hook inputs, and start no client. They do not qualify the workspace on Windows, which is [Epic 32](../../development/epics/epic-32-windows-linux-and-mirror/README.md)'s.
 
+61. **The macos job cannot fail the run.** The plan made `macos` a job like the others, and reading 12's kind of rule kept it from failing softly. On 2026-12-24 the owner said, of runs failed only because no macOS runner took the job: "with this issue with mac lack of runner, happy we leverage windows or linux for now", and then asked for the job to be made unable to fail a run. Reading: `continue-on-error: true` on the job and nothing needing it, as for `stable`; the job stays pinned and its steps stay hard, so when a runner comes the job itself still fails on a wrong rustc or a failed test; a record that cites it still needs it to have passed. "For now" is the owner's, so the line is expected to go when runners are to be had.
+
 ## Done when
 
 - `python3 -B -m unittest discover -s tools/tests -t tools` passes every case above but J45, which `cargo test -p pneuma-scan --test workflows` passes.
@@ -638,6 +657,6 @@ E24-T08 takes no default of foundation section 12; this is its own reading.
 - `python3 tools/toolchain.py check` passes in every pinned job, which prints `rustc -V` first; `python3 tools/toolchain.py jobs` passes on the repository (J30, J33).
 - Every rule for the jobs that use the pin fails a case when removed (J40).
 - `stable` runs on the workflow's triggers and cannot fail the run; a manual run with `stable_fails` shows its failure leaving the run passing, once.
-- `macos` checks the workspace and runs the spike's tests on `macos-latest` on the workflow's triggers.
+- `macos` checks the workspace and runs the spike's tests on `macos-latest` on the workflow's triggers, and cannot fail the run (J53).
 - Each job of 12.1 writes `target/test-report.json` and keeps it as `test-report-<job>`, and a step that runs tests fails exactly when its command does (J47 to J52).
 - Every reading has a default.
