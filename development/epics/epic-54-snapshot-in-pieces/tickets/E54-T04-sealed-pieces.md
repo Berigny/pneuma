@@ -62,3 +62,12 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Not built: back to the owner (2026-12-24).** The owner's go-ahead was read with one condition: a figure that shows the format would not help comes back before it is built ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). The figures after [E54-T03](E54-T03-compact-body.md) show that.
+
+- At 50,000 records the snapshot is now 31.3 MB and a load adds 183.8 MB at its peak, against a limit of 512 MB (run [51338185804](https://github.com/Berigny/pneuma/actions/runs/51338185804), `b89cecb`).
+- The sealed bytes and their opened copy together are now 62.7 MB, a third of that peak. The rest is the open vault, the index being built and the decoder's working memory, which a sealed form read in pieces does not touch.
+- Read in pieces, a load would stop holding one copy of the snapshot, or both if the rows were also decoded as they arrive: 31 to 63 MB of 184 MB at best, and the second only by giving up decoding rows on several cores.
+- The cost is a second sealed format with its own way of chaining pieces, vectors in two languages, the open-time checks rewritten around a partial read, and one more format to carry forever.
+
+Nothing of `pneuma-snapshot/1` was written. The ticket stays open for the owner to withdraw or to ask for. If a lower limit matters more than these figures suggest, the decoder's working memory is the larger part to look at first.

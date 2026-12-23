@@ -14,6 +14,7 @@ id = "rule-54-01"
 says = "A report run with the scale job breaks the 50,000-record snapshot's bytes into record lines, term ids and the record ids of its posting rows, and a load's peak into the buffers held at once, on Linux, with the figures in a findings file."
 artifacts = [
   { path = "development/epics/epic-54-snapshot-in-pieces/findings/01-snapshot-parts.md" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs" },
   { path = "docs/contracts/synth.md" }
 ]
 ```
@@ -45,3 +46,9 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Built, not closed (2026-12-24).** The index measure's line now counts the bytes of the index's text form by part, the size of the sealed file, and on Linux what a finished load still holds, so the peak less that is what a load held only while it ran ([synth contract](../../../../docs/contracts/synth.md), section 10.2). [Finding 01](../findings/01-snapshot-parts.md) gives the figures from the scale job of run [51333875059](https://github.com/Berigny/pneuma/actions/runs/51333875059) at `3bd4d92`. At 50,000 records the snapshot is 199,853,717 bytes: 75.5% is record ids written again in every row, 23.8% each row's scope and term id, and under 1% the records. A load adds 440.0 MB at its peak and still holds 102.8 MB when it has finished. The peak matches the sealed bytes and the opened copy held together, 399.7 MB, with the open vault.
+
+The scale job passed. The run is marked failed because its macOS job was cancelled for want of a runner, so this record is not pinned to it. The breakdown of a load's peak into buffers is by arithmetic from one peak reading, not a reading of each buffer. Checked by hand on a Mac: the measure's tests, `cargo clippy` with warnings refused, and the scans.
+
+**What would reverse it.** A part of the text form's bytes counted twice or not at all, or a figure quoted from a run smaller than 50,000 records.

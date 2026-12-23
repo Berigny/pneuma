@@ -79,7 +79,7 @@ scope <client> <scope key>                                         one per scope
 term <term id hex> <place> <step> ...                              that scope's rows, by term id
 ```
 
-The identity lines but the first, and the record lines, are the text form's own. A row names its records by their places among the record lines: the first record's place, then for each later record its place less the place before it, so every step is at least 1. Each number is in its one decimal form: digits only, with no leading zero but in `0` itself. A record's id is therefore written once, where the text form writes it once in its own line and again in every row that holds it. At 8,000 records of the synthetic vault the text form is 36,557,924 bytes and the saved form 7,024,392.
+The identity lines but the first, and the record lines, are the text form's own. A row names its records by their places among the record lines: the first record's place, then for each later record its place less the place before it, so every step is at least 1. Each number is in its one decimal form: digits only, with no leading zero but in `0` itself. A record's id is therefore written once, where the text form writes it once in its own line and again in every row that holds it. At 8,000 records of the synthetic vault the text form is 36,557,924 bytes and the saved form 7,024,392. At 50,000 they are 199,853,717 and 31,339,595 (run 51338185804).
 
 The vault seals these bytes with `pneuma-snapshot/0` for the thin exact index (E09-T09). F9.1a reuses the snapshot path with full recall. The saved form is derived: nothing but the snapshot holds it, and an index is always rebuilt from the log when the snapshot is not usable.
 
