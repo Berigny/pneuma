@@ -7,15 +7,24 @@ trace = "ticket-walk/0"
 subject = "task:window-rule"
 context = "epic-56"
 goal = "Third audit section 4.4 and the decision of 2026-12-23 on the order of terms. Show a change of order inside a window that moves no existing branch."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-56-02"
 says = "A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives."
 artifacts = [
-  { path = "tools/ref/record_tree.py" },
-  { path = "tools/ref/tests/test_record_tree.py" },
-  { path = "development/epics/epic-56-term-order-and-saturation/findings/02-window-rule.md" }
+  { path = "tools/ref/record_tree.py", sha256 = "34688c21d9ab4ba943e8705ee4f20f4e753ffa6f5e9f1bd40ba70867e18d731b" },
+  { path = "tools/ref/tests/test_record_tree.py", sha256 = "d75aec217f22b7a20a6ce649590a75b42de3745c4f10df7a4deba031c73dc564" },
+  { path = "development/epics/epic-56-term-order-and-saturation/findings/02-window-rule.md", sha256 = "a1718af021e8260d5b08cdd27a13bdbbd6518ec9b0a644f9f3b73e151942b9db" }
+]
+captured = [
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.SmallTreeTest.test_an_extension_moves_no_record_between_existing_branches", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.SmallTreeTest.test_every_other_change_is_refused_and_moves_some_record", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.LargerCasesTest.test_an_extension_moves_nothing_and_any_other_change_can", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.CheckerTest.test_every_other_change_is_refused_with_its_reason", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.WindowTest.test_the_window_run", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.WindowTest.test_a_recount_alone_can_turn_the_mark", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" }
 ]
 ```
 
@@ -35,7 +44,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-56-02. A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives.
+- [x] RULE-56-02. A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives.
 
 ## Verification
 
@@ -47,6 +56,8 @@ python3 -I -m unittest discover -s tools/ref/tests -p 'test_record_tree.py' -v
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `vectors` job ran the reference package's tests, and the record cites six of this ticket's by name: the small tree's every case, the drawn larger cases, the checker's refusals and the window run. E56-T01, which this builds on, closed the same day. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** It waits for a CI run that passed and for E56-T01 to close; no criterion is ticked and the record is not pinned. On branch `e56-term-order`, on top of E56-T01's commit:
 

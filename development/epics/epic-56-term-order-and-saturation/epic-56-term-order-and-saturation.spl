@@ -80,3 +80,15 @@
   claim-56-01-cleared)
 (prefer d-order-breaks-its-limits r-claim-56-01-reviewed)
 (prefer r-claim-56-01-remediated d-order-breaks-its-limits)
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-bounded-orders))
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-window-rule))
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-level-counts))

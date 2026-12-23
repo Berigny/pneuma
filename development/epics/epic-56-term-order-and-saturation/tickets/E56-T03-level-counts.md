@@ -7,15 +7,24 @@ trace = "ticket-walk/0"
 subject = "task:level-counts"
 context = "epic-56"
 goal = "Third audit section 4.3 and design section 8. Find which place under a category holds the records that add nothing."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-56-03"
 says = "For each gained record the counts of gained and of adding nothing rise at its place and at each place above it, at most three additions. The reference reports each child's share of its parent's count as exact fractions that add back to the parent's, on a synthetic run with one child at 9 in 10 and its siblings near 3 in 10, and says what this shows that each open category's own mark does not."
 artifacts = [
-  { path = "tools/ref/saturation.py" },
-  { path = "tools/ref/tests/test_saturation.py" },
-  { path = "development/epics/epic-56-term-order-and-saturation/findings/03-level-counts.md" }
+  { path = "tools/ref/saturation.py", sha256 = "e27c720006842d26bdb420d2935a2f1facd91b114dddd9f50fc5af36513b2bcc" },
+  { path = "tools/ref/tests/test_saturation.py", sha256 = "2c660ad228a71c871e183957966889e801da4f15e35c9f08148985b18f5bb04f" },
+  { path = "development/epics/epic-56-term-order-and-saturation/findings/03-level-counts.md", sha256 = "8f62f1be51d1fd415452e4749c5fd5382d3f4ecf9c3a53ed8e268c357901e660" }
+]
+captured = [
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.AddTest.test_a_record_counts_at_its_place_and_each_place_above", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.AddTest.test_at_most_three_additions_a_record", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.SharesTest.test_every_place_adds_back_on_drawn_records", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.SharesTest.test_the_ticket_s_vector", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.RunTest.test_one_kind_at_nine_in_ten", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_saturation.SourceTest.test_no_float_no_division_no_root", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" }
 ]
 ```
 
@@ -34,7 +43,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-56-03. For each gained record the counts of gained and of adding nothing rise at its place and at each place above it, at most three additions. The reference reports each child's share of its parent's count as exact fractions that add back to the parent's, on a synthetic run with one child at 9 in 10 and its siblings near 3 in 10, and says what this shows that each open category's own mark does not.
+- [x] RULE-56-03. For each gained record the counts of gained and of adding nothing rise at its place and at each place above it, at most three additions. The reference reports each child's share of its parent's count as exact fractions that add back to the parent's, on a synthetic run with one child at 9 in 10 and its siblings near 3 in 10, and says what this shows that each open category's own mark does not.
 
 ## Verification
 
@@ -46,6 +55,8 @@ python3 -I -m unittest discover -s tools/ref/tests -p 'test_saturation.py' -v
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `vectors` job ran the reference package's tests, and the record cites six of this ticket's by name: the counts at a place and above it, the three additions, the shares that add back and the run with one kind at 9 in 10. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** It waits for a CI run that passed; no criterion is ticked and the record is not pinned. On branch `e56-term-order`, on top of E56-T02's commit:
 

@@ -7,22 +7,32 @@ trace = "ticket-walk/0"
 subject = "task:steps-between"
 context = "epic-55"
 goal = "Third audit section 4.2 and design section 7. Tell a place's own kind from its cousins."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-55-02"
 says = "`pneuma-depth` gives the steps between two paths through the place they share: length(a) + length(b) − 2 × shared depth. It tells a place's own kind, 1 step, from its cousins, 4 steps, where shared depth gives 1 for both. Tests check the vectors, that it is a distance on every pair of one block's 703 paths, and the four-point rule of a tree on sampled paths, and the Python reference agrees."
 artifacts = [
-  { path = "crates/pneuma-depth/src/lib.rs" },
-  { path = "crates/pneuma-depth/tests/depth.rs" },
-  { path = "tools/make_codes_walks_vectors.py" },
-  { path = "spikes/vectors/shared-depth.json" },
-  { path = "docs/spikes/codes-and-walks.md", section = "4.2 Steps between two paths" }
+  { path = "crates/pneuma-depth/src/lib.rs", sha256 = "471a483ec6a3985bf95a18fc48aab3f60047a6ff473b8c86f59d5df256a01308" },
+  { path = "crates/pneuma-depth/tests/depth.rs", sha256 = "7b12a59613198a191ec844ac80f1da3899c89b8c84f8dfb17c55736a60e3e853" },
+  { path = "tools/make_codes_walks_vectors.py", sha256 = "5d0e7f7d01b2dab8bf368370ad760d49d88c93efca87c1d868130e23f7876635" },
+  { path = "spikes/vectors/shared-depth.json", sha256 = "00c27b153bf3d418a6551396d78665e7bd5f5f983a4d455515402d4e70a31c16" },
+  { path = "docs/spikes/codes-and-walks.md", section = "4.2 Steps between two paths", sha256 = "fe8ce1716a83c10a6ce69a7767ec91aa0f501eabae7cd151d99fdeab72c68f2d" }
 ]
 checks = [
   { command = "cargo test --locked -p pneuma-depth", by = "local" },
   { command = "cargo test --locked --release -p pneuma-depth", by = "local" },
   { command = "python3 tools/check_vectors.py", by = "local" }
+]
+captured = [
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_steps_vectors", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_steps_is_a_distance_on_every_pair_of_one_block", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_no_way_round_is_shorter_on_every_three_paths_of_one_block", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_steps_tell_apart_pairs_that_shared_depth_ties", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_the_four_point_rule_on_sampled_paths", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::depth::t17_steps_say_nothing_of_which_blocks_are_alike", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "vectors" }
 ]
 ```
 
@@ -41,7 +51,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-55-02. `pneuma-depth` gives the steps between two paths through the place they share: length(a) + length(b) − 2 × shared depth. It tells a place's own kind, 1 step, from its cousins, 4 steps, where shared depth gives 1 for both. Tests check the vectors, that it is a distance on every pair of one block's 703 paths, and the four-point rule of a tree on sampled paths, and the Python reference agrees.
+- [x] RULE-55-02. `pneuma-depth` gives the steps between two paths through the place they share: length(a) + length(b) − 2 × shared depth. It tells a place's own kind, 1 step, from its cousins, 4 steps, where shared depth gives 1 for both. Tests check the vectors, that it is a distance on every pair of one block's 703 paths, and the four-point rule of a tree on sampled paths, and the Python reference agrees.
 
 ## Verification
 
@@ -56,6 +66,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `rust` job ran the six T17 tests the record cites by name; the one over every three paths of a block is skipped by the unoptimised build and passed in the release build of the same job. Its `vectors` job found the vectors equal to a fresh run. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** `steps(a, b)` in `pneuma-depth` gives length(a) + length(b) − 2 × shared depth, beside `shared_depth`, which is as it was. The Python reference has the same function and writes its vectors under `steps` in `spikes/vectors/shared-depth.json`: the ticket's five pairs, the 377 sample pairs of shared depth, one block's table of steps as a SHA-256, and that block's pairs counted by shared depth and steps. The spike's note has it as section 4.2, with the tests as T17. The work began on 2026-12-23 and the checks below ran on the 24th.
 

@@ -7,13 +7,19 @@ trace = "ticket-walk/0"
 subject = "task:near-decision"
 context = "epic-55"
 goal = "Third audit sections 4.2 and 4.5 and design section 7. Decide whether recall's order and notice may be tried with the new measures."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-55-04"
 says = "The owner's decision says whether `near` may be tried with steps and shared modes after shared depth, whether an inferred list may carry a notice of how far apart its places lie, that both stay behind a switch outside the shipped order until measured, and whether AGENTS.md gains the limits of E55-T03."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "The third audit's epics go ahead", sha256 = "3eec1445502cc3f56abbfdb01dee4dd27c21da2bc60e543298d4eff44b7a110d" },
+  { path = "docs/decisions.md", section = "Five answers on the third audit's work", sha256 = "ba53d8f0dca90d2c825e3a3d7e66dbc460c9e9c60ee9c918f81dd97a0c072915" }
+]
+captured = [
+  { run = "51448184441", job = "scan" },
+  { run = "51448184441", job = "vectors" }
 ]
 ```
 
@@ -31,7 +37,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-55-04. The owner's decision says whether `near` may be tried with steps and shared modes after shared depth, whether an inferred list may carry a notice of how far apart its places lie, that both stay behind a switch outside the shipped order until measured, and whether AGENTS.md gains the limits of E55-T03.
+- [x] RULE-55-04. The owner's decision says whether `near` may be tried with steps and shared modes after shared depth, whether an inferred list may carry a notice of how far apart its places lie, that both stay behind a switch outside the shipped order until measured, and whether AGENTS.md gains the limits of E55-T03.
 
 ## Verification
 
@@ -45,6 +51,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds both of the owner's answers. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job. Its `scan` job checked the words of the two decisions, and its `vectors` job walked Epic 55's plan and records. No job can check what the owner decided; that is read in the two sections of the decisions the record now pins, one each, in place of the whole file. E55-T01 to T03 closed the same day. E55-T05 and T06, which this decision allows, still wait for Epic 15's handoff.
 
 **Decided in part, not closed (2026-12-23).** The owner said to go ahead with the new epics ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). It is read as: the finer order and the spread notice may be tried behind a switch once recall in full arrives. `finer-near-approved` is asserted. The line for AGENTS.md is not decided and waits for E55-T03's draft. The answer came before E55-T01 to T03 closed. The record is pinned once a CI run passes at the commit that adds the decision.
 
