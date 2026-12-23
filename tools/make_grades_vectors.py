@@ -9,7 +9,10 @@ only at levels (3, 3, 3), design 5's worked example (48, 120, 336; 60 and
 192), the windows of rules/decay.toml, and the durations design 5 quotes. It
 asserts the plan's three properties over small inputs, that removing any
 final step or window rule changes some case, and that every error code is
-some case's.
+some case's. For what a record still needs (section 11) it asserts, over
+every count from 0 to 7 of the four and every target, that the items it
+gives are enough, that one fewer never is, and that nothing it reads is
+changed.
 
 A final grade applies what the standing set concludes (rules/standing.toml,
 run here through the reference engine, tools/ref/reason.py), so each case of
@@ -639,6 +642,171 @@ def build_claims():
 
 
 # ---------------------------------------------------------------------------
+# needs.json: what a record's counts still lack for a named grade
+
+
+def needs_case(name, c, target):
+    case = {"name": name, "input": {"counts": counts_json(c), "target": target}}
+    try:
+        n = grades.needs(c, target)
+    except grades.GradeError as err:
+        case["error"] = err.code
+        return case
+    case["expect"] = {"grade": grades.counted_grade(grades.levels(c)),
+                      "more_counts": {part: str(n[part]) for part in grades.NEEDS},
+                      "total_count": str(grades.needs_total(n)),
+                      "persons_acts": grades.needs_persons_acts(n),
+                      "reached": grades.counted_grade(grades.levels(grades.with_needs(c, n)))}
+    return case
+
+
+def counts_of(intact, linked, constraint, adaptation):
+    return {"intact": intact, "linked": linked, "constraint": constraint, "adaptation": adaptation}
+
+
+def least(reaches, most=6):
+    """The fewest items, 0 to most, of which reaches is true, found by
+    trying each number in turn: a search that shares no code with
+    grades.needs."""
+    for more in range(most + 1):
+        if reaches(more):
+            return more
+    return None
+
+
+def needs_properties():
+    """What section 11.4 claims of grades.needs, over small counts.
+
+    One count at a time, against a search that tries each number of items
+    in turn; then every count from 0 to 7 of the four with every target:
+    the items given are enough, one fewer of any part never is, a record
+    already at the target needs nothing, and the counts read are left as
+    they were."""
+    order = grades.COUNTED.index
+    for target in grades.COUNTED:
+        t = order(target)
+        for count in range(10):
+            want = least(lambda more: grades.level(count + more) >= t)
+            for name in ("intact", "linked"):
+                c = counts_of(6, 6, 3, 3)
+                c[name] = count
+                require(grades.needs(c, target)[name] == want,
+                        f"needs: {name} {count} to {target} takes {want} more")
+        for constraint, adaptation in itertools.product(range(10), repeat=2):
+            n = grades.needs(counts_of(6, 6, constraint, adaptation), target)
+            enough = [(dc, da) for dc, da in itertools.product(range(8), repeat=2)
+                      if grades.level(grades.constraint_and_adaptation(constraint + dc, adaptation + da)) >= t]
+            fewest = min(dc + da for dc, da in enough)
+            where = f"needs: constraint {constraint}, adaptation {adaptation} to {target}"
+            require(n["constraint"] + n["adaptation"] + n["either"] == fewest, f"{where} takes {fewest} more")
+            for dc, da in enough:
+                if dc + da == fewest:
+                    require(dc >= n["constraint"] and da >= n["adaptation"],
+                            f"{where}: {dc} and {da} more are enough without the halves it names")
+            for dc in range(n["either"] + 1):
+                split = (n["constraint"] + dc, n["adaptation"] + n["either"] - dc)
+                require(split in enough, f"{where}: {split} more are not enough")
+    for values in itertools.product(range(8), repeat=4):
+        c = counts_of(*values)
+        before = dict(c)
+        grade = grades.counted_grade(grades.levels(c))
+        totals = []
+        for target in grades.COUNTED:
+            n = grades.needs(c, target)
+            require(c == before and grades.counted_grade(grades.levels(c)) == grade,
+                    f"needs changed the counts or the grade at {before}")
+            total = grades.needs_total(n)
+            totals.append(total)
+            require((total == 0) == (order(grade) >= order(target)),
+                    f"needs: {c} is {grade}, and {total} more for {target}")
+            reached = grades.counted_grade(grades.levels(grades.with_needs(c, n)))
+            require(order(reached) >= order(target), f"needs: {c} with {n} is {reached}, not {target}")
+            for part in grades.NEEDS:
+                if n[part]:
+                    fewer = grades.with_needs(c, dict(n, **{part: n[part] - 1}))
+                    got = grades.counted_grade(grades.levels(fewer))
+                    require(order(got) < order(target), f"needs: {c} reaches {target} with one {part} item fewer")
+        require(totals == sorted(totals), f"needs: a higher target takes fewer items at {c}")
+    kinds = grades.needs_kinds(dict.fromkeys(grades.NEEDS, 1))
+    require([k for part in grades.COUNTS for k in kinds[part]] == [k for k, _ in grades.ITEMS]
+            and kinds["either"] == kinds["constraint"] + kinds["adaptation"],
+            "needs: every kind fills its own count, and either half's kinds fill either")
+    require(grades.needs_persons_acts(dict.fromkeys(grades.NEEDS, 1)) == list(grades.PERSONS_ACTS)
+            and all(dict(grades.ITEMS)[k] == "adaptation" for k in grades.PERSONS_ACTS),
+            "needs: the person's acts are adaptation kinds")
+
+
+def build_needs():
+    cases = []
+    add = cases.append
+    # N1: a prompt graded as a reply is (docs/decisions.md, 2026-12-23), with
+    # its six checks, its three links and its setting and next prompt, and no
+    # transcript copy; and a chat's first prompt, one link and no next prompt.
+    prompt, first = counts_of(6, 3, 0, 2), counts_of(6, 2, 0, 1)
+    for target in ("thin", "established", "durable"):
+        add(needs_case(f"N1-prompt-no-transcript-copy-to-{target}", prompt, target))
+    add(needs_case("N1-first-prompt-no-transcript-copy-to-thin", first, "thin"))
+    n = grades.needs(prompt, "thin")
+    require(grades.counted_grade(grades.levels(prompt)) == "collapsed" and grades.needs_total(n) == 1
+            and n["constraint"] == 1, "N1: a prompt with no transcript copy needs one constraint item for Thin")
+    require(grades.needs(first, "thin") == n, "N1: a first prompt with no transcript copy needs the same one")
+    # N2: a reply with 3 linked items, 1 constraint item and 2 adaptation items.
+    reply = counts_of(6, 3, 1, 2)
+    for target in grades.COUNTED:
+        add(needs_case(f"N2-reply-3-1-2-to-{target}", reply, target))
+    n = grades.needs(reply, "durable")
+    require(n == {"intact": 0, "linked": 3, "constraint": 0, "adaptation": 0, "either": 3},
+            f"N2: the reply needs 3 linked items and 3 of either half for Durable, not {n}")
+    # N3: design 5's example, each moment to the grade above it.
+    moments = {name: {f: len(items[f]) for f in grades.COUNTS} for name, items, _, _ in example_moments()}
+    for name, target in (("T7-written", "established"), ("T7-written", "durable"),
+                         ("T7-next-prompt", "durable"), ("T7-three-quoting-turns", "durable"),
+                         ("T7-first-turn-next-prompt", "established"),
+                         ("T7-first-turn-three-quoting-turns", "durable")):
+        add(needs_case(f"N3-{name[3:]}-to-{target}", moments[name], target))
+    n = grades.needs(moments["T7-written"], "established")
+    require(grades.needs_total(n) == n["either"] == 1 and "next-prompt" in grades.needs_persons_acts(n)
+            and grades.with_needs(moments["T7-written"], n)["constraint"] + moments["T7-written"]["adaptation"]
+            == moments["T7-next-prompt"]["constraint"] + moments["T7-next-prompt"]["adaptation"],
+            "N3: the written turn needs one item of either half, which the next prompt is")
+    require(grades.needs(moments["T7-first-turn-next-prompt"], "established")
+            == {"intact": 0, "linked": 1, "constraint": 0, "adaptation": 0, "either": 0},
+            "N3: a first turn after its next prompt needs one link")
+    # N4: the two halves, with intact and linked full.
+    edge = (0, 1, 2, 3, 5, 6)
+    for target in ("thin", "established", "durable"):
+        for constraint, adaptation in itertools.product(edge, repeat=2):
+            add(needs_case(f"N4-{target}-constraint-{constraint}-adaptation-{adaptation}",
+                           counts_of(6, 6, constraint, adaptation), target))
+    # N5: one count short, the others full: intact at reading 8's values.
+    for target in ("thin", "established", "durable"):
+        for intact in (0, 4, 5, 6):
+            add(needs_case(f"N5-{target}-intact-{intact}", counts_of(intact, 6, 3, 3), target))
+        for linked in edge:
+            add(needs_case(f"N5-{target}-linked-{linked}", counts_of(6, linked, 3, 3), target))
+    # N6: the ends: nothing at all, a target of Collapsed, and the widest counts.
+    nothing, most = counts_of(0, 0, 0, 0), grades.MAX_COUNT
+    add(needs_case("N6-nothing-to-collapsed", nothing, "collapsed"))
+    add(needs_case("N6-nothing-to-durable", nothing, "durable"))
+    add(needs_case("N6-widest-to-durable", counts_of(most, most, most, most), "durable"))
+    add(needs_case("N6-widest-no-constraint-to-durable", counts_of(most, most, 0, most), "durable"))
+    require(grades.needs_total(grades.needs(nothing, "durable")) == 18
+            and grades.needs_total(grades.needs(nothing, "collapsed")) == 0,
+            "N6: nothing at all needs 18 items for Durable and none for Collapsed")
+    # N7: Disputed is no count's grade, so no count is short of it.
+    add(needs_case("N7-refused-disputed-target", reply, "disputed"))
+    require(cases[-1].get("error") == "not-counted", "N7: a target of Disputed is refused")
+    # N8: the kinds that fill each need, and those only the person's later acts give.
+    every = dict.fromkeys(grades.NEEDS, 1)
+    kinds = grades.needs_kinds(every)
+    add({"name": "N8-kinds", "input": {"needs": list(grades.NEEDS)},
+         "expect": {"kinds": kinds,
+                    "persons_acts": {part: [k for k in kinds[part] if k in grades.PERSONS_ACTS]
+                                     for part in grades.NEEDS}}})
+    return envelope("section 11", cases)
+
+
+# ---------------------------------------------------------------------------
 # Properties, removal and errors, over everything built
 
 
@@ -966,8 +1134,31 @@ def claim_problems(markdown, files):
     return out
 
 
-def contract_problems(markdown, files):
+def need_problems(markdown):
+    """What section 1.1's and section 11.2's tables say that the reference
+    does not: every item kind with its count, and each need with the kinds
+    that fill it and those only the person's later acts give."""
     out = []
+    rows = table_rows(markdown, "Factor")
+    if rows is None:
+        out.append("no table headed Factor (section 1.1)")
+    else:
+        listed = [(code(r[1]), r[0]) for r in rows if len(r) > 1]
+        if listed != list(grades.ITEMS):
+            out.append(f"section 1.1's table lists {listed}; the reference's ITEMS is {list(grades.ITEMS)}")
+    rows = table_rows(markdown, "Need")
+    if rows is None:
+        return out + ["no table headed Need (section 11.2)"]
+    kinds = grades.needs_kinds(dict.fromkeys(grades.NEEDS, 1))
+    want = [[part, kinds[part], [k for k in kinds[part] if k in grades.PERSONS_ACTS]] for part in grades.NEEDS]
+    listed = [[code(r[0])] + [re.findall(r"`([^`]+)`", cell) for cell in r[1:3]] for r in rows if len(r) > 2]
+    if listed != want:
+        out.append(f"section 11.2's table lists {listed}; the reference gives {want}")
+    return out
+
+
+def contract_problems(markdown, files):
+    out = need_problems(markdown)
     rows = table_rows(markdown, "Vector case")
     if rows is None:
         out.append("no table headed Vector case (section 4.4)")
@@ -1018,8 +1209,10 @@ def contract_problems(markdown, files):
 def build():
     try:
         files = {"levels.json": build_levels(), "scores.json": build_scores(), "final.json": build_final(),
-                 "windows.json": build_windows(), "ladder.json": build_ladder(), "claims.json": build_claims()}
+                 "windows.json": build_windows(), "ladder.json": build_ladder(), "claims.json": build_claims(),
+                 "needs.json": build_needs()}
         properties()
+        needs_properties()
         removal(files["final.json"], files["windows.json"], files["ladder.json"])
         errors(files)
         return files

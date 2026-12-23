@@ -1,0 +1,4137 @@
+{
+  "about": "docs/contracts/grades.md section 11",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "N1-prompt-no-transcript-copy-to-thin",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N1-prompt-no-transcript-copy-to-established",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N1-prompt-no-transcript-copy-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "7",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N1-first-prompt-no-transcript-copy-to-thin",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "constraint": "0",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N2-reply-3-1-2-to-collapsed",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "collapsed"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N2-reply-3-1-2-to-thin",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N2-reply-3-1-2-to-established",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N2-reply-3-1-2-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "6",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N3-written-to-established",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "1"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N3-written-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "4"
+        },
+        "total_count": "7",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N3-next-prompt-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "6",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N3-three-quoting-turns-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "4",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N3-first-turn-next-prompt-to-established",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "1",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N3-first-turn-three-quoting-turns-to-durable",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "5",
+          "constraint": "4",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "1",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-0-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-1-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-2-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-3-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-5-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "0"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "1"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "2"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "5"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-thin-constraint-6-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "6"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "1",
+          "either": "1"
+        },
+        "total_count": "3",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "1"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-0-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "1"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "1"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-1-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-2-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-3-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-5-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "0"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "1"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "2"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "5"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-established-constraint-6-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "6"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "1",
+          "either": "4"
+        },
+        "total_count": "6",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "4"
+        },
+        "total_count": "5",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "4",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "2"
+        },
+        "total_count": "3",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-0-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "4"
+        },
+        "total_count": "5",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "4"
+        },
+        "total_count": "4",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "3",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "2"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-1-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "3"
+        },
+        "total_count": "4",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "3"
+        },
+        "total_count": "3",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "2"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "1"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-2-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "2",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "2"
+        },
+        "total_count": "3",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "2"
+        },
+        "total_count": "2",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "1"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-3-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-5-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "5",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "1",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "1"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "2"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "5"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N4-durable-constraint-6-adaptation-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "6",
+          "adaptation": "6"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-thin-intact-0",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "1",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N5-thin-intact-4",
+      "input": {
+        "counts": {
+          "intact": "4",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-thin-intact-5",
+      "input": {
+        "counts": {
+          "intact": "5",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-thin-intact-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-thin-linked-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "0",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "1",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N5-thin-linked-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "1",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N5-thin-linked-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "thin"
+      }
+    },
+    {
+      "name": "N5-thin-linked-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-thin-linked-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "5",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-thin-linked-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "thin"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-established-intact-0",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "3",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "3",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-intact-4",
+      "input": {
+        "counts": {
+          "intact": "4",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-intact-5",
+      "input": {
+        "counts": {
+          "intact": "5",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-intact-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-established-linked-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "0",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "3",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-linked-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "1",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "2",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "2",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-linked-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "1",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-linked-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-linked-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "5",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "established"
+      }
+    },
+    {
+      "name": "N5-established-linked-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "established"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-intact-0",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "6",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "6",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-intact-4",
+      "input": {
+        "counts": {
+          "intact": "4",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "2",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "2",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-intact-5",
+      "input": {
+        "counts": {
+          "intact": "5",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "1",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-intact-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "0",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "6",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "6",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "1",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "5",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "5",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "thin",
+        "more_counts": {
+          "intact": "0",
+          "linked": "4",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "4",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "3",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "3",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "5",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "established",
+        "more_counts": {
+          "intact": "0",
+          "linked": "1",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N5-durable-linked-6",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "3",
+          "adaptation": "3"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N6-nothing-to-collapsed",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0"
+        },
+        "target": "collapsed"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "collapsed"
+      }
+    },
+    {
+      "name": "N6-nothing-to-durable",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "6",
+          "linked": "6",
+          "constraint": "1",
+          "adaptation": "1",
+          "either": "4"
+        },
+        "total_count": "18",
+        "persons_acts": [
+          "next-prompt",
+          "copy",
+          "reuse"
+        ],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N6-widest-to-durable",
+      "input": {
+        "counts": {
+          "intact": "4294967295",
+          "linked": "4294967295",
+          "constraint": "4294967295",
+          "adaptation": "4294967295"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "durable",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "0",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "0",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N6-widest-no-constraint-to-durable",
+      "input": {
+        "counts": {
+          "intact": "4294967295",
+          "linked": "4294967295",
+          "constraint": "0",
+          "adaptation": "4294967295"
+        },
+        "target": "durable"
+      },
+      "expect": {
+        "grade": "collapsed",
+        "more_counts": {
+          "intact": "0",
+          "linked": "0",
+          "constraint": "1",
+          "adaptation": "0",
+          "either": "0"
+        },
+        "total_count": "1",
+        "persons_acts": [],
+        "reached": "durable"
+      }
+    },
+    {
+      "name": "N7-refused-disputed-target",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "constraint": "1",
+          "adaptation": "2"
+        },
+        "target": "disputed"
+      },
+      "error": "not-counted"
+    },
+    {
+      "name": "N8-kinds",
+      "input": {
+        "needs": [
+          "intact",
+          "linked",
+          "constraint",
+          "adaptation",
+          "either"
+        ]
+      },
+      "expect": {
+        "kinds": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "previous-turn",
+            "prompt",
+            "turn-id",
+            "citation",
+            "later-citation",
+            "link"
+          ],
+          "constraint": [
+            "witness",
+            "quoted-citation",
+            "quote-constraint"
+          ],
+          "adaptation": [
+            "setting",
+            "next-prompt",
+            "copy",
+            "reuse",
+            "quoted-later-citation"
+          ],
+          "either": [
+            "witness",
+            "quoted-citation",
+            "quote-constraint",
+            "setting",
+            "next-prompt",
+            "copy",
+            "reuse",
+            "quoted-later-citation"
+          ]
+        },
+        "persons_acts": {
+          "intact": [],
+          "linked": [],
+          "constraint": [],
+          "adaptation": [
+            "next-prompt",
+            "copy",
+            "reuse"
+          ],
+          "either": [
+            "next-prompt",
+            "copy",
+            "reuse"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -197,12 +197,124 @@ class ReadingSwitchTest(unittest.TestCase):
                 self.assertEqual(tuple(gen.thin_fact(*args, r) for r in gen.READINGS), want)
 
 
+class NeedsTest(unittest.TestCase):
+    """What a record's counts still lack for a named grade (section 11)."""
+
+    def counts(self, intact, linked, constraint, adaptation):
+        return {"intact": intact, "linked": linked, "constraint": constraint, "adaptation": adaptation}
+
+    def needs(self, **more):
+        return dict(dict.fromkeys(grades.NEEDS, 0), **more)
+
+    def test_band_floors(self):
+        self.assertEqual([grades.band_floor(lvl) for lvl in range(4)], [0, 1, 3, 6])
+        for lvl in range(4):
+            floor = grades.band_floor(lvl)
+            self.assertEqual(grades.level(floor), lvl)
+            if floor:
+                self.assertLess(grades.level(floor - 1), lvl)
+        with self.assertRaises(ValueError):
+            grades.band_floor(4)
+
+    def test_the_two_cases_the_ticket_names(self):
+        prompt = self.counts(6, 3, 0, 2)
+        self.assertEqual(grades.counted_grade(grades.levels(prompt)), "collapsed")
+        n = grades.needs(prompt, "thin")
+        self.assertEqual(n, self.needs(constraint=1))
+        self.assertEqual(grades.needs_total(n), 1)
+        self.assertEqual(grades.needs_kinds(n), {"constraint": ["witness", "quoted-citation", "quote-constraint"]})
+        self.assertEqual(grades.needs_persons_acts(n), [])
+        reply = self.counts(6, 3, 1, 2)
+        n = grades.needs(reply, "durable")
+        self.assertEqual(n, self.needs(linked=3, either=3))
+        self.assertEqual(grades.needs_total(n), 6)
+        self.assertEqual(grades.needs_persons_acts(n), ["next-prompt", "copy", "reuse"])
+        self.assertEqual(grades.counted_grade(grades.levels(grades.with_needs(reply, n))), "durable")
+
+    def test_each_half_needs_an_item_of_its_own(self):
+        self.assertEqual(grades.needs(self.counts(6, 6, 0, 9), "thin"), self.needs(constraint=1))
+        self.assertEqual(grades.needs(self.counts(6, 6, 9, 0), "durable"), self.needs(adaptation=1))
+        self.assertEqual(grades.needs(self.counts(6, 6, 0, 0), "thin"), self.needs(constraint=1, adaptation=1))
+        self.assertEqual(grades.needs(self.counts(6, 6, 0, 0), "durable"),
+                         self.needs(constraint=1, adaptation=1, either=4))
+        self.assertEqual(grades.needs(self.counts(6, 6, 0, 2), "durable"), self.needs(constraint=1, either=3))
+
+    def test_the_ends(self):
+        nothing = self.counts(0, 0, 0, 0)
+        self.assertEqual(grades.needs(nothing, "collapsed"), self.needs())
+        self.assertEqual(grades.needs(nothing, "durable"),
+                         self.needs(intact=6, linked=6, constraint=1, adaptation=1, either=4))
+        most = grades.MAX_COUNT
+        self.assertEqual(grades.needs(self.counts(most, most, most, most), "durable"), self.needs())
+
+    def test_disputed_and_bad_input_are_refused(self):
+        with self.assertRaises(grades.GradeError) as caught:
+            grades.needs(self.counts(6, 3, 1, 2), "disputed")
+        self.assertEqual(caught.exception.code, "not-counted")
+        with self.assertRaises(ValueError):
+            grades.needs(self.counts(6, 3, 1, 2), "Durable")
+        for bad in (-1, grades.MAX_COUNT + 1, True, 1.0, "3"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                grades.needs(self.counts(6, bad, 1, 2), "thin")
+        with self.assertRaises(ValueError):
+            grades.needs_total({"intact": 0})
+        with self.assertRaises(ValueError):
+            grades.needs_kinds(self.needs(either=-1))
+
+    def test_asking_changes_no_count_and_no_grade(self):
+        c = self.counts(6, 3, 1, 2)
+        before = dict(c)
+        grade = grades.counted_grade(grades.levels(c))
+        for target in grades.COUNTED:
+            first = grades.needs(c, target)
+            self.assertEqual(c, before)
+            self.assertEqual(grades.counted_grade(grades.levels(c)), grade)
+            self.assertEqual(grades.needs(c, target), first)
+            self.assertIsNot(grades.with_needs(c, first), c)
+            self.assertEqual(c, before)
+
+    def test_kinds_and_the_persons_acts(self):
+        every = dict.fromkeys(grades.NEEDS, 1)
+        kinds = grades.needs_kinds(every)
+        self.assertEqual(list(kinds), list(grades.NEEDS))
+        self.assertEqual(sum(len(kinds[part]) for part in grades.COUNTS), len(grades.ITEMS))
+        self.assertEqual(kinds["either"], kinds["constraint"] + kinds["adaptation"])
+        self.assertEqual(grades.needs_persons_acts(every), list(grades.PERSONS_ACTS))
+        self.assertEqual(grades.needs_kinds(self.needs()), {})
+        self.assertEqual(grades.needs_persons_acts(self.needs(intact=2, linked=1, constraint=1)), [])
+        self.assertEqual(grades.needs_persons_acts(self.needs(adaptation=1)), ["next-prompt", "copy", "reuse"])
+
+    def test_the_generators_checks_run(self):
+        gen.needs_properties()
+
+    def test_need_table_drift_is_caught(self):
+        markdown = CONTRACT.read_text(encoding="utf-8")
+        self.assertEqual(gen.need_problems(markdown), [])
+        plants = {
+            "a kind moved to another need": ("| `constraint` | `witness`, `quoted-citation`, `quote-constraint` | none |",
+                                             "| `constraint` | `witness`, `quoted-citation` | none |"),
+            "an act that is not the person's": ("| `adaptation` | `setting`, `next-prompt`, `copy`, `reuse`, "
+                                                "`quoted-later-citation` | `next-prompt`, `copy`, `reuse` |",
+                                                "| `adaptation` | `setting`, `next-prompt`, `copy`, `reuse`, "
+                                                "`quoted-later-citation` | `setting`, `next-prompt`, `copy`, "
+                                                "`reuse` |"),
+            "a need dropped": ("| `linked` | `previous-turn`, `prompt`, `turn-id`, `citation`, `later-citation`, "
+                               "`link` | none |\n", ""),
+            "the need table missing": ("| Need | Filled by an item of |", "| Needs | Filled by an item of |"),
+            "an item kind renamed in section 1.1": ("| adaptation | `reuse` |", "| adaptation | `reused` |"),
+        }
+        for what, (old, new) in plants.items():
+            with self.subTest(what):
+                self.assertEqual(markdown.count(old), 1, old)
+                self.assertTrue(gen.need_problems(markdown.replace(old, new)))
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
         self.assertEqual({name: len(f["cases"]) for name, f in files.items()},
                          {"levels.json": 115, "scores.json": 70, "final.json": 43, "windows.json": 46,
-                          "ladder.json": 23, "claims.json": 17})
+                          "ladder.json": 23, "claims.json": 17, "needs.json": 158})
         for f in files.values():
             self.assertEqual((f["contract"], f["version"]), ("grades", "1"))
 

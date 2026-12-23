@@ -41,6 +41,17 @@ impl Level {
             Level::L3 => 3,
         }
     }
+
+    /// The band's lowest count: 0, 1, 3 and 6 (design 5's table), so
+    /// `from_count` of it is this level and no lower count has it.
+    pub fn floor(self) -> u32 {
+        match self {
+            Level::L0 => 0,
+            Level::L1 => 1,
+            Level::L2 => 3,
+            Level::L3 => 6,
+        }
+    }
 }
 
 /// A record's four counts of logged items, each 0 to 2^32 − 1 (section
@@ -242,6 +253,14 @@ impl Item {
     /// The kind with this name.
     pub fn from_name(name: &str) -> Option<Item> {
         Item::ALL.into_iter().find(|i| i.name() == name)
+    }
+
+    /// Whether only the person's later act gives an item of this kind
+    /// (section 11.2): the next prompt, a copy and a reuse. The setting is
+    /// not the person's act on the record, and a later citation is a later
+    /// turn's.
+    pub fn persons_act(self) -> bool {
+        matches!(self, Item::NextPrompt | Item::Copy | Item::Reuse)
     }
 
     /// The count this kind of item adds one to.

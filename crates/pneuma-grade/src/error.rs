@@ -12,7 +12,8 @@ pub enum GradeError {
     /// strictly ascend.
     #[error("bad-history")]
     BadHistory,
-    /// A counted grade of Disputed, which the count never gives.
+    /// A counted grade of Disputed, which the count never gives: as a
+    /// record's, or as the target of [`needs`](crate::needs).
     #[error("not-counted")]
     NotCounted,
     /// Both of the standing set's conclusions at once, which its conflict
