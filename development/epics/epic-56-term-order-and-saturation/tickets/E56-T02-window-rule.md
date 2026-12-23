@@ -14,6 +14,7 @@ id = "rule-56-02"
 says = "A change of order inside a measuring window that only adds new terms after every ranked term moves no record between existing branches: shown on every case of a small tree and by a property test, with a checker that refuses any other change. A run adds skewed records inside a window with the order held, extended and recounted, and reports the records moved, the branches begun and the saturation mark each gives."
 artifacts = [
   { path = "tools/ref/record_tree.py" },
+  { path = "tools/ref/tests/test_record_tree.py" },
   { path = "development/epics/epic-56-term-order-and-saturation/findings/02-window-rule.md" }
 ]
 ```
@@ -46,5 +47,31 @@ python3 -I -m unittest discover -s tools/ref/tests -p 'test_record_tree.py' -v
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Built, not closed (2026-12-23).** It waits for a CI run that passed and for E56-T01 to close; no criterion is ticked and the record is not pinned. On branch `e56-term-order`, on top of E56-T01's commit:
+
+- In `tools/ref/record_tree.py`: `check_change`, which allows a new order only when it begins with the whole old one and gives a reason for each refusal; `extend`, which builds that one allowed change; `moved`, which counts the records a change moves between existing branches; `mark`, the two-thirds and one-third rule; and `window`, which counts a window under the order held at its end, with records erased inside it left out.
+- In `tools/ref/tests/test_record_tree.py`, 23 more tests, 62 in the file, added to this record's artifacts. They run in the `vectors` job's step "Reference package tests"; `.github/workflows/ci.yml` did not change.
+- [Finding 02](../findings/02-window-rule.md).
+
+Measured by hand on one Mac (Python 3.13.3); these checks support nothing until CI passes:
+
+- `python3 -I -m unittest discover -s tools/ref/tests -p 'test_record_tree.py' -v`: 62 tests, OK, in about 18 seconds.
+- `python3 -B -m unittest discover -s tools/ref/tests -t tools`: the whole package at this commit, 669 tests, OK.
+- `pneuma-scan leak` and `pneuma-scan primes`: no findings. `spl_lint.py`: 0 errors. `plan_walk.py --strict --offline --no-hence`: no problem.
+- Every case of a tree on five terms read three deep: 326 orders, 1,631 extensions, 32 records. No record moved in 52,192 pairings; 31,000 went deeper by new terms only. The checker refuses the other 104,645 changes of order, and each of them moves some record.
+- 300 larger cases with seed 5630: no record moved under an extension.
+- On the corpus: extending moved 0 of 120 and 0 of 1,200 records for both orders. Recounting moved 64 of 120 by frequency and 21 of 120 by score, and 97 and 65 of 1,200.
+- The ticket's worked case is a test: 60 gained with 50 adding nothing is saturated, and with 34 the mark does not turn.
+
+Where it differs from the ticket, or is weaker than hoped:
+
+- The audit's run moved 0, 21 and 61 of 120, the score moving more. Here the recount by frequency moves more, 64 against 21. The corpus differs, and the score's formula is this epic's.
+- In this run a recount turned a mark the other way from the worked case: from clear to saturated, in one of four runs (120 records, the score). Three of four marks did not change with the recount.
+- The rule has a price. A group first seen inside a window gets no branch of its own until the next window: 0 of 20 of its records in one branch with the order held or extended, against 8 or 14 of 20 recounted.
+- The rule as built is wider than "first seen inside the window": any term the order does not rank at the window's start goes to the end, a term seen earlier in too few records included.
+- Two things are left open for E30-T06 and the owner, and are not decided here: at which level a new branch counts toward the mark (finding 02, section 7), and whether the order as taken is kept through an erasure or a rebuild may recount it (section 8).
+
+Not done: no replies or levels of a grade, so a record adds something by branch alone; the floor of 20 gained records is a stand-in; no Rust and no vectors.
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
