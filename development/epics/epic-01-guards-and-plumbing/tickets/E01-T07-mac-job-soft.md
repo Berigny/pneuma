@@ -40,7 +40,9 @@ cargo test --locked -p pneuma-scan --test workflows
 
 Run by hand on one Mac, which supports nothing as a capture: the toolchain tests, 28 of them, and `tools/toolchain.py jobs` pass; so do the scans and the plan checks.
 
-**Not shown.** GitHub's documentation says the line keeps a run from failing "when a job fails". Whether it also covers a job that GitHub cancels because no runner took it is what this ticket is for, and nothing here shows it. The first run after the change in which no runner comes shows it; until then the claim below about such a run rests on the documentation's wording alone.
+**Shown on 2026-12-24: it does not work for a missing runner.** This branch's own pull-request run, [51449755858](https://github.com/Berigny/pneuma/actions/runs/51449755858) at `bde09fa`, met the case. No macOS runner took the `macos` job: it waited 15 minutes and was cancelled with no step run ("The job was not acquired by Runner of type hosted even after multiple attempts"). Every other job passed, the job had `continue-on-error: true`, and the run's conclusion was still `failure`. So the line covers a job that runs and fails, and not a job GitHub cancels for want of a runner. As built, this ticket gives up a run's failure on a real macOS test failure and does not gain what it was for. It is not merged, and the first claim below does not hold for the case the owner asked about. What to do instead is the owner's to choose.
+
+**Not shown before that run.** GitHub's documentation says the line keeps a run from failing "when a job fails". Whether it also covers a job that GitHub cancels because no runner took it is what this ticket is for, and nothing here shows it. The first run after the change in which no runner comes shows it; until then the claim below about such a run rests on the documentation's wording alone.
 
 **What it gives up.** A test that fails only on macOS no longer fails a run. It fails the job, which shows on the pull request. A record that cites the `macos` job is still supported only by a run in which that job passed.
 
