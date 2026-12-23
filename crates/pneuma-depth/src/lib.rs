@@ -14,6 +14,12 @@
 //! the last slot most; the number weighs the first, so a place and every
 //! place under it are exactly one range of numbers. It numbers paths and
 //! nothing else: no term id and no record is given a place in it.
+//!
+//! The steps between two paths count the slots each has beyond those they
+//! share (section 4.2). Shared depth is 1 for a block against its own kind
+//! and for two kinds of kinds under different kinds of it; steps gives 1
+//! for the first and 4 for the second.
+//!
 //! Integers only, never floating point.
 
 // A pure crate (foundation 1.2): integers only, and none of the file
@@ -135,6 +141,19 @@ pub fn shared_depth(a: Path, b: Path) -> u8 {
         .zip(b.0.iter())
         .take_while(|(x, y)| x == y)
         .count() as u8
+}
+
+/// The steps between two paths through the place they share: the slots
+/// each has beyond their shared leading slots, length(a) + length(b) −
+/// 2·[`shared_depth`]. It is 0 for identical paths, 1 between a place and
+/// one of its own kinds, 4 between two kinds of kinds under different kinds
+/// of one block, and 6 at most.
+///
+/// Two blocks share no slot: their paths are as many steps apart as their
+/// lengths added, whichever blocks they are, so steps says nothing about
+/// which blocks are alike.
+pub fn steps(a: Path, b: Path) -> u8 {
+    a.length() + b.length() - 2 * shared_depth(a, b)
 }
 
 /// The shared depth by arithmetic: for two different paths, the number of

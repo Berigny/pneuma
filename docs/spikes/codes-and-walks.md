@@ -17,7 +17,7 @@ Phase 0's "Codes and walks" item (design section 10), written as a spec that tes
 | `spikes/vectors/claims.json` | The design's worked numbers, recomputed, each confirmed or wrong. |
 | `spikes/vectors/walks.json` | 115 walks with their verdicts, including every row of design 4's table. |
 | `spikes/vectors/queries.json` | Design 3's four queries over the records. |
-| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair; under `path_number`, each path's number and a place's range (section 4.1). |
+| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair; under `path_number`, each path's number and a place's range (section 4.1); under `steps`, the steps between two paths (section 4.2). |
 | `spikes/vectors/round-trip.json` | The 194-bit code in an MCP message, an export file and the double it must never become. |
 
 Every code in these files is a JSON string. Primes are JSON numbers, as in coordinate/0 dictionaries.
@@ -425,6 +425,50 @@ These are the audit's vectors, recomputed. `shared-depth.json` holds them and si
 3. the two must agree.
 
 Of the pairs, 36,530 are a place with itself or a path under it: 26 × 703 + 676 × 27. The test also checks that the numbers are distinct and rise along path order, that a place of three slots has its own number as its whole range, and that z is unchanged. The generator makes the same comparison in Python before it writes the vectors, and `pneuma-depth`'s `tests/all_pairs.rs` makes it in Rust in every build: an unoptimised run takes under a second.
+
+### 4.2 Steps between two paths
+
+Added by E55-T02 on 2026-12-24, from the third audit's section 4.2. It changes nothing above: shared depth stays as it is, and nothing shipped reads the steps yet. `near` orders by shared depth (design 7); whether steps may follow it there is the owner's decision (E55-T04).
+
+- **Steps.** The steps between two paths are the slots each has beyond the leading slots they share: length(a) + length(b) − 2 × shared depth. It is the number of moves from one place to the other through the place they share, each move going from a place to the one above it or to one of its kinds. Identical paths are 0 steps apart, since they share all the slots they have.
+- **What it adds.** Shared depth says how much two paths share, and not how far each goes on from there. A block and one of its own kinds share depth 1. So do two kinds of kinds under different kinds of that block, cousins. Steps gives 1 for the first and 4 for the second.
+- **A distance.** Steps are 0 only between a path and itself, the same both ways round, and never fewer by way of a third path. They also meet the four-point rule of a tree: split any four paths into two pairs in each of the three ways and add each split's steps; the two largest of the three sums are equal.
+- **Not between blocks.** Two blocks share no slot, so their paths are as many steps apart as their lengths added, 2 for the blocks themselves and 6 at most, whichever blocks they are. Steps says nothing about which blocks are alike: which modes two blocks share is the lattice's to say (section 1.3), in E55-T05.
+
+| a | b | Shared depth | Steps |
+|---|---|---|---|
+| (1,0,0) | (1,3,0) | 1 | 1 |
+| (1,0,0) | (1,3,7) | 1 | 2 |
+| (1,3,0) | (1,5,2) | 1 | 3 |
+| (1,3,7) | (1,5,2) | 1 | 4 |
+| (1,0,0) | (12,0,0) | 0 | 2 |
+
+These are the audit's vectors, recomputed. `shared-depth.json` holds them under `steps`, with the steps of section 4's 377 sample pairs.
+
+**Where shared depth ties.** One block has 703 paths and 246,753 pairs of different paths. All share the block, so shared depth gives 1 or 2. Steps tells them apart further:
+
+| Shared depth | Steps | Pairs | What they are |
+|---|---|---|---|
+| 1 | 1 | 26 | The block and one of its kinds |
+| 1 | 2 | 1,001 | The block and a kind of a kind (676); two kinds (325) |
+| 1 | 3 | 16,900 | A kind and a kind of another kind |
+| 1 | 4 | 219,700 | Two kinds of kinds under different kinds |
+| 2 | 1 | 676 | A kind and one of its own kinds |
+| 2 | 2 | 8,450 | Two kinds of one kind |
+
+So of the 237,627 pairs at shared depth 1, 26 are 1 step apart and 219,700 are 4.
+
+**The tests (T17).** In `pneuma-depth`'s `tests/depth.rs`:
+
+1. every case of `steps.cases` gives its steps, both ways round, and the count made from the places themselves agrees: the places on one path's way up, itself included, that are not on the other's;
+2. on every ordered pair of block 1's 703 paths, 494,209 pairs, steps are 0 only for equal paths, the same both ways round, and equal to that count;
+3. on every three of those paths in order, 347,428,927 sets, going by way of the third is never shorter. This one runs in release, as T14 does: an unoptimised build takes several seconds;
+4. the 494,209 steps, one byte each with rows and columns in path order, hash to the SHA-256 in `steps.one_block`, `a537b3041424ae861407c830e0ceb6de4d3d4cd85fff7869169daad41cc1e818`, and every other block has the same table;
+5. the pairs of the table above are counted and compared with `steps.one_block`;
+6. the four-point rule holds on 200,000 sets of four paths drawn from all 18,278 and 200,000 drawn from one block, with a fixed seed, and on every set of four of one kind's 27 paths, 531,441 of them;
+7. every two blocks are 2 steps apart, and every path of block 1 is as far from every path of block 2 as their lengths added.
+
+The generator makes checks 1, 2 and 5 in Python and builds the table of 4 before it writes the vectors. It does not make check 3 or 6, and of 7 only the blocks themselves.
 
 ## 5. The round trip
 

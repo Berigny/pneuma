@@ -718,6 +718,81 @@ def path_number_vectors(paths):
     }
 
 
+def steps(a, b):
+    """The steps between two paths through the place they share (spec
+    section 4.2): the slots each has beyond their shared leading slots."""
+    return path_length(a) + path_length(b) - 2 * shared_depth(a, b)
+
+
+def places_above(t):
+    """Every place on a path's way up, itself included: its leading slots,
+    one more each time."""
+    return {t[:n] for n in range(1, path_length(t) + 1)}
+
+
+def steps_by_places(a, b):
+    """The steps counted without the formula: the places on one path's way
+    up that are not on the other's."""
+    return len(places_above(a) ^ places_above(b))
+
+
+def steps_vectors(paths, sample):
+    """Spec section 4.2 and T17: the vectors, one block's table of steps
+    and its pairs counted by shared depth and steps."""
+    fixed = [
+        ((1, 0, 0), (1, 3, 0), 1), ((1, 0, 0), (1, 3, 7), 2), ((1, 3, 0), (1, 5, 2), 3),
+        ((1, 3, 7), (1, 5, 2), 4), ((1, 0, 0), (12, 0, 0), 2),
+    ]
+    # The third audit's vectors, as E55-T02 states them.
+    for a, b, want in fixed:
+        assert steps(a, b) == want, (a, b)
+    # A place's own kind and its cousins tie on shared depth.
+    assert shared_depth((1, 0, 0), (1, 3, 0)) == shared_depth((1, 3, 7), (1, 5, 2)) == 1
+    cases = []
+    for a, b in [(a, b) for a, b, _ in fixed] + sample:
+        assert steps(a, b) == steps(b, a) == steps_by_places(a, b), (a, b)
+        cases.append({"a": list(a), "b": list(b), "depth": shared_depth(a, b), "steps": steps(a, b)})
+    block = [t for t in paths if t[0] == 1]
+    assert len(block) == 703 and block == paths[:703]
+    table = bytearray()
+    counts = {}
+    for i, a in enumerate(block):
+        row = bytes(steps(a, b) for b in block)
+        for j, b in enumerate(block):
+            assert row[j] == steps_by_places(a, b), (a, b)
+            assert (row[j] == 0) == (a == b), (a, b)
+            if j > i:
+                key = (shared_depth(a, b), row[j])
+                counts[key] = counts.get(key, 0) + 1
+        table += row
+    n = len(block)
+    assert all(table[i * n + j] == table[j * n + i] for i in range(n) for j in range(i))
+    assert sum(counts.values()) == 703 * 702 // 2 == 246753
+    by_depth = {}
+    for (depth, s), c in sorted(counts.items()):
+        by_depth.setdefault(str(depth), {})[str(s)] = c
+    # Recomputed on 2026-12-23: of 237,627 pairs at shared depth 1, 26 are
+    # 1 step apart and 219,700 are 4.
+    assert by_depth == {
+        "1": {"1": 26, "2": 26 * 26 + 325, "3": 26 * 25 * 26, "4": 325 * 26 * 26},
+        "2": {"1": 26 * 26, "2": 26 * 325},
+    }, by_depth
+    assert sum(by_depth["1"].values()) == 237627 and by_depth["1"]["4"] == 219700
+    # Two blocks share no slot: every two are 2 steps apart.
+    assert all(steps((a, 0, 0), (b, 0, 0)) == 2 for a in range(1, 27) for b in range(1, 27) if a != b)
+    return {
+        "about": "the steps between two paths through the place they share; spec section 4.2",
+        "steps": "length(a) + length(b) - 2*depth(a, b)",
+        "cases": cases,
+        "one_block": {
+            "layout": "one byte per ordered pair (a, b) of the 703 paths with x1 = 1: the steps; rows a and columns b both in path order; 703^2 = 494,209 bytes",
+            "sha256": hashlib.sha256(bytes(table)).hexdigest(),
+            "pairs": "pairs of different paths, each counted once, by shared depth and then by steps",
+            "pairs_by_depth_and_steps": by_depth,
+        },
+    }
+
+
 def depth_table_digest(paths):
     """SHA-256 over every ordered pair's shared depth, one byte each, rows in
     path order. Built two ways, by leading slots and by powers of 29, which
@@ -1413,6 +1488,7 @@ def shared_depth_vectors():
         },
         "pairs": pairs,
         "path_number": path_number_vectors(paths),
+        "steps": steps_vectors(paths, [(tuple(p["a"]), tuple(p["b"])) for p in pairs]),
     }
 
 
