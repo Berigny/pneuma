@@ -1234,6 +1234,8 @@ None of the misses is excluded. After the changes below, each of the four that r
 
 The hand list's restore mutant, the re-application run after the log is read, was killed by `restore::an_erasure_undone_by_a_restore_is_reapplied_before_any_read`.
 
+**The snapshot in pieces (E54-T04), on 2026-12-24.** The mutants workflow ran the 136 mutants of the pull request's lines: 97 caught, 28 that do not compile, none missed and 11 timed out. The 11 are all one kind: `PieceReader::next_piece` or `IndexPieces::next_piece` made to give a piece at every call, so that no read of a whole snapshot ever reaches its end. `.cargo/mutants.toml` excludes those as endless, with that reason, as it does the endless mutants of other crates. The mutants of the same two functions that give no piece, or change a comparison, are run and caught.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.

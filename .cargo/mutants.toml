@@ -89,6 +89,12 @@ exclude_re = [
     # blob of a record whose rows the map took at its commit; opened again,
     # the blob gives the same rows (docs/contracts/vault.md, "Mutants").
     'pneuma-vault/src/idem\.rs:\d+:\d+: replace IdemMap::holds -> bool with false$',
+    # The snapshot in pieces (E54-T04). Endless: a reader that gives a piece
+    # at every call never reaches the end of its snapshot, so every read of
+    # a whole snapshot, open_pieces and open_index_snapshot among them, can
+    # only time out, filling memory with pieces on the way. The mutants that
+    # give no piece, or an error, are caught.
+    'pneuma-vault/src/(pieces|reads)\.rs:\d+:\d+: replace (PieceReader<.*>|IndexPieces<.*>)::next_piece -> .* with Ok\(Some\(.*\)\)$',
     # Screen (docs/contracts/screen.md). Equivalent: each scanner's outer
     # loop at i == n reads the empty slice b[n..], which starts with no
     # prefix, so it steps past the end and stops as `<` does.
