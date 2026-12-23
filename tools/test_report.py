@@ -38,7 +38,7 @@ VECTORS = Path("spikes") / "vectors"
 # What a job's steps put before each command whose tests the report reads.
 REPORTED = "python3 -I tools/test_report.py run "
 # The jobs of ci.yml that run tests, and so write and keep a report.
-REPORTING = ("rust", "macos", "vectors", "purity", "no-network")
+REPORTING = ("rust", "macos", "windows", "vectors", "purity", "no-network")
 USAGE = "usage: python3 -I tools/test_report.py run COMMAND... | write [--job KEY] [--vectors]"
 
 # Colour codes, which CARGO_TERM_COLOR=always puts on cargo's own lines.

@@ -85,7 +85,7 @@ Ran 10 tests in 0.010s
 FAILED (failures=2, errors=1, skipped=1)
 """
 
-JOBS = ("rust", "macos", "vectors", "purity", "no-network")
+JOBS = ("rust", "macos", "windows", "vectors", "purity", "no-network")
 
 
 class Reading(unittest.TestCase):

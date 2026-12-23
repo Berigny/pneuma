@@ -19,16 +19,17 @@ This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and th
 | `tools/tests/test_hand_mutants.py` | The tests of section 5. |
 | `rust-toolchain.toml` | The pin and the Unicode version recorded beside it (section 6.1). |
 | `tools/toolchain.py` | The pin's check, the stable job's report and the rules for the jobs that use the pin (sections 6 to 10). |
-| `.github/workflows/ci.yml`, jobs `rust`, `vectors`, `no-network`, `macos`, `purity`, `scan`; `mutants.yml`, both jobs | The pinned jobs (section 7). |
+| `.github/workflows/ci.yml`, jobs `rust`, `vectors`, `no-network`, `macos`, `windows`, `purity`, `scan`; `mutants.yml`, both jobs | The pinned jobs (section 7). |
 | `.github/workflows/ci.yml`, jobs `stable` and `macos` | The early warning (section 8) and the macOS job (section 9). |
 | `tools/tests/test_toolchain.py` | The tests of sections 6 to 10. |
 | `crates/pneuma-scan/tests/workflows.rs` | J45, which `cargo test` runs (section 10). |
 | `tools/test_report.py` | The test report: a command's output kept, and the report written from it (section 12). |
-| `.github/workflows/ci.yml`, jobs `rust`, `macos`, `vectors`, `purity`, `no-network` | The jobs that write and keep a test report (section 12). |
+| `.github/workflows/ci.yml`, jobs `rust`, `macos`, `windows`, `vectors`, `purity`, `no-network` | The jobs that write and keep a test report (section 12). |
 | `tools/tests/test_test_report.py` | The tests of section 12. |
 | `.github/workflows/ci.yml`, job `vectors`, step "The Epic 40 spike and its tests" | The Epic 40 spike's tests, `tools/tests/test_spike_epic40_query.py`, kept for the job's report (reading 48). They are the spike's, not cases of this contract. |
 | `.github/workflows/ci.yml`, job `vectors`, step "The client probe's tests" | The [client probe](../../spikes/clients/README.md)'s tests, `python3 -B -m unittest discover -s spikes/clients -p test_compare.py -v`, kept for the job's report (reading 57). They are the probe's, not cases of this contract. |
 | `.github/workflows/ci.yml`, job `macos`, step "The thin MCP spike's tests" | The [thin MCP spike](../spikes/mcp-thin.md)'s tests, `cargo test --manifest-path spikes/mcp-thin/Cargo.toml --locked`, kept for the job's report (reading 50). They are the spike's, not cases of this contract. |
+| `.github/workflows/ci.yml`, jobs `macos` and `windows`, step "The trial setup's tests" | The [trial setup](../spikes/mcp-thin.md#one-command-setup)'s tests, `python3 -B -m unittest discover -s spikes/mcp-thin/tests -p 'test_*.py' -v`, kept for each job's report (reading 60). They are the spike's, not cases of this contract. |
 | `.github/workflows/ci.yml`, job `deny`, step "The thin MCP spike under deny.toml, with no chrono" | The spike's own graph checked against the repository's `deny.toml`, and `chrono` refused in it (reading 50). |
 | `.github/workflows/ci.yml`, job `macos`, step "The render probe's tests" | The [render probe](../../spikes/render-probe/README.md)'s tests, `python3 -B -m unittest discover -s spikes/render-probe -p 'test_*.py' -v`, kept for the job's report (reading 51). They are the probe's, not cases of this contract. |
 | `.github/workflows/ci.yml`, job `macos`, step "The MCP probe's tests" | The MCP probe's tests (`spikes/mcp-probe`, [E22-T01](../../development/epics/epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md)), `cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked`, kept for the job's report (reading 52). They are the probe's, not cases of this contract. |
@@ -241,7 +242,7 @@ It passes, exit 0, when the release is the pinned `channel` and the program prin
 
 ### 7.1 Which jobs, and their first two commands
 
-A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `purity`, `scan` and `scale` in `ci.yml` and `mutants` and `hand-mutants` in `mutants.yml`, and any other job in either workflow that runs Rust (a step that runs `cargo`, `rustc`, `rustup`, `rustfmt` or `rustdoc`, or that uses a toolchain action), except `msrv`, `deny` and `stable` (sections 7.2 and 8). `scale` is F6.3's (section 13). In a pinned job:
+A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `windows`, `purity`, `scan` and `scale` in `ci.yml` and `mutants` and `hand-mutants` in `mutants.yml`, and any other job in either workflow that runs Rust (a step that runs `cargo`, `rustc`, `rustup`, `rustfmt` or `rustdoc`, or that uses a toolchain action), except `msrv`, `deny` and `stable` (sections 7.2 and 8). `scale` is F6.3's (section 13). In a pinned job:
 
 1. the first step that runs a command runs exactly `rustup toolchain install --no-self-update`, which installs the release, profile and components that `rust-toolchain.toml` names, and nothing else;
 2. the second runs exactly `rustc -V` and then `python3 -B tools/toolchain.py check`: the job prints `rustc -V` and compares it, and the Unicode version, with the pin before it runs anything else;
@@ -257,7 +258,7 @@ Actions, such as checkout and setup-python, may come before or between the two c
 
 ### 7.3 Tests
 
-- **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the nine above.
+- **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the ten above.
 - **J34.** The `rust` job taking `dtolnay/rust-toolchain@stable` instead of the install fails, naming both. The install removed from any pinned job, or the check removed, fails, naming the job. An install of a named toolchain, a check without `rustc -V`, the check after a Cargo step, `if` or `continue-on-error` on either step, and `continue-on-error` on the job each fail. `RUSTUP_TOOLCHAIN` in the workflow's, a job's or a step's `env` fails, and so does the variable in a step's commands, for one command, exported, through `env` or written to `$GITHUB_ENV`, and each way of choosing another toolchain in a run. A pinned job removed fails; a new job that runs Cargo, or that uses a toolchain action, without the pin fails; a new job that runs no Rust passes.
 - **J35.** `deny` running a bare `cargo`, `msrv` naming `+1.90.0`, and `msrv` installing `stable` each fail; `cargo-deny`, a command of its own, is not taken for Cargo.
 
@@ -331,7 +332,7 @@ A captured claim names a CI job; a passing job does not show which tests ran in 
 
 ### 12.1 Which jobs
 
-The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `vectors`, `purity` and `no-network` (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
+The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `windows`, `vectors`, `purity` and `no-network` (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
 
 ### 12.2 Keeping a command's output
 
@@ -621,6 +622,10 @@ E19-T04 takes no default of foundation section 12; this is its own reading.
 E22-T02 takes no default of foundation section 12; this is its own reading.
 
 59. **The signing check in the keychain probe.** E22-T02's tests are the keychain probe's `signing` tests, so the step of reading 56 runs them and a record cites a test by its id in `test-report-macos`, `pneuma-keychain-probe::signing::<name>`. Each makes its own throwaway keychain as reading 56's tests do, and makes a self-signed code-signing certificate in it with the runner's `/usr/bin/openssl` and `/usr/bin/security`, its key passed between them in memory; the keychain, the key and the certificate's files are deleted at the end, pass or fail. Two build the MCP probe for release once, with `cargo build --manifest-path spikes/mcp-probe/Cargo.toml --locked --release`, whose crates the MCP probe's step has fetched, and sign a copy of it, never the build itself. Nothing is added to the runner's trust settings, so the runner's `codesign`, like the Mac's, finds no identity in the untrusted certificate; the copy signed ad hoc is the one verified with `codesign --verify --strict`. The owner's one signed run, `sign_once`, trusts the certificate in the person's own trust settings, so it is ignored: the step skips it, and the report gives it as `ignored`. The other tests of that run give it a stand-in trust step that changes nothing. No step is added and no rule names the tests.
+
+E24-T08 takes no default of foundation section 12; this is its own reading.
+
+60. **The trial setup in the macos job and a windows job.** The setup writes hook commands that each client runs through its own shell, `cmd.exe` on Windows, and makes a private folder through Windows' own access lists, so tests on one platform say little about the other. Reading: its tests run in `macos`, after the thin MCP spike's, whose debug build they use, and in `windows`, a job on `windows-latest` that builds the server and runs only them. Both use the prefix of section 12.2, and a record cites a test by its id in `test-report-macos` or `test-report-windows`, `test_setup.<Class>.<name>`. `windows` is a pinned job (section 7) and keeps a report without `--vectors`, since it reads none. Its steps that are compared with the rules name `bash`, so that each command's failure stops the step. The tests use throwaway folders and scripted hook inputs, and start no client. They do not qualify the workspace on Windows, which is [Epic 32](../../development/epics/epic-32-windows-linux-and-mirror/README.md)'s.
 
 ## Done when
 
