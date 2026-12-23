@@ -1,0 +1,75 @@
+[package]
+name = "pneuma-term-fingerprint"
+description = "E57-T02's spike: a 64-bit fingerprint counted in whole numbers from a record's keyed term ids, measured beside the similarity crate's test model at finding near-copies and pastes on the assistant eval's synthetic records. It is wired into nothing. A spike, outside the workspace (spikes/term-fingerprint/README.md)."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+
+# Its own workspace, so the repository's workspace neither builds it nor
+# takes it as a member. Its lock file is its own and committed, so --locked
+# holds; it was started from the assistant eval's lock, so the crates they
+# share are at the same versions.
+[workspace]
+
+# Term ids come from the recall crate under a key of the vault's type, the
+# comparison from the similarity crate's test model, word boundaries from
+# the match crate, and the records from the assistant eval's generator,
+# each by path. Nothing here is a dependency of anything else.
+[dependencies]
+pneuma-assistant-eval = { path = "../assistant-eval" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-similar = { path = "../../crates/pneuma-similar" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+
+# The tests read vectors.json.
+[dev-dependencies]
+serde_json = "1"
+
+[[bin]]
+name = "term-fingerprint-figures"
+path = "src/bin/figures.rs"
+
+# The workspace's lint floor, repeated: a crate outside the workspace cannot
+# inherit it (foundation 4.2).
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+
+# As in the assistant eval, whose crates this builds: the coordinate
+# arithmetic, SHA-256, the store's signatures and the blob cipher. Every
+# term id is an HMAC-SHA256, so SHA-256 dominates the figures' run in an
+# unoptimised build.
+[profile.dev.package.pneuma-coordinate]
+opt-level = 3
+
+[profile.dev.package.pneuma-evidence]
+opt-level = 3
+
+[profile.dev.package.pneuma-vault]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.crypto-common]
+opt-level = 3

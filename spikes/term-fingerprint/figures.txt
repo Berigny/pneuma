@@ -1,0 +1,426 @@
+pneuma-term-fingerprint-figures/0
+eval seed=47 periods=92 turns=6 records=552 terms min=6 median=11 max=24
+eval different texts=416 term-id-sets=416 fingerprints=415
+eval-restated fingerprint bits<=0 found=111/135 false=0 queries_with_false=0
+eval-restated fingerprint bits<=2 found=111/135 false=0 queries_with_false=0
+eval-restated fingerprint bits<=4 found=111/135 false=0 queries_with_false=0
+eval-restated fingerprint bits<=6 found=115/135 false=0 queries_with_false=0
+eval-restated fingerprint bits<=8 found=116/135 false=13 queries_with_false=8
+eval-restated fingerprint bits<=10 found=120/135 false=57 queries_with_false=25
+eval-restated fingerprint bits<=12 found=121/135 false=109 queries_with_false=50
+eval-restated fingerprint bits<=16 found=129/135 false=529 queries_with_false=98
+eval-restated test-model hundredths>=100 found=111/135 false=0 queries_with_false=0
+eval-restated test-model hundredths>=98 found=112/135 false=0 queries_with_false=0
+eval-restated test-model hundredths>=95 found=118/135 false=0 queries_with_false=0
+eval-restated test-model hundredths>=90 found=121/135 false=0 queries_with_false=0
+eval-restated test-model hundredths>=85 found=129/135 false=8 queries_with_false=5
+eval-restated test-model hundredths>=80 found=130/135 false=17 queries_with_false=14
+eval-restated test-model hundredths>=70 found=135/135 false=92 queries_with_false=45
+eval-restated test-model hundredths>=60 found=135/135 false=977 queries_with_false=103
+eval-restated fingerprint loosest-with-no-false bits<=6 found=115/135
+eval-restated test-model loosest-with-no-false hundredths>=90 found=121/135
+eval-restated-same-words fingerprint bits<=0 found=111/120 false=0 queries_with_false=0
+eval-restated-same-words fingerprint bits<=2 found=111/120 false=0 queries_with_false=0
+eval-restated-same-words fingerprint bits<=4 found=111/120 false=0 queries_with_false=0
+eval-restated-same-words fingerprint bits<=6 found=115/120 false=0 queries_with_false=0
+eval-restated-same-words fingerprint bits<=8 found=116/120 false=12 queries_with_false=7
+eval-restated-same-words fingerprint bits<=10 found=118/120 false=48 queries_with_false=19
+eval-restated-same-words fingerprint bits<=12 found=119/120 false=72 queries_with_false=38
+eval-restated-same-words fingerprint bits<=16 found=120/120 false=429 queries_with_false=85
+eval-restated-same-words test-model hundredths>=100 found=111/120 false=0 queries_with_false=0
+eval-restated-same-words test-model hundredths>=98 found=112/120 false=0 queries_with_false=0
+eval-restated-same-words test-model hundredths>=95 found=118/120 false=0 queries_with_false=0
+eval-restated-same-words test-model hundredths>=90 found=120/120 false=0 queries_with_false=0
+eval-restated-same-words test-model hundredths>=85 found=120/120 false=4 queries_with_false=4
+eval-restated-same-words test-model hundredths>=80 found=120/120 false=13 queries_with_false=13
+eval-restated-same-words test-model hundredths>=70 found=120/120 false=68 queries_with_false=38
+eval-restated-same-words test-model hundredths>=60 found=120/120 false=852 queries_with_false=91
+eval-restated-same-words fingerprint loosest-with-no-false bits<=6 found=115/120
+eval-restated-same-words test-model loosest-with-no-false hundredths>=90 found=120/120
+eval-restated-other-words fingerprint bits<=0 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words fingerprint bits<=2 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words fingerprint bits<=4 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words fingerprint bits<=6 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words fingerprint bits<=8 found=0/135 false=13 queries_with_false=8
+eval-restated-other-words fingerprint bits<=10 found=27/135 false=57 queries_with_false=25
+eval-restated-other-words fingerprint bits<=12 found=44/135 false=109 queries_with_false=50
+eval-restated-other-words fingerprint bits<=16 found=108/135 false=529 queries_with_false=98
+eval-restated-other-words test-model hundredths>=100 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words test-model hundredths>=98 found=0/135 false=0 queries_with_false=0
+eval-restated-other-words test-model hundredths>=95 found=9/135 false=0 queries_with_false=0
+eval-restated-other-words test-model hundredths>=90 found=24/135 false=0 queries_with_false=0
+eval-restated-other-words test-model hundredths>=85 found=68/135 false=8 queries_with_false=5
+eval-restated-other-words test-model hundredths>=80 found=95/135 false=17 queries_with_false=14
+eval-restated-other-words test-model hundredths>=70 found=134/135 false=92 queries_with_false=45
+eval-restated-other-words test-model hundredths>=60 found=135/135 false=977 queries_with_false=103
+eval-restated-other-words fingerprint loosest-with-no-false bits<=6 found=0/135
+eval-restated-other-words test-model loosest-with-no-false hundredths>=90 found=24/135
+eval-paste-whole fingerprint bits<=0 found=552/552 false=2 queries_with_false=2
+eval-paste-whole fingerprint bits<=2 found=552/552 false=202 queries_with_false=135
+eval-paste-whole fingerprint bits<=4 found=552/552 false=3254 queries_with_false=353
+eval-paste-whole fingerprint bits<=6 found=552/552 false=15272 queries_with_false=405
+eval-paste-whole fingerprint bits<=8 found=552/552 false=32938 queries_with_false=422
+eval-paste-whole fingerprint bits<=10 found=552/552 false=44366 queries_with_false=468
+eval-paste-whole fingerprint bits<=12 found=552/552 false=48788 queries_with_false=506
+eval-paste-whole fingerprint bits<=16 found=552/552 false=51346 queries_with_false=540
+eval-paste-whole test-model hundredths>=100 found=552/552 false=462 queries_with_false=215
+eval-paste-whole test-model hundredths>=98 found=552/552 false=470 queries_with_false=220
+eval-paste-whole test-model hundredths>=95 found=552/552 false=21110 queries_with_false=410
+eval-paste-whole test-model hundredths>=90 found=552/552 false=33012 queries_with_false=439
+eval-paste-whole test-model hundredths>=85 found=552/552 false=33656 queries_with_false=485
+eval-paste-whole test-model hundredths>=80 found=552/552 false=40982 queries_with_false=504
+eval-paste-whole test-model hundredths>=70 found=552/552 false=50968 queries_with_false=546
+eval-paste-whole test-model hundredths>=60 found=552/552 false=53400 queries_with_false=550
+eval-paste-whole fingerprint loosest-with-no-false none
+eval-paste-whole test-model loosest-with-no-false none
+eval-paste-reply fingerprint bits<=0 found=0/552 false=0 queries_with_false=0
+eval-paste-reply fingerprint bits<=2 found=9/552 false=0 queries_with_false=0
+eval-paste-reply fingerprint bits<=4 found=17/552 false=25 queries_with_false=15
+eval-paste-reply fingerprint bits<=6 found=57/552 false=388 queries_with_false=83
+eval-paste-reply fingerprint bits<=8 found=123/552 false=2173 queries_with_false=128
+eval-paste-reply fingerprint bits<=10 found=196/552 false=6330 queries_with_false=137
+eval-paste-reply fingerprint bits<=12 found=250/552 false=11856 queries_with_false=189
+eval-paste-reply fingerprint bits<=16 found=411/552 false=17886 queries_with_false=285
+eval-paste-reply test-model hundredths>=100 found=0/552 false=0 queries_with_false=0
+eval-paste-reply test-model hundredths>=98 found=0/552 false=0 queries_with_false=0
+eval-paste-reply test-model hundredths>=95 found=30/552 false=0 queries_with_false=0
+eval-paste-reply test-model hundredths>=90 found=84/552 false=37 queries_with_false=21
+eval-paste-reply test-model hundredths>=85 found=163/552 false=185 queries_with_false=93
+eval-paste-reply test-model hundredths>=80 found=408/552 false=655 queries_with_false=185
+eval-paste-reply test-model hundredths>=70 found=546/552 false=3880 queries_with_false=281
+eval-paste-reply test-model hundredths>=60 found=551/552 false=20322 queries_with_false=418
+eval-paste-reply fingerprint loosest-with-no-false bits<=2 found=9/552
+eval-paste-reply test-model loosest-with-no-false hundredths>=95 found=30/552
+eval-paste-words fingerprint bits<=0 found=0/552 false=0 queries_with_false=0
+eval-paste-words fingerprint bits<=2 found=0/552 false=0 queries_with_false=0
+eval-paste-words fingerprint bits<=4 found=22/552 false=71 queries_with_false=28
+eval-paste-words fingerprint bits<=6 found=92/552 false=994 queries_with_false=127
+eval-paste-words fingerprint bits<=8 found=202/552 false=4973 queries_with_false=221
+eval-paste-words fingerprint bits<=10 found=274/552 false=13025 queries_with_false=284
+eval-paste-words fingerprint bits<=12 found=360/552 false=22169 queries_with_false=340
+eval-paste-words fingerprint bits<=16 found=485/552 false=38671 queries_with_false=443
+eval-paste-words test-model hundredths>=100 found=0/552 false=0 queries_with_false=0
+eval-paste-words test-model hundredths>=98 found=0/552 false=0 queries_with_false=0
+eval-paste-words test-model hundredths>=95 found=6/552 false=16 queries_with_false=4
+eval-paste-words test-model hundredths>=90 found=207/552 false=1405 queries_with_false=131
+eval-paste-words test-model hundredths>=85 found=347/552 false=15635 queries_with_false=181
+eval-paste-words test-model hundredths>=80 found=372/552 false=17552 queries_with_false=304
+eval-paste-words test-model hundredths>=70 found=533/552 false=24868 queries_with_false=445
+eval-paste-words test-model hundredths>=60 found=548/552 false=50721 queries_with_false=505
+eval-paste-words fingerprint loosest-with-no-false bits<=2 found=0/552
+eval-paste-words test-model loosest-with-no-false hundredths>=98 found=0/552
+eval-word-changed fingerprint bits<=0 found=1/552 false=0 queries_with_false=0
+eval-word-changed fingerprint bits<=2 found=16/552 false=24 queries_with_false=14
+eval-word-changed fingerprint bits<=4 found=82/552 false=423 queries_with_false=94
+eval-word-changed fingerprint bits<=6 found=238/552 false=2782 queries_with_false=225
+eval-word-changed fingerprint bits<=8 found=390/552 false=10108 queries_with_false=353
+eval-word-changed fingerprint bits<=10 found=491/552 false=23049 queries_with_false=419
+eval-word-changed fingerprint bits<=12 found=533/552 false=36684 queries_with_false=454
+eval-word-changed fingerprint bits<=16 found=552/552 false=49941 queries_with_false=525
+eval-word-changed test-model hundredths>=100 found=10/552 false=49 queries_with_false=22
+eval-word-changed test-model hundredths>=98 found=33/552 false=53 queries_with_false=23
+eval-word-changed test-model hundredths>=95 found=396/552 false=2736 queries_with_false=195
+eval-word-changed test-model hundredths>=90 found=552/552 false=21049 queries_with_false=420
+eval-word-changed test-model hundredths>=85 found=552/552 false=33252 queries_with_false=457
+eval-word-changed test-model hundredths>=80 found=552/552 false=36098 queries_with_false=493
+eval-word-changed test-model hundredths>=70 found=552/552 false=50051 queries_with_false=542
+eval-word-changed test-model hundredths>=60 found=552/552 false=52533 queries_with_false=547
+eval-word-changed fingerprint loosest-with-no-false bits<=0 found=1/552
+eval-word-changed test-model loosest-with-no-false none
+eval-word-dropped fingerprint bits<=0 found=227/552 false=0 queries_with_false=0
+eval-word-dropped fingerprint bits<=2 found=232/552 false=73 queries_with_false=47
+eval-word-dropped fingerprint bits<=4 found=267/552 false=1322 queries_with_false=177
+eval-word-dropped fingerprint bits<=6 found=342/552 false=6841 queries_with_false=288
+eval-word-dropped fingerprint bits<=8 found=442/552 false=17518 queries_with_false=379
+eval-word-dropped fingerprint bits<=10 found=507/552 false=29930 queries_with_false=440
+eval-word-dropped fingerprint bits<=12 found=543/552 false=40649 queries_with_false=486
+eval-word-dropped fingerprint bits<=16 found=552/552 false=50603 queries_with_false=534
+eval-word-dropped test-model hundredths>=100 found=0/552 false=0 queries_with_false=0
+eval-word-dropped test-model hundredths>=98 found=134/552 false=251 queries_with_false=41
+eval-word-dropped test-model hundredths>=95 found=552/552 false=3070 queries_with_false=258
+eval-word-dropped test-model hundredths>=90 found=552/552 false=32509 queries_with_false=439
+eval-word-dropped test-model hundredths>=85 found=552/552 false=34040 queries_with_false=467
+eval-word-dropped test-model hundredths>=80 found=552/552 false=37130 queries_with_false=497
+eval-word-dropped test-model hundredths>=70 found=552/552 false=50889 queries_with_false=543
+eval-word-dropped test-model hundredths>=60 found=552/552 false=52866 queries_with_false=548
+eval-word-dropped fingerprint loosest-with-no-false bits<=0 found=227/552
+eval-word-dropped test-model loosest-with-no-false hundredths>=100 found=0/552
+size eval records=552 fingerprint_bytes=4416 test_model_index_bytes=75162
+size records=50000 fingerprint_bytes=400000
+set-n5-c20-changed-1 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=6 found=1/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=8 found=25/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=10 found=70/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 fingerprint bits<=12 found=117/200 false=1 queries_with_false=1
+set-n5-c20-changed-1 fingerprint bits<=16 found=183/200 false=4 queries_with_false=3
+set-n5-c20-changed-1 test-model hundredths>=100 found=4/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 test-model hundredths>=98 found=4/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 test-model hundredths>=95 found=4/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 test-model hundredths>=90 found=5/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 test-model hundredths>=85 found=23/200 false=0 queries_with_false=0
+set-n5-c20-changed-1 test-model hundredths>=80 found=200/200 false=1 queries_with_false=1
+set-n5-c20-changed-1 test-model hundredths>=70 found=200/200 false=1 queries_with_false=1
+set-n5-c20-changed-1 test-model hundredths>=60 found=200/200 false=86 queries_with_false=68
+set-n5-c20-changed-1 fingerprint loosest-with-no-false bits<=10 found=70/200
+set-n5-c20-changed-1 test-model loosest-with-no-false hundredths>=85 found=23/200
+set-n5-c20-changed-3 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=12 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 fingerprint bits<=16 found=5/200 false=4 queries_with_false=4
+set-n5-c20-changed-3 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=85 found=1/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=80 found=1/200 false=0 queries_with_false=0
+set-n5-c20-changed-3 test-model hundredths>=70 found=1/200 false=3 queries_with_false=3
+set-n5-c20-changed-3 test-model hundredths>=60 found=23/200 false=63 queries_with_false=55
+set-n5-c20-changed-3 fingerprint loosest-with-no-false bits<=12 found=0/200
+set-n5-c20-changed-3 test-model loosest-with-no-false hundredths>=80 found=1/200
+set-n5-c20 unrelated pairs=19900 bits min=15 twentieth=25 median=32 hundredths median=0 nineteen-twentieths=33 max=84
+set-n10-c20-changed-1 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=4 found=9/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=6 found=60/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=8 found=121/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=10 found=167/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=12 found=193/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 fingerprint bits<=16 found=200/200 false=13 queries_with_false=13
+set-n10-c20-changed-1 test-model hundredths>=100 found=3/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=98 found=3/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=95 found=4/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=90 found=200/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=80 found=200/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=70 found=200/200 false=0 queries_with_false=0
+set-n10-c20-changed-1 test-model hundredths>=60 found=200/200 false=15 queries_with_false=15
+set-n10-c20-changed-1 fingerprint loosest-with-no-false bits<=12 found=193/200
+set-n10-c20-changed-1 test-model loosest-with-no-false hundredths>=70 found=200/200
+set-n10-c20-changed-5 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=12 found=3/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 fingerprint bits<=16 found=35/200 false=19 queries_with_false=19
+set-n10-c20-changed-5 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=85 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=80 found=0/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=70 found=5/200 false=0 queries_with_false=0
+set-n10-c20-changed-5 test-model hundredths>=60 found=70/200 false=17 queries_with_false=16
+set-n10-c20-changed-5 fingerprint loosest-with-no-false bits<=12 found=3/200
+set-n10-c20-changed-5 test-model loosest-with-no-false hundredths>=70 found=5/200
+set-n10-c20 unrelated pairs=19900 bits min=12 twentieth=23 median=30 hundredths median=14 nineteen-twentieths=36 max=70
+set-n20-c20-changed-2 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=2 found=2/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=4 found=13/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=6 found=46/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=8 found=107/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=10 found=159/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=12 found=188/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 fingerprint bits<=16 found=200/200 false=3 queries_with_false=3
+set-n20-c20-changed-2 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=95 found=6/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=90 found=195/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=80 found=200/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=70 found=200/200 false=0 queries_with_false=0
+set-n20-c20-changed-2 test-model hundredths>=60 found=200/200 false=32 queries_with_false=29
+set-n20-c20-changed-2 fingerprint loosest-with-no-false bits<=12 found=188/200
+set-n20-c20-changed-2 test-model loosest-with-no-false hundredths>=70 found=200/200
+set-n20-c20-changed-10 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=12 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 fingerprint bits<=16 found=31/200 false=7 queries_with_false=7
+set-n20-c20-changed-10 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=85 found=0/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=80 found=1/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=70 found=17/200 false=0 queries_with_false=0
+set-n20-c20-changed-10 test-model hundredths>=60 found=118/200 false=27 queries_with_false=27
+set-n20-c20-changed-10 fingerprint loosest-with-no-false bits<=12 found=0/200
+set-n20-c20-changed-10 test-model loosest-with-no-false hundredths>=70 found=17/200
+set-n20-c20 unrelated pairs=19900 bits min=16 twentieth=24 median=31 hundredths median=26 nineteen-twentieths=44 max=65
+set-n40-c20-changed-4 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=2 found=1/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=4 found=5/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=6 found=55/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=8 found=104/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=10 found=156/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=12 found=177/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 fingerprint bits<=16 found=200/200 false=2 queries_with_false=2
+set-n40-c20-changed-4 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=95 found=35/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=90 found=199/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=80 found=200/200 false=0 queries_with_false=0
+set-n40-c20-changed-4 test-model hundredths>=70 found=200/200 false=13 queries_with_false=12
+set-n40-c20-changed-4 test-model hundredths>=60 found=200/200 false=601 queries_with_false=176
+set-n40-c20-changed-4 fingerprint loosest-with-no-false bits<=12 found=177/200
+set-n40-c20-changed-4 test-model loosest-with-no-false hundredths>=80 found=200/200
+set-n40-c20-changed-20 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=12 found=2/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 fingerprint bits<=16 found=32/200 false=3 queries_with_false=3
+set-n40-c20-changed-20 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=85 found=0/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=80 found=5/200 false=0 queries_with_false=0
+set-n40-c20-changed-20 test-model hundredths>=70 found=104/200 false=1 queries_with_false=1
+set-n40-c20-changed-20 test-model hundredths>=60 found=190/200 false=375 queries_with_false=147
+set-n40-c20-changed-20 fingerprint loosest-with-no-false bits<=12 found=2/200
+set-n40-c20-changed-20 test-model loosest-with-no-false hundredths>=80 found=5/200
+set-n40-c20 unrelated pairs=19900 bits min=15 twentieth=24 median=31 hundredths median=42 nineteen-twentieths=55 max=74
+set-n80-c20-changed-8 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=2 found=2/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=4 found=10/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=6 found=43/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=8 found=86/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=10 found=149/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=12 found=183/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 fingerprint bits<=16 found=200/200 false=13 queries_with_false=11
+set-n80-c20-changed-8 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 test-model hundredths>=95 found=160/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 test-model hundredths>=90 found=200/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n80-c20-changed-8 test-model hundredths>=80 found=200/200 false=4 queries_with_false=4
+set-n80-c20-changed-8 test-model hundredths>=70 found=200/200 false=1682 queries_with_false=187
+set-n80-c20-changed-8 test-model hundredths>=60 found=200/200 false=19484 queries_with_false=200
+set-n80-c20-changed-8 fingerprint loosest-with-no-false bits<=12 found=183/200
+set-n80-c20-changed-8 test-model loosest-with-no-false hundredths>=85 found=200/200
+set-n80-c20-changed-40 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=12 found=1/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 fingerprint bits<=16 found=22/200 false=4 queries_with_false=4
+set-n80-c20-changed-40 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=85 found=10/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=80 found=72/200 false=0 queries_with_false=0
+set-n80-c20-changed-40 test-model hundredths>=70 found=196/200 false=821 queries_with_false=175
+set-n80-c20-changed-40 test-model hundredths>=60 found=200/200 false=15230 queries_with_false=200
+set-n80-c20-changed-40 fingerprint loosest-with-no-false bits<=12 found=1/200
+set-n80-c20-changed-40 test-model loosest-with-no-false hundredths>=80 found=72/200
+set-n80-c20 unrelated pairs=19900 bits min=14 twentieth=24 median=30 hundredths median=60 nineteen-twentieths=69 max=81
+set-n40-c0-changed-4 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=2 found=1/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=4 found=6/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=6 found=34/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=8 found=93/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=10 found=155/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=12 found=190/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 fingerprint bits<=16 found=200/200 false=3 queries_with_false=3
+set-n40-c0-changed-4 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=95 found=39/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=90 found=200/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=80 found=200/200 false=0 queries_with_false=0
+set-n40-c0-changed-4 test-model hundredths>=70 found=200/200 false=4 queries_with_false=4
+set-n40-c0-changed-4 test-model hundredths>=60 found=200/200 false=205 queries_with_false=116
+set-n40-c0-changed-4 fingerprint loosest-with-no-false bits<=12 found=190/200
+set-n40-c0-changed-4 test-model loosest-with-no-false hundredths>=80 found=200/200
+set-n40-c0-changed-20 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=10 found=1/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=12 found=1/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 fingerprint bits<=16 found=23/200 false=4 queries_with_false=4
+set-n40-c0-changed-20 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=85 found=0/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=80 found=3/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=70 found=92/200 false=0 queries_with_false=0
+set-n40-c0-changed-20 test-model hundredths>=60 found=197/200 false=222 queries_with_false=121
+set-n40-c0-changed-20 fingerprint loosest-with-no-false bits<=12 found=1/200
+set-n40-c0-changed-20 test-model loosest-with-no-false hundredths>=70 found=92/200
+set-n40-c0 unrelated pairs=19900 bits min=14 twentieth=25 median=31 hundredths median=39 nineteen-twentieths=52 max=70
+set-n40-c50-changed-4 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=2 found=1/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=4 found=7/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=6 found=42/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=8 found=96/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=10 found=145/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 fingerprint bits<=12 found=181/200 false=2 queries_with_false=2
+set-n40-c50-changed-4 fingerprint bits<=16 found=200/200 false=81 queries_with_false=47
+set-n40-c50-changed-4 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=95 found=35/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=90 found=200/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=85 found=200/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=80 found=200/200 false=0 queries_with_false=0
+set-n40-c50-changed-4 test-model hundredths>=70 found=200/200 false=477 queries_with_false=141
+set-n40-c50-changed-4 test-model hundredths>=60 found=200/200 false=8397 queries_with_false=200
+set-n40-c50-changed-4 fingerprint loosest-with-no-false bits<=10 found=145/200
+set-n40-c50-changed-4 test-model loosest-with-no-false hundredths>=80 found=200/200
+set-n40-c50-changed-20 fingerprint bits<=0 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=2 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=4 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=6 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=8 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=10 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=12 found=1/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 fingerprint bits<=16 found=24/200 false=19 queries_with_false=18
+set-n40-c50-changed-20 test-model hundredths>=100 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=98 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=95 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=90 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=85 found=0/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=80 found=1/200 false=0 queries_with_false=0
+set-n40-c50-changed-20 test-model hundredths>=70 found=101/200 false=49 queries_with_false=34
+set-n40-c50-changed-20 test-model hundredths>=60 found=193/200 false=2135 queries_with_false=183
+set-n40-c50-changed-20 fingerprint loosest-with-no-false bits<=12 found=1/200
+set-n40-c50-changed-20 test-model loosest-with-no-false hundredths>=80 found=1/200
+set-n40-c50 unrelated pairs=19900 bits min=11 twentieth=21 median=28 hundredths median=55 nineteen-twentieths=67 max=79
+tree-rule eval records=552 triples=100000 broken_as_drawn=29143 broken_in_some_order=87738
+tree-rule set-n40-c20 records=200 triples=100000 broken_as_drawn=29992 broken_in_some_order=89347
+language translated-1 terms=11/9 shared=3 bits=33 hundredths=26
+language translated-2 terms=10/11 shared=1 bits=31 hundredths=28
+language translated-3 terms=7/9 shared=0 bits=27 hundredths=18
+language translated-4 terms=8/10 shared=0 bits=35 hundredths=10
+language unrelated-english-1-2 terms=11/10 shared=1 bits=29 hundredths=19
+language unrelated-english-1-3 terms=11/7 shared=0 bits=33 hundredths=20
+language unrelated-english-1-4 terms=11/8 shared=0 bits=37 hundredths=21
+language unrelated-english-2-3 terms=10/7 shared=0 bits=32 hundredths=0
+language unrelated-english-2-4 terms=10/8 shared=0 bits=36 hundredths=0
+language unrelated-english-3-4 terms=7/8 shared=1 bits=28 hundredths=11
+language unrelated-unspaced-1-2 terms=11/10 shared=6 bits=15 hundredths=58
+language unrelated-unspaced-1-3 terms=11/10 shared=4 bits=20 hundredths=40
+language unrelated-unspaced-1-4 terms=11/14 shared=4 bits=23 hundredths=56
+language unrelated-unspaced-2-3 terms=10/10 shared=5 bits=15 hundredths=51
+language unrelated-unspaced-2-4 terms=10/14 shared=2 bits=22 hundredths=32
+language unrelated-unspaced-3-4 terms=10/14 shared=2 bits=25 hundredths=37
