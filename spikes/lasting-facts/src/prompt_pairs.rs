@@ -11,14 +11,19 @@
 //! and why a query abstains; this module chooses only which version stands
 //! for its group.
 //!
-//! A prompt has no grade and no taint label in the fold, so the answer gives
-//! it none, and it takes neither from its reply. README.md lists the
-//! readings taken here and what the product would need.
+//! The fold gives a prompt no grade. An index made by [`PromptIndex::new`]
+//! leaves it so; one made by [`PromptIndex::graded`] grades each prompt on
+//! the reply's scale from the prompt's own evidence (the owner's decision,
+//! 2026-12-23), and recall's skip states then hold for it. Either way a
+//! prompt takes neither its reply's grade nor its taint label. README.md
+//! lists the readings taken here and what the product would need.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use pneuma_decide::{skip_states, AbstainReason, Shipped};
-use pneuma_grade::{ticks, tier, Grade};
+use pneuma_grade::{
+    counted_grade, display, intact_count, levels, ticks, tier, Counts, Grade, History, IntactChecks,
+};
 use pneuma_match::Form;
 use pneuma_profile::{
     period_of, Actor, Content, Data, Kind, LogItem, Period, RecordId, Seq, Timestamp,
@@ -28,7 +33,7 @@ use pneuma_recall::{
     Search, TermId, TextSource, Verifier, CLIENTS, SKIPS,
 };
 use pneuma_state::{Counted, State};
-use pneuma_vault::Key;
+use pneuma_vault::{Key, Ledger, Vault};
 
 /// What the index keeps of a prompt.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +48,47 @@ struct Prompt {
     person: bool,
     erased: bool,
     withdrawn: bool,
+    /// Whether its labels hold all five the client's own data gives.
+    provenance: bool,
+    /// The items it counts, each with the period of the fact that gives it.
+    items: BTreeMap<Item, Period>,
 }
+
+/// An item a prompt counts, each at most once: the reply's own items
+/// (state contract, section 4.2), read for a prompt. A person's act on a
+/// prompt, a quote of one and a link to one are not here, since the fold
+/// refuses each (README.md).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Item {
+    /// Linked: the client's turn id, which no other prompt shares.
+    TurnId,
+    /// Linked: a captured reply names it, as a reply names its prompt.
+    Reply,
+    /// Linked: the turn before, as its reply names it.
+    PreviousTurn,
+    /// Constraint: the client's transcript holds the same bytes.
+    TranscriptWitness,
+    /// Adaptation: the project's capture was on when it was written.
+    Setting,
+    /// Adaptation: the person's next prompt closed its turn.
+    NextPrompt,
+}
+
+/// A prompt's grade as of the index's head.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PromptGrade {
+    /// Its counts.
+    pub counts: Counts,
+    /// Its grade.
+    pub grade: Grade,
+    /// Its score.
+    pub score: u16,
+    /// Its grade as each period starts.
+    pub history: History,
+}
+
+/// The five labels of the provenance item.
+const PROVENANCE: [&str; 5] = ["actor", "client", "model", "prompt-origin", "turn-id"];
 
 /// The candidate index: the person's prompts by the terms they hold, under
 /// the prompts' own ids, and each prompt's replies. Rebuilt from the log,
@@ -65,6 +110,14 @@ pub struct PromptIndex {
     /// The turns a captured reply answered, by session and turn key. A card
     /// and a paste have a turn key of their own, so they answer no prompt.
     answered: BTreeSet<(String, String)>,
+    /// Whether prompts are graded.
+    grading: bool,
+    /// The period of the last item applied.
+    period: Period,
+    /// Whether each scope's latest project setting has capture on.
+    capturing: BTreeMap<String, bool>,
+    /// How many prompts name each client, session and turn.
+    keyed: BTreeMap<(String, String, String), usize>,
 }
 
 impl std::fmt::Debug for PromptIndex {
@@ -77,9 +130,22 @@ impl std::fmt::Debug for PromptIndex {
 }
 
 impl PromptIndex {
-    /// An empty index under the vault's term key, before seq 1.
+    /// An empty index that grades each prompt.
+    pub fn graded(key: &Key) -> PromptIndex {
+        PromptIndex {
+            grading: true,
+            ..PromptIndex::new(key)
+        }
+    }
+
+    /// An empty index under the vault's term key, before seq 1, that grades
+    /// no prompt.
     pub fn new(key: &Key) -> PromptIndex {
         PromptIndex {
+            grading: false,
+            period: Period(0),
+            capturing: BTreeMap::new(),
+            keyed: BTreeMap::new(),
             key: key.clone(),
             seq: Seq(0),
             folds: Seq(0),
@@ -108,6 +174,7 @@ impl PromptIndex {
             return Err(RecallError::SeqOrder);
         }
         let r = &item.record;
+        self.period = period_of(item.received_at);
         let mut folds = true;
         match r.kind {
             Kind::Prompt => self.prompt(item, texts)?,
@@ -117,6 +184,15 @@ impl PromptIndex {
                     self.erase(&id);
                 }
             }
+            Kind::Setting => {
+                if let Content::Inline(set) = &r.content {
+                    if text_of(set, "applies-to") == Some("project") {
+                        let on = text_of(set, "capture") == Some("on");
+                        self.capturing.insert(r.subject.key.clone(), on);
+                    }
+                }
+            }
+            Kind::NextPrompt => self.next_prompt(item),
             Kind::Act => {
                 let named = RecordId::parse(&r.subject.key);
                 if let Some(p) = named.and_then(|id| self.prompts.get_mut(&id)) {
@@ -161,9 +237,26 @@ impl PromptIndex {
                 }
             }
         }
+        let labels: Vec<&str> = d
+            .get("labels")
+            .and_then(Data::as_list)
+            .into_iter()
+            .flatten()
+            .filter_map(Data::as_text)
+            .collect();
+        let mut items = BTreeMap::new();
+        if labels.contains(&"turn-id") {
+            items.insert(Item::TurnId, self.period);
+        }
+        if self.capturing.get(&scope.scope) == Some(&true) {
+            items.insert(Item::Setting, self.period);
+        }
+        *self.keyed.entry(keyed(&scope, &turn)).or_default() += 1;
         self.prompts.insert(
             item.id.clone(),
             Prompt {
+                provenance: PROVENANCE.iter().all(|l| labels.contains(l)),
+                items,
                 scope,
                 turn,
                 written: period_of(item.received_at),
@@ -195,11 +288,104 @@ impl PromptIndex {
         }) else {
             return;
         };
+        let follows = d
+            .get("previous")
+            .and_then(Data::as_list)
+            .is_some_and(|l| !l.is_empty());
+        self.count(&p, Item::Reply);
+        if follows {
+            self.count(&p, Item::PreviousTurn);
+        }
         self.replies
             .entry(p.clone())
             .or_default()
             .push(item.id.clone());
         self.prompt_of.insert(item.id.clone(), p);
+    }
+
+    /// Count an item from the last item applied, unless it is counted.
+    fn count(&mut self, id: &RecordId, item: Item) -> bool {
+        let period = self.period;
+        self.prompts.get_mut(id).is_some_and(|p| {
+            let new = !p.items.contains_key(&item);
+            p.items.entry(item).or_insert(period);
+            new
+        })
+    }
+
+    /// The person's next prompt, on the prompt of the turn it closed. An
+    /// automated one counts for neither.
+    fn next_prompt(&mut self, item: &LogItem) {
+        let r = &item.record;
+        let Content::Inline(inline) = &r.content else {
+            return;
+        };
+        let by_person = text_of(inline, "prompt")
+            .and_then(RecordId::parse)
+            .and_then(|p| self.prompts.get(&p))
+            .is_some_and(|p| p.person);
+        let closed = RecordId::parse(&r.subject.key).and_then(|t| self.prompt_of.get(&t));
+        if let (true, Some(p)) = (by_person, closed.cloned()) {
+            self.count(&p, Item::NextPrompt);
+        }
+    }
+
+    /// Take the transcript's copy of a prompt: its witness when the vault's
+    /// keyed hash of the prompt's bytes, before the screen, is the copy's.
+    /// Gives whether it is a new witness. The product would log a witness
+    /// event here; the prototype writes nothing, so a rebuild needs the
+    /// copies given again at the same points of the log.
+    pub fn transcript<L: Ledger>(&mut self, vault: &Vault<L>, id: &RecordId, copy: &[u8]) -> bool {
+        vault.witness_of(id) == Some(vault.witness_hash(copy))
+            && self.count(id, Item::TranscriptWitness)
+    }
+
+    /// A prompt's grade from its own evidence, on the reply's bands.
+    pub fn grade(&self, id: &RecordId) -> Option<PromptGrade> {
+        let p = self.prompts.get(id)?;
+        let shared = self.keyed.get(&keyed(&p.scope, &p.turn)).copied() > Some(1);
+        let counts = |upto: Period| {
+            let has = |i: Item| {
+                let held = p.items.get(&i).is_some_and(|at| *at <= upto);
+                u32::from(held && !(shared && i == Item::TurnId))
+            };
+            Counts {
+                // An open vault has checked the object, its hash and its
+                // schema, and each prompt served is opened again. Only a
+                // client's prompt hook writes one, so its kind names its
+                // capture path.
+                intact: intact_count(&IntactChecks {
+                    object: true,
+                    hash: true,
+                    decrypts: true,
+                    schema: true,
+                    provenance: p.provenance,
+                    capture_path: true,
+                }),
+                linked: has(Item::TurnId) + has(Item::Reply) + has(Item::PreviousTurn),
+                constraint: has(Item::TranscriptWitness),
+                adaptation: has(Item::Setting) + has(Item::NextPrompt),
+            }
+        };
+        let at = |upto: Period| counted_grade(&levels(&counts(upto)));
+        // A period's last grade holds from the start of the next, as the
+        // fold's history has it. At its own seq a prompt has no witness.
+        let mut spans = vec![(0, Grade::Collapsed)];
+        for period in p.items.values().copied().collect::<BTreeSet<_>>() {
+            let grade = at(period);
+            let age = u64::try_from(period.0 - p.written.0 + 1).ok()?;
+            if spans.last().is_some_and(|(_, was)| *was != grade) {
+                spans.push((age, grade));
+            }
+        }
+        let counts = counts(self.period);
+        let l = levels(&counts);
+        Some(PromptGrade {
+            counts,
+            grade: counted_grade(&l),
+            score: display::score(&l),
+            history: History::new(p.written.0, spans).ok()?,
+        })
     }
 
     fn erase(&mut self, id: &RecordId) {
@@ -246,6 +432,10 @@ fn scope_of(d: &Data) -> Option<Scope> {
     })
 }
 
+fn keyed(scope: &Scope, turn: &(String, String)) -> (String, String, String) {
+    (scope.client.clone(), turn.0.clone(), turn.1.clone())
+}
+
 fn turn_of(d: &Data) -> Option<(String, String)> {
     Some((
         text_of(d, "session")?.to_string(),
@@ -270,8 +460,7 @@ pub struct Reply {
     pub terms: usize,
 }
 
-/// The prompt attached to an answer. It carries no grade and no taint
-/// label: the fold gives a prompt neither.
+/// The prompt attached to an answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Attached {
     /// The reply names no prompt: a card, a paste, or a reply whose prompt
@@ -280,13 +469,16 @@ pub enum Attached {
     /// The reply's prompt.
     Prompt(PromptPart),
     /// The reply names a prompt that is not served, and why: `erased`,
-    /// `withdrawn` or `unverified`. Its id is not given.
+    /// `withdrawn`, `unverified`, or, for a graded prompt, the state its
+    /// grade gives. Its id is not given.
     Held(&'static str),
 }
 
-/// A served prompt.
+/// A served prompt. It has no taint label: the words are the person's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptPart {
+    /// Its own grade and score, when the index grades prompts.
+    pub graded: Option<(Grade, u16)>,
     /// The prompt's own record.
     pub record: RecordId,
     /// Whether it is the person's, not one the client marked automated.
@@ -305,6 +497,9 @@ pub enum Alone {
     Unlinked,
     /// Every reply that names it is erased or withdrawn.
     ReplyRemoved,
+    /// A reply names it and recall serves none, for its grade or its age.
+    /// Given only when prompts are graded: a prompt then stands by its own.
+    ReplyNotServed,
 }
 
 impl Alone {
@@ -314,6 +509,7 @@ impl Alone {
             Alone::NoReply => "no-captured-reply",
             Alone::Unlinked => "reply-not-linked",
             Alone::ReplyRemoved => "reply-removed",
+            Alone::ReplyNotServed => "reply-not-served",
         }
     }
 }
@@ -345,8 +541,9 @@ pub enum Pair {
 /// What a query that ran gets back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pairs {
-    /// The answers: the replies in recall's order, then the prompts that
-    /// stand alone, by id. At most the limit.
+    /// The answers in recall's order, tier then id, a prompt that stands
+    /// alone by its own. An ungraded prompt has no tier, so it comes last.
+    /// At most the limit.
     pub pairs: Vec<Pair>,
     /// The recall set's reason, when there is no answer.
     pub abstain: Option<AbstainReason>,
@@ -494,14 +691,37 @@ impl<'a> Call<'a> {
         )
     }
 
-    /// Whether a prompt the query reached may be found by its words: not
-    /// withdrawn, and not written after the query's period. An erased one
-    /// has no words left to reach it.
+    /// The states a prompt is skipped for: the removed ones, and, when
+    /// prompts are graded, the one its grade and age give a reply.
+    fn prompt_skips(&self, id: &RecordId) -> Vec<&'static str> {
+        let Some(p) = self.prompts.prompts.get(id) else {
+            return Vec::new();
+        };
+        let w = &self.shipped.decay.windows;
+        let age = self.now.0 - p.written.0;
+        let g = self.prompts.grade(id).filter(|_| self.prompts.grading);
+        // Durable holds at any age, so it adds no state of its own.
+        let (grade, faded) = g.map_or((Grade::Durable, 0), |g| {
+            let faded = ticks(&g.history, self.now.0, w).unwrap_or(0);
+            (g.grade, faded)
+        });
+        skip_states(grade, age, faded, None, p.erased, p.withdrawn, w)
+    }
+
+    /// Whether a prompt the query reached may be found by its words: no
+    /// state skips it, and it was not written after the query's period.
     fn finds(&self, id: &RecordId) -> bool {
-        self.prompts
-            .prompts
-            .get(id)
-            .is_some_and(|p| !p.withdrawn && !p.erased && p.written <= self.now)
+        let held = self.prompts.prompts.get(id);
+        held.is_some_and(|p| p.written <= self.now) && self.prompt_skips(id).is_empty()
+    }
+
+    /// Recall's order: tier, highest first, then id.
+    fn place(&self, p: &Pair) -> (std::cmp::Reverse<Option<u8>>, RecordId) {
+        let (grade, id) = match p {
+            Pair::Reply { reply, .. } => (Some(reply.grade), &reply.record),
+            Pair::Prompt { prompt, .. } => (prompt.graded.map(|g| g.0), &prompt.record),
+        };
+        (std::cmp::Reverse(grade.and_then(tier)), id.clone())
     }
 
     /// The groups the query reaches: every version of a reply it reaches,
@@ -637,20 +857,31 @@ impl<'a> Call<'a> {
         // A prompt has no place and no citations, so a query that filters
         // by either never finds one alone.
         if search.filter.matches(None, &[], 0) {
-            for id in self.held.keys().filter(|id| self.finds(id)) {
-                if pairs.len() >= limit {
+            let mut found: Vec<&RecordId> = self.held.keys().filter(|id| self.finds(id)).collect();
+            found.sort_by_key(|id| {
+                let graded = self.prompts.grade(id).filter(|_| self.prompts.grading);
+                std::cmp::Reverse(graded.and_then(|g| tier(g.grade)))
+            });
+            let replies = pairs.len();
+            for id in found {
+                // Ungraded, one goes only where the replies leave room.
+                let taken = if self.prompts.grading { replies } else { 0 };
+                if pairs.len() - taken >= limit {
                     break;
                 }
-                let Some(why) = self.alone(id) else { continue };
+                let Some(why) = self.alone(id)? else { continue };
                 if let Attached::Prompt(prompt) = self.attach(id, &mut checks, verify)? {
                     pairs.push(Pair::Prompt { prompt, why });
                 }
             }
         }
-        let withdrawn = self
+        pairs.sort_by_key(|p| self.place(p));
+        pairs.truncate(limit);
+        let skipped: BTreeSet<&str> = self
             .held
             .keys()
-            .any(|id| self.prompts.prompts.get(id).is_some_and(|p| p.withdrawn));
+            .flat_map(|id| self.prompt_skips(id))
+            .collect();
         let mut why_not: Vec<&'static str> = Vec::new();
         if pairs.is_empty() {
             why_not.extend(decided.why_not.iter().filter(|r| !SKIPS.contains(r)));
@@ -658,7 +889,7 @@ impl<'a> Call<'a> {
         why_not.extend(
             SKIPS
                 .into_iter()
-                .filter(|s| decided.why_not.contains(s) || (*s == "withdrawn" && withdrawn)),
+                .filter(|s| decided.why_not.contains(s) || skipped.contains(s)),
         );
         Ok(Pairs {
             abstain: decided.abstain.filter(|_| pairs.is_empty()),
@@ -704,14 +935,22 @@ impl<'a> Call<'a> {
         let Some(p) = self.prompts.prompts.get(id) else {
             return Ok(Attached::None);
         };
+        // Removed first: what the person did comes before what age did.
         Ok(if p.erased {
             Attached::Held("erased")
         } else if p.withdrawn {
             Attached::Held("withdrawn")
+        } else if let Some(why) = self.prompt_skips(id).first() {
+            Attached::Held(why)
         } else if !check(checks, verify, id)? {
             Attached::Held("unverified")
         } else {
             Attached::Prompt(PromptPart {
+                graded: self
+                    .prompts
+                    .grade(id)
+                    .filter(|_| self.prompts.grading)
+                    .map(|g| (g.grade, g.score)),
                 record: id.clone(),
                 person: p.person,
                 terms: self.held.get(id).map_or(0, BTreeSet::len),
@@ -720,25 +959,38 @@ impl<'a> Call<'a> {
     }
 
     /// Why a found prompt stands alone, or none when a reply that names it
-    /// is still held. A reply recall skips for its grade or its age is
-    /// still held, and its prompt is then skipped with it.
-    fn alone(&self, id: &RecordId) -> Option<Alone> {
-        let p = self.prompts.prompts.get(id)?;
+    /// is still held. An ungraded prompt goes with a reply recall skips for
+    /// its grade or its age; a graded one stands by its own.
+    fn alone(&self, id: &RecordId) -> Result<Option<Alone>, RecallError> {
+        let Some(p) = self.prompts.prompts.get(id) else {
+            return Ok(None);
+        };
         let Some(replies) = self.prompts.replies.get(id) else {
-            return Some(if self.prompts.answered.contains(&p.turn) {
+            return Ok(Some(if self.prompts.answered.contains(&p.turn) {
                 Alone::Unlinked
             } else {
                 Alone::NoReply
-            });
+            }));
         };
-        replies
-            .iter()
-            .all(|r| {
-                self.state
-                    .record(r)
-                    .is_some_and(|v| v.erased || v.withdrawn)
-            })
-            .then_some(Alone::ReplyRemoved)
+        let removed = |r: &RecordId| {
+            let v = self.state.record(r);
+            v.is_some_and(|v| v.erased || v.withdrawn)
+        };
+        if replies.iter().all(removed) {
+            return Ok(Some(Alone::ReplyRemoved));
+        }
+        if !self.prompts.grading {
+            return Ok(None);
+        }
+        for r in replies {
+            if self
+                .candidate(r)?
+                .is_some_and(|c| self.skips(&c).is_empty())
+            {
+                return Ok(None);
+            }
+        }
+        Ok(Some(Alone::ReplyNotServed))
     }
 }
 

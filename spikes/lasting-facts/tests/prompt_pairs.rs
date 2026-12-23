@@ -13,12 +13,13 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use pneuma_capture::{
-    decode_body, encode_body, Act, ActKind, CaptureError, Capturer, Card, Client, Flag, HookEvent,
-    Label, Memory, Origin, Paste, Prior, SessionRef, Settings, Shown, StoredPart, Turn,
+    decode_body, encode_body, Act, ActKind, Applies, CaptureError, Capturer, Card, Client, Flag,
+    HookEvent, Label, Memory, Origin, Paste, Prior, SessionRef, Settings, Shown, StoredPart,
+    Switch, Turn,
 };
 use pneuma_grade::Grade;
 use pneuma_lasting_facts::prompt_pairs::{
-    pair_recall, Alone, Attached, Pair, Pairs, PromptIndex, Reply,
+    pair_recall, Alone, Attached, Pair, Pairs, PromptGrade, PromptIndex, Reply,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -745,7 +746,7 @@ fn a_card_comes_with_no_prompt_and_adds_none() {
     assert!(siblings.is_empty());
 }
 
-/// Write a turn shaped as `like` with these words and fields, and with it,
+/// Write a turn or a prompt shaped as `like` with these words and fields, and with it,
 /// in its batch, the events `with` gives for its id: what thin capture has
 /// no event for.
 fn write_turn(
@@ -776,7 +777,9 @@ fn write_turn(
         hash: plain.content_hash().unwrap(),
     };
     if let Data::Map(held) = &mut record.data {
-        held.insert("previous".into(), Data::set([]));
+        if held.contains_key("previous") {
+            held.insert("previous".into(), Data::set([]));
+        }
         for (name, value) in fields {
             held.insert((*name).into(), value.clone());
         }
@@ -1019,4 +1022,271 @@ fn it_refuses_as_recall_does_and_asking_writes_nothing() {
         w.prompts.apply(&item, &Texts(w.vault.as_ref().unwrap())),
         Err(RecallError::SeqOrder)
     );
+}
+
+// Graded prompts (the owner's decision, 2026-12-23).
+
+/// Three turns in one chat: the middle one follows a turn and is followed
+/// by one, as in design 5's example.
+fn mid_chat(prompt: &str, reply: &str) -> Vec<HookEvent> {
+    let mut out = asked("a", "t1", "good morning", "morning");
+    out.extend(asked("a", "t2", prompt, reply));
+    out.extend(asked("a", "t3", "carry on", "carrying on"));
+    out.push(end("a"));
+    out
+}
+
+impl World {
+    /// A world that grades prompts, after these events in a project whose
+    /// capture is on.
+    fn graded(events: Vec<HookEvent>) -> World {
+        // Capture is on by default and writes no setting for it, so it is
+        // switched off and on again.
+        let switch = |on| {
+            HookEvent::CaptureSwitched(Switch {
+                applies: Applies::Project(Client::ClaudeCode),
+                on,
+            })
+        };
+        let mut w = World::grading_without_setting();
+        w.events(vec![switch(false), switch(true)]);
+        w.events(events);
+        w
+    }
+
+    fn grading_without_setting() -> World {
+        let mut w = World::new();
+        let mut prompts = PromptIndex::graded(w.vault().term_key());
+        for item in w.vault().facts().upto(Seq(u64::MAX)) {
+            prompts.apply(item, &Texts(w.vault())).unwrap();
+        }
+        w.prompts = prompts;
+        w
+    }
+
+    /// The transcript's copy of the prompt with these words.
+    fn copied(&mut self, words: &str) -> bool {
+        let id = self.prompt(words);
+        let vault = self.vault.as_ref().unwrap();
+        self.prompts.transcript(vault, &id, words.as_bytes())
+    }
+
+    fn grade(&self, words: &str) -> PromptGrade {
+        self.prompts.grade(&self.prompt(words)).unwrap()
+    }
+
+    fn wait(&self, periods: i64) {
+        self.clock.0.lock().unwrap().secs += periods * PERIOD;
+    }
+
+    fn ask_after(&self, words: &str, periods: i64) -> Pairs {
+        self.ask_with(&self.checks(&[]), &Query::new(words), periods)
+    }
+}
+
+#[test]
+fn a_prompt_with_its_transcript_copy_scores_as_its_reply_does() {
+    let mut w = World::graded(mid_chat(ASKS, SAYS));
+    // First, middle and last turn: design 5's Thin 60, Established 120 and
+    // Thin 48.
+    for (prompt, reply, grade, score) in [
+        ("good morning", "morning", Grade::Thin, 60),
+        (ASKS, SAYS, Grade::Established, 120),
+        ("carry on", "carrying on", Grade::Thin, 48),
+    ] {
+        assert!(w.copied(prompt));
+        let mine = w.grade(prompt);
+        let its = w.state.record(&w.reply(reply)).unwrap();
+        assert_eq!(mine.counts, its.counts, "{prompt}");
+        assert_eq!((mine.grade, mine.score), (grade, score), "{prompt}");
+        assert_eq!((its.graded.grade, its.score), (grade, score), "{reply}");
+    }
+    let got = w.ask("quokka");
+    let Attached::Prompt(part) = one(&got).1 else {
+        panic!("no prompt")
+    };
+    assert_eq!(part.graded, Some((Grade::Established, 120)));
+}
+
+#[test]
+fn a_prompt_with_no_transcript_copy_is_collapsed_and_never_served() {
+    let mut w = World::graded(mid_chat(ASKS, SAYS));
+    let id = w.prompt(ASKS);
+    let hidden = |w: &World| {
+        assert_eq!(w.grade(ASKS).counts.constraint, 0);
+        assert_eq!(w.grade(ASKS).grade, Grade::Collapsed);
+        let got = w.ask("quokka");
+        assert!(got.pairs.is_empty() && got.abstain.is_some());
+        assert_eq!(got.why_not.last(), Some(&"collapsed"));
+        // Its reply stands on its own grade, and the prompt is held back.
+        let got = w.ask("marmalade");
+        assert_eq!(one(&got).1, &Attached::Held("collapsed"));
+    };
+    hidden(&w);
+    // A copy that differs is no witness, nor is one of another prompt.
+    let vault = w.vault.as_ref().unwrap();
+    assert!(!w
+        .prompts
+        .transcript(vault, &id, b"my sister prefers quokkas"));
+    assert!(!w.prompts.transcript(vault, &id, b"carry on"));
+    hidden(&w);
+    // The same copy twice is one witness.
+    assert!(w.copied(ASKS));
+    assert!(!w.copied(ASKS));
+    assert_eq!(w.grade(ASKS).counts.constraint, 1);
+    assert_eq!(served(one(&w.ask("quokka")).1).0, &id);
+}
+
+#[test]
+fn a_witness_alone_does_not_lift_a_prompt() {
+    // Capture not switched on for the project, and no next prompt.
+    let mut w = World::grading_without_setting();
+    w.events(asked("a", "t1", ASKS, SAYS));
+    w.events(vec![end("a")]);
+    assert!(w.copied(ASKS));
+    let g = w.grade(ASKS);
+    assert_eq!((g.counts.constraint, g.counts.adaptation), (1, 0));
+    assert_eq!(g.grade, Grade::Collapsed);
+}
+
+#[test]
+fn an_automated_next_prompt_adds_nothing() {
+    let after = |origin: Origin| {
+        let mut next = turn("a", "t2", "the build ended");
+        next.origin = origin;
+        let mut events = asked("a", "t1", ASKS, SAYS);
+        events.push(HookEvent::PromptSubmitted(next));
+        events.push(end("a"));
+        World::graded(events).grade(ASKS).counts.adaptation
+    };
+    assert_eq!(after(Origin::Person), 2);
+    assert_eq!(after(Origin::Automated), 1);
+}
+
+#[test]
+fn a_missing_label_and_a_shared_turn_id_each_cost_an_item() {
+    let mut bare = turn("a", "t1", ASKS);
+    bare.labels.remove(&Label::Model);
+    let w = World::graded(vec![HookEvent::PromptSubmitted(bare), end("a")]);
+    assert_eq!(w.grade(ASKS).counts.intact, 5);
+    let mut w = World::graded(vec![
+        HookEvent::PromptSubmitted(turn("a", "t1", ASKS)),
+        end("a"),
+    ]);
+    let g = w.grade(ASKS);
+    assert_eq!((g.counts.intact, g.counts.linked), (6, 1));
+    // Capture writes one prompt a turn id. Should a log hold two, the id is
+    // neither's, as the fold reads it for replies.
+    let id = w.prompt(ASKS);
+    write_turn(&mut w, &id, "or not", &[], |_, _, _| Vec::new());
+    assert_eq!(w.grade(ASKS).counts.linked, 0);
+    assert_eq!(w.grade("or not").counts.linked, 0);
+}
+
+#[test]
+fn a_graded_prompt_with_no_reply_rolls_off_as_a_thin_reply_does() {
+    let unanswered = vec![HookEvent::PromptSubmitted(turn("a", "t1", ASKS)), end("a")];
+    let mut w = World::graded(unanswered.clone());
+    assert!(w.copied(ASKS));
+    let got = w.ask("quokka");
+    assert_eq!(alone(&got), (&w.prompt(ASKS), Alone::NoReply));
+    let [Pair::Prompt { prompt, .. }] = got.pairs.as_slice() else {
+        panic!("not alone")
+    };
+    assert_eq!(prompt.graded.map(|g| g.0), Some(Grade::Thin));
+    let got = w.ask_after("quokka", 1);
+    assert!(got.pairs.is_empty() && got.abstain.is_some());
+    assert_eq!(got.why_not.last(), Some(&"rolled-off"));
+    // Ungraded, nothing ages it.
+    let w = World::of(unanswered);
+    assert_eq!(alone(&w.ask_after("quokka", 500)).1, Alone::NoReply);
+}
+
+#[test]
+fn an_established_prompt_fades_after_three_ticks_counted_from_when_it_was_lifted() {
+    let mut w = World::graded(mid_chat(ASKS, SAYS));
+    assert!(w.copied(ASKS));
+    assert_eq!(w.ask_after("quokka", 20).pairs.len(), 1);
+    let got = w.ask_after("quokka", 21);
+    assert!(got.pairs.is_empty());
+    assert_eq!(got.why_not.last(), Some(&"faded"));
+    // Witnessed only in period 8, it was Collapsed as period 7 started, so
+    // that period gave no tick.
+    let mut w = World::graded(mid_chat(ASKS, SAYS));
+    w.wait(8);
+    w.events(chat("b", "later", "later still"));
+    assert!(w.copied(ASKS));
+    assert_eq!(
+        w.grade(ASKS).history.spans(),
+        [(0, Grade::Collapsed), (9, Grade::Established)]
+    );
+    assert_eq!(w.ask_after("quokka", 27).pairs.len(), 1);
+    assert!(w.ask_after("quokka", 28).pairs.is_empty());
+    // A later version of its reply is the same link, so it moves nothing.
+    let before = w.grade(ASKS);
+    w.wait(8);
+    let its = w.reply(SAYS);
+    write_turn(&mut w, &its, "a later version", &[], |_, _, _| Vec::new());
+    assert_eq!(w.grade(ASKS), before);
+}
+
+#[test]
+fn a_graded_prompt_stands_when_its_reply_is_not_served() {
+    // The reply was never displayed, so it has no witness.
+    let mut events = asked("a", "t1", "good morning", "morning");
+    events.push(HookEvent::PromptSubmitted(turn("a", "t2", ASKS)));
+    events.push(HookEvent::ReplyStopped(turn("a", "t2", SAYS)));
+    events.extend(asked("a", "t3", "carry on", "carrying on"));
+    events.push(end("a"));
+    let mut w = World::graded(events.clone());
+    assert!(w.copied(ASKS));
+    let its = w.state.record(&w.reply(SAYS)).unwrap();
+    assert_eq!(its.graded.grade, Grade::Collapsed);
+    let got = w.ask("quokka");
+    assert_eq!(alone(&got), (&w.prompt(ASKS), Alone::ReplyNotServed));
+    assert_eq!(Alone::ReplyNotServed.name(), "reply-not-served");
+    // Ungraded, the prompt goes with its reply.
+    assert!(World::of(events).ask("quokka").pairs.is_empty());
+}
+
+#[test]
+fn a_prompt_alone_is_ordered_by_its_own_tier() {
+    let mut events = mid_chat(ASKS, SAYS);
+    events.extend(asked("b", "t1", "and you", "a quokka fan"));
+    events.push(end("b"));
+    let mut w = World::graded(events);
+    assert!(w.copied(ASKS));
+    let gone = w.reply(SAYS);
+    w.act(&gone, ActKind::Withdraw).unwrap();
+    let got = w.ask("quokka");
+    let [Pair::Prompt { prompt, why }, Pair::Reply { reply, .. }] = got.pairs.as_slice() else {
+        panic!("{:?}", got.pairs)
+    };
+    assert_eq!(
+        (&prompt.record, *why),
+        (&w.prompt(ASKS), Alone::ReplyRemoved)
+    );
+    assert_eq!(reply.grade, Grade::Thin);
+    // The limit keeps the higher tier.
+    let mut q = Query::new("quokka");
+    q.limit = 1;
+    let got = w.ask_with(&w.checks(&[]), &q, 0);
+    assert_eq!(alone(&got).0, &w.prompt(ASKS));
+}
+
+#[test]
+fn a_reply_takes_nothing_from_its_prompts_grade() {
+    let mut w = World::graded(mid_chat(ASKS, SAYS));
+    let before = w.state.record(&w.reply(SAYS)).unwrap().clone();
+    assert!(w.copied(ASKS));
+    assert_eq!(*w.state.record(&w.reply(SAYS)).unwrap(), before);
+    // Nor does the prompt take its reply's taint label.
+    let id = w.reply(SAYS);
+    w.events(vec![HookEvent::TurnFlagged(Flag {
+        session: session("a"),
+        record: id,
+    })]);
+    let got = w.ask("quokka");
+    assert!(one(&got).0.tainted);
+    assert_eq!(w.grade(ASKS).grade, Grade::Established);
 }

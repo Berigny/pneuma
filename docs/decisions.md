@@ -4,6 +4,17 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-23
 
+### Prompts are graded as replies are
+
+The owner decided that "prompts would need to adopt the same grading as replies", and, asked what stands for the constraint half, answered "Yes, use transcript". A prompt takes the reply's four counts, levels, grades and windows, each counted from the prompt's own evidence:
+
+- **Intact:** the same six checks.
+- **Linked:** its unique turn id, the reply that names it, and the turn before that reply.
+- **Constraint:** the client's transcript holding the same prompt. Without it a prompt has no constraint item and is Collapsed, so recall never serves it.
+- **Adaptation:** the project setting and the next prompt; the person's own acts once an act may name a prompt.
+
+A prompt never takes its reply's grade or taint label, nor lends its own. [E52-T08](../development/epics/epic-52-lasting-facts/tickets/E52-T08-prompt-pairs.md) prototypes the grading behind a switch and [E52-T07](../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) measures it on and off. The shipped rules, where a prompt carries no grade ([state.md](contracts/state.md), section 4.1), change only after that, under a new rule version (item 3 below).
+
 ### Lasting facts: which prototypes go ahead
 
 Asked the six questions of [E52-T01's proposal](../development/epics/epic-52-lasting-facts/findings/01-proposal.md), each with a recommendation, the owner answered "Yes, do both": record the recommendations as the owner's decisions, and add the term-order requirements below.

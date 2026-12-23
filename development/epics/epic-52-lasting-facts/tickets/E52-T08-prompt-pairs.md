@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-08"
-says = "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text."
+says = "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness."
 artifacts = [
   { path = "spikes/lasting-facts/README.md" },
   { path = "spikes/lasting-facts/src/prompt_pairs.rs" },
@@ -37,10 +37,11 @@ artifacts = [
    - a card and a paste, which have no prompt and are returned without one;
    - a prompt in another read scope, which is never returned.
 4. Keep a prompt relayed by a model out of the index: only a `Prompt` record written from the client's own data is the person's words.
+5. Grade prompts as replies are graded, behind a switch, so that E52-T07 can measure it on and off ([decision](../../../../docs/decisions.md#prompts-are-graded-as-replies-are)). The transcript's copy of a prompt is its witness. Test each count against the reply's own in the fold.
 
 ## Acceptance criteria
 
-- [ ] RULE-52-08. A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text.
+- [ ] RULE-52-08. A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness.
 
 ## Verification
 
@@ -55,16 +56,19 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-**Built (2026-12-23), not yet closed.** The prototype is `spikes/lasting-facts/`, and its [README](../../../../spikes/lasting-facts/README.md) gives the behaviour, six readings and what the product would need. Nothing under `crates/` changed. CI's `vectors` job runs the tests.
+**Built (2026-12-23), not yet closed.** The prototype is `spikes/lasting-facts/`, and its [README](../../../../spikes/lasting-facts/README.md) gives the behaviour, the readings taken and what the product would need. Nothing under `crates/` changed. CI's `vectors` job runs the tests.
 
-**What was checked.** Twenty tests cover every case of task 3 and task 4, each written through the capturer into a vault, except the few batches thin capture has no event for. By hand, each of 23 behaviours was broken in turn, and a test failed for each.
+**What was checked.** Thirty tests cover every case of tasks 3 to 5, each written through the capturer into a vault, except the few batches thin capture has no event for. For a chat's first, middle and last turn, a graded prompt's counts equal its own reply's in the fold: scores 60, 120 and 48, as in design section 5. By hand, each of 23 behaviours was broken in turn before grading and a test failed for each. Then each of 23 grading behaviours was broken: a test failed for 22, and the last changes nothing, since a chat's setting is held under the chat's own key.
 
 **What was found.**
 
 - The person cannot withdraw a prompt. Capture refuses it, and the fold refuses one written to the vault and then reads no later item. Shipped recall must not serve prompts until this works.
 - The recall set takes graded records only, so plain code decides whether a prompt that stands alone is served.
+- With grading on, a prompt with no transcript copy is Collapsed: it finds nothing and is held back from its reply. A client that gives no transcript gains nothing from this index.
+- A session's first prompt is Thin at best and rolls off within four days, as a first reply does. Grading alone keeps no fact for years; that is [E52-T04](E52-T04-lasting-class.md)'s.
+- **Grading cannot yet be replayed from the log alone.** The fold has no witness event for a prompt, so the prototype is given each transcript copy and logs nothing. A rebuild needs the copies given again. Ungraded, a rebuild from the log gives the same answers. The shipped version must log the witness.
 - Most replies have one version recall would serve, since only the version carried forward gains the next prompt.
 
 **Not run.** The effect on the Epic 47 measures, which is [E52-T07](E52-T07-prototype-rerun.md)'s.
 
-**What would reverse it.** An answer that rests on a withdrawn, erased, unverified or out-of-scope record; a prompt shown with its reply's grade or label; or an index that differs when rebuilt from the log.
+**What would reverse it.** An answer that rests on a withdrawn, erased, unverified or out-of-scope record; a prompt shown with its reply's grade or label; an ungraded index that differs when rebuilt from the log; or a graded prompt whose counts differ from its reply's on the same evidence.

@@ -29,7 +29,7 @@ rules:
   - RULE-52-05: "Given a budget, a candidate assembler fills open conflicts, lasting facts, current project facts and query hits in a fixed order with integer shares, never exceeds the budget, leaves out tainted records and gives the same bytes for the same inputs."
   - RULE-52-06: "When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives."
   - RULE-52-07: "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss."
-  - RULE-52-08: "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text."
+  - RULE-52-08: "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness."
   - RULE-52-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"
