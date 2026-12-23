@@ -470,6 +470,54 @@ So of the 237,627 pairs at shared depth 1, 26 are 1 step apart and 219,700 are 4
 
 The generator makes checks 1, 2 and 5 in Python and builds the table of 4 before it writes the vectors. It does not make check 3 or 6, and of 7 only the blocks themselves.
 
+### 4.3 What this arithmetic must not be used for
+
+Added by E55-T03 on 2026-12-24, from the third audit's section 3. Three uses of the numbers above look natural and give wrong answers. Each is stated here with a case that a test recomputes (T18). Record codes stay for what section 2 uses them for: divisibility, which answers the queries of section 2.4, and verification, the `check` of a walk's facets against its code.
+
+**1. The difference of two record codes is no distance.** A code is a product of primes, and the question it answers is whether one number divides another. Subtracting two codes mixes every prime of both. Neither the size of the difference nor how often a prime divides it says how alike two records are.
+
+The case, with codes derived by `pneuma-codes` from the lattice:
+
+| Record | Lattice code |
+|---|---|
+| Text (`b1`), one citation | 8473324860 |
+| Images (`b2`), one citation | 86245138980 |
+| The Text record again, at two citations | 3914676085320 |
+
+| Pair | Difference | In primes |
+|---|---|---|
+| Unrelated: the Text and the Images record | 77771814120 | 2³ · 3³ · 5 · 7² · 11 · 13 · 43 · 239 |
+| Related: the Text record at one and at two citations | 3906202760460 | 2² · 3² · 5 · 7 · 11 · 13 · 31 · 37 · 41 · 461 |
+
+By size, the two unrelated records are about fifty times nearer than the record is to itself one citation later. By how often a prime divides the difference, 2, 3 and 7 each divide the unrelated pair's more often. Either reading ranks the unrelated records first. Divisibility gives the right answers: the Text record's earlier code divides its later one, and neither of the two unrelated codes divides the other.
+
+The reason is in the walk (section 2.1). Every record with both items has the core's 5 · 2 · 3 · 13 in its code and 7 · 11 · 2 · 3 for each citation, so those primes divide the difference of any two cited records' codes, whatever the places. A citation multiplies a code by 462, so a record's own two codes differ by 461 times the earlier one, and 461 is prime: the difference gains nothing from the record being the same. And a place's primes are all odd, so the difference of two blocks' parts is even, on top of the core's 2 × 2.
+
+The table, recomputed over every pair of the 26 blocks, 325 pairs, each block's record at one citation. For each of the core's ten primes it counts the pairs whose difference the prime divides more often than it divides either block's own difference between one and two citations:
+
+| Prime | 2 | 3 | 5 | 7 | 11 | 13 | 17 | 19 | 23 | 29 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Times it divides a block's own difference | 2 | 2 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| Pairs of blocks whose difference it divides more often | 325 | 160 | 81 | 55 | 26 | 24 | 25 | 21 | 12 | 14 |
+
+So 2 puts every unrelated pair ahead, and each of the others some. By size, the difference of 274 of the 325 pairs is below both blocks' own.
+
+**2. An exact product is compared only as a fraction.** A record's stored product is a fraction in lowest terms, one of 11 ([grades contract](../contracts/grades.md), section 2.1): 0/1, 1/27, 2/27, 1/9, 4/27, 2/9, 8/27, 1/3, 4/9, 2/3 and 1/1, lowest first. Two of them compare as fractions of whole numbers, n1 × d2 against n2 × d1, as `pneuma-grade`'s tests do; the grade itself is set by the lowest level and by no product (that contract's section 3).
+
+The wrong use reduces n/d to one whole number below a power of 29, the x for which d × x − n is a multiple of that power, and compares those. Under 29^4 = 707,281 the 11 products, in the order above, become:
+
+0, 130,978, 261,956, 392,934, 523,912, 78,587, 340,543, 471,521, 157,174, 235,761 and 1.
+
+They stay 11 different numbers and lose their order: 26 of the 55 pairs are reversed. The full product, 1/1, becomes 1, below every product but 0/1, so a Durable record at levels (3, 3, 3) would sort below a Thin one at (1, 1, 1), whose 1/27 becomes 130,978. No other power helps: under 29, 29² and 29³ the reversed pairs number 32, 28 and 24.
+
+**3. A path's number orders places and nothing else.** Section 4.1's number says which of two paths comes first and which paths lie under a place. It says nothing more:
+
+- **Its differences are no distance.** (1,26,26) is 1,621 and (2,0,0) is 1,682: they differ by 61 and share nothing, 4 steps apart. (1,0,0) is 841: it differs from (1,26,26) by 780, and the two are a block and a place under it, 2 steps apart. The same 61 lies between the last path of each block and the next block, 25 times. Section 4.2's steps are the distance.
+- **Counting 29s in a difference of numbers is not shared depth.** That count belongs to z. (1,0,0) and (2,0,0) share nothing, and their numbers differ by 841, which 29 divides twice. (1,3,7) and (1,3,8) share two slots, and their numbers differ by 1. From the number the count gives the trailing slots two paths share, not the leading ones: over the 987,715 pairs of different paths in two blocks it differs from the shared depth for 494,209.
+- **It numbers paths.** No term id and no record is given a number in it, and no record code is compared with one.
+
+**The tests (T18).** `pneuma-codes`' `tests/limits.rs` derives the codes of limit 1 and recomputes the case and the table, on decimal strings throughout; `pneuma-grade`'s `tests/order.rs` recomputes limit 2 from the crate's own products; `pneuma-depth`'s `tests/limits.rs` recomputes limit 3.
+
 ## 5. The round trip
 
 Design 10: "a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports". Design 3 and AGENTS.md: codes are decimal strings in every layer, never JSON numbers or fixed-width integers.
@@ -533,6 +581,7 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 ## 8. Done when
 
 - T1 to T15 pass in Rust against `evidence-coordinate` at the pinned commit, and T15 in Node 22 as well.
+- T16 to T18, added by Epic 55 with sections 4.1 to 4.3, pass in Rust, and the generator writes T16's and T17's vectors.
 - `python3 tools/make_codes_walks_vectors.py --check` passes, so the vectors match the rules in this note.
 - Items 6, 12 and 13 of section 7 hold as defaults (taken 2026-12-06) unless the owner changes them; the others stand unless the design changes.
 - `cargo mutants -p <crate>` finds no missed or timed-out mutant in any of the four crates, apart from those `.cargo/mutants.toml` excludes with a reason (section 9.2).
