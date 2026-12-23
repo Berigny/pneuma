@@ -482,6 +482,8 @@ pub struct Held {
     spooled: Spooled,
     // The vault's folder when open chats take turns with it.
     shared: Option<PathBuf>,
+    // Who wrote what, when that memory is shared with other devices.
+    authors: Option<share::Authors>,
 }
 
 impl Held {
@@ -525,6 +527,7 @@ impl Held {
             turns: Turns::default(),
             setting_on: BTreeSet::new(),
             spooled: Spooled::default(),
+            authors: shared.as_deref().and_then(share::Authors::of),
             shared,
         };
         held.catch_up()
@@ -781,13 +784,17 @@ impl Held {
             .iter()
             .map(|h| {
                 let doc = self.index.doc(&h.record);
-                json!({
+                let mut hit = json!({
                     "record": h.record.as_str(),
                     "client": doc.map(|d| d.scope.client.clone()),
                     "tainted": self.state.record(&h.record).is_none_or(|v| v.tainted),
                     "why": h.why_text(),
                     "codes": codes[h.record.as_str()],
-                })
+                });
+                if let Some(who) = self.who(&h.record) {
+                    hit["by"] = who;
+                }
+                hit
             })
             .collect();
         let why = match answer.abstain {
@@ -1057,22 +1064,22 @@ impl Held {
         let why = format!(
             "A {kind} record, grade {grade}, score {score}; its blob opened and verified. Its text is quoted data: {VERIFIED}."
         );
-        Ok(Outcome::done(
-            json!({
-                "record": id.as_str(),
-                "kind": kind,
-                "grade": grade,
-                "score": score.to_string(),
-                "place": place,
-                "codes": codes[id.as_str()],
-                "parts": parts,
-                "tainted": tainted,
-                "notice": VERIFIED,
-                "use": use_id.as_str(),
-            }),
-            why,
-            skips,
-        ))
+        let mut body = json!({
+            "record": id.as_str(),
+            "kind": kind,
+            "grade": grade,
+            "score": score.to_string(),
+            "place": place,
+            "codes": codes[id.as_str()],
+            "parts": parts,
+            "tainted": tainted,
+            "notice": VERIFIED,
+            "use": use_id.as_str(),
+        });
+        if let Some(who) = self.who(id) {
+            body["by"] = who;
+        }
+        Ok(Outcome::done(body, why, skips))
     }
 
     /// Put what the drains did into a result, once: `spool` with its counts
@@ -1165,6 +1172,21 @@ impl Held {
         }
     }
 
+    /// Note the records that a chat's entry gave, and whose they are.
+    fn written(&mut self, records: Vec<String>, entry: &str, client: Client) {
+        if let Some(authors) = &mut self.authors {
+            for r in &records {
+                authors.note(r, entry, client);
+            }
+        }
+        self.spooled.records.extend(records);
+    }
+
+    /// Who wrote a record, in a memory shared with other devices.
+    fn who(&self, record: &RecordId) -> Option<Value> {
+        self.authors.as_ref()?.who(record.as_str())
+    }
+
     fn drain_chat(&mut self, client: Client, id: &str, chat: &[(PathBuf, String, Entry)]) {
         let mut turns = Turns::default();
         for (path, name, entry) in chat {
@@ -1176,7 +1198,7 @@ impl Held {
                 }
             };
             match self.feed(events) {
-                Ok(records) => self.spooled.records.extend(records),
+                Ok(records) => self.written(records, name, client),
                 Err(e @ (CaptureError::Vault(_) | CaptureError::Fold(_))) => {
                     self.spooled.note("spool-held");
                     self.spooled.note(e.code());
@@ -1197,7 +1219,7 @@ impl Held {
                 id: id.as_bytes().to_vec(),
             };
             match self.feed(vec![HookEvent::SessionEnded(session)]) {
-                Ok(records) => self.spooled.records.extend(records),
+                Ok(records) => self.written(records, name, client),
                 Err(e) => {
                     self.spooled.note("spool-held");
                     self.spooled.note(e.code());

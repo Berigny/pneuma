@@ -60,11 +60,19 @@ python3 spikes/mcp-thin/setup.py install ~/pneuma-demo --client codex --shared
 python3 spikes/mcp-thin/setup.py install ~/pneuma-demo --git URL
 ```
 
-It prints where its key file is. Copy that file to the other device yourself, on a USB stick or through a password manager, never through the repository or a chat. Then, on Windows with Codex:
+It prints a code. Give that code on the other device, for example on Windows with Codex:
 
 ```powershell
-python spikes/mcp-thin/setup.py install $HOME\pneuma-demo --client codex --git URL --key KEYFILE
+python spikes/mcp-thin/setup.py install $HOME\pneuma-demo --client codex --git URL --join CODE
 ```
+
+That prints a code of the new device's own. Read it there, and approve it on the first device:
+
+```sh
+python3 spikes/mcp-thin/setup.py approve CODE
+```
+
+The codes are not secret, but take each from the device's own screen, not from a message: the code is what shows you which device you let in. `setup.py devices` lists the devices, and `setup.py remove CODE`, on the first device, puts one out.
 
 A reply is sent when it is done. A device receives twice a minute while a chat is open there, and at once with `setup.py sync`. `setup.py status` and the `sync` field of each result say whether the last sync finished.
 
@@ -74,14 +82,20 @@ A reply is sent when it is done. A device receives twice a minute while a chat i
 - **Open chats stay in the spool.** The next call may come to another server, which knows nothing of a turn left open. So a chat's entries stay in the spool, in plain text, until the chat ends or has been silent for 12 hours, and each call feeds them from the chat's first. The vault finds what it holds already by each entry's name, so nothing is written twice.
 - **A finished reply is written at once,** so another chat can recall it. In the unshared trial it waits for the next prompt or the end of the chat. The cost: a reply written before the next prompt never counts that prompt as evidence, so it can score lower and leave recall sooner than the same reply in an unshared memory.
 - **Both clients.** Recall searches each client's records in turn, the asking client's first, and takes a hit from each in turn, since the rules rank one client's records only. Each hit names its `client`. One use is written, as the asking client's. `handover` stays within one client.
-- **What git carries.** Hook entries, never the vault. Each is sealed with XChaCha20-Poly1305 under the shared key, with its device and name bound in, and written once into its device's folder on the branch `pneuma-memory`. No file changes after it is written, so nothing conflicts. Each device writes the others' entries into its own vault.
-- **Who runs git.** Only `share` and `sync`, which never open the vault. The hook and the server start `sync` as a process of its own. The commits carry the name `pneuma trial`, not the person's.
+- **What git carries.** Hook entries, never the vault. Each is signed by its device (Ed25519), then sealed with XChaCha20-Poly1305 under the memory's key, with its device and name bound into both, and written once into its device's folder on the branch `pneuma-memory`. No file changes after it is written, so nothing conflicts. Each device writes the others' entries into its own vault.
+- **Who wrote it.** The person has one random id, `human:…`, and each client on each device its own, `agent:…`. A prompt's author is the person, and a reply's is the client's id, on the person's behalf. The setup makes the ids, and an entry that names any other author than its signer's is not taken. Each recalled reply says so in `by`, with its device's code. That is kept beside the vault: the record itself still names only the app.
+- **Which devices are in.** Each device makes its own signing and sealing keys, which never leave it, and its name and code are a hash of the public ones. The first device alone signs the list of devices, and hands each the memory's key sealed to that device. A new device checks the first one's code before it asks to join, so nobody else who can write the repository can start a list for it.
+- **Removing a device.** The new list names each entry of its that stays, by hash, and the others change to a new key. It keeps what it had already received.
+- **Who runs git.** Only the setup's sharing commands and `sync`, which never open the vault. The hook and the server start `sync` as a process of its own. The commits carry the name `pneuma trial`, not the person's.
 
 ### Limits
 
 - **What the repository shows.** When each entry was written, its size, how many devices there are and which wrote it. The host also knows the account that pushed.
-- **Erasing does not reach the others.** `--erase-records` erases one device. The other devices keep their records, and the repository keeps its sealed entries in its history, readable to anyone with the key. The product's answer is [Epic 53](../../development/epics/epic-53-durable-across-years/README.md)'s.
-- **The key is the only guard.** Anyone with the key file and the repository can read every entry and add their own. There is no way to change the key or remove a device.
+- **Erasing does not reach the others.** `--erase-records` erases one device. The other devices keep their records, and the repository keeps its sealed entries in its history, readable to any device that was in when they were written. The product's answer is [Epic 53](../../development/epics/epic-53-durable-across-years/README.md)'s.
+- **What a signature shows.** Which installed client on which device sent an entry. Not which model wrote it, and nothing if someone else controls that device.
+- **Only the first device approves and removes.** If it is lost, the others go on, but nobody can be let in or put out: share again through a new repository.
+- **A removal has to arrive.** A device takes a removed one's entries until it has read the new list. Whoever controls the repository can hold that list back, though not forge one.
+- **Before it is let in,** a device sends nothing, and what is said there until then is not sent later.
 - **From now on.** Only entries written after sharing starts are sent, though a new device receives everything sent so far.
 - **Import time.** A record from another device takes the time it was received there, so decay and order may differ a little between devices.
 - **Use facts are not shared.** Each device counts its own recalls, so a record's grade can differ between devices.

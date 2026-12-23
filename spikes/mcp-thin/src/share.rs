@@ -1,23 +1,28 @@
 //! One memory on several devices, through a git repository the person
 //! chooses (E24-T09, `docs/spikes/mcp-thin.md`, "One shared memory").
 //!
-//! The repository holds hook entries, never the vault: each is sealed with
-//! a key that stays on the person's devices, in a folder of the device that
-//! wrote it, on a branch of its own. No file is ever changed after it is
-//! written and no two devices write one folder, so nothing can conflict.
-//! Each device puts the other devices' entries into its own spool, and its
-//! own server writes them into its own vault.
+//! The repository holds hook entries, never the vault: each is signed by
+//! the device that wrote it and sealed with a key that only the person's
+//! devices are given ([`crate::roster`]), in a folder of that device, on a
+//! branch of its own. No file is ever changed after it is written and no two
+//! devices write one folder, so nothing can conflict. Each device puts the
+//! other devices' entries into its own spool, and its own server writes them
+//! into its own vault.
 //!
-//! What is beside the vault, in `<vault>.share`: `key`, `device`, `taken`
-//! (the entries already put in the spool), `last.json` (the last sync),
-//! `lock`, and `repo`, the clone.
+//! On the branch: `roster/<n>`, `joins/<device>` and
+//! `entries/<device>/<name>`. Beside the vault, in `<vault>.share`:
+//! `device` (its secret keys), `first` (the first device's name), `roster`
+//! (the newest list it has read), `removed` (when it is no longer in),
+//! `taken` (the entries already put in the spool), `authors` (which device
+//! and client each record came from), `codes.json` and `last.json` (for the
+//! setup and the tools), `lock`, and `repo`, the clone.
 //!
-//! Only `share` and `sync` run git, and neither opens the vault. A hook
+//! No command here opens the vault, and nothing else runs git. A hook
 //! starts `sync` when a reply is done or a chat ends, and a running server
 //! starts it twice a minute, each as a process of its own, so the process
 //! that holds the vault makes no connection.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
@@ -27,27 +32,27 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use pneuma_capture::Client;
-use pneuma_vault::aead::{self, NONCE_LEN};
-use pneuma_vault::{Entropy, Key, OsEntropy};
+use pneuma_evidence::canon::sha256_hex;
 use serde_json::{json, Value};
 
 use crate::held::outside_repository;
 use crate::hook::{put, MAX_INPUT};
+use crate::roster::{agent_of, code_of, is_code_of, is_hex, Device, Me, Reading, Removed, Roster};
 use crate::spool::{client_spool, Entry, CAPTURING};
-
-/// The sealed entry format's name, bound into every seal.
-pub const FORMAT: &str = "pneuma-share/0";
 
 /// The branch the entries are on, so a repository's other branches are
 /// never touched.
 pub const BRANCH: &str = "pneuma-memory";
 
 /// The usage lines.
-pub const USAGE: &str = "usage: pneuma-mcp-thin share --vault DIR --url URL [--key FILE]\n       pneuma-mcp-thin sync --vault DIR";
+pub const USAGE: &str = "usage: pneuma-mcp-thin share --vault DIR --url URL [--join CODE]\n       pneuma-mcp-thin sync|devices --vault DIR\n       pneuma-mcp-thin approve|remove --vault DIR --code CODE";
 
-/// The file that shows a key opens this repository's entries.
-const CHECK: &str = "check";
+/// The commands of this module.
+pub const COMMANDS: [&str; 5] = ["share", "sync", "devices", "approve", "remove"];
+
 const ENTRIES: &str = "entries";
+const JOINS: &str = "joins";
+const ROSTER: &str = "roster";
 /// How often a running server syncs.
 const EVERY: Duration = Duration::from_secs(30);
 /// How long a sync waits for another of the same memory to end.
@@ -65,18 +70,10 @@ pub fn share_of(vault: &Path) -> Option<PathBuf> {
 /// A memory's sharing, as its folder holds it.
 pub struct Share {
     root: PathBuf,
-    key: Key,
-    device: String,
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn is_hex(s: &str, len: usize) -> bool {
-    s.len() == len
-        && s.bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    me: Me,
+    first: String,
+    // None while this device waits to be let in, and after it is removed.
+    roster: Option<Roster>,
 }
 
 /// An entry's name as the hook gives it: 20 digits, `-`, 10 digits.
@@ -86,38 +83,6 @@ fn is_name(s: &str) -> bool {
             20 => b == b'-',
             _ => b.is_ascii_digit(),
         })
-}
-
-fn read_key(path: &Path) -> Result<Key, String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("the key: {}", e.kind()))?;
-    let digits = text.trim();
-    if !is_hex(digits, 64) {
-        return Err("the key file does not hold a sharing key".into());
-    }
-    let bytes: Vec<u8> = (0..64)
-        .step_by(2)
-        .filter_map(|i| u8::from_str_radix(&digits[i..i + 2], 16).ok())
-        .collect();
-    Key::new(&bytes).map_err(|e| e.code().to_string())
-}
-
-fn seal(key: &Key, bound: &str, plain: &[u8]) -> Result<Vec<u8>, String> {
-    let mut nonce = [0u8; NONCE_LEN];
-    OsEntropy
-        .fill(&mut nonce)
-        .map_err(|e| e.code().to_string())?;
-    let aad = format!("{FORMAT}\n{bound}");
-    let sealed =
-        aead::seal(key, &nonce, aad.as_bytes(), plain).map_err(|e| e.code().to_string())?;
-    Ok([nonce.as_slice(), &sealed].concat())
-}
-
-fn open(key: &Key, bound: &str, bytes: &[u8]) -> Option<Vec<u8>> {
-    let (nonce, sealed) = bytes.split_at_checked(NONCE_LEN)?;
-    let aad = format!("{FORMAT}\n{bound}");
-    aead::open(key, nonce.try_into().ok()?, aad.as_bytes(), sealed)
-        .ok()
-        .map(|p| p.to_vec())
 }
 
 /// Write a file its owner alone can read, through a temporary one.
@@ -159,10 +124,47 @@ pub struct Synced {
     pub sent: usize,
     /// Other devices' entries put in this device's spool.
     pub taken: usize,
-    /// Entries that this key does not open, or that are not entries.
+    /// Files that no device now in the memory signed as its own entry.
     pub refused: usize,
-    /// Why the repository was not reached or not written, if it was not.
+    /// Why the repository was not reached or not written, or why this device
+    /// takes no part, if so.
     pub why_not: Option<&'static str>,
+}
+
+/// What a sync says of a device that waits, and of one that was removed.
+const WAITING: &str = "waiting-for-approval";
+const REMOVED: &str = "removed-from-memory";
+
+/// Hold the sharing folder's lock until the file is dropped.
+fn lock(root: &Path) -> Result<File, String> {
+    let lock = File::create(root.join("lock")).map_err(|e| e.kind().to_string())?;
+    let since = Instant::now();
+    while lock.try_lock().is_err() {
+        if since.elapsed() > LOCK_WAIT {
+            return Err("another sync of this memory is still running".into());
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    Ok(lock)
+}
+
+fn said(what: &str) -> impl Fn(io::Error) -> String + '_ {
+    move |e| format!("{what}: {}", e.kind())
+}
+
+/// The numbers of the lists in a clone, the newest first.
+fn rosters(repo: &Path) -> Vec<u64> {
+    let mut out: Vec<u64> = names(&repo.join(ROSTER))
+        .iter()
+        .filter(|n| n.len() == 10)
+        .filter_map(|n| n.parse().ok())
+        .collect();
+    out.reverse();
+    out
+}
+
+fn roster_file(repo: &Path, n: u64) -> PathBuf {
+    repo.join(ROSTER).join(format!("{n:010}"))
 }
 
 impl Share {
@@ -171,41 +173,128 @@ impl Share {
         let Some(root) = share_of(vault).filter(|r| r.is_dir()) else {
             return Ok(None);
         };
-        let key = read_key(&root.join("key"))?;
-        let device = fs::read_to_string(root.join("device"))
-            .map_err(|e| format!("the device's name: {}", e.kind()))?;
-        let device = device.trim().to_string();
-        if !is_hex(&device, 32) {
-            return Err("the device's name is not one".into());
+        Share::at(root).map(Some)
+    }
+
+    fn at(root: PathBuf) -> Result<Share, String> {
+        let me = fs::read(root.join("device")).ok();
+        let first = fs::read_to_string(root.join("first")).ok();
+        let (Some(me), Some(first)) = (me.as_deref().and_then(Me::from_bytes), first) else {
+            return Err("this memory was shared by an earlier build of the trial. Uninstall it with --erase-records and share it again through a new repository".into());
+        };
+        let mut share = Share {
+            root,
+            me,
+            first,
+            roster: None,
+        };
+        if !share.is_removed() {
+            share.roster = fs::read(share.root.join(ROSTER))
+                .ok()
+                .and_then(|b| share.read_roster(&b))
+                .and_then(|r| match r {
+                    Reading::In(r) => Some(*r),
+                    Reading::Out(_) => None,
+                });
         }
-        Ok(Some(Share { root, key, device }))
+        Ok(share)
+    }
+
+    /// A list this device kept: its number and its file.
+    fn read_roster(&self, kept: &[u8]) -> Option<Reading> {
+        let (n, bytes) = kept.split_at_checked(10)?;
+        let n = std::str::from_utf8(n).ok()?.parse().ok()?;
+        Roster::read(bytes, n, &self.first, &self.me)
+    }
+
+    fn is_removed(&self) -> bool {
+        self.root.join("removed").exists()
     }
 
     fn repo(&self) -> PathBuf {
         self.root.join("repo")
     }
 
-    /// Seal one entry into this device's folder of the clone, for the next
-    /// sync to send.
-    pub fn send(&self, client: Client, name: &str, entry: &Value) -> Result<(), String> {
-        let plain = json!({"client": client.name(), "entry": entry}).to_string();
-        let bound = format!("{}/{name}", self.device);
-        let sealed = seal(&self.key, &bound, plain.as_bytes())?;
-        let to = self.repo().join(ENTRIES).join(&self.device).join(name);
-        keep(&to, &sealed).map_err(|e| format!("share: {}", e.kind()))
+    fn state(&self) -> &'static str {
+        match &self.roster {
+            _ if self.is_removed() => "removed",
+            None => "waiting",
+            Some(_) if self.me.name == self.first => "first",
+            Some(_) => "approved",
+        }
+    }
+
+    /// The codes a person needs, for the setup command to show.
+    fn keep_codes(&self) -> Result<(), String> {
+        let codes = json!({
+            "this": code_of(&self.me.name), "first": code_of(&self.first), "state": self.state(),
+        });
+        keep(&self.root.join("codes.json"), codes.to_string().as_bytes())
+            .map_err(said("codes.json"))
+    }
+
+    /// Sign and seal one entry into this device's folder of the clone, for
+    /// the next sync to send. A device that is not in sends nothing.
+    pub fn send(&self, client: Client, name: &str, entry: &Entry) -> Result<(), String> {
+        let Some(roster) = &self.roster else {
+            return Ok(());
+        };
+        let sealed = roster.seal_entry(&self.me, client, name, entry)?;
+        let to = self.repo().join(ENTRIES).join(&self.me.name).join(name);
+        keep(&to, &sealed).map_err(said("share"))
+    }
+
+    /// Take the newest list in the clone that the first device signed. An
+    /// older one is never taken back, whatever the repository now holds.
+    fn refresh(&mut self) -> Result<(), String> {
+        if self.is_removed() {
+            return Ok(());
+        }
+        let repo = self.repo();
+        let held = self.roster.as_ref().map(|r| r.n);
+        for n in rosters(&repo) {
+            if held.is_some_and(|h| n <= h) {
+                break;
+            }
+            let Some(bytes) = plain_file(&roster_file(&repo, n)) else {
+                continue;
+            };
+            match Roster::read(&bytes, n, &self.first, &self.me) {
+                Some(Reading::In(r)) => {
+                    let kept = [format!("{n:010}").as_bytes(), &bytes].concat();
+                    keep(&self.root.join(ROSTER), &kept).map_err(said("the list of devices"))?;
+                    self.roster = Some(*r);
+                    break;
+                }
+                Some(Reading::Out(_)) => {
+                    if self.roster.take().is_some() {
+                        keep(&self.root.join("removed"), b"")
+                            .map_err(said("the list of devices"))?;
+                    }
+                    break;
+                }
+                None => {}
+            }
+        }
+        self.keep_codes()
     }
 
     /// Put the other devices' entries that are not yet taken into the
     /// spools beside the vault, oldest first. An entry's name in the spool
-    /// is its name and its device, so a second taking changes nothing.
+    /// is its name and its device, so a second taking changes nothing, and
+    /// its session is its device's own, so no device writes into another's
+    /// chat.
     fn take(&self, vault: &Path, out: &mut Synced) -> Result<(), String> {
+        let Some(roster) = &self.roster else {
+            return Ok(());
+        };
         let list = self.root.join("taken");
         let held = fs::read_to_string(&list).unwrap_or_default();
         let held: BTreeSet<&str> = held.lines().collect();
         let mut found = Vec::new();
         let all = self.repo().join(ENTRIES);
         for device in names(&all) {
-            if device == self.device || !is_hex(&device, 32) {
+            if device == self.me.name || !is_hex(&device, 32) {
                 continue;
             }
             for name in names(&all.join(&device)) {
@@ -217,28 +306,25 @@ impl Share {
         found.sort();
         let mut options = OpenOptions::new();
         options.create(true).append(true);
-        let mut list = options
-            .open(&list)
-            .map_err(|e| format!("taken: {}", e.kind()))?;
+        let mut list = options.open(&list).map_err(said("taken"))?;
         for (name, device) in found {
-            let bound = format!("{device}/{name}");
             let read = plain_file(&all.join(&device).join(&name))
-                .and_then(|b| open(&self.key, &bound, &b))
-                .and_then(|p| serde_json::from_slice::<Value>(&p).ok())
-                .and_then(|v| {
-                    let client = v["client"].as_str().and_then(Client::from_name)?;
-                    let body = v["entry"].to_string().into_bytes();
-                    let known = CAPTURING.contains(&client) && Entry::from_bytes(&body).is_ok();
-                    known.then_some((client, body))
-                });
-            let Some((client, body)) = read else {
+                .and_then(|b| roster.open_entry(&device, &name, &b))
+                .filter(|(client, _)| CAPTURING.contains(client));
+            let Some((client, entry)) = read else {
                 out.refused += 1;
                 continue;
             };
+            let mut body = entry.to_json();
+            body["session_id"] = json!(format!("{device}/{}", entry.session()));
             let spool = client_spool(vault, client).ok_or("--vault names no folder")?;
-            put(&spool, &format!("{name}-{device}.json"), &body)
-                .and_then(|_| writeln!(list, "{bound}"))
-                .map_err(|e| format!("spool: {}", e.kind()))?;
+            put(
+                &spool,
+                &format!("{name}-{device}.json"),
+                body.to_string().as_bytes(),
+            )
+            .and_then(|_| writeln!(list, "{device}/{name}"))
+            .map_err(said("spool"))?;
             out.taken += 1;
         }
         Ok(())
@@ -247,40 +333,161 @@ impl Share {
     /// Send this device's entries and take the others'. What was sealed
     /// stays in the clone when the repository is not reached, and goes with
     /// the next sync.
-    pub fn sync(&self, vault: &Path) -> Result<Synced, String> {
-        let lock = File::create(self.root.join("lock")).map_err(|e| e.kind().to_string())?;
-        let since = Instant::now();
-        while lock.try_lock().is_err() {
-            if since.elapsed() > LOCK_WAIT {
-                return Err("another sync of this memory is still running".into());
-            }
-            thread::sleep(Duration::from_millis(100));
-        }
+    fn sync(&mut self, vault: &Path) -> Result<Synced, String> {
         let mut out = Synced::default();
-        out.why_not = self.exchange(&mut out.sent).err();
+        if !self.is_removed() {
+            out.why_not = self.exchange(&mut out.sent).err();
+        }
+        self.refresh()?;
         self.take(vault, &mut out)?;
+        out.why_not = match self.state() {
+            "removed" => Some(REMOVED),
+            "waiting" => out.why_not.or(Some(WAITING)),
+            _ => out.why_not,
+        };
         let last = json!({
             "sent": out.sent.to_string(), "taken": out.taken.to_string(),
             "refused": out.refused.to_string(), "why_not": out.why_not,
         });
         keep(&self.root.join("last.json"), last.to_string().as_bytes())
-            .map_err(|e| format!("last.json: {}", e.kind()))?;
+            .map_err(said("last.json"))?;
         Ok(out)
+    }
+
+    /// Write the next list and send it: the first device's alone.
+    fn change(&mut self, next: &Roster) -> Result<(), String> {
+        let bytes = next.to_bytes(&self.me)?;
+        keep(&roster_file(&self.repo(), next.n), &bytes).map_err(said("the list of devices"))?;
+        self.refresh()?;
+        self.exchange(&mut 0).map_err(|w| {
+            format!("{w}: it is done here, and the other devices learn of it at the next sync")
+        })
+    }
+
+    /// The list, for a change by the first device, after a fetch.
+    fn begin_change(&mut self) -> Result<Roster, String> {
+        if self.me.name != self.first {
+            return Err(format!(
+                "only the first device ({}) can do this",
+                code_of(&self.first)
+            ));
+        }
+        self.exchange(&mut 0)
+            .map_err(|w| format!("{w}: nothing was changed"))?;
+        self.refresh()?;
+        self.roster.clone().ok_or("this memory has no list".into())
+    }
+
+    /// The devices that ask to join: those whose keys give their names.
+    fn asking(&self) -> Vec<Device> {
+        let dir = self.repo().join(JOINS);
+        names(&dir)
+            .iter()
+            .filter_map(|n| Device::from_request(&plain_file(&dir.join(n))?, n))
+            .collect()
+    }
+
+    /// Let in the device whose code the person read on it.
+    fn approve(&mut self, code: &str) -> Result<String, String> {
+        let roster = self.begin_change()?;
+        let is = |d: &Device| is_code_of(code, &d.name());
+        if roster.members.iter().any(is) {
+            return Ok("That device is already in.".into());
+        }
+        if roster.removed.iter().any(|r| is(&r.device)) {
+            return Err("that device was removed. It can join again only as a new one".into());
+        }
+        let asking: Vec<Device> = self.asking().into_iter().filter(is).collect();
+        let [device] = asking.as_slice() else {
+            return Err(
+                "no device with that code asks to join. Check the code on the new device".into(),
+            );
+        };
+        self.change(&roster.with(device.clone()))?;
+        Ok(format!("{} is in.", code_of(&device.name())))
+    }
+
+    /// Put a device out: what it sent until now stays, nothing later is
+    /// taken, and it is not given the new key.
+    fn remove(&mut self, code: &str) -> Result<String, String> {
+        let roster = self.begin_change()?;
+        let Some(device) = roster.members.iter().find(|d| is_code_of(code, &d.name())) else {
+            return Err("no device in this memory has that code".into());
+        };
+        let name = device.name();
+        if name == self.first {
+            return Err("the first device cannot be removed".into());
+        }
+        let dir = self.repo().join(ENTRIES).join(&name);
+        let kept: BTreeMap<String, String> = names(&dir)
+            .into_iter()
+            .filter(|n| is_name(n))
+            .filter_map(|n| {
+                let bytes = plain_file(&dir.join(&n))?;
+                roster.open_entry(&name, &n, &bytes)?;
+                Some((n, sha256_hex(&bytes)))
+            })
+            .collect();
+        let gone = Removed {
+            device: device.clone(),
+            kept,
+        };
+        self.change(&roster.without(gone)?)?;
+        Ok(format!("{} is out.", code_of(&name)))
+    }
+
+    /// The devices, a line each.
+    fn devices(&self) -> String {
+        let mut rows: Vec<(String, &str)> = Vec::new();
+        match &self.roster {
+            Some(r) => {
+                rows.extend(r.members.iter().map(|d| (d.name(), "in")));
+                rows.extend(r.removed.iter().map(|d| (d.device.name(), "removed")));
+                for d in self.asking() {
+                    if !rows.iter().any(|(n, _)| *n == d.name()) {
+                        rows.push((d.name(), "asks to join"));
+                    }
+                }
+            }
+            None => rows.push((self.me.name.clone(), self.state())),
+        }
+        rows.iter()
+            .map(|(name, what)| {
+                let first = if *name == self.first {
+                    ", the first device"
+                } else {
+                    ""
+                };
+                let this = if *name == self.me.name {
+                    ", this device"
+                } else {
+                    ""
+                };
+                format!("{}  {what}{first}{this}", code_of(name))
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     fn exchange(&self, sent: &mut usize) -> Result<(), &'static str> {
         let repo = self.repo();
         let git = Git::quiet(&repo);
-        let mine = format!("{ENTRIES}/{}", self.device);
-        if self.repo().join(&mine).is_dir() {
-            git.run(&["add", "--", &mine]).ok_or("git-add")?;
-            let staged = git
-                .run(&["diff", "--cached", "--name-only"])
-                .ok_or("git-diff")?;
-            if !staged.trim().is_empty() {
-                git.run(&["commit", "-q", "-m", "Entries"])
-                    .ok_or("git-commit")?;
-            }
+        let mut mine = vec![
+            format!("{ENTRIES}/{}", self.me.name),
+            format!("{JOINS}/{}", self.me.name),
+        ];
+        if self.me.name == self.first {
+            mine.push(ROSTER.into());
+        }
+        for path in mine.iter().filter(|p| repo.join(p).exists()) {
+            git.run(&["add", "--", path]).ok_or("git-add")?;
+        }
+        let staged = git
+            .run(&["diff", "--cached", "--name-only"])
+            .ok_or("git-diff")?;
+        if !staged.trim().is_empty() {
+            git.run(&["commit", "-q", "-m", "Entries"])
+                .ok_or("git-commit")?;
         }
         let theirs = format!("refs/remotes/origin/{BRANCH}");
         let spec = format!("+refs/heads/{BRANCH}:{theirs}");
@@ -294,13 +501,12 @@ impl Share {
             let ahead = git
                 .run(&["diff", "--name-only", &theirs, "HEAD"])
                 .ok_or("git-diff")?;
-            let n = ahead.lines().count();
-            if n == 0 {
+            if ahead.trim().is_empty() {
                 return Ok(());
             }
             let to = format!("HEAD:refs/heads/{BRANCH}");
             if git.run(&["push", "-q", "origin", &to]).is_some() {
-                *sent = n;
+                *sent = ahead.lines().filter(|l| l.starts_with(ENTRIES)).count();
                 return Ok(());
             }
         }
@@ -349,13 +555,15 @@ impl<'r> Git<'r> {
     }
 }
 
-/// Share a memory through a repository: its clone, this device's name and
-/// the key, made here for a repository that holds no memory yet and given by
-/// the person for one that does. All or nothing.
-pub fn share(vault: &Path, url: &str, key: Option<&Path>) -> Result<(), String> {
+/// Share a memory through a repository. The first device to name a
+/// repository starts the memory. Any other gives the first device's code, so
+/// that nobody who can write the repository can pass off a memory of their
+/// own, and asks to join. All or nothing.
+pub fn share(vault: &Path, url: &str, join: Option<&str>) -> Result<(), String> {
     outside_repository(vault).map_err(|r| format!("refused: {}: {}", r.code, r.detail))?;
     let root = share_of(vault).ok_or("--vault names no folder")?;
     if root.exists() {
+        Share::at(root.clone())?;
         let now = Git::quiet(&root.join("repo")).run(&["remote", "get-url", "origin"]);
         return match now {
             Some(u) if u.trim() == url => Ok(()),
@@ -365,15 +573,11 @@ pub fn share(vault: &Path, url: &str, key: Option<&Path>) -> Result<(), String> 
     if url.is_empty() || url.starts_with('-') {
         return Err("--url is not a repository's address".into());
     }
-    let given = key.map(read_key).transpose()?;
-    let mut mark = [0u8; 16];
-    OsEntropy
-        .fill(&mut mark)
-        .map_err(|e| e.code().to_string())?;
+    let me = Me::draw()?;
     let mut new = root.clone().into_os_string();
-    new.push(format!(".{}", hex(&mark[..4])));
+    new.push(format!(".{}", &me.name[..8]));
     let new = PathBuf::from(new);
-    let made = fill(&new, url, given, &hex(&mark)).and_then(|()| {
+    let made = fill(&new, url, join, me).and_then(|()| {
         fs::rename(&new, &root).map_err(|e| format!("the sharing folder: {}", e.kind()))
     });
     if made.is_err() {
@@ -382,9 +586,9 @@ pub fn share(vault: &Path, url: &str, key: Option<&Path>) -> Result<(), String> 
     made
 }
 
-fn fill(root: &Path, url: &str, given: Option<Key>, device: &str) -> Result<(), String> {
+fn fill(root: &Path, url: &str, join: Option<&str>, me: Me) -> Result<(), String> {
     let repo = root.join("repo");
-    keep(&root.join("device"), device.as_bytes()).map_err(|e| e.kind().to_string())?;
+    keep(&root.join("device"), &me.to_bytes()).map_err(|e| e.kind().to_string())?;
     fs::create_dir_all(&repo).map_err(|e| e.kind().to_string())?;
     let git = Git {
         repo: &repo,
@@ -418,15 +622,20 @@ fn fill(root: &Path, url: &str, given: Option<Key>, device: &str) -> Result<(), 
         &["ls-remote", "origin", &head],
         "the repository was not reached",
     )?;
-    let key = if there.trim().is_empty() {
-        let key = match given {
-            Some(k) => k,
-            None => Key::draw(&mut OsEntropy).map_err(|e| e.code().to_string())?,
-        };
+    let mut share = Share {
+        root: root.to_path_buf(),
+        first: me.name.clone(),
+        me,
+        roster: None,
+    };
+    if there.trim().is_empty() {
+        if join.is_some() {
+            return Err("this repository holds no shared memory to join. Set up the first device before this one".into());
+        }
         run(&["symbolic-ref", "HEAD", &head], "git made no branch")?;
-        let sealed = seal(&key, CHECK, FORMAT.as_bytes())?;
-        fs::write(repo.join(CHECK), sealed).map_err(|e| e.kind().to_string())?;
-        run(&["add", "--", CHECK], "git took no file")?;
+        let first = Roster::first(&share.me)?.to_bytes(&share.me)?;
+        keep(&roster_file(&repo, 0), &first).map_err(|e| e.kind().to_string())?;
+        run(&["add", "--", ROSTER], "git took no file")?;
         run(
             &["commit", "-q", "-m", "Start a shared memory"],
             "git made no commit",
@@ -435,10 +644,9 @@ fn fill(root: &Path, url: &str, given: Option<Key>, device: &str) -> Result<(), 
             &["push", "-q", "origin", &format!("HEAD:{head}")],
             "the repository took no push",
         )?;
-        key
     } else {
-        let key = given.ok_or(
-            "this repository already holds a shared memory: give the key file of a device that uses it",
+        let code = join.ok_or(
+            "this repository already holds a shared memory: give the first device's code, which setup.py devices shows there",
         )?;
         let spec = format!("+{head}:{theirs}");
         run(
@@ -449,17 +657,87 @@ fn fill(root: &Path, url: &str, given: Option<Key>, device: &str) -> Result<(), 
             &["checkout", "-q", "-B", BRANCH, &theirs],
             "git made no branch",
         )?;
-        let opened = plain_file(&repo.join(CHECK)).and_then(|b| open(&key, CHECK, &b));
-        if opened.as_deref() != Some(FORMAT.as_bytes()) {
-            return Err("this key does not open the repository's memory".into());
+        share.first = rosters(&repo)
+            .into_iter()
+            .filter_map(|n| Roster::first_of(&plain_file(&roster_file(&repo, n))?, n))
+            .map(|d| d.name())
+            .find(|first| is_code_of(code, first))
+            .ok_or("the first device of this repository's memory has another code")?;
+        let ask = repo.join(JOINS).join(&share.me.name);
+        keep(&ask, &share.me.request()).map_err(|e| e.kind().to_string())?;
+        share
+            .exchange(&mut 0)
+            .map_err(|w| format!("the repository took no request to join: {w}"))?;
+    }
+    keep(&root.join("first"), share.first.as_bytes()).map_err(|e| e.kind().to_string())?;
+    share.refresh()
+}
+
+/// Which device and client each record came from, and the person's id: what
+/// a tool's result says of who wrote a record. It is kept beside the vault,
+/// since a record's own format has no place for it.
+pub struct Authors {
+    list: PathBuf,
+    me: String,
+    person: String,
+    of: BTreeMap<String, (String, Client)>,
+}
+
+impl Authors {
+    /// The authors of a shared vault's records; none when it is not shared
+    /// or this device is not in.
+    pub fn of(vault: &Path) -> Option<Authors> {
+        let share = Share::of(vault).ok()??;
+        let list = share.root.join("authors");
+        let held = fs::read_to_string(&list).unwrap_or_default();
+        let of = held
+            .lines()
+            .filter_map(|l| {
+                let mut it = l.split(' ');
+                let (record, device) = (it.next()?, it.next()?);
+                let client = Client::from_name(it.next()?)?;
+                Some((record.to_string(), (device.to_string(), client)))
+            })
+            .collect();
+        Some(Authors {
+            list,
+            me: share.me.name,
+            person: share.roster?.person,
+            of,
+        })
+    }
+
+    /// Note that a chat's entry, by its name in the spool, gave a record.
+    pub fn note(&mut self, record: &str, entry: &str, client: Client) {
+        let device = entry
+            .strip_suffix(".json")
+            .and_then(|n| n.rsplit_once('-'))
+            .map(|(_, device)| device)
+            .filter(|d| is_hex(d, 32))
+            .unwrap_or(&self.me)
+            .to_string();
+        let mut options = OpenOptions::new();
+        options.create(true).append(true);
+        let line = format!("{record} {device} {}\n", client.name());
+        let kept = options
+            .open(&self.list)
+            .and_then(|mut f| f.write_all(line.as_bytes()));
+        if let Err(e) = kept {
+            tracing::warn!(kind = %e.kind(), "an author was not kept");
         }
-        key
-    };
-    keep(
-        &root.join("key"),
-        format!("{}\n", hex(key.as_bytes())).as_bytes(),
-    )
-    .map_err(|e| e.kind().to_string())
+        self.of.insert(record.to_string(), (device, client));
+    }
+
+    /// Who wrote a record: the client's id on its device, for the person.
+    pub fn who(&self, record: &str) -> Option<Value> {
+        let (device, client) = self.of.get(record)?;
+        Some(json!({
+            "author": agent_of(device, *client),
+            "on_behalf_of": self.person,
+            "device": code_of(device),
+            "this_device": device == &self.me,
+        }))
+    }
 }
 
 /// What the last sync of a vault's memory said, for a tool's result: none
@@ -531,16 +809,17 @@ pub fn sync_after(vault: &Path) {
         .status();
 }
 
-/// `share` or `sync`, with the arguments after its name: exit 0 when done, 1
-/// when not, 2 on a usage error. Nothing on standard output.
+/// One of [`COMMANDS`], with the arguments after its name: exit 0 when done,
+/// 1 when not, 2 on a usage error. Nothing on standard output.
 pub fn main(command: &str, args: &[OsString]) -> ExitCode {
-    let (mut vault, mut url, mut key) = (None, None, None);
+    let (mut vault, mut url, mut code) = (None, None, None);
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let slot = match flag.to_str() {
             Some("--vault") => &mut vault,
             Some("--url") if command == "share" => &mut url,
-            Some("--key") if command == "share" => &mut key,
+            Some("--join") if command == "share" => &mut code,
+            Some("--code") if ["approve", "remove"].contains(&command) => &mut code,
             _ => return usage(),
         };
         let Some(value) = it.next().filter(|_| slot.is_none()) else {
@@ -551,16 +830,29 @@ pub fn main(command: &str, args: &[OsString]) -> ExitCode {
     let Some(vault) = vault.map(PathBuf::from) else {
         return usage();
     };
-    let done = if command == "share" {
-        let Some(url) = url.as_ref().and_then(|u| u.to_str()) else {
-            return usage();
-        };
-        share(&vault, url, key.as_ref().map(Path::new))
-    } else {
-        sync(&vault)
+    let (url, code) = (
+        url.as_ref().and_then(|u| u.to_str()),
+        code.as_ref().and_then(|c| c.to_str()),
+    );
+    let done = match (command, url, code) {
+        ("share", Some(url), join) => share(&vault, url, join).map(|()| String::new()),
+        ("sync" | "devices", None, None) | ("approve" | "remove", None, Some(_)) => {
+            with_share(&vault, |s| match (command, code) {
+                ("sync", _) => sync(s, &vault),
+                ("approve", Some(c)) => s.approve(c),
+                ("remove", Some(c)) => s.remove(c),
+                _ => Ok(s.devices()),
+            })
+        }
+        _ => return usage(),
     };
     match done {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(said) => {
+            if !said.is_empty() {
+                eprintln!("{said}");
+            }
+            ExitCode::SUCCESS
+        }
         Err(why) => {
             eprintln!("pneuma-mcp-thin {command}: {why}");
             ExitCode::from(1)
@@ -573,42 +865,40 @@ fn usage() -> ExitCode {
     ExitCode::from(2)
 }
 
-fn sync(vault: &Path) -> Result<(), String> {
-    let share = Share::of(vault)?.ok_or("this memory is not shared through a repository")?;
+/// Do one thing with a vault's sharing, read under its lock.
+fn with_share(
+    vault: &Path,
+    f: impl FnOnce(&mut Share) -> Result<String, String>,
+) -> Result<String, String> {
+    let root = share_of(vault)
+        .filter(|r| r.is_dir())
+        .ok_or("this memory is not shared through a repository")?;
+    let _held = lock(&root)?;
+    f(&mut Share::at(root)?)
+}
+
+fn sync(share: &mut Share, vault: &Path) -> Result<String, String> {
     let did = share.sync(vault)?;
-    eprintln!(
+    let counts = format!(
         "sent {}, received {}, not opened {}",
         did.sent, did.taken, did.refused
     );
-    did.why_not.map_or(Ok(()), |w| {
-        Err(format!("{w}: this device's entries wait for the next sync"))
-    })
+    match did.why_not {
+        None => Ok(counts),
+        Some(w @ WAITING) => Err(format!(
+            "{w}: on the first device, approve the code {}",
+            code_of(&share.me.name)
+        )),
+        Some(w @ REMOVED) => Err(format!("{w}: this device sends and receives nothing more")),
+        Some(w) => Err(format!(
+            "{w}: this device's entries wait for the next sync ({counts})"
+        )),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_seal_opens_only_with_its_key_under_its_own_name() {
-        let key = Key::draw(&mut OsEntropy).expect("a key");
-        let other = Key::draw(&mut OsEntropy).expect("a key");
-        let sealed = seal(&key, "device/name", b"synthetic").expect("sealed");
-        assert_eq!(
-            open(&key, "device/name", &sealed),
-            Some(b"synthetic".to_vec())
-        );
-        assert_eq!(open(&other, "device/name", &sealed), None);
-        assert_eq!(open(&key, "device/other", &sealed), None);
-        assert_eq!(open(&key, "device/name", &sealed[..10]), None);
-        let mut changed = sealed.clone();
-        changed[NONCE_LEN] ^= 1;
-        assert_eq!(open(&key, "device/name", &changed), None);
-        assert_ne!(
-            seal(&key, "device/name", b"synthetic").expect("again"),
-            sealed
-        );
-    }
 
     #[test]
     fn only_the_hooks_own_names_are_read() {

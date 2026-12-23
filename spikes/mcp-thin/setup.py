@@ -8,10 +8,12 @@
 With --shared, a project uses a memory that others use too: every project
 and client installed with it reads and writes one memory, and open chats take
 turns with it. With --git URL that memory is shared with other devices too,
-through a git repository that holds only sealed entries (E24-T09):
+through a git repository that holds only sealed and signed entries (E24-T09):
 
-    python3 spikes/mcp-thin/setup.py install PROJECT --git URL [--key FILE]
-    python3 spikes/mcp-thin/setup.py sync
+    python3 spikes/mcp-thin/setup.py install PROJECT --git URL      the first device
+    python3 spikes/mcp-thin/setup.py install PROJECT --git URL --join CODE    another
+    python3 spikes/mcp-thin/setup.py approve CODE    on the first, to let it in
+    python3 spikes/mcp-thin/setup.py devices | remove CODE | sync
 
 install builds the server, copies it to a private folder outside the
 repository, gives the project and client a vault of their own there, writes
@@ -632,11 +634,11 @@ def check_address(url):
         raise Refused("That is pneuma's own repository. Use a private repository of your own. Nothing was changed.")
 
 
-def share(binary, vault, url, key):
+def share(binary, vault, url, join):
     """Share the vault's memory through a repository. git may ask to sign in."""
     argv = [str(binary), "share", "--vault", str(vault), "--url", url]
-    if key:
-        argv += ["--key", str(Path(key).expanduser().resolve())]
+    if join:
+        argv += ["--join", join]
     if subprocess.run(argv).returncode:
         raise Refused("The memory was not shared. The lines above say why. The project was not changed.")
 
@@ -647,16 +649,25 @@ def sharing(vault):
     return folder if folder.is_dir() else None
 
 
-def sync(home, name):
-    """Sync one memory now, with the build a connected project uses."""
+def codes(vault):
+    """The codes of this device and the first one, and whether it is in."""
+    try:
+        return json.loads((sharing(vault) / "codes.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def devices(home, name, command, code=None):
+    """Run a command on one shared memory, with a connected project's build."""
     vault = memory_of(home, name) / "vault"
     if not sharing(vault):
         raise Refused(f"The memory {name} is not shared through a repository.")
     builds = [home / "bin" / s["binary"] for _, s in states(home) if s["connected"] and s.get("memory") == name]
     if not builds:
         raise Refused(f"No project uses the memory {name}. Install one with --shared first.")
-    if subprocess.run([str(builds[0]), "sync", "--vault", str(vault)]).returncode:
-        raise Refused("The sync did not finish. Nothing was lost: the entries wait for the next one.")
+    argv = [str(builds[0]), command, "--vault", str(vault)] + (["--code", code] if code else [])
+    if subprocess.run(argv).returncode:
+        raise Refused("That did not finish. The line above says why.")
 
 
 # --- The commands -----------------------------------------------------------
@@ -681,7 +692,7 @@ NEXT = {
 TURNS = "Chat with made-up text. The chat may stay open: open chats take turns with the memory."
 
 
-def install(project, client, home, binary=None, memory=None, url=None, key=None):
+def install(project, client, home, binary=None, memory=None, url=None, join=None):
     project = check_project(project)
     if in_repository(home):
         raise Refused("The trial's private folder lies in the pneuma repository. Pass another --home.")
@@ -709,7 +720,7 @@ def install(project, client, home, binary=None, memory=None, url=None, key=None)
             state["memory"] = memory
             write_whole(records / MEMORY, as_json({"memory": memory}))
         if url:
-            share(placed, vault, url, key)
+            share(placed, vault, url, join)
         # Said to be connected before the project is touched, so a run cut
         # short can still be uninstalled.
         write_state(folder, connected=True, created=before.get("created", []), **state)
@@ -729,12 +740,21 @@ def install(project, client, home, binary=None, memory=None, url=None, key=None)
     if memory:
         print(f"Every project installed with --shared reads and writes this memory ({memory}).")
     if sharing(vault):
-        file = sharing(vault) / "key"
-        print("\nIt is shared with your other devices through git, sealed. Entries go out within seconds")
-        print("and come in twice a minute while a chat is open. To add a device, copy this key file to it")
-        print("yourself, never through the repository or a chat, and give it there with --key:")
-        print(f"  {file}")
-        print("Anyone with that file and the repository can read the memory.")
+        mine = codes(vault)
+        named = "" if memory == "main" else f" --memory {memory}"
+        print("\nIt is shared with your other devices through git, sealed and signed.")
+        if mine.get("state") == "first":
+            print("This is its first device. To add another, run install there with the same --git and:")
+            print(f"  --join {mine['this']}")
+            print("It shows a code of its own, which you approve here.")
+        elif mine.get("state") == "waiting":
+            print("This device waits to be let in. On the first device, run:")
+            print(f"  setup.py approve {mine['this']}{named}")
+            print("Until then it sends and receives nothing, and what you chat before that stays here.")
+        elif mine.get("state") == "removed":
+            print("This device was removed from it, so it sends and receives nothing more.")
+        else:
+            print("Entries go out within seconds and come in twice a minute while a chat is open.")
     print()
     print("Don't commit " + " or ".join(str(f) for f in CLIENTS[client][1:]) + ": they name folders on this computer.")
     return folder
@@ -836,7 +856,7 @@ def uninstall(project, client, home, erase_records=False, yes=False):
                 erase(home, folder)
         if remote:
             print("Your other devices still hold their copies, and the git repository its sealed entries.")
-            print("They stay readable to any device with the key. Delete that repository, or its branch, too.")
+            print("Any device that is in can read them. Delete that repository, or its branch, too.")
     tidy(home)
 
 
@@ -857,6 +877,9 @@ def status(home):
             except (OSError, ValueError):
                 last = {"why_not": "not synced yet"}
             print(f"  shared through git: {last.get('why_not') or 'last sync finished'}")
+            mine = codes(records / "vault")
+            if mine:
+                print(f"  this device: {mine['this']} ({mine['state']})")
 
 
 def main(argv=None):
@@ -872,25 +895,33 @@ def main(argv=None):
                      help="use one memory with every project and client installed this way; open chats take turns")
     one.add_argument("--memory", metavar="NAME", help="which shared memory, when you keep several (default: main)")
     one.add_argument("--git", metavar="URL", help="share that memory with your other devices through this repository")
-    one.add_argument("--key", type=Path, metavar="FILE", help="the key file of a device that already shares it")
+    one.add_argument("--join", metavar="CODE", help="join the memory that repository holds: the first device's code")
     two = commands.add_parser("uninstall", help="disconnect a project, keeping its records")
     two.add_argument("project")
     two.add_argument("--client", choices=CLIENTS, help="default: each one set up")
     two.add_argument("--erase-records", action="store_true", help="erase the records too")
     two.add_argument("--yes", action="store_true", help="erase without asking")
     commands.add_parser("status", help="list the projects set up")
-    three = commands.add_parser("sync", help="sync a memory shared through git now")
-    three.add_argument("--memory", metavar="NAME", default="main", help="default: main")
+    for name, does in (
+        ("sync", "sync a memory shared through git now"),
+        ("devices", "list the devices of a memory shared through git"),
+        ("approve", "let in the device that shows this code; on the first device only"),
+        ("remove", "put a device out; on the first device only"),
+    ):
+        more = commands.add_parser(name, help=does)
+        if name in ("approve", "remove"):
+            more.add_argument("code")
+        more.add_argument("--memory", metavar="NAME", default="main", help="default: main")
     args = parser.parse_args(argv)
     try:
         home = (args.home.expanduser() if args.home else default_home()).resolve()
         if args.command == "install":
-            if args.key and not args.git:
-                raise Refused("--key goes with --git. Nothing was changed.")
+            if args.join and not args.git:
+                raise Refused("--join goes with --git. Nothing was changed.")
             memory = args.memory or ("main" if args.shared or args.git else None)
-            install(args.project, args.client, home, args.binary, memory, args.git, args.key)
-        elif args.command == "sync":
-            sync(home, args.memory)
+            install(args.project, args.client, home, args.binary, memory, args.git, args.join)
+        elif args.command in ("sync", "devices", "approve", "remove"):
+            devices(home, args.memory, args.command, getattr(args, "code", None))
         elif args.command == "uninstall":
             uninstall(args.project, args.client, home, args.erase_records, args.yes)
         else:

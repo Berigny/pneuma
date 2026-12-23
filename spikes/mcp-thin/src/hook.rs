@@ -88,8 +88,7 @@ pub fn run(args: &[OsString], input: &mut impl Read) -> Result<PathBuf, String> 
     };
     // A prompt goes with its reply, so one sync carries both.
     let prompt = matches!(entry, Entry::Prompt { .. });
-    let entry = entry.to_json();
-    let body = serde_json::to_vec(&entry).map_err(|_| "entry".to_string())?;
+    let body = serde_json::to_vec(&entry.to_json()).map_err(|_| "entry".to_string())?;
     let written = write_entry(&spool, &body).map_err(|e| format!("spool: {}", e.kind()))?;
     // A memory shared with other devices: a sealed copy for them, under the
     // same name.

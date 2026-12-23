@@ -344,12 +344,38 @@ impl Device {
         share_of(&self.vault).expect("a folder").join(name)
     }
 
-    fn join(&self, url: &str, key: Option<&Path>) -> (bool, String) {
+    fn join(&self, url: &str, first: Option<&str>) -> (bool, String) {
         let mut args = vec!["share", "--vault", self.at(), "--url", url];
-        if let Some(k) = key {
-            args.extend(["--key", k.to_str().expect("a path")]);
+        if let Some(code) = first {
+            args.extend(["--join", code]);
         }
         command(&args)
+    }
+
+    /// What the setup command reads: `this`, `first` or `state`.
+    fn code(&self, of: &str) -> String {
+        let read = fs::read(self.file("codes.json")).expect("the codes");
+        let v: Value = serde_json::from_slice(&read).expect("JSON");
+        v[of].as_str().expect("a code").to_string()
+    }
+
+    fn change(&self, what: &str, code: &str) -> (bool, String) {
+        command(&[what, "--vault", self.at(), "--code", code])
+    }
+
+    fn devices(&self) -> String {
+        command(&["devices", "--vault", self.at()]).1
+    }
+
+    /// Join a memory and be let in by its first device.
+    fn joined(url: &str, first: &Device) -> Device {
+        let d = Device::new();
+        let (ok, why) = d.join(url, Some(&first.code("this")));
+        assert!(ok, "{why}");
+        let (ok, why) = first.change("approve", &d.code("this"));
+        assert!(ok, "{why}");
+        assert!(d.sync().0);
+        d
     }
 
     fn sync(&self) -> (bool, String) {
@@ -374,12 +400,29 @@ fn origin() -> (tempfile::TempDir, String) {
 /// Two devices that share one memory.
 fn pair() -> (tempfile::TempDir, String, Device, Device) {
     let (dir, url) = origin();
-    let (mac, windows) = (Device::new(), Device::new());
+    let mac = Device::new();
     let (ok, why) = mac.join(&url, None);
     assert!(ok, "{why}");
-    let (ok, why) = windows.join(&url, Some(&mac.file("key")));
-    assert!(ok, "{why}");
+    let windows = Device::joined(&url, &mac);
     (dir, url, mac, windows)
+}
+
+/// A clone of the memory's branch, as someone who can write the repository
+/// has it, and its push.
+fn intruder(url: &str) -> tempfile::TempDir {
+    let theirs = tempfile::tempdir().expect("a folder");
+    git(theirs.path(), &["clone", "-q", "-b", BRANCH, url, "."]);
+    theirs
+}
+
+fn push(theirs: &Path) {
+    git(theirs, &["add", "-A"]);
+    let who = ["-c", "user.name=x", "-c", "user.email=x@localhost"];
+    git(
+        theirs,
+        &[&who[..], &["commit", "-q", "-m", "x"][..]].concat(),
+    );
+    git(theirs, &["push", "-q", "origin", BRANCH]);
 }
 
 #[test]
@@ -397,6 +440,21 @@ fn a_chat_on_one_device_is_recalled_on_another_in_the_other_client() {
     let r = s.call("recall", json!({"query": "saffron"}));
     assert_eq!(r.body["sync"]["why_not"], Value::Null, "{:?}", r.body);
     passes(&mut s);
+    // It says which client on which device wrote it, and for whom.
+    let there = r.body["hits"][0]["by"].clone();
+    assert_eq!(there["device"], json!(mac.code("this")));
+    assert_eq!(there["this_device"], json!(false));
+    assert_eq!(read(&mut s, &r.body["hits"][0]).body["by"], there);
+    let mut at_home = shared(&mac.vault, "claude-code");
+    let here = hits(&mut at_home, "saffron")[0]["by"].clone();
+    assert_eq!(here["this_device"], json!(true));
+    for id in ["author", "on_behalf_of", "device"] {
+        assert_eq!(here[id], there[id], "{id}");
+    }
+    let id = |v: &Value| v.as_str().expect("an id").to_string();
+    assert!(id(&here["author"]).starts_with("agent:"));
+    assert!(id(&here["on_behalf_of"]).starts_with("human:"));
+    drop(at_home);
 
     // And back, both having written since the last sync.
     windows.say("codex-cli", "chat-b", "Call the synthetic ferry Heron.");
@@ -409,6 +467,13 @@ fn a_chat_on_one_device_is_recalled_on_another_in_the_other_client() {
         }
         passes(&mut s);
     }
+    // One person, and an agent of its own for each client on each device.
+    let mut s = shared(&mac.vault, "claude-code");
+    let ferry = hits(&mut s, "heron")[0]["by"].clone();
+    assert_eq!(ferry["on_behalf_of"], here["on_behalf_of"]);
+    assert_ne!(ferry["author"], here["author"]);
+    assert_eq!(ferry["device"], json!(windows.code("this")));
+    drop(s);
     // A sync with nothing new writes nothing.
     let head = git(repo.path(), &["rev-parse", BRANCH]);
     assert!(mac.sync().1.contains("sent 0, received 0"));
@@ -420,7 +485,11 @@ fn the_repository_holds_no_text_no_key_and_nothing_of_the_person() {
     let (repo, _, mac, _) = pair();
     mac.say("claude-code", "chat-a-synthetic", NAMED);
     assert!(mac.sync().0);
-    let key = fs::read_to_string(mac.file("key")).expect("the key");
+    let mut s = shared(&mac.vault, "claude-code");
+    let by = hits(&mut s, "saffron")[0]["by"].clone();
+    drop(s);
+    let device = fs::read(mac.file("device")).expect("the keys");
+    let device: Value = serde_json::from_slice(&device).expect("JSON");
     let mut all = git(repo.path(), &["log", BRANCH, "--format=%an %ae %cn %ce %B"]);
     assert!(all.contains("pneuma trial pneuma@localhost"), "{all}");
     let me = Command::new("git")
@@ -431,7 +500,8 @@ fn the_repository_holds_no_text_no_key_and_nothing_of_the_person() {
         assert!(me.is_empty() || !all.contains(me));
     }
     let files = git(repo.path(), &["ls-tree", "-r", "--name-only", BRANCH]);
-    assert_eq!(files.lines().count(), 3, "{files}");
+    // Two lists of devices, one request to join and two entries.
+    assert_eq!(files.lines().count(), 5, "{files}");
     all.push_str(&files);
     for f in files.lines() {
         let out = Command::new("git")
@@ -448,37 +518,183 @@ fn the_repository_holds_no_text_no_key_and_nothing_of_the_person() {
         "claude",
         "chat-a",
         "UserPrompt",
-        key.trim(),
+        device["sign"].as_str().expect("a key"),
+        device["seal"].as_str().expect("a key"),
+        by["author"].as_str().expect("an id"),
+        by["on_behalf_of"].as_str().expect("an id"),
+        "human:",
+        "agent:",
     ] {
         assert!(!all.contains(secret), "{secret}");
     }
 }
 
 #[test]
-fn a_second_device_needs_the_right_key_and_a_refusal_leaves_nothing() {
-    let (_repo, url, mac, _) = pair();
+fn a_device_joins_with_the_first_ones_code_and_a_refusal_leaves_nothing() {
+    let (_repo, url, mac, windows) = pair();
     let late = Device::new();
-    let other = late.dir.join("other-key");
-    fs::write(&other, "ab".repeat(32)).expect("a key");
-    for (key, why) in [
-        (None, "give the key file"),
-        (Some(other.as_path()), "does not open"),
+    for (code, why) in [
+        (None, "give the first device's code"),
+        (Some("0000-0000-0000".to_string()), "has another code"),
+        // Only the first device's code will do.
+        (Some(windows.code("this")), "has another code"),
     ] {
-        let (ok, said) = late.join(&url, key);
+        let (ok, said) = late.join(&url, code.as_deref());
         assert!(!ok && said.contains(why), "{said}");
-        let left: Vec<_> = fs::read_dir(&late.dir)
-            .expect("the folder")
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .collect();
-        assert_eq!(left, ["other-key"]);
+        assert_eq!(fs::read_dir(&late.dir).expect("the folder").count(), 0);
     }
     assert!(!late.join("/no/such/repository", None).0);
     assert!(!late.join("--upload-pack=touch", None).0);
+    let (_empty, empty) = origin();
+    assert!(!late.join(&empty, Some(&mac.code("this"))).0);
     // Joining again changes nothing, and another repository is refused.
-    let device = fs::read(mac.file("device")).expect("the name");
+    let device = fs::read(mac.file("device")).expect("the keys");
     assert!(mac.join(&url, None).0);
-    assert_eq!(fs::read(mac.file("device")).expect("the name"), device);
+    assert_eq!(fs::read(mac.file("device")).expect("the keys"), device);
     assert!(!mac.join("/another/repository", None).0);
+}
+
+#[test]
+fn a_device_sends_and_reads_nothing_until_the_first_device_lets_it_in() {
+    let (repo, url, mac, windows) = pair();
+    mac.say("claude-code", "chat-a", NAMED);
+    assert!(mac.sync().0);
+    let late = Device::new();
+    assert!(late.join(&url, Some(&mac.code("this").to_lowercase())).0);
+    assert_eq!(late.code("state"), "waiting");
+    late.say("claude-code", "early", "Call the synthetic barge Osprey.");
+    let (ok, said) = late.sync();
+    assert!(!ok && said.contains(&late.code("this")), "{said}");
+    assert!(late.devices().contains("waiting"));
+    let mut s = shared(&late.vault, "claude-code");
+    assert!(hits(&mut s, "saffron").is_empty());
+    // Its own chat is its own, all the same.
+    let r = s.call("recall", json!({"query": "osprey"}));
+    assert_eq!(r.body["hits"].as_array().map(Vec::len), Some(1));
+    assert_eq!(r.body["sync"]["why_not"], json!("waiting-for-approval"));
+    drop(s);
+    let files = git(repo.path(), &["ls-tree", "-r", "--name-only", BRANCH]);
+    assert_eq!(files.matches("entries/").count(), 2, "{files}");
+
+    // Another device cannot let it in, nor the first by another code.
+    let code = late.code("this");
+    let (ok, said) = windows.change("approve", &code);
+    assert!(!ok && said.contains("only the first device"), "{said}");
+    assert!(!mac.change("approve", "0000-0000-0000").0);
+    assert!(mac.sync().0);
+    assert!(mac.devices().contains(&format!("{code}  asks to join")));
+    assert!(mac.change("approve", &code).0);
+    assert!(mac.change("approve", &code).1.contains("already in"));
+    assert!(late.sync().1.contains("received 2"));
+    assert_eq!(late.code("state"), "approved");
+    let mut s = shared(&late.vault, "claude-code");
+    assert_eq!(hits(&mut s, "saffron").len(), 1);
+}
+
+#[test]
+fn a_removed_device_can_neither_send_nor_read_what_comes_after() {
+    let (repo, url, mac, windows) = pair();
+    let third = Device::joined(&url, &mac);
+    windows.say("codex-cli", "chat-b", "Call the synthetic ferry Heron.");
+    assert!(windows.sync().0);
+    // It has a build that would go on as before: its files of today.
+    let before = fs::read(windows.file("roster")).expect("the list");
+
+    let code = windows.code("this");
+    assert!(!third.change("remove", &code).0);
+    assert!(!mac.change("remove", &mac.code("this")).0);
+    let (ok, said) = mac.change("remove", &code);
+    assert!(ok, "{said}");
+    assert!(mac.devices().contains(&format!("{code}  removed")));
+    assert!(third.sync().0);
+    third.say("claude-code", "chat-c", "Call the synthetic kite Merlin.");
+    assert!(third.sync().0);
+
+    // It writes on as if it had not heard, straight to the repository.
+    windows.say("codex-cli", "chat-d", "Call the synthetic barge Osprey.");
+    let theirs = intruder(&url);
+    let name = pneuma_mcp_thin::roster::Me::from_bytes(
+        &fs::read(windows.file("device")).expect("the keys"),
+    )
+    .expect("a device")
+    .name;
+    let mine = format!("repo/entries/{name}");
+    for e in fs::read_dir(windows.file(&mine)).expect("entries") {
+        let e = e.expect("an entry");
+        let to = theirs.path().join("entries").join(&name);
+        fs::copy(e.path(), to.join(e.file_name())).expect("copied");
+    }
+    push(theirs.path());
+    for d in [&mac, &third] {
+        let (ok, said) = d.sync();
+        assert!(ok && said.contains("not opened 2"), "{said}");
+        let mut s = shared(&d.vault, "claude-code");
+        // What it sent before stays.
+        assert_eq!(hits(&mut s, "heron").len(), 1);
+        assert!(hits(&mut s, "osprey").is_empty());
+        assert_eq!(hits(&mut s, "merlin").len(), 1);
+    }
+
+    // It hears of it, and takes nothing more; nor does its old list open
+    // what came after.
+    let (ok, said) = windows.sync();
+    assert!(!ok && said.contains("removed-from-memory"), "{said}");
+    assert_eq!(windows.code("state"), "removed");
+    let mut s = shared(&windows.vault, "codex-cli");
+    assert_eq!(hits(&mut s, "heron").len(), 1);
+    assert!(hits(&mut s, "merlin").is_empty());
+    drop(s);
+    fs::remove_file(windows.file("removed")).expect("the mark");
+    fs::write(windows.file("roster"), before).expect("the old list");
+    // The new list is hidden from it, so it reads with the old key.
+    let theirs = intruder(&url);
+    for n in fs::read_dir(theirs.path().join("roster")).expect("lists") {
+        let n = n.expect("a list");
+        if n.file_name().to_string_lossy().ends_with('3') {
+            fs::remove_file(n.path()).expect("hidden");
+        }
+    }
+    push(theirs.path());
+    let (_, said) = windows.sync();
+    assert!(said.contains("received 0"), "{said}");
+    assert!(hits(&mut shared(&windows.vault, "codex-cli"), "merlin").is_empty());
+    // The others do not go back to the list before.
+    assert!(mac.sync().0 && third.sync().0);
+    assert!(third.devices().contains(&format!("{code}  removed")));
+    // Neither can it join again, but a new device can.
+    assert!(!mac.change("approve", &code).0);
+    Device::joined(&url, &mac);
+    drop(repo);
+}
+
+#[test]
+fn nobody_who_can_write_the_repository_can_let_themselves_in() {
+    use pneuma_mcp_thin::roster::{Me, Roster};
+    let (_repo, url, mac, windows) = pair();
+    let evil = Me::draw().expect("a device");
+    // A list of their own, as the next one.
+    let theirs = intruder(&url);
+    let list = Roster::first(&evil).expect("a list");
+    let mut list = list.with(device_of(&windows));
+    list.n = 2;
+    let bytes = list.to_bytes(&evil).expect("signed");
+    fs::write(theirs.path().join("roster/0000000002"), bytes).expect("a list");
+    push(theirs.path());
+    for d in [&mac, &windows] {
+        assert!(d.sync().0);
+        assert_eq!(d.devices().lines().count(), 2, "{}", d.devices());
+    }
+    // A new device with the first one's code does not take theirs either.
+    let late = Device::new();
+    assert!(late.join(&url, Some(&mac.code("this"))).0);
+    assert_eq!(late.code("first"), mac.code("this"));
+}
+
+fn device_of(d: &Device) -> pneuma_mcp_thin::roster::Device {
+    let bytes = fs::read(d.file("device")).expect("the keys");
+    pneuma_mcp_thin::roster::Me::from_bytes(&bytes)
+        .expect("a device")
+        .device
 }
 
 #[test]
@@ -488,8 +704,7 @@ fn what_another_wrote_into_the_repository_is_not_taken() {
     assert!(mac.sync().0);
     // Someone who can write the repository but has no key: a made-up
     // entry, a true one under another name and device, and a changed one.
-    let theirs = tempfile::tempdir().expect("a folder");
-    git(theirs.path(), &["clone", "-q", "-b", BRANCH, &url, "."]);
+    let theirs = intruder(&url);
     let entries = theirs.path().join("entries");
     let device = fs::read_dir(&entries).expect("devices").next();
     let device = device.expect("one").expect("one").path();
@@ -511,11 +726,7 @@ fn what_another_wrote_into_the_repository_is_not_taken() {
     let mut bytes = fs::read(&names[0]).expect("an entry");
     bytes[30] ^= 1;
     fs::write(&names[0], bytes).expect("changed");
-    git(theirs.path(), &["add", "-A"]);
-    let who = ["-c", "user.name=x", "-c", "user.email=x@localhost"];
-    let commit = ["commit", "-q", "-m", "x"];
-    git(theirs.path(), &[&who[..], &commit[..]].concat());
-    git(theirs.path(), &["push", "-q", "origin", BRANCH]);
+    push(theirs.path());
 
     let (ok, said) = windows.sync();
     assert!(ok, "{said}");

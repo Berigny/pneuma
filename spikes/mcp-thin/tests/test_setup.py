@@ -394,20 +394,34 @@ class Shared(Case):
         repo, windows = self.origin(), self.tmp / "second device"
         code, out, err = self.add(self.project, "claude-code", "--git", repo)
         self.assertEqual(code, 0, err)
-        key = self.memory / "vault.share" / "key"
-        self.assertIn(str(key), out)
-        self.assertNotIn(key.read_text(encoding="utf-8").strip(), out)
-        # With no key the second device is refused, and its project is left.
-        self.assertEqual(self.add(self.other, "codex", "--git", repo, home=windows)[0], 1)
-        self.assertEqual(self.add(self.other, "codex", "--key", key, home=windows)[0], 1)
+        first = setup.codes(self.memory / "vault")["this"]
+        self.assertIn(f"--join {first}", out)
+        keys = json.loads((self.memory / "vault.share" / "device").read_text(encoding="utf-8"))
+        self.assertFalse([k for k in keys.values() if k in out])
+        # With no code, or a wrong one, the second device is refused, and
+        # its project is left.
+        for more in (["--git", repo], ["--join", first], ["--git", repo, "--join", "0000-0000-0000"]):
+            self.assertEqual(self.add(self.other, "codex", *more, home=windows)[0], 1, more)
         self.assertFalse(self.other.exists())
-        code, _, err = self.add(self.other, "codex", "--git", repo, "--key", key, home=windows)
+        code, out, err = self.add(self.other, "codex", "--git", repo, "--join", first, home=windows)
         self.assertEqual(code, 0, err)
+        second = setup.codes(windows / "memories" / "main" / "vault")["this"]
+        self.assertIn(f"setup.py approve {second}", out)
+        self.assertEqual(quiet("--home", windows, "sync")[0], 1)
+        self.assertIn(f"{second} (waiting)", quiet("--home", windows, "status")[1])
+        self.assertEqual(quiet("--home", windows, "approve", second)[0], 1)
+        self.assertEqual(quiet("--home", self.home, "approve", second.lower())[0], 0)
+        self.assertEqual(quiet("--home", self.home, "devices")[0], 0)
         self.say(self.project, "claude-code", "The synthetic awning is purple.")
         for home in (self.home, windows):
             self.assertEqual(quiet("--home", home, "sync")[0], 0)
             self.assertIn("last sync finished", quiet("--home", home, "status")[1])
         self.assertEqual(self.recall(self.other, "codex", "awning"), ["The synthetic awning is purple."])
+        self.assertIn(f"{second} (approved)", quiet("--home", windows, "status")[1])
+        self.assertEqual(quiet("--home", windows, "remove", first)[0], 1)
+        self.assertEqual(quiet("--home", self.home, "remove", second)[0], 0)
+        self.assertEqual(quiet("--home", windows, "sync")[0], 1)
+        self.assertIn(f"{second} (removed)", quiet("--home", windows, "status")[1])
         # Erasing one device's records says what is left, and takes git's
         # read-only files too.
         code, out, err = self.uninstall("--erase-records", "--yes")

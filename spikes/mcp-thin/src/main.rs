@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use pneuma_mcp_thin::args::{read, Read, USAGE};
 use pneuma_mcp_thin::held::IN_USE;
 use pneuma_mcp_thin::server::{start, Server};
+use pneuma_mcp_thin::share::COMMANDS;
 use rmcp::ServiceExt;
 
 fn main() -> ExitCode {
@@ -24,7 +25,7 @@ fn main() -> ExitCode {
         if first == "hook" {
             return pneuma_mcp_thin::hook::main(rest);
         }
-        if let Some(command @ ("share" | "sync")) = first.to_str() {
+        if let Some(command) = first.to_str().filter(|c| COMMANDS.contains(c)) {
             return pneuma_mcp_thin::share::main(command, rest);
         }
     }

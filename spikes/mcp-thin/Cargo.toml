@@ -26,6 +26,10 @@ tokio = { version = "1.54.1", features = ["rt", "macros", "io-std", "sync"] }
 # event to standard error and never to standard output.
 tracing = "0.1"
 
+# The signatures of a memory shared through git: the evidence store's own
+# library and version.
+ed25519-dalek = "3.0.0"
+
 pneuma-capture = { path = "../../crates/pneuma-capture" }
 pneuma-decide = { path = "../../crates/pneuma-decide" }
 pneuma-evidence = { path = "../../crates/pneuma-evidence" }
