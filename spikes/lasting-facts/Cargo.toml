@@ -27,6 +27,7 @@ pneuma-rules = { path = "../../crates/pneuma-rules" }
 pneuma-similar = { path = "../../crates/pneuma-similar" }
 pneuma-state = { path = "../../crates/pneuma-state" }
 pneuma-vault = { path = "../../crates/pneuma-vault" }
+pneuma-walks = { path = "../../crates/pneuma-walks" }
 
 # The tests write each case through the capturer into a vault in a
 # throwaway folder, on synthetic text only.

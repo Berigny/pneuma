@@ -30,6 +30,8 @@ artifacts = [
 2. Use identical log cuts and budgets for the plain window, ordinary recall and each candidate. Report paired wins and losses against the window. Include rare probes at each measured age and separate answers returned on the wrong subject, relationship or date. Report exact counts by source, wording, age and reader, including single-subject and multi-subject controls. Show both the numerator and denominator for each threshold. Keep the ordinary scoring bounds.
 3. Compare retention and abstention separately and together. Report the history-of-use limitation and worst stale disclosure. A product proposal needs held-out recall above the plain window, a measurable rare-recall gain, zero closed disclosures, replay safety and a measured false-response rate strictly below five percent.
 
+4. Compare the same widened queries with and without scoped walk visits. Use a union of complete regions and keep the ordinary candidates in both arms. Separate effects on ordering and the budget from evidence availability. Report which of 0, 1, 2, 3 and which completed constraint and adaptation passes were present on each paired win or loss. A step cannot restore a blocked source.
+
 ## Acceptance criteria
 
 - [ ] RULE-60-04. Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04.

@@ -23,3 +23,4 @@ pub mod lasting;
 pub mod prompt_pairs;
 pub mod regions;
 pub mod valid_time;
+pub mod walk_axis;

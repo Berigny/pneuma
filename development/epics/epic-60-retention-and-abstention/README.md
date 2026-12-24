@@ -18,4 +18,5 @@ Keep the plain window and report paired wins and losses on every comparison. To 
 | [E60-T02 · Replay retention without repeated use](tickets/E60-T02-retention-replay.md) | engineer | E60-T01 |
 | [E60-T03 · Check subject, relationship and time before serving a hit](tickets/E60-T03-corroboration.md) | engineer | E60-T01 |
 | [E60-T04 · Compare one, three and five years on fresh people](tickets/E60-T04-longitudinal.md) | engineer | E60-T02, E60-T03 |
-| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04 |
+| [E60-T05 · Compare the scoped walk with direct inspection](tickets/E60-T05-walk-axis.md) | engineer | none |
+| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04, E60-T05 |
