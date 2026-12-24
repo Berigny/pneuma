@@ -278,6 +278,9 @@ impl Entry {
 #[derive(Clone, Debug, Default)]
 pub struct Turns {
     minted: BTreeMap<String, u64>,
+    /// Each session's latest prompt under a turn id its client gave: the
+    /// id and the prompt's text.
+    asked: BTreeMap<String, (String, String)>,
 }
 
 impl Turns {
@@ -299,6 +302,13 @@ impl Turns {
     /// without a stable turn delivery use the spool filename for their event.
     /// `no-reply-text` for a stop with no text from
     /// either source.
+    ///
+    /// The capturer keeps one prompt for a turn and takes any other under
+    /// the same turn id as a second delivery, which writes nothing. So a
+    /// prompt whose text differs from the session's latest prompt under
+    /// the same client turn id is `second-prompt-in-turn`: the drain moves
+    /// it aside and counts it, where it would otherwise go unrecorded and
+    /// unreported. The same text again is a retry and passes.
     ///
     /// A prompt is the person's. A stop's version is the hook's own copy
     /// when it has one, else the transcript's text; the transcript's text
@@ -347,6 +357,14 @@ impl Turns {
                 by_turn,
                 ..
             } => {
+                if let Some(id) = prompt_id {
+                    let latest = self.asked.get(entry.session());
+                    if latest.is_some_and(|(turn, first)| turn == id && first != text) {
+                        return Err("second-prompt-in-turn");
+                    }
+                    self.asked
+                        .insert(entry.session().to_string(), (id.clone(), text.clone()));
+                }
                 let (turn, given) = self.turn(entry.session(), prompt_id.as_deref(), true);
                 Ok(vec![HookEvent::PromptSubmitted(Turn {
                     session,
@@ -546,5 +564,38 @@ mod tests {
             Some(PathBuf::from("/x/trial.spool"))
         );
         assert_eq!(spool_of(Path::new("/")), None);
+    }
+
+    #[test]
+    fn a_second_different_prompt_under_one_turn_id_is_refused() {
+        let mut t = Turns::default();
+        let prompt = |session: &str, id: Option<&str>, text: &str| Entry::Prompt {
+            session: session.into(),
+            prompt_id: id.map(str::to_string),
+            by_turn: id.is_some(),
+            text: text.into(),
+        };
+        let client = Client::CodexCli;
+        let mut feed = |e: Entry| t.events_for(client, &e, "x").map(|events| events.len());
+        assert_eq!(feed(prompt("s", Some("t1"), "first")), Ok(1));
+        // The same text again is a retry.
+        assert_eq!(feed(prompt("s", Some("t1"), "first")), Ok(1));
+        assert_eq!(
+            feed(prompt("s", Some("t1"), "second")),
+            Err("second-prompt-in-turn")
+        );
+        // The refusal changes nothing: the first text still passes, and
+        // the other still does not.
+        assert_eq!(feed(prompt("s", Some("t1"), "first")), Ok(1));
+        assert_eq!(
+            feed(prompt("s", Some("t1"), "second")),
+            Err("second-prompt-in-turn")
+        );
+        // Another session, another turn and a prompt with no id of the
+        // client's are each their own.
+        assert_eq!(feed(prompt("other", Some("t1"), "second")), Ok(1));
+        assert_eq!(feed(prompt("s", Some("t2"), "second")), Ok(1));
+        assert_eq!(feed(prompt("s", None, "third")), Ok(1));
+        assert_eq!(feed(prompt("s", None, "fourth")), Ok(1));
     }
 }

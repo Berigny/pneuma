@@ -85,6 +85,22 @@
   (and ready-shared-memory agent-engineer-available)
   assign-to-shared-memory-engineer)
 
+; A second, different prompt under one client turn id, which the capturer
+; takes as a second delivery and never writes: the trial's drain sets it
+; aside and names it. The owner asked for the fix on 2026-12-24, recorded as
+; its selection. It changes no crate and no contract.
+(normally r-pending-stretch-second-prompt-selected agent-reviewer-available (not stretch-second-prompt-selected))
+(given task-second-prompt)
+(meta task-second-prompt
+  (description "E24-T10 Set a second, different prompt in one turn aside and name it")
+  (acceptance "When a prompt's text differs from the session's latest prompt under the same client turn id, the drain moves the entry aside as second-prompt-in-turn, counts it and names it in the result, and writes no record of it. The same text again passes as a retry, and a retry of the whole delivery adds no record."))
+(normally r-ready-second-prompt
+  (and task-second-prompt completed-code-tab-hooks stretch-second-prompt-selected)
+  ready-second-prompt)
+(normally r-assign-second-prompt-engineer
+  (and ready-second-prompt agent-engineer-available)
+  assign-to-second-prompt-engineer)
+
 (given task-mcp-crate-setup)
 (meta task-mcp-crate-setup
   (description "E24-T01 Add the MCP server crate")
@@ -203,3 +219,7 @@
 (claims agent:reviewer
   :at "2026-12-23T09:52:55Z"
   (given stretch-shared-memory-selected))
+
+(claims agent:reviewer
+  :at "2026-12-24T06:10:10Z"
+  (given stretch-second-prompt-selected))
