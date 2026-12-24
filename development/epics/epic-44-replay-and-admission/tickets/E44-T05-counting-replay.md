@@ -47,3 +47,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+The synthetic replay compares the shipped grade calculations with a candidate cap at level 2 before the first qualifying later use or personal act. The eleven cases cover outbound quotes, joined families, witnesses, id-only and verified inbound use, first and last turns and a model-written note. The boundary cases cover 1-, 4- and 7-day buckets with 2, 3 and 4 fade ticks. The finding records exact products, display scores and distributions. [Finding 02](../findings/02-counting.md)
+
+The candidate runs only in the integration test. The test supplies counted items and grade histories, while E44-T03 covers log replay. The recommendation is to retain the shipped rules pending calibration in E33-T02. A changed rule needs an owner decision and its own version and replay evidence. The record awaits CI.
