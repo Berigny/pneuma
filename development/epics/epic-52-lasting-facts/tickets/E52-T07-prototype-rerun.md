@@ -15,6 +15,7 @@ says = "The Epic 47 eval runs with each prototype on and off, and each one's eff
 artifacts = [
   { path = "spikes/assistant-eval/Cargo.toml" },
   { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/term-fingerprint/Cargo.lock" },
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/src/harness/trials.rs" },
   { path = "spikes/assistant-eval/src/bin/harness.rs" },
@@ -24,6 +25,7 @@ artifacts = [
   { path = "development/epics/epic-52-lasting-facts/findings/02-rerun.md" }
 ]
 checks = [
+  { command = "cargo test --locked --manifest-path spikes/term-fingerprint/Cargo.toml", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/lasting-facts/Cargo.toml", by = "local" },
   { command = "python3 -I spikes/assistant-eval/rerun.py target/measure", by = "local" }
