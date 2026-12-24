@@ -7,22 +7,33 @@ trace = "ticket-walk/0"
 subject = "task:arithmetic-limits"
 context = "epic-55"
 goal = "Third audit section 3. Record three uses of the path and code arithmetic that give wrong answers."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-55-03"
 says = "The codes-and-walks spike says, with a test that recomputes a case for each, that the difference of two record codes is no distance, that grades are ordered only as fractions, and that a path's number orders places and nothing else. Each case shows the wrong use ranking unrelated records ahead of related ones, or reversing two grades."
 artifacts = [
-  { path = "docs/spikes/codes-and-walks.md", section = "4.3 What this arithmetic must not be used for" },
-  { path = "crates/pneuma-codes/tests/limits.rs" },
-  { path = "crates/pneuma-grade/tests/order.rs" },
-  { path = "crates/pneuma-depth/tests/limits.rs" }
+  { path = "docs/spikes/codes-and-walks.md", section = "4.3 What this arithmetic must not be used for", sha256 = "04d4f3cf03f0fb8fa921d2e1a8972c18aa17c8a1f5c2d050e70b386e99414d7c" },
+  { path = "crates/pneuma-codes/tests/limits.rs", sha256 = "3fab6a0c21002fba4ce51489b57029eb352c27cc914c900f8ca71ddf0a6de748" },
+  { path = "crates/pneuma-grade/tests/order.rs", sha256 = "93a15b33ef68359680ff2cfdc1e84a5a2ce803cb4b08b1c491c251b041d002b1" },
+  { path = "crates/pneuma-depth/tests/limits.rs", sha256 = "27ae8e185d02b036621726f043fa831891f6b6246e7c7f185c9e656d0a5e0fbf" }
 ]
 checks = [
   { command = "cargo test --locked -p pneuma-codes -p pneuma-grade -p pneuma-depth", by = "local" },
   { command = "cargo test --locked --release -p pneuma-codes --test limits", by = "local" },
   { command = "cargo test --locked --release -p pneuma-grade --test order", by = "local" },
   { command = "cargo test --locked --release -p pneuma-depth --test limits", by = "local" }
+]
+captured = [
+  { run = "51448184441", job = "rust", test = "pneuma-codes::limits::t18_two_unrelated_records_look_nearer_than_a_record_and_itself", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-codes::limits::t18_the_table_over_every_pair_of_blocks", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::order::t18_the_eleven_products_in_order_as_fractions", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::order::t18_reducing_by_29_to_the_4th_reverses_26_of_55_pairs", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::order::t18_no_power_of_29_keeps_the_order", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::order::t18_the_wrong_use_puts_a_thin_record_above_a_durable_one", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::limits::t18_the_difference_of_two_numbers_is_no_distance", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::limits::t18_the_29s_in_a_difference_of_numbers_are_not_shared_depth", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" }
 ]
 ```
 
@@ -41,7 +52,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-55-03. The codes-and-walks spike says, with a test that recomputes a case for each, that the difference of two record codes is no distance, that grades are ordered only as fractions, and that a path's number orders places and nothing else. Each case shows the wrong use ranking unrelated records ahead of related ones, or reversing two grades.
+- [x] RULE-55-03. The codes-and-walks spike says, with a test that recomputes a case for each, that the difference of two record codes is no distance, that grades are ordered only as fractions, and that a path's number orders places and nothing else. Each case shows the wrong use ranking unrelated records ahead of related ones, or reversing two grades.
 
 ## Verification
 
@@ -55,6 +66,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `rust` job ran the eight T18 tests the record cites by name, which recompute a case for each of the three limits. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** The spike's note states the three limits in its section 4.3, with a case for each, and that record codes stay for divisibility and verification. Three test files recompute the cases, as T18: `crates/pneuma-codes/tests/limits.rs` for the difference of two codes, `crates/pneuma-grade/tests/order.rs` for products compared as fractions, and `crates/pneuma-depth/tests/limits.rs` for the path's number. The work began on 2026-12-23 and the checks below ran on the 24th.
 

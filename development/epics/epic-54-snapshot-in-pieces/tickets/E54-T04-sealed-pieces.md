@@ -7,32 +7,53 @@ trace = "ticket-walk/0"
 subject = "task:sealed-pieces"
 context = "epic-54"
 goal = "Third audit section 4.1 and the decision of 2026-12-22 on a load's memory. Open the snapshot without holding it sealed and opened at once."
+commit = "ed47ad14095c57b1f99e9ad0a200196391c3ca0d"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-54-04"
 says = "The snapshot is sealed in pieces of one fixed size with the vault's own cipher, each bound to its position, to the last piece and to the snapshot's header, so a missing, moved, repeated, swapped or cut-off piece is refused and the index rebuilds. The way pieces are chained is a published one, with vectors the Python reference and Rust both produce."
 artifacts = [
-  { path = "crates/pneuma-vault/src/pieces.rs" },
-  { path = "crates/pneuma-vault/src/reads.rs" },
-  { path = "crates/pneuma-vault/tests/vectors.rs" },
-  { path = "crates/pneuma-vault/tests/reads.rs" },
-  { path = "tools/ref/vault.py" },
-  { path = "tools/make_vault_vectors.py" },
-  { path = "spikes/vectors/vault/snapshot.json" },
-  { path = "tools/ref/tests/test_profile_inventory.py" },
-  { path = "docs/contracts/vault.md", section = "11.4 The index snapshot in pieces, `pneuma-snapshot/1`" },
-  { path = "docs/design.md", section = "Versioned readers and bounds" }
+  { path = "crates/pneuma-vault/src/pieces.rs", sha256 = "39f6b80a1eae0bd6d8c39e967c78d69fb72bb137ef2b2bcfb307a8bc5bed8019" },
+  { path = "crates/pneuma-vault/src/reads.rs", sha256 = "fd35d1c7f0e700c9e8b28faa44027150abb66e3830fc66c40afb71fb9b44ab21" },
+  { path = "crates/pneuma-vault/tests/vectors.rs", sha256 = "61b5d93736839e8e1f7c770b59aa3db11e2770cf2259296c295b4e3ee8bae7bb" },
+  { path = "crates/pneuma-vault/tests/reads.rs", sha256 = "7b6fc429c1c8b3b9a7209ef560f6f177b4edb2ea92702b9e956e47ae07e7837a" },
+  { path = "tools/ref/vault.py", sha256 = "3180af56b5b679503e96f66de35827109492ab7f7ae1ed70c7e76bc130215b28" },
+  { path = "tools/make_vault_vectors.py", sha256 = "39ca33cc76cc9a9cbc71a768c8659cef6fe7d99b632a5cf955b169cd5fd7d8fd" },
+  { path = "spikes/vectors/vault/snapshot.json", sha256 = "6493ef611d47ff81d3c0f3f363a3013fa8ec49810dc09cc8089950b954eee076" },
+  { path = "tools/ref/tests/test_profile_inventory.py", sha256 = "5acfff1613e9fe1261b52308b448bc332a2ba7da78e996a5084bc7d5505b9801" },
+  { path = "docs/contracts/vault.md", section = "11.4 The index snapshot in pieces, `pneuma-snapshot/1`", sha256 = "c99af8330e1fa4742be69bfa23fd755bb7a930071048bb1faac68877961b76e7" },
+  { path = "docs/design.md", section = "Versioned readers and bounds", sha256 = "240fe4427a515676153f90f72b25cf5a8f2796dce3cd8aa23eee274bd865903e" }
+]
+captured = [
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::a_piece_missing_moved_repeated_or_cut_off_is_refused", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::another_snapshot_s_piece_is_refused", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::a_nonce_is_the_prefix_the_number_and_the_last_mark", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::another_role_seq_context_key_or_format_is_refused", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::a_body_of_any_length_opens_to_itself_with_one_form", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::reads::an_index_snapshot_is_read_in_pieces_and_a_wrong_piece_gives_none", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::vectors::snapshots_in_pieces_reproduce_from_their_seeds", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::vectors::snapshot_refusals_give_their_codes", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-recall::lib::index::snapshot::tests::a_refused_piece_gives_no_index_whatever_was_read_before_it", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "vectors", test = "ref.tests.test_profile_inventory.Inventory.test_snapshot_versions_and_unknown_id", report = "76941ed378bb08f663b781cb14b6c09f80790c9b020085f54c98585c6cb33bc3" },
+  { run = "51460743861", job = "vectors" }
 ]
 
 [[claim]]
 id = "rule-54-04-peak"
 says = "A load holds a stated number of pieces at once, in safe Rust. The scale job at 50,000 records reports the peak added and the load's time within the limits of E54-T02, and the open-time checks of E09-T09 are unchanged."
 artifacts = [
-  { path = "crates/pneuma-recall/src/index/snapshot.rs" },
-  { path = "crates/pneuma-vault/src/pieces.rs" },
-  { path = "docs/contracts/recall.md", section = "2.3a The saved form" },
-  { path = "docs/decisions.md", section = "Five answers on the third audit's work" }
+  { path = "crates/pneuma-recall/src/index/snapshot.rs", sha256 = "64bbd5c7f12a0644dd04cd63612d55db7ac70aee003a1126c3179cbc30da2b0e" },
+  { path = "crates/pneuma-vault/src/pieces.rs", sha256 = "39f6b80a1eae0bd6d8c39e967c78d69fb72bb137ef2b2bcfb307a8bc5bed8019" },
+  { path = "docs/contracts/recall.md", section = "2.3a The saved form", sha256 = "3393a3152d4804e5d8414921a64560e08e00d2c5cd04cf852ba10f66f1b349d3" },
+  { path = "docs/decisions.md", section = "Five answers on the third audit's work", sha256 = "ba53d8f0dca90d2c825e3a3d7e66dbc460c9e9c60ee9c918f81dd97a0c072915" }
+]
+captured = [
+  { run = "51460743861", job = "scale" },
+  { run = "51460743861", job = "rust", test = "pneuma-recall::lib::index::snapshot::tests::held_bytes_are_decoded_once_they_fill_a_batch_or_the_snapshot_ends", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::lib::pieces::tests::a_reader_gives_whole_pieces_then_the_last_then_nothing", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::reads::an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" }
 ]
 ```
 
@@ -52,8 +73,8 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-54-04. The snapshot is sealed in pieces of one fixed size with the vault's own cipher, each bound to its position, to the last piece and to the snapshot's header, so a missing, moved, repeated, swapped or cut-off piece is refused and the index rebuilds. The way pieces are chained is a published one, with vectors the Python reference and Rust both produce.
-- [ ] RULE-54-04-PEAK. A load holds a stated number of pieces at once, in safe Rust. The scale job at 50,000 records reports the peak added and the load's time within the limits of E54-T02, and the open-time checks of E09-T09 are unchanged.
+- [x] RULE-54-04. The snapshot is sealed in pieces of one fixed size with the vault's own cipher, each bound to its position, to the last piece and to the snapshot's header, so a missing, moved, repeated, swapped or cut-off piece is refused and the index rebuilds. The way pieces are chained is a published one, with vectors the Python reference and Rust both produce.
+- [x] RULE-54-04-PEAK. A load holds a stated number of pieces at once, in safe Rust. The scale job at 50,000 records reports the peak added and the load's time within the limits of E54-T02, and the open-time checks of E09-T09 are unchanged.
 
 ## Verification
 
@@ -68,6 +89,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `ed47ad1`**, main's head. CI run [51460743861](https://github.com/Berigny/pneuma/actions/runs/51460743861), started by hand at that commit with the scale job at 8,000 and 50,000 records, passed in every job that ran: 11 jobs, the scale job among them. Its macOS job was cancelled with no step run, for want of a runner, so the run is marked failed; this record cites no macOS job, and the owner's decision of 2026-12-24 is to go by the Linux and Windows jobs. At 50,000 records the scale job reported the most a load added as 104,345,600 bytes against the limit of 256,000,000, and a load's 95th percentile as 0.857 s against 2 s, over 5 loads; a finished load held 85,831,680 bytes. The `rust` job ran the thirteen tests the record cites by name, and the `vectors` job found the vectors the Python reference writes equal to a fresh run and ran the inventory's test of the snapshot's versions. E54-T01 to T03 closed the same day. The deviations said below stand: the profile's list of formats is unchanged, the binding is in each piece's associated data, and sealing still builds the whole file. The mutants workflow passed on the pull request's last commit and is not cited, since the record does not pin the exclusions file.
 
 **Not built: back to the owner (2026-12-24).** The owner's go-ahead was read with one condition: a figure that shows the format would not help comes back before it is built ([decisions](../../../../docs/decisions.md#the-third-audits-epics-go-ahead)). The figures after [E54-T03](E54-T03-compact-body.md) show that.
 

@@ -120,3 +120,19 @@
 (claims agent:reviewer
   :at "2026-12-23T12:27:35Z"
   (given finer-near-approved))
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:38Z"
+  (given completed-path-order))
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-steps-between))
+
+(claims agent:engineer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-arithmetic-limits))
+
+(claims agent:reviewer
+  :at "2026-12-23T23:13:43Z"
+  (given completed-near-decision))

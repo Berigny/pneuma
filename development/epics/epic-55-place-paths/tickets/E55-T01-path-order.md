@@ -7,22 +7,29 @@ trace = "ticket-walk/0"
 subject = "task:path-order"
 context = "epic-55"
 goal = "Third audit section 4.1 and design section 7. Give each path one number that keeps a place and all under it together."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-55-01"
 says = "`pneuma-depth` gives each of the 18,278 paths the number 841 × x1 + 29 × x2 + x3, under which a place and every place under it are exactly one range. A test checks all 12,831,156 pairs of a place that can hold kinds and a path against the slot-by-slot answer, and the Python reference agrees on the vectors."
 artifacts = [
-  { path = "crates/pneuma-depth/src/lib.rs" },
-  { path = "crates/pneuma-depth/tests/all_pairs.rs" },
-  { path = "tools/make_codes_walks_vectors.py" },
-  { path = "spikes/vectors/shared-depth.json" },
-  { path = "docs/spikes/codes-and-walks.md", section = "4.1 A path's number" }
+  { path = "crates/pneuma-depth/src/lib.rs", sha256 = "471a483ec6a3985bf95a18fc48aab3f60047a6ff473b8c86f59d5df256a01308" },
+  { path = "crates/pneuma-depth/tests/all_pairs.rs", sha256 = "b1e2996c436ce576c8ff96f24decdb05ab55f0f655a34b0830de0b436d18b789" },
+  { path = "tools/make_codes_walks_vectors.py", sha256 = "5d0e7f7d01b2dab8bf368370ad760d49d88c93efca87c1d868130e23f7876635" },
+  { path = "spikes/vectors/shared-depth.json", sha256 = "00c27b153bf3d418a6551396d78665e7bd5f5f983a4d455515402d4e70a31c16" },
+  { path = "docs/spikes/codes-and-walks.md", section = "4.1 A path's number", sha256 = "da0d19c7c2fefe82ef986f98680da16690a4c4aee1e70a09265258a6e0cb9bdc" }
 ]
 checks = [
   { command = "cargo test --locked -p pneuma-depth", by = "local" },
   { command = "cargo test --locked --release -p pneuma-depth --test all_pairs", by = "local" },
   { command = "python3 tools/check_vectors.py", by = "local" }
+]
+captured = [
+  { run = "51448184441", job = "rust", test = "pneuma-depth::all_pairs::t16_every_place_with_an_empty_slot_against_every_path", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::all_pairs::t16_numbers_are_distinct_and_in_path_order", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-depth::all_pairs::t16_number_and_range_vectors", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "vectors" }
 ]
 ```
 
@@ -41,7 +48,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-55-01. `pneuma-depth` gives each of the 18,278 paths the number 841 × x1 + 29 × x2 + x3, under which a place and every place under it are exactly one range. A test checks all 12,831,156 pairs of a place that can hold kinds and a path against the slot-by-slot answer, and the Python reference agrees on the vectors.
+- [x] RULE-55-01. `pneuma-depth` gives each of the 18,278 paths the number 841 × x1 + 29 × x2 + x3, under which a place and every place under it are exactly one range. A test checks all 12,831,156 pairs of a place that can hold kinds and a path against the slot-by-slot answer, and the Python reference agrees on the vectors.
 
 ## Verification
 
@@ -56,6 +63,8 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `rust` job ran the three T16 tests the record cites by name, the every-pair comparison among them, and its `vectors` job found the vectors the Python reference writes equal to a fresh run. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** `Path::number` gives 841 × x1 + 29 × x2 + x3 as a `u16`, and `Path::range` the first and last number of a place and every place under it: the place's own number, to that plus 840 for one slot, 28 for two and 0 for three. `z` and `shared_depth` are as they were. The Python reference has the same two functions and writes their vectors under `path_number` in `spikes/vectors/shared-depth.json`: the ticket's six paths and six more, the counts below, and a SHA-256 of all 18,278 numbers. The spike's note has them as section 4.1, with the test as T16.
 

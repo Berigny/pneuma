@@ -95,3 +95,19 @@
 (claims agent:reviewer
   :at "2026-12-23T12:27:35Z"
   (given snapshot-format-approved))
+
+(claims agent:engineer
+  :at "2026-12-23T23:36:24Z"
+  (given completed-snapshot-parts))
+
+(claims agent:reviewer
+  :at "2026-12-23T23:36:24Z"
+  (given completed-snapshot-format-decision))
+
+(claims agent:engineer
+  :at "2026-12-23T23:36:24Z"
+  (given completed-compact-body))
+
+(claims agent:engineer
+  :at "2026-12-23T23:36:24Z"
+  (given completed-sealed-pieces))

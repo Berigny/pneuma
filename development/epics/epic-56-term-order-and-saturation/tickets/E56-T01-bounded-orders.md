@@ -7,15 +7,28 @@ trace = "ticket-walk/0"
 subject = "task:bounded-orders"
 context = "epic-56"
 goal = "Third audit section 4.4, design section 8 and the decision of 2026-12-23 on the order of terms. Give E46-T03 two candidate orders with stated limits."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-56-01"
 says = "The Python reference gives two named candidate orders in whole numbers only: fewest records first among eligible terms, and a co-occurrence score over at most 128 terms and 16 terms of each record, compared by cross-multiplying. Each states its limit and what happens past it, ends its ties with the term id, maps no term to a prime, gives the same order under 20 shuffles of records and terms, and stays linear in the record count from 500 to 50,000 synthetic records."
 artifacts = [
-  { path = "tools/ref/record_tree.py" },
-  { path = "tools/ref/tests/test_record_tree.py" },
-  { path = "development/epics/epic-56-term-order-and-saturation/findings/01-bounded-orders.md" }
+  { path = "tools/ref/record_tree.py", sha256 = "34688c21d9ab4ba943e8705ee4f20f4e753ffa6f5e9f1bd40ba70867e18d731b" },
+  { path = "tools/ref/tests/test_record_tree.py", sha256 = "d75aec217f22b7a20a6ce649590a75b42de3745c4f10df7a4deba031c73dc564" },
+  { path = "development/epics/epic-56-term-order-and-saturation/findings/01-bounded-orders.md", sha256 = "b701c74e3bc473cc2ba3be03af639b3b6ede79a7f2e019797996755137f778d3" }
+]
+captured = [
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.OrdersTest.test_fewest_records_first", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.OrdersTest.test_scores_are_compared_by_cross_multiplying", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.OrdersTest.test_a_tie_ends_with_the_term_id", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.OrdersTest.test_a_term_has_a_position_and_no_other_number", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.LimitsTest.test_each_order_states_its_limits", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.LimitsTest.test_past_128_terms_the_fewest_records_are_left_out", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.LimitsTest.test_a_record_adds_at_most_120_pairs_whatever_its_length", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.ShuffleTest.test_twenty_shuffles_of_records_and_terms_give_the_same_order_and_tree", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.CostTest.test_the_steps_stay_within_a_bound_that_is_linear_in_the_records", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_record_tree.SourceTest.test_no_float_no_division_no_root", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" }
 ]
 ```
 
@@ -34,7 +47,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-56-01. The Python reference gives two named candidate orders in whole numbers only: fewest records first among eligible terms, and a co-occurrence score over at most 128 terms and 16 terms of each record, compared by cross-multiplying. Each states its limit and what happens past it, ends its ties with the term id, maps no term to a prime, gives the same order under 20 shuffles of records and terms, and stays linear in the record count from 500 to 50,000 synthetic records.
+- [x] RULE-56-01. The Python reference gives two named candidate orders in whole numbers only: fewest records first among eligible terms, and a co-occurrence score over at most 128 terms and 16 terms of each record, compared by cross-multiplying. Each states its limit and what happens past it, ends its ties with the term id, maps no term to a prime, gives the same order under 20 shuffles of records and terms, and stays linear in the record count from 500 to 50,000 synthetic records.
 
 ## Verification
 
@@ -46,6 +59,8 @@ python3 -I -m unittest discover -s tools/ref/tests -p 'test_record_tree.py' -v
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `vectors` job ran the reference package's tests, and the record cites ten of this ticket's by name: the two orders, their limits and ties, the 20 shuffles, the cost's bound and the scan for floats. What was run by hand, below, is as it was and supports nothing.
 
 **Built, not closed (2026-12-23).** It waits for a CI run that passed; no criterion is ticked and the record is not pinned. On branch `e56-term-order`:
 
