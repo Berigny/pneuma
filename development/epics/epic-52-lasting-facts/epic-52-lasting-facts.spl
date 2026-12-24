@@ -156,3 +156,19 @@
 (claims agent:engineer
   :at "2026-12-24T09:23:25Z"
   (given completed-derived-facts))
+
+(claims agent:engineer
+  :at "2026-12-24T11:52:46Z"
+  (given completed-valid-time))
+
+(claims agent:engineer
+  :at "2026-12-24T11:52:46Z"
+  (given completed-lasting-class))
+
+(claims agent:engineer
+  :at "2026-12-24T11:52:46Z"
+  (given completed-working-set))
+
+(claims agent:engineer
+  :at "2026-12-24T11:52:46Z"
+  (given completed-paraphrase-bridge))

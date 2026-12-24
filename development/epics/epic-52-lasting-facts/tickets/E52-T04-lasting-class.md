@@ -7,16 +7,17 @@ trace = "ticket-walk/0"
 subject = "task:lasting-class"
 context = "epic-52"
 goal = "Second audit section 5.1 and design section 5. Keep lasting facts from fading."
+commit = "812f98fdf2f49dde94ab5fd581f2e72828a435eb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-04"
 says = "A candidate policy marks facts as lasting by a closed list of predicates or by the person's act. A lasting fact at Established or above takes no fade ticks until it is superseded, withdrawn or erased, and the policy uses integers only."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md", section = "Facts that last" },
-  { path = "spikes/lasting-facts/src/lasting.rs" },
-  { path = "spikes/lasting-facts/tests/lasting.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/lasting-facts/README.md", section = "Facts that last", sha256 = "0f8dcc486dc616730bdfb1c8e0dc7a05fce3b5c7e207aedf7163987f30433591" },
+  { path = "spikes/lasting-facts/src/lasting.rs", sha256 = "0dbd35dc75c1b1b64f8b5cdefb67e82110aec3fb64e30e0611b869f5748d5bc4" },
+  { path = "spikes/lasting-facts/tests/lasting.rs", sha256 = "093dd60eb9ad855d5e3f9f5101353321aaef50e4a765d020264973ba349c2cfe" },
+  { path = ".github/workflows/ci.yml", sha256 = "caf6fe52e4ccf9c46c081b1437a82b4d0004c1810a2733baba4f5e569e215f8b" }
 ]
 checks = [
   { command = "hence query explain ready-lasting-class development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
@@ -28,6 +29,18 @@ checks = [
   { command = "cargo run -q --locked -p pneuma-scan -- primes", by = "local" },
   { command = "cargo run -q --locked -p pneuma-scan -- deletes", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
+]
+captured = [
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::the_list_is_closed_and_versioned", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::the_persons_copy_or_attach_marks_a_fact_as_lasting", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::a_lasting_fact_stated_once_takes_no_fade_tick_at_3_12_and_60_months", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::a_fact_below_established_ages_as_the_shipped_decay_ages_it", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::only_a_marked_fact_is_spared", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::a_superseded_lasting_fact_takes_fade_ticks_from_then_on", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::a_withdrawn_erased_or_tainted_lasting_fact_is_out", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::the_policy_counts_whole_numbers_only", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::the_same_log_gives_the_same_bytes", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::lasting::ageing_a_fact_changes_no_stored_byte", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" }
 ]
 ```
 
@@ -44,7 +57,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-04. A candidate policy marks facts as lasting by a closed list of predicates or by the person's act. A lasting fact at Established or above takes no fade ticks until it is superseded, withdrawn or erased, and the policy uses integers only.
+- [x] RULE-52-04. A candidate policy marks facts as lasting by a closed list of predicates or by the person's act. A lasting fact at Established or above takes no fade ticks until it is superseded, withdrawn or erased, and the policy uses integers only.
 
 ## Verification
 
@@ -58,6 +71,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `812f98f`**, the head of the branch that combined the four prototypes, which main took unchanged by merge commit `51740d2` in pull request 82. CI run [51570126279](https://github.com/Berigny/pneuma/actions/runs/51570126279), pull request 82's run at `812f98f`, passed in every job that ran: on its first attempt every job passed but the macOS one, which was cancelled before any step for want of a runner, and its second attempt reran that job alone and it passed. The nightly timings job was skipped. The record cites ten of the `vectors` job's 15 lasting-fact tests from its test report, each with result `ok`: the closed, versioned list, the person's copy or attach as a mark, a fact stated once at 3, 12 and 60 months, a fact below Established, an unmarked fact, a superseded fact, a withdrawn, erased or tainted fact, whole numbers only, the same bytes from the same log, and no stored byte changed.
+
+Not verified. The cited run is the pull request's: main's own run at `51740d2` passed every job but the macOS one, which was cancelled again with no steps, so it is not cited. The effect on the Epic 47 measures is [E52-T07](E52-T07-prototype-rerun.md)'s. Every reading below still needs the owner's eye, and what was run by hand, below, supports nothing.
 
 **Built (2026-12-24), not yet closed.** The policy is `spikes/lasting-facts/src/lasting.rs`, its tests are `spikes/lasting-facts/tests/lasting.rs`, and the [README](../../../../spikes/lasting-facts/README.md#facts-that-last) gives the behaviour, every refusal code, the readings taken and what the product would need. Nothing under `crates/` changed, no record format changed, and no file outside this ticket's three and the ticket itself. No CI run has checked this work, and no CI step runs `--test lasting` yet, so the record is unpinned and the criterion is not ticked.
 

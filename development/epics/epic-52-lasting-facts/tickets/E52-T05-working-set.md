@@ -7,16 +7,17 @@ trace = "ticket-walk/0"
 subject = "task:working-set"
 context = "epic-52"
 goal = "Second audit section 5.2 and design section 7. Assemble brief within a token budget."
+commit = "812f98fdf2f49dde94ab5fd581f2e72828a435eb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-05"
 says = "Given a budget, a candidate assembler fills open conflicts, lasting facts, current project facts and query hits in a fixed order with integer shares, never exceeds the budget, leaves out tainted records and gives the same bytes for the same inputs."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md", section = "A working set" },
-  { path = "spikes/lasting-facts/src/brief.rs" },
-  { path = "spikes/lasting-facts/tests/brief.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/lasting-facts/README.md", section = "A working set", sha256 = "25aa00315ab5e75edb9508245d5c1349bee740f8c8b5c4b94efb608b60c1ee4a" },
+  { path = "spikes/lasting-facts/src/brief.rs", sha256 = "edc98c3620c76792bf07f0f368973f940bb8b4533830c4dbaf128cd4455ecd82" },
+  { path = "spikes/lasting-facts/tests/brief.rs", sha256 = "750f15f4763525b5d4583931ad09bc476824a780f9eaabbe6f7eaba5bb6bb0fb" },
+  { path = ".github/workflows/ci.yml", sha256 = "caf6fe52e4ccf9c46c081b1437a82b4d0004c1810a2733baba4f5e569e215f8b" }
 ]
 checks = [
   { command = "hence query explain ready-working-set development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
@@ -27,6 +28,17 @@ checks = [
   { command = "cargo run -q --locked -p pneuma-scan -- primes", by = "local" },
   { command = "cargo run -q --locked -p pneuma-scan -- deletes", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
+]
+captured = [
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::the_classes_fill_in_a_fixed_order_and_every_item_names_what_it_rests_on", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::each_class_has_a_whole_share_and_the_shares_never_sum_above_the_budget", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::the_set_never_exceeds_the_budget_and_cuts_no_item", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::a_conflict_is_shown_whole_by_its_own_class_alone", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::a_tainted_record_is_left_out_of_every_class_and_named", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::a_withdrawn_or_erased_record_supports_nothing", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::the_estimate_is_fixed_and_whole", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::the_same_inputs_give_the_same_bytes", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::brief::assembling_changes_no_stored_byte", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" }
 ]
 ```
 
@@ -43,7 +55,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-05. Given a budget, a candidate assembler fills open conflicts, lasting facts, current project facts and query hits in a fixed order with integer shares, never exceeds the budget, leaves out tainted records and gives the same bytes for the same inputs.
+- [x] RULE-52-05. Given a budget, a candidate assembler fills open conflicts, lasting facts, current project facts and query hits in a fixed order with integer shares, never exceeds the budget, leaves out tainted records and gives the same bytes for the same inputs.
 
 ## Verification
 
@@ -57,6 +69,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `812f98f`**, the head of the branch that combined the four prototypes, which main took unchanged by merge commit `51740d2` in pull request 82. CI run [51570126279](https://github.com/Berigny/pneuma/actions/runs/51570126279), pull request 82's run at `812f98f`, passed in every job that ran: on its first attempt every job passed but the macOS one, which was cancelled before any step for want of a runner, and its second attempt reran that job alone and it passed. The nightly timings job was skipped. The record cites nine of the `vectors` job's 23 working-set tests from its test report, each with result `ok`: the fixed order of the classes, whole shares that never sum above the budget, a set never over its budget with no item cut, a conflict shown whole, a tainted record left out of every class, a withdrawn or erased record, the fixed whole-number estimate, the same bytes from the same inputs, and no stored byte changed.
+
+Not verified. The cited run is the pull request's: main's own run at `51740d2` passed every job but the macOS one, which was cancelled again with no steps, so it is not cited. The effect on the Epic 47 measures is [E52-T07](E52-T07-prototype-rerun.md)'s. Every reading below still needs the owner's eye, and what was run by hand, below, supports nothing.
 
 **Built (2026-12-24), not yet closed.** The assembler is `spikes/lasting-facts/src/brief.rs`, and the [README](../../../../spikes/lasting-facts/README.md#a-working-set) gives its rules, every reason an item is left out, the text form, the readings taken and what the product would need. Nothing under `crates/` changed, no record format changed, and the spike writes no record. No CI run has checked this work, so the record is unpinned and the criterion is not ticked. No CI step runs `--test brief` yet: that step and the README's table row are added when the four prototypes of this batch are combined.
 
