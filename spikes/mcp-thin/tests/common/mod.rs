@@ -4,6 +4,7 @@
 
 #![allow(dead_code)]
 
+use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
@@ -12,6 +13,14 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use pneuma_capture::{Act, ActKind, Capturer, Client, HookEvent, SessionRef, Settings};
+use pneuma_mcp_thin::args::{default_keys, Paths};
+use pneuma_mcp_thin::held::{open_vault, CLIENT, SCOPE};
+use pneuma_profile::{
+    deterministic_at, Actor, Content, Data, FactLog, Kind, Record, RecordId, Subject, SubjectType,
+};
+use pneuma_store::{Clock, SqliteLog, SystemClock};
+use pneuma_vault::{OsEntropy, Vault, Written};
 use serde_json::{json, Value};
 
 /// The protocol revisions from 2024-11-05 to 2026-07-28 that rmcp 3.12.1
@@ -154,6 +163,170 @@ impl Transcript {
             v["prompt_id"] = json!(p);
         }
         v
+    }
+}
+
+/// A fresh project with hook capture switched on for the desktop client.
+pub fn project_vault(vault: &Path) -> Vault<SqliteLog> {
+    let paths = Paths {
+        vault: vault.to_path_buf(),
+        keys: default_keys(vault).expect("keys beside the vault"),
+    };
+    let mut v = open_vault(&paths).expect("the vault opens");
+    let setting = Record {
+        kind: Kind::Setting,
+        subject: Subject {
+            kind: SubjectType::Scope,
+            key: SCOPE.to_string(),
+        },
+        actor: Actor::Service,
+        at: deterministic_at(SystemClock.now(), &[]),
+        prev: Vec::new(),
+        content: Content::Inline(Data::map([
+            ("client", Data::text(CLIENT.name())),
+            ("applies-to", Data::text("project")),
+            ("capture", Data::text("on")),
+            ("session", Data::set([])),
+        ])),
+        data: Data::map(Vec::<(String, Data)>::new()),
+    };
+    v.append_events(&[setting]).expect("the setting");
+    v
+}
+
+/// Find the turn among the prompt, witness and other records in its batch.
+pub fn turn_id(c: &Capturer<'_, SqliteLog>, written: &Written) -> RecordId {
+    written
+        .receipts()
+        .iter()
+        .filter_map(|r| RecordId::parse(&r.reference))
+        .find(|id| {
+            c.vault()
+                .facts()
+                .by_id(id)
+                .is_some_and(|i| i.record.kind == Kind::Turn)
+        })
+        .expect("a turn")
+}
+
+/// The person's id for the acts the viewer would send: a made-up one.
+const PERSON: &str = "human:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e";
+
+/// The person's withdrawal or restore of a record, as the viewer would
+/// send it: through a capturer with the person's id set, into the vault
+/// while no server holds it. Returns the kinds of the records it wrote.
+pub fn person_act(
+    vault: &Path,
+    client: Client,
+    event: &str,
+    act: ActKind,
+    record: &RecordId,
+) -> Vec<Kind> {
+    let paths = Paths {
+        vault: vault.to_path_buf(),
+        keys: default_keys(vault).expect("keys beside the vault"),
+    };
+    let mut v = open_vault(&paths).expect("the vault opens");
+    let shipped = pneuma_decide::shipped().expect("the shipped sets");
+    let mut c = Capturer::new(
+        &mut v,
+        shipped,
+        SCOPE,
+        Box::new(OsEntropy),
+        Box::new(SystemClock),
+    )
+    .expect("a capturer")
+    .with_settings(Settings {
+        idle_ms: None,
+        person: Some(PERSON.to_string()),
+    })
+    .expect("the person's id");
+    let written = c
+        .on_event(HookEvent::ActTaken(Act {
+            session: SessionRef {
+                client,
+                id: b"viewer".to_vec(),
+            },
+            event: event.as_bytes().to_vec(),
+            act,
+            record: record.clone(),
+            with: Vec::new(),
+        }))
+        .expect("the person's act");
+    assert!(matches!(written, Written::New(_)), "{written:?}");
+    written
+        .receipts()
+        .iter()
+        .filter_map(|r| RecordId::parse(&r.reference))
+        .map(|id| c.vault().facts().by_id(&id).expect("written").record.kind)
+        .collect()
+}
+
+/// One scripted chat in a client's own form.
+pub struct Chat {
+    dir: PathBuf,
+    vault: PathBuf,
+    codex: bool,
+    session: String,
+}
+
+impl Chat {
+    pub fn new(dir: &Path, vault: &Path, client: &str, session: &str) -> Chat {
+        Chat {
+            dir: dir.to_path_buf(),
+            vault: vault.to_path_buf(),
+            codex: client == "codex-cli",
+            session: session.into(),
+        }
+    }
+
+    fn hook(&self, mut input: Value, turn: &str) {
+        input["session_id"] = json!(self.session);
+        input[if self.codex { "turn_id" } else { "prompt_id" }] = json!(turn);
+        let vault = self.vault.to_str().expect("a path");
+        let codex = ["--client", "codex-cli", "--vault", vault];
+        let args = if self.codex { &codex[..] } else { &codex[2..] };
+        let (status, stdout, stderr) = hook_with(args, input.to_string().as_bytes());
+        assert_eq!(status.code(), Some(0), "{stderr}");
+        assert!(stdout.is_empty(), "{stdout}");
+    }
+
+    pub fn prompt(&self, turn: &str, text: &str) {
+        self.hook(
+            json!({"hook_event_name": "UserPromptSubmit", "prompt": text}),
+            turn,
+        );
+    }
+
+    pub fn reply(&self, turn: &str, text: &str) {
+        let dir = self.dir.join(format!("{}-{turn}", self.session));
+        fs::create_dir_all(&dir).expect("a folder");
+        let path = if self.codex {
+            let rows = [
+                json!({"type": "session_meta", "payload": {"id": self.session}}),
+                json!({"type": "turn_context", "payload": {"turn_id": turn}}),
+                json!({"type": "response_item", "payload": {"type": "message",
+                    "role": "assistant", "phase": "final_answer",
+                    "content": [{"type": "output_text", "text": text}]}}),
+            ];
+            let path = dir.join("rollout.jsonl");
+            fs::write(&path, rows.map(|r| format!("{r}\n")).concat()).expect("a transcript");
+            path
+        } else {
+            let t = Transcript::new(&dir);
+            t.prompt(turn, "synthetic");
+            t.reply(&format!("msg-{turn}"), text);
+            t.path
+        };
+        self.hook(
+            json!({"hook_event_name": "Stop", "stop_hook_active": false,
+                "last_assistant_message": text, "transcript_path": path}),
+            turn,
+        );
+    }
+
+    pub fn end(&self) {
+        self.hook(json!({"hook_event_name": "SessionEnd"}), "");
     }
 }
 

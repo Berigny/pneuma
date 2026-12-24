@@ -6,6 +6,8 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Priority work
 
+For the [audit follow-up](epics/epic-58-memory-checks/README.md), assign one engineer each to capture, taint, fact support and audit cases. The reviewer checks all four reports before handoff. Use E44's plan for the earlier case table. Live host observations belong to the later scripted trial.
+
 From the [second audit](roadmap.md#0-priority-work-from-the-second-audit), planned on 2026-12-21:
 
 1. Take [E48-T01](epics/epic-48-compact-index/tickets/E48-T01-record-handles.md) for index memory, which E09-T03 now waits for, and [E47-T01](epics/epic-47-assistant-eval/tickets/E47-T01-synthetic-person.md) for the eval, on separate branches.

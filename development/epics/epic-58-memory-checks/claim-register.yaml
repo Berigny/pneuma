@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-58-01
+    epic: PNEUMA-EPIC-58
+    kind: default
+    text: "Each finding can be replayed from a named test at a pinned revision, including its failure cases and exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A repeated delivery adds an extra turn, a deliberate repeat is lost, or a handoff treats missing provenance, an unsupported fact or an unchecked case as confirmed."
+        mitigating_ticket: E58-T99
+    spl_overturn_rule: d-memory-check-failed
+    tickets: [E58-T01, E58-T02, E58-T03, E58-T04, E58-T99]

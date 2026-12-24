@@ -28,6 +28,7 @@ Planned on 2026-12-23. See the roadmap's [section 0b](../roadmap.md#0b-work-from
 | [55 · Place paths in order and a finer near](epic-55-place-paths/README.md) | E55-T01 to T03 now. The prototypes need the owner's decision and E15. | Every pair of a place and a path agrees with the slot-by-slot answer, and the finer order is compared on and off for the owner. |
 | [56 · A stable order of terms and finer saturation counts](epic-56-term-order-and-saturation/README.md) | Now, as reference code. Hands to E46-T03 and E30-T06. | Two bounded candidate orders, a window rule that moves no branch and level counts, each rerunnable. |
 | [57 · Patterns from a comparable tool](epic-57-borrowed-patterns/README.md) | The owner's decision. | A recorded decision on each pattern, with figures from each approved spike and nothing copied. |
+| [58 · Memory checks across capture, recall and evidence](epic-58-memory-checks/README.md) | Four independent synthetic checks. | Reproducible client, provenance, fact and conflict cases with explicit exclusions. |
 
 ## Restore scale and check evidence
 

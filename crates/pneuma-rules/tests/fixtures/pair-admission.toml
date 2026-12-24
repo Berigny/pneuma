@@ -1,0 +1,19 @@
+# E57 finding 04, section 5.3. A single pair key covers both claims.
+id = "pneuma-rules-pair-admission/0"
+engine = "pneuma-reason/0"
+enums = { item = ["first", "second", "third"] }
+limits = { max_facts = 10, max_candidates = 20, max_held = 20 }
+predicate = [
+  { name = "requested", args = ["enum:item"], origin = "checked" },
+  { name = "trusted", args = ["enum:item"], origin = "derived" },
+  { name = "rival", args = ["enum:item"], origin = "derived" },
+  { name = "admitted", args = ["enum:item"], origin = "derived", counted = true },
+]
+rule = [
+  { id = "winner", kind = "default", head = ["trusted", "first"], body = [] },
+  { id = "tied", kind = "default", head = ["trusted", "second"], body = [] },
+  { id = "other", kind = "default", head = ["rival", "third"], body = [] },
+  { id = "admit", kind = "default", head = ["admitted", "?x"], body = [["requested", "?x"], ["trusted", "?x"]] },
+]
+conflict = [{ id = "pair", a = "rival", b = "trusted", key_a = [], key_b = [], may_be_undecided = true }]
+outranks = [{ higher = "winner", lower = "other" }]

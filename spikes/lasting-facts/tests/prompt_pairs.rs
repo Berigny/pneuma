@@ -7,6 +7,9 @@
 // allow-unwrap-in-tests covers only #[test] functions.
 #![allow(clippy::unwrap_used)]
 
+#[path = "prompt_pairs/fact_support.rs"]
+mod fact_support;
+
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::path::Path;

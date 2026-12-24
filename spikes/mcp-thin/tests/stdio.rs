@@ -8,19 +8,14 @@ use std::fs;
 use std::path::Path;
 
 use common::{
-    hook, hook_with, is_protocol_line, run, scratch, spool, waiting, Server, ToolResult,
-    Transcript, REVISIONS,
+    hook, hook_with, is_protocol_line, person_act, project_vault, run, scratch, spool, turn_id,
+    waiting, Server, ToolResult, Transcript, REVISIONS,
 };
-use pneuma_capture::{
-    Act, ActKind, Capturer, HookEvent, Label, Origin, Prior, SessionRef, Settings, Turn,
-};
-use pneuma_mcp_thin::args::{default_keys, Paths};
-use pneuma_mcp_thin::held::{open_vault, CLIENT, SCOPE};
-use pneuma_profile::{
-    deterministic_at, Actor, Content, Data, FactLog, Kind, Record, RecordId, Subject, SubjectType,
-};
-use pneuma_store::{Clock, SystemClock};
-use pneuma_vault::{OsEntropy, Written};
+use pneuma_capture::{ActKind, Capturer, HookEvent, Label, Origin, Prior, SessionRef, Turn};
+use pneuma_mcp_thin::held::{CLIENT, SCOPE};
+use pneuma_profile::{Kind, RecordId};
+use pneuma_store::SystemClock;
+use pneuma_vault::OsEntropy;
 use serde_json::{json, Value};
 
 use crate::common::assert_decimal_codes;
@@ -134,30 +129,8 @@ fn witnessed_turn(vault: &Path) -> RecordId {
 }
 
 fn witnessed_fixture(vault: &Path, flagged: bool) -> RecordId {
-    let paths = Paths {
-        vault: vault.to_path_buf(),
-        keys: default_keys(vault).expect("keys beside the vault"),
-    };
-    let mut v = open_vault(&paths).expect("the vault opens");
+    let mut v = project_vault(vault);
     let shipped = pneuma_decide::shipped().expect("the shipped sets");
-    let setting = Record {
-        kind: Kind::Setting,
-        subject: Subject {
-            kind: SubjectType::Scope,
-            key: SCOPE.to_string(),
-        },
-        actor: Actor::Service,
-        at: deterministic_at(SystemClock.now(), &[]),
-        prev: Vec::new(),
-        content: Content::Inline(Data::map([
-            ("client", Data::text(CLIENT.name())),
-            ("applies-to", Data::text("project")),
-            ("capture", Data::text("on")),
-            ("session", Data::set([])),
-        ])),
-        data: Data::map(Vec::<(String, Data)>::new()),
-    };
-    v.append_events(&[setting]).expect("the setting");
     let mut c = Capturer::new(
         &mut v,
         shipped,
@@ -190,17 +163,7 @@ fn witnessed_fixture(vault: &Path, flagged: bool) -> RecordId {
     let written = c
         .on_event(HookEvent::SessionEnded(session.clone()))
         .expect("the end");
-    let id = written
-        .receipts()
-        .iter()
-        .filter_map(|r| RecordId::parse(&r.reference))
-        .find(|id| {
-            c.vault()
-                .facts()
-                .by_id(id)
-                .is_some_and(|i| i.record.kind == Kind::Turn)
-        })
-        .expect("a turn");
+    let id = turn_id(&c, &written);
     let grade = c.view(&id).expect("graded").graded.grade.name();
     assert_ne!(grade, "collapsed");
     if flagged {
@@ -251,53 +214,6 @@ fn a_witnessed_turn_is_a_hit_with_its_codes_as_decimal_strings_in_each_revision(
         passes(&s.call("verify", json!({})));
         assert!(s.finish().status.success());
     }
-}
-
-/// The person's id for the acts the viewer would send: a made-up one.
-const PERSON: &str = "human:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e";
-
-/// The person's withdrawal or restore of a record, as the viewer would
-/// send it: through a capturer with the person's id set, into the vault
-/// while no server holds it. Returns the kinds of the records it wrote.
-fn person_act(vault: &Path, event: &str, act: ActKind, record: &RecordId) -> Vec<Kind> {
-    let paths = Paths {
-        vault: vault.to_path_buf(),
-        keys: default_keys(vault).expect("keys beside the vault"),
-    };
-    let mut v = open_vault(&paths).expect("the vault opens");
-    let shipped = pneuma_decide::shipped().expect("the shipped sets");
-    let mut c = Capturer::new(
-        &mut v,
-        shipped,
-        SCOPE,
-        Box::new(OsEntropy),
-        Box::new(SystemClock),
-    )
-    .expect("a capturer")
-    .with_settings(Settings {
-        idle_ms: None,
-        person: Some(PERSON.to_string()),
-    })
-    .expect("the person's id");
-    let written = c
-        .on_event(HookEvent::ActTaken(Act {
-            session: SessionRef {
-                client: CLIENT,
-                id: b"viewer".to_vec(),
-            },
-            event: event.as_bytes().to_vec(),
-            act,
-            record: record.clone(),
-            with: Vec::new(),
-        }))
-        .expect("the person's act");
-    assert!(matches!(written, Written::New(_)), "{written:?}");
-    written
-        .receipts()
-        .iter()
-        .filter_map(|r| RecordId::parse(&r.reference))
-        .map(|id| c.vault().facts().by_id(&id).expect("written").record.kind)
-        .collect()
 }
 
 /// Every file under a folder, by its path, with its bytes.
@@ -363,7 +279,7 @@ fn a_withdrawn_record_is_skipped_by_recall_and_get_until_the_person_restores_it(
     let blobs = files(&vault.join("blobs"));
     assert!(!blobs.is_empty());
     assert_eq!(
-        person_act(&vault, "w1", ActKind::Withdraw, &id),
+        person_act(&vault, CLIENT, "w1", ActKind::Withdraw, &id),
         [Kind::Act]
     );
     assert_eq!(
@@ -404,7 +320,10 @@ fn a_withdrawn_record_is_skipped_by_recall_and_get_until_the_person_restores_it(
     assert_eq!(after.body["report"]["as_of"], head);
     assert!(s.finish().status.success());
 
-    assert_eq!(person_act(&vault, "r1", ActKind::Restore, &id), [Kind::Act]);
+    assert_eq!(
+        person_act(&vault, CLIENT, "r1", ActKind::Restore, &id),
+        [Kind::Act]
+    );
     assert_eq!(files(&vault.join("blobs")), blobs);
     assert_eq!(served(&vault, &id), hit);
 }
@@ -1035,7 +954,7 @@ fn handover_rechecks_scope_head_and_withdrawal_without_writing_or_quoting() {
         ["handover-changed"]
     );
     assert!(s.finish().status.success());
-    person_act(&vault, "withdraw-handover", ActKind::Withdraw, &id);
+    person_act(&vault, CLIENT, "withdraw-handover", ActKind::Withdraw, &id);
     let mut s = start();
     assert_eq!(s.call("handover", args).why_not(), ["withdrawn"]);
     assert!(s.finish().status.success());

@@ -456,6 +456,7 @@ mod tests {
         Entry::Prompt {
             session: "s".into(),
             prompt_id: None,
+            by_turn: false,
             text: "synthetic".into(),
         }
     }
@@ -533,6 +534,27 @@ mod tests {
         let forged = next.with(other.device.clone());
         let bytes = forged.to_bytes(&second).expect("signed");
         assert!(Roster::read(&bytes, 2, &first.name, &second).is_none());
+    }
+
+    #[test]
+    fn signed_entries_keep_the_turn_delivery_key() {
+        let writer = Me::draw().expect("writer");
+        let roster = Roster::first(&writer).expect("a roster");
+        let stop = Entry::Stop {
+            session: "synthetic".into(),
+            prompt_id: Some("t1".into()),
+            by_turn: true,
+            message: Some("synthetic answer".into()),
+            transcript: Err("transcript-behind".into()),
+        };
+        let client = Client::CodexCli;
+        let sealed = roster
+            .seal_entry(&writer, client, NAME, &stop)
+            .expect("sealed");
+        assert_eq!(
+            roster.open_entry(&writer.name, NAME, &sealed),
+            Some((client, stop))
+        );
     }
 
     #[test]

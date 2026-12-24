@@ -54,6 +54,10 @@ A third audit, received on 2026-12-23, reviews how the design's prime and path a
 | 5, code sketches and vectors | A guide only. Each ticket writes the Python reference first and its own vectors. The path and step vectors were recomputed and are adopted. The fingerprint's vector cannot be reproduced: its word sets are not given. |
 | 6, phases | The order above. Its first phase assumed a category index that does not exist yet, so E54-T01 measures first. |
 
+## 0c. Audit follow-up
+
+[Epic 58](epics/epic-58-memory-checks/README.md) tests retries and intentional repeats, follows taint to the client, checks time and support for a cited fact, and reconciles the third report's examples alongside a named pair conflict. Run the first report's [E44-T06](epics/epic-44-replay-and-admission/tickets/E44-T06-vector-crosswalk.md) after its grade comparison. Receivers review the exclusions before applying any result to client trials or lasting facts.
+
 ## 1. Establish rigour
 
 | Order | Work and dependencies | Evidence required to move on |

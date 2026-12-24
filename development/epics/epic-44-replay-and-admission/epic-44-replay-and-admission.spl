@@ -133,3 +133,7 @@
 (claims agent:engineer
   :at "2026-12-21T09:39:53Z"
   (given completed-fold-equivalence))
+
+(claims agent:engineer
+  :at "2026-12-24T01:16:32Z"
+  (given completed-counting-replay))
