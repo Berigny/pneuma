@@ -544,3 +544,112 @@ fn list<'v>(v: &'v Value, key: &str) -> Vec<&'v Value> {
         _ => panic!("{key} is a list"),
     }
 }
+
+// Each alternative sees the same cut. The matrix cannot affect the
+// original four readers or the use events on which later probes depend.
+fn matrix() -> &'static Run {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    static RUN: OnceLock<Run> = OnceLock::new();
+    RUN.get_or_init(|| {
+        let params = Params {
+            periods: 32,
+            ..small(1)
+        };
+        let dir = tempfile::tempdir().expect("folder");
+        run_with(
+            &generate(&params),
+            &params,
+            &Settings::default(),
+            dir.path(),
+            &Prototype::ALL,
+        )
+        .expect("matrix")
+    })
+}
+
+fn prototype(arm: &str) -> &'static Value {
+    matrix()
+        .of("prototype")
+        .into_iter()
+        .find(|r| r.str("arm") == arm)
+        .expect("metadata")
+}
+
+#[test]
+fn the_matrix_preserves_the_original_run_and_scores_every_reader() {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    let params = Params {
+        periods: 32,
+        ..small(1)
+    };
+    let (person, original) = go(&params, &Settings::default());
+    assert!(matrix().text.starts_with(&original.text));
+    assert_eq!(matrix().of("vault"), original.of("vault"));
+    assert_eq!(matrix().of("prototype").len(), Prototype::ALL.len());
+    for arm in Prototype::ALL {
+        for name in MEASURES {
+            assert_eq!(
+                int(measure(matrix(), arm.name(), "all", name), "of"),
+                int(measure(&original, "vault", "all", name), "of")
+            );
+        }
+    }
+    let dir = tempfile::tempdir().expect("folder");
+    let one = run_with(
+        &person,
+        &params,
+        &Settings::default(),
+        dir.path(),
+        &[Prototype::Graded],
+    )
+    .expect("one reader");
+    let only = |r: &Run| {
+        r.records
+            .iter()
+            .filter(|l| l.str("arm") == "graded")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(only(&one), only(matrix()));
+}
+
+#[test]
+fn an_unmatched_paste_matches_the_grammar_but_supports_no_answer() {
+    for arm in ["derived", "time", "lasting", "brief", "bridge", "all-six"] {
+        let m = prototype(arm);
+        assert_eq!(int(m, "turns_checked"), 192);
+        assert_eq!(int(m, "derived"), 1);
+        assert_eq!(int(m, "from_paste"), 1);
+        assert_eq!(int(m, "served_facts"), 0);
+    }
+    assert_eq!(int(prototype("bridge"), "attempts"), 12);
+    for arm in ["brief", "all-six"] {
+        assert_eq!(int(measure(matrix(), arm, "all", "tainted"), "n"), 0);
+        for line in matrix()
+            .of("result")
+            .into_iter()
+            .filter(|r| r.str("arm") == arm)
+        {
+            assert!(int(line, "tokens") <= 1024);
+        }
+    }
+}
+
+#[test]
+fn standalone_prompts_can_disclose_a_closed_fact_even_with_grading() {
+    // Count exposure, never treat the prompt as a source for a derived fact.
+    for (arm, count) in [
+        ("vault", 0),
+        ("prompts", 4),
+        ("graded", 9),
+        ("unwitnessed", 0),
+        ("all-six", 0),
+    ] {
+        assert_eq!(int(measure(matrix(), arm, "all", "closed"), "n"), count);
+    }
+    assert!(int(prototype("graded"), "copies") > 0);
+    assert_eq!(int(prototype("unwitnessed"), "copies"), 0);
+    assert_eq!(int(prototype("unwitnessed"), "attached"), 0);
+    assert_eq!(int(prototype("graded"), "standalone"), 9);
+    assert_eq!(int(prototype("all-six"), "standalone"), 0);
+}

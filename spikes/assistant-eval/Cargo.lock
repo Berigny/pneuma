@@ -338,10 +338,12 @@ version = "0.1.0"
 dependencies = [
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-lasting-facts",
  "pneuma-log",
  "pneuma-match",
  "pneuma-profile",
  "pneuma-recall",
+ "pneuma-rules",
  "pneuma-similar",
  "pneuma-state",
  "pneuma-store",
@@ -399,6 +401,21 @@ name = "pneuma-grade"
 version = "0.1.0"
 dependencies = [
  "thiserror",
+]
+
+[[package]]
+name = "pneuma-lasting-facts"
+version = "0.1.0"
+dependencies = [
+ "pneuma-decide",
+ "pneuma-grade",
+ "pneuma-match",
+ "pneuma-profile",
+ "pneuma-recall",
+ "pneuma-rules",
+ "pneuma-similar",
+ "pneuma-state",
+ "pneuma-vault",
 ]
 
 [[package]]
