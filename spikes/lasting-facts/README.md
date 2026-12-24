@@ -309,4 +309,71 @@ The effect on the Epic 47 measures is not measured here. That is E52-T07's work.
 
 ## The paraphrase bridge
 
-[E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md). Not written yet.
+[E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md). Exact recall finds a record by its words, so a question asked in other words finds nothing. In [E47-T03's first run](../../development/epics/epic-47-assistant-eval/findings/01-first-run.md) that was 27 of 695 misses. The bridge lets similarity propose derived facts for such a question. It returns a fact only after the checks below confirm it.
+
+`bridge_recall` runs the shipped recall first and keeps its answer as it is. When that answer has a hit, the bridge does nothing: the model is not asked and no fact is read. When it has none:
+
+1. **`propose`** reads, by the list's wordings, every statement of the records the query searches. It asks the similarity model how near the question's words lie to each statement, and lists the facts at or above a floor, nearest first, at most 20.
+2. **`confirm`** puts those proposals to the check in that order, until 5 have passed or 20 have been put.
+
+Each proposal is checked in this order. The first check stops it. The next three each give every reason that holds:
+
+| Check | Refused as |
+|---|---|
+| No cited record lies outside the caller's read scope. Nothing of such a record is read, so this reason comes alone | `out-of-scope` |
+| `check` of [derived facts](#derived-facts) accepts it as a model's proposal: its spans, its wording, and each source's standing | That check's codes, such as `tainted`, `withdrawn`, `erased`, `unverified`, `hash-differs` and `not-stated` |
+| Each cited record was written by the caller's period, and the query's place, includes and cites filters match it | `written-later`, `filtered` |
+| Recall would serve each cited record at its grade and age | Recall's own names: `collapsed`, `rolled-off`, `expired`, `faded`, `unmatched-paste` |
+| The caller's `Current` says the value is the one that holds now. It is asked last, and only of a fact that passed the rest | `not-current`, with the caller's code |
+
+`confirm` takes proposals from anywhere, so a proposal a model wrote, or one made before a record was erased, goes through the same checks.
+
+### What a score does
+
+A score is a whole number of hundredths from the similarity model. It does two things:
+
+- A proposal under the floor is not put to the check. A score of 0 is never a proposal, whatever the floor.
+- Proposals are put to the check in order of score, highest first, then by the fact's id. So when more than 5 would pass, the score decides which 5 are checked.
+
+It does nothing else. No check reads it. It does not change a grade: every returned fact is at most Thin, whatever its score. It does not order the facts returned, which come in order of their ids. It does not rescue a refused fact: a proposal at 100 over a tainted record is refused while a clean one at 50 beside it is returned, and proposals at 100 that their records do not state are refused while a true one at 1 is returned. It adds no hit and clears no abstain reason.
+
+What is confirmed is the fact: its record says it, the record stands, and its value is current. That the fact answers the question is similarity's word alone and is not evidence. Each returned fact carries that label.
+
+### The answer
+
+`Bridged` holds two things apart:
+
+- **`recalled`**: the shipped recall's own answer, unchanged, with its hits, its abstain reason and its `why_not`.
+- **`bridge`**: none when the shipped recall has a hit. Otherwise the facts confirmed, the proposals refused with every reason, how many facts were read and put, the model's version, the floor and limit in use, and the model's notice when it could not run.
+
+The answer still abstains when the bridge returns facts, as [design section 7](../../docs/design.md#7-recall) has it for similar records: no record matched, and the facts are not hits. When every proposal is refused, the answer is the shipped abstention with no fact, and the refusals are there as reasons. A refusal holds the records the proposal cited, its score and its codes, and no word of the fact.
+
+### The test model
+
+The bridge uses the integer test model of [E09-T01](../../development/epics/epic-09-scale-and-gate-c/tickets/E09-T01-similar-test-model.md) as it is, through the `SimilarityModel` trait. No model is chosen here.
+
+The test model knows nothing of meaning. It counts a text's words in 64 buckets by SHA-256, so two texts with no word in common are alike to it only where their words happen to fall in the same buckets. The test's question, "where has she settled", and its statement, "Larch lives in Weir.", share no word and score 100 because the names were picked so that the buckets agree.
+
+So the tests show the mechanism: a question exact recall has no term for reaches a fact through similarity, and every gate holds whatever the score. They show nothing about how often a real model would find a true paraphrase, or how many wrong facts it would propose. That is [E52-T07](../../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md)'s to measure once a model is chosen ([Epic 21](../../development/epics/epic-21-model-and-quote-limits/README.md)).
+
+### Readings taken for the bridge
+
+1. **"Finds nothing" means no hit.** The bridge runs whenever the shipped answer has no hit, whatever its abstain reason.
+2. **The answer still abstains.** A returned fact is not a hit, so the shipped abstain reason stays beside it. A caller that treats an abstention as "nothing to show" must read the bridge's list as well.
+3. **The paraphrase is in the question, not in the record.** Similarity chooses among facts that plain code already reads by the list's wordings. A record that states a fact in words the list has no wording for is not reached. The owner may want similarity to read free sentences too; that would make the fact itself inferred, which [reading 1 of derived facts](#readings-taken-for-facts) refuses.
+4. **Similarity reads the cited statement only**, not the rest of the reply and not the prompt.
+5. **Tainted and withdrawn records are read for proposals and refused at the check.** The similarity index is built before anything is judged, as a real one would be, so a proposal over such a record is made and then refused with its reason. An erased record has no text, so nothing is proposed from it.
+6. **A refused proposal takes no place among the 5.** The check goes on down the list until 5 pass, as recall's own check of hits does, and stops at 20 put. Otherwise tainted text near the question could crowd out a clean fact.
+7. **A fact goes with its source in recall.** A fact whose record recall would skip for its grade or age is refused, so the bridge serves nothing recall would not. The source's own grade and age are read, not the fact's Thin.
+8. **Plain code reads those states.** The shipped recall set is not run over a proposal's sources. Its `matches` fact says the query's terms match the record, which is not so here, and writing it would put similarity's choice into a rule. The bridge reads the same states the set's builder reads, with `pneuma-decide`'s `skip_states` under the shipped windows.
+9. **Whether a value is current is given by the caller.** The bridge has no answer of its own and no default: [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md) decides it, and E52-T07 wires it in as `Current`. The tests use a stand-in.
+10. **The floor has no default.** The design leaves it open, so the caller gives one.
+11. **One record, one fact.** The same fact said in two records is two proposals, each resting on its own record.
+
+### What the product would need for the bridge
+
+- **A model and a floor.** Both are open ([Epic 21](../../development/epics/epic-21-model-and-quote-limits/README.md), [Epic 28](../../development/epics/epic-28-similarity-runtime/README.md)). A real model's scores can differ between machines, so its proposals would be logged and a replay would read them from the log, as [design section 7](../../docs/design.md#7-recall) says. `confirm` already takes proposals from anywhere.
+- **An index kept in step with the log.** The bridge reads every record the query searches on each call, with the vault's check and its stored text, and builds its index in memory. The shipped similarity index holds one entry for each record; this one needs one for each statement, and erasure must reach it.
+- **A rule set for a proposal's standing.** Plain code decides here which sources recall would serve. The product needs a version of the recall set that covers a proposed fact, so no decision is made beside the set.
+- **A use fact and an event.** The bridge returns no use fact, so a later reply that quotes a returned fact credits nothing. An event for a returned fact would name the similarity model's version, as [design section 9](../../docs/design.md#9-how-decisions-are-made-the-rule-engine) asks of any run that read an inferred fact.
+- **What [derived facts](#what-the-product-would-need-for-facts) need**: a standing for prompts, where the person states most facts, and a record for a fact.
