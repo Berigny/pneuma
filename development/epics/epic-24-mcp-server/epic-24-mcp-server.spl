@@ -223,3 +223,15 @@
 (claims agent:reviewer
   :at "2026-12-24T06:10:10Z"
   (given stretch-second-prompt-selected))
+
+(claims agent:engineer
+  :at "2026-12-24T08:28:07Z"
+  (given completed-trial-setup))
+
+(claims agent:engineer
+  :at "2026-12-24T08:28:07Z"
+  (given completed-shared-memory))
+
+(claims agent:engineer
+  :at "2026-12-24T08:28:07Z"
+  (given completed-second-prompt))

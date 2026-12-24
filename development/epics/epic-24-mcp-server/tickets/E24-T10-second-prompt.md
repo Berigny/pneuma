@@ -7,18 +7,24 @@ trace = "ticket-walk/0"
 subject = "task:second-prompt"
 context = "epic-24"
 goal = "A review of the thin trial's retry keys on 2026-12-24, and the owner's answer to it. A prompt the capturer will not write is kept as a file and named, never consumed unreported."
+commit = "cb6000b3227b0b10945a024e433b3a0f221cba99"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-24-10"
 says = "When a prompt's text differs from the session's latest prompt under the same client turn id, the drain moves the entry aside as `second-prompt-in-turn`, counts it and names it in the result, and writes no record of it. The same text again passes as a retry, and a retry of the whole delivery adds no record."
 artifacts = [
-  { path = "spikes/mcp-thin/src/spool.rs" },
-  { path = "spikes/mcp-thin/tests/second_prompt.rs" },
-  { path = "docs/spikes/mcp-thin.md", section = "Delivery keys" }
+  { path = "spikes/mcp-thin/src/spool.rs", sha256 = "2a7ddc1298ceac293ca64d0f577b6a85d6e6b4bff8b3b6f48c8ecf9ca6605986" },
+  { path = "spikes/mcp-thin/tests/second_prompt.rs", sha256 = "dce6bea8618f4d4bbf6055dea7a9b3dee8aab06836053b0db206cbe16ef24d25" },
+  { path = "docs/spikes/mcp-thin.md", section = "Delivery keys", sha256 = "389d6bff6c8828ef39aa80076e5f7788e9b14bbe712564ada468ccf28f2f3785" }
 ]
 checks = [
   { command = "cargo test --locked --manifest-path spikes/mcp-thin/Cargo.toml", by = "local" }
+]
+captured = [
+  { run = "51526222807", job = "macos", test = "pneuma-mcp-thin::second_prompt::a_second_different_prompt_in_one_turn_is_set_aside_and_named", report = "ae920740e05c422fb92d99c0fb3981c675a60216340d1303f4a2c50b502b7222" },
+  { run = "51526222807", job = "macos", test = "pneuma-mcp-thin::second_prompt::the_same_prompt_again_in_one_turn_is_a_retry_and_nothing_is_set_aside", report = "ae920740e05c422fb92d99c0fb3981c675a60216340d1303f4a2c50b502b7222" },
+  { run = "51526222807", job = "macos", test = "pneuma-mcp-thin::lib::spool::tests::a_second_different_prompt_under_one_turn_id_is_refused", report = "ae920740e05c422fb92d99c0fb3981c675a60216340d1303f4a2c50b502b7222" }
 ]
 ```
 
@@ -40,7 +46,7 @@ The cause is not the trial's delivery keys. The capturer keeps one prompt for a 
 
 ## Acceptance criteria
 
-- [ ] RULE-24-10. When a prompt's text differs from the session's latest prompt under the same client turn id, the drain moves the entry aside as `second-prompt-in-turn`, counts it and names it in the result, and writes no record of it. The same text again passes as a retry, and a retry of the whole delivery adds no record.
+- [x] RULE-24-10. When a prompt's text differs from the session's latest prompt under the same client turn id, the drain moves the entry aside as `second-prompt-in-turn`, counts it and names it in the result, and writes no record of it. The same text again passes as a retry, and a retry of the whole delivery adds no record.
 
 ## Verification
 
@@ -53,6 +59,10 @@ cargo test --locked --manifest-path spikes/mcp-thin/Cargo.toml --lib a_second_di
 The spike's Rust tests run in CI's `macos` job only. At closure, pin the record and cite the three named cases from that job's report.
 
 ## Result
+
+**Closed on 2026-12-24 at `cb6000b`**, the head of this ticket's branch, which main took unchanged by merge commit `41b91e6` in pull request 77. CI run [51526222807](https://github.com/Berigny/pneuma/actions/runs/51526222807), the pull request's run at `cb6000b`, passed in every job that ran; the nightly timings job was skipped. Its `macos` job was cancelled in the first attempt and passed in the second, which is the attempt its report is from. The record cites three tests from that job's report: `second_prompt`'s two cases, a second, different prompt set aside and named with a retry of the whole delivery, and the same prompt again taken as a retry; and the library's `a_second_different_prompt_under_one_turn_id_is_refused`. Hence 0.7.0 recorded the completion in the plan.
+
+Not verified. The spike's Rust tests run in the `macos` job only, so nothing of this ran on Windows or Linux. The cited run is the pull request's: no run of main's own, at `41b91e6`, is cited. No host was seen to send two prompts under one turn id, and the limits listed below stand as written.
 
 Not closed: it waits for a CI run that passed. Built on 2026-12-24.
 
