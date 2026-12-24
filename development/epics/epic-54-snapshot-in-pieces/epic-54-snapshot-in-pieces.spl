@@ -111,3 +111,19 @@
 (claims agent:engineer
   :at "2026-12-23T23:36:24Z"
   (given completed-sealed-pieces))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:47Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:47Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:47Z"
+  (given claim-54-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:48Z"
+  (given completed-finalise))

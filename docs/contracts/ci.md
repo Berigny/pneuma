@@ -332,7 +332,7 @@ A captured claim names a CI job; a passing job does not show which tests ran in 
 
 ### 12.1 Which jobs
 
-The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `windows`, `vectors`, `purity` and `no-network` (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
+The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `windows`, `vectors`, `purity`, `no-network` and the on-demand `snapshot-recall` job (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
 
 ### 12.2 Keeping a command's output
 
@@ -392,6 +392,10 @@ The job writes no test report (section 12): it runs no test, and no claim cites 
 ### 13.3 Tests
 
 `pneuma-synth`'s `timing::the_scale_job_runs_only_nightly_and_by_hand` reads `ci.yml`: the job's one `if` is the one above, the workflow has a schedule and the input `scale`, the job builds the release binaries, runs the driver and uploads `timings.json` as `timings`, and no other job runs a timing binary. `generated::each_push_runs_only_the_2000_record_check` still holds: no job a push starts runs `pneuma-synth-vault`. J33 holds `scale` among the pinned jobs.
+
+### 13.4 Snapshot recall review
+
+Start `ci.yml` by hand with `snapshot_recall=true` for the Linux `snapshot-recall` job. It uses the pinned toolchain and runs the single ignored `snapshot_recall_matches_rebuild_at_50000_records` test through the test reporter. The test builds a throwaway synthetic vault and compares the loaded and rebuilt index on that vault. Its named evidence is in `test-report-snapshot-recall`. It collects equality evidence outside `scale`'s performance verdicts. A push, pull request, or scheduled run skips the job. The 2,000-record push guard checks its trigger and named test.
 
 ## Cases
 

@@ -7,24 +7,32 @@ trace = "ticket-walk/0"
 subject = "task:compact-snapshot"
 context = "epic-48"
 goal = "E09-T09's Result and second audit section 2.3. Load the compact index's snapshot within Gate C's limits."
+commit = "ed47ad14095c57b1f99e9ad0a200196391c3ca0d"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-48-03"
 says = "The sealed snapshot of the compact index loads within 2 s and rebuilds within 60 s at 50,000 records, with peak memory during load reported and within the limit, and the open-time checks of E09-T09 unchanged."
 artifacts = [
-  { path = "crates/pneuma-recall/src/index/snapshot.rs" },
-  { path = "crates/pneuma-synth/src/timing/measures.rs" },
-  { path = "crates/pneuma-synth/src/timing/scale.rs" },
-  { path = "crates/pneuma-vault/src/reads.rs" },
-  { path = "crates/pneuma-vault/src/hits.rs" },
-  { path = "crates/pneuma-vault/src/sweep.rs" },
-  { path = "crates/pneuma-vault/src/vault.rs" },
-  { path = "crates/pneuma-profile/src/log.rs" },
-  { path = "crates/pneuma-profile/tests/api.rs" },
-  { path = "crates/pneuma-evidence/src/canon.rs" },
-  { path = "crates/pneuma-evidence/src/object.rs" },
-  { path = "crates/pneuma-vault/tests/reads.rs" }
+  { path = "crates/pneuma-recall/src/index/snapshot.rs", sha256 = "64bbd5c7f12a0644dd04cd63612d55db7ac70aee003a1126c3179cbc30da2b0e" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "03983bffaa93dbf11d0d40c4687182abd0d79254fe9095dae296c354769d3e80" },
+  { path = "crates/pneuma-synth/src/timing/scale.rs", sha256 = "a3e68ea87b40f57f29491bca98366b519954cbf8910e6a57aa227bcd73b4333d" },
+  { path = "crates/pneuma-vault/src/reads.rs", sha256 = "fd35d1c7f0e700c9e8b28faa44027150abb66e3830fc66c40afb71fb9b44ab21" },
+  { path = "crates/pneuma-vault/src/hits.rs", sha256 = "ac1a337b03333879872f227d4a9deaf9fe86aa018f140af24a6e5cede90f4aee" },
+  { path = "crates/pneuma-vault/src/sweep.rs", sha256 = "9ea942d43feed5fb84271307a076241c6b23c46c927ea77f956b353bd6f45d48" },
+  { path = "crates/pneuma-vault/src/vault.rs", sha256 = "e0348edf217487900e87fb5831426bce9a374e09531885c6defe7adce8312612" },
+  { path = "crates/pneuma-profile/src/log.rs", sha256 = "3f9061875ea7b6ca275a9ef164cf779bcb553a4c32e23b33f953e1e09f581df7" },
+  { path = "crates/pneuma-profile/tests/api.rs", sha256 = "3eeb187d1c1b945d8f451a9fd652483ee40f7c0f7942e82875f6f5f4b1137a9b" },
+  { path = "crates/pneuma-evidence/src/canon.rs", sha256 = "35e6336cf11860869824ad57a24f4297814cad1c58a568e995d609a73fa8778a" },
+  { path = "crates/pneuma-evidence/src/object.rs", sha256 = "5c7cefe9ebfbaf6c2847156141cdac7b7788374cb6b9baa612f1ceca48448a7f" },
+  { path = "crates/pneuma-vault/tests/reads.rs", sha256 = "7b6fc429c1c8b3b9a7209ef560f6f177b4edb2ea92702b9e956e47ae07e7837a" },
+  { path = "crates/pneuma-vault/src/pieces.rs", sha256 = "39f6b80a1eae0bd6d8c39e967c78d69fb72bb137ef2b2bcfb307a8bc5bed8019" },
+  { path = "docs/decisions.md", section = "Five answers on the third audit's work", sha256 = "ba53d8f0dca90d2c825e3a3d7e66dbc460c9e9c60ee9c918f81dd97a0c072915" }
+]
+captured = [
+  { run = "51460743861", job = "scale" },
+  { run = "51460743861", job = "rust", test = "pneuma-vault::reads::an_index_snapshot_binds_the_checked_root_tail_rules_and_current_key", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" },
+  { run = "51460743861", job = "rust", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault", report = "66a2d809c1b58df091f001ae93e92a1ee30e7eb533d0139d52ecbd7a908db258" }
 ]
 ```
 
@@ -42,7 +50,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-48-03. The sealed snapshot of the compact index loads within 2 s and rebuilds within 60 s at 50,000 records, with peak memory during load reported and within the limit, and the open-time checks of E09-T09 unchanged.
+- [x] RULE-48-03. The sealed snapshot of the compact index loads within 2 s and rebuilds within 60 s at 50,000 records, with peak memory during load reported and within the limit, and the open-time checks of E09-T09 unchanged.
 
 ## Verification
 
@@ -133,3 +141,7 @@ The 50,000-record figures on CI's Linux runner come from the scale job.
 2. **A limit for memory during a load.** The claim asks for peak memory during a load "within the limit", and none is set. The peak added was 542 MB at 50,000 records, over the indexes' 300 MB. The owner sets a limit, or amends the claim, in `docs/decisions.md`. If the limit is under 542 MB, task 2's chunked read comes back.
 
 When both hold, the record is pinned at the commit of the passing scale run, citing its `scale` job and the `rust` job's tests of the open-time checks.
+
+**Main scale evidence at `ed47ad1`.** The passing Linux scale job measured five snapshot loads and five rebuilds at 50,000 records. Load p95 was 0.856649 s, rebuild p95 was 1.884092 s, and peak memory added during a load was 104,345,600 bytes against the 256,000,000-byte limit adopted after Epic 54. These measurements use the compact snapshot sealed in pieces. The pin covers that implementation, and the earlier measurements above describe the earlier snapshot forms. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51460743861/job/159025181420) · [E54-T04](../../epic-54-snapshot-in-pieces/tickets/E54-T04-sealed-pieces.md#result)
+
+The same run's Rust report confirms the checkpoint, tail, rule and key binding test and the loaded-index comparison with rebuild and thin recall in debug and release. The macOS job was cancelled before running. A load above either limit, a refused snapshot treated as valid, or a change to the open-time binding would reopen the claim. Hence 0.7.0 was used through WSL. [Rust report](https://github.com/Berigny/pneuma/actions/runs/51460743861/artifacts/17719015438)

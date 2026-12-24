@@ -146,6 +146,60 @@ fn snapshot_loads(a: &Args, plan: &Plan, ix: ExactIndex) -> Result<Value, RunErr
     Ok(load)
 }
 
+#[cfg(test)]
+fn compare_snapshot_recall(
+    bench: &Bench,
+    rebuilt: &ExactIndex,
+    loaded: &ExactIndex,
+    runs: u64,
+) -> Result<Value, RunError> {
+    if rebuilt.bytes() != loaded.bytes() {
+        return Err(RunError::run("snapshot-index-bytes-differ"));
+    }
+    let state = bench.fold()?;
+    let caller = Caller {
+        client: CLIENT.into(),
+        scope: SCOPE.into(),
+        session: CALLER.into(),
+    };
+    let now = bench.vault.last_received();
+    let same_answer = |query: &Query, caller: &Caller| -> Result<Reply, RunError> {
+        let expected = pneuma_recall::recall(rebuilt, &state, &bench.vault, query, caller, now)?;
+        let actual = pneuma_recall::recall(loaded, &state, &bench.vault, query, caller, now)?;
+        if expected != actual {
+            return Err(RunError::run("snapshot-recall-differs"));
+        }
+        Ok(actual)
+    };
+    let mut hits = 0;
+    let mut abstentions = 0;
+    let queries = queries(&bench.plan, runs)?;
+    for query in &queries {
+        let Reply::Answered(reply) = same_answer(query, &caller)? else {
+            return Err(RunError::run("snapshot-comparison-refused-query"));
+        };
+        hits += reply.answer.hits.len();
+        abstentions += usize::from(reply.answer.abstain.is_some());
+    }
+    let other_scope = Caller {
+        scope: "0".repeat(32),
+        ..caller
+    };
+    let probe = queries
+        .first()
+        .ok_or_else(|| RunError::run("snapshot-comparison-no-queries"))?;
+    let Reply::Answered(other) = same_answer(probe, &other_scope)? else {
+        return Err(RunError::run("snapshot-comparison-refused-scope"));
+    };
+    Ok(json!({
+        "complete": true,
+        "samples": queries.len().to_string(),
+        "hits": hits.to_string(),
+        "abstentions": abstentions.to_string(),
+        "other_scope_abstained": other.answer.abstain.is_some(),
+    }))
+}
+
 /// What the index's saved bytes are made of (E54-T01): the header, the
 /// record lines, and each posting row split into its scope and term id
 /// and the record ids it spells, with a count of each. Every byte of the
@@ -272,20 +326,20 @@ fn status_kib(field: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod snapshot_tests {
-    use super::{index, queries, time_snapshot_opens, write, Args, Bench, Measure};
-    use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
+    use super::{compare_snapshot_recall, index, time_snapshot_opens, write, Args, Bench, Measure};
+    use crate::generate::Plan;
     use crate::texts::VaultTexts;
-    use pneuma_recall::{recall, Caller, ExactIndex, OpenedIndex, Reply};
+    use pneuma_recall::{ExactIndex, OpenedIndex};
     use serde_json::{json, Value};
 
-    fn built() -> (tempfile::TempDir, Args) {
+    fn built(records: &str) -> (tempfile::TempDir, Args) {
         let dir = tempfile::tempdir().expect("a scratch vault");
         let root = dir.path().join("source");
         let flags = [
             "--root",
             root.to_str().expect("a UTF-8 path"),
             "--records",
-            "40",
+            records,
             "--runs",
             "2",
         ]
@@ -297,7 +351,7 @@ mod snapshot_tests {
 
     #[test]
     fn snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault() {
-        let (_dir, a) = built();
+        let (_dir, a) = built("40");
         let result = index(&a).expect("real rebuild and snapshot load timings");
         let load = &result["load"];
         assert_eq!(result["samples"], "2");
@@ -346,24 +400,13 @@ mod snapshot_tests {
         else {
             panic!("the checked snapshot should load");
         };
-        assert_eq!(loaded.bytes(), ix.bytes());
-        let state = b.fold().unwrap();
-        let caller = Caller {
-            client: CLIENT.into(),
-            scope: SCOPE.into(),
-            session: CALLER.into(),
-        };
-        let now = b.vault.last_received();
-        let mut hits = 0;
-        for q in queries(&b.plan, 5).unwrap() {
-            let want = recall(&ix, &state, &b.vault, &q, &caller, now).unwrap();
-            let got = recall(&loaded, &state, &b.vault, &q, &caller, now).unwrap();
-            assert_eq!(got, want);
-            if let Reply::Answered(a) = got {
-                hits += a.answer.hits.len();
-            }
-        }
-        assert!(hits > 0);
+        let rebuilt = b.index().unwrap();
+        assert_eq!(rebuilt, ix);
+        let comparison = compare_snapshot_recall(&b, &rebuilt, &loaded, 5).unwrap();
+        assert_eq!(comparison["complete"], true);
+        assert_eq!(comparison["samples"], "5");
+        assert!(comparison["hits"].as_str().unwrap().parse::<u64>().unwrap() > 0);
+        assert_eq!(comparison["other_scope_abstained"], true);
 
         // Seal invalid bytes with the current key and a valid log binding,
         // so the decoder itself must send each case to the rebuild.
@@ -425,8 +468,60 @@ mod snapshot_tests {
     }
 
     #[test]
+    #[ignore = "the on-demand comparison writes 50,000 synthetic records"]
+    fn snapshot_recall_matches_rebuild_at_50000_records() {
+        let records = crate::generate::RECORDS;
+        let (_dir, a) = built(&records.to_string());
+        let plan = Plan::new(a.seed, a.records).expect("the review plan");
+        let mut bench = Bench::open(&a.root, plan.clone()).expect("the generated vault");
+        let rebuilt = bench.index().expect("the initial rebuild");
+        let signer = bench
+            .vault
+            .store_signer()
+            .expect("read the signer")
+            .expect("store signer");
+        bench.tick();
+        let checkpoint = bench
+            .vault
+            .checkpoint(&signer)
+            .expect("sign the checkpoint");
+        drop(bench);
+
+        let mut bench = Bench::open(&a.root, plan.clone()).expect("reopen the checkpointed vault");
+        bench.vault.seal_map().expect("seal the idempotency map");
+        rebuilt
+            .seal_snapshot(&mut bench.vault, bench.shipped)
+            .expect("seal the index");
+        drop(rebuilt);
+        drop(bench);
+
+        let bench = Bench::open(&a.root, plan).expect("open the sealed vault");
+        assert_eq!(bench.vault.open_check().checkpoint, Some(checkpoint.size));
+        assert!(bench.vault.open_check().root && bench.vault.open_check().tail > 0);
+        let rebuilt = bench.index().expect("rebuild from the checked vault");
+        let OpenedIndex::Loaded(loaded) =
+            ExactIndex::open_snapshot(&bench.vault, bench.shipped, &VaultTexts(&bench.vault))
+                .expect("open the snapshot")
+        else {
+            panic!("the checked snapshot should load");
+        };
+        let review = compare_snapshot_recall(&bench, &rebuilt, &loaded, 200)
+            .expect("snapshot and rebuild give the same recall replies");
+        assert_eq!(
+            review,
+            json!({
+                "complete": true,
+                "samples": "200",
+                "hits": "1622",
+                "abstentions": "78",
+                "other_scope_abstained": true,
+            })
+        );
+    }
+
+    #[test]
     fn snapshot_load_prepares_the_index_with_one_requested_run() {
-        let (_dir, mut a) = built();
+        let (_dir, mut a) = built("40");
         a.runs = 1;
         let result = index(&a).expect("one rebuild supplies the index to seal");
         assert_eq!(result["samples"], "1");
@@ -461,7 +556,7 @@ mod snapshot_tests {
 
     #[test]
     fn snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads() {
-        let (dir, a) = built();
+        let (dir, a) = built("40");
         let plan = Plan::new(a.seed, a.records).unwrap();
         let rebuilt = time_snapshot_opens(&a.root, &plan, 2);
         assert_eq!(rebuilt["samples"], "0");

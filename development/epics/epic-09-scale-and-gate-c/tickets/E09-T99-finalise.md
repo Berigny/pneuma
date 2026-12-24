@@ -49,4 +49,6 @@ If gate C was amended rather than held, CLAIM-09-01 clears only after the amendm
 
 ## Result
 
-Pending. Ticket verification not run.
+The evidence for independent review is assembled. The passing scale job at `ed47ad1` gives the 8,000- and 50,000-record timings, including 200 full idle batches for capture-wait at each size. The Rust report at `f3b4632` confirms the 2,000-record byte-for-byte release check and the similarity crate's debug and release cases. The dependency and no-network jobs passed at the same revision. The model comparison and the Mac flush measurements retain their original records. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51460743861/job/159025181420) · [Main CI](https://github.com/Berigny/pneuma/actions/runs/51470220182) · [E09-T04](E09-T04-model-comparison-spike.md#result) · [E09-T05](E09-T05-batch-vault-syncs.md#result)
+
+The review still needs acceptance of E48-T99, the disposition of both claims, and a fresh check of the chosen Gate C record. The two timed recall misses on the interim review branch are recorded in E09-T03; that branch included the full-size equality check in the benchmark sequence. [E09-T03](E09-T03-timings-and-gate-c.md#passing-scale-job-on-main)

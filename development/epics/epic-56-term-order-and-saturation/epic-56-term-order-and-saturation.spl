@@ -92,3 +92,19 @@
 (claims agent:engineer
   :at "2026-12-23T23:13:43Z"
   (given completed-level-counts))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:18:56Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:18:56Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:18:56Z"
+  (given claim-56-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:18:56Z"
+  (given completed-finalise))
