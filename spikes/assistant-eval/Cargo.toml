@@ -19,6 +19,7 @@ license = "Apache-2.0"
 # events, and the similarity crate's test model for the similarity
 # baseline. tempfile holds each run's vault in a throwaway folder.
 [dependencies]
+pneuma-grade = { path = "../../crates/pneuma-grade" }
 pneuma-rules = { path = "../../crates/pneuma-rules" }
 pneuma-lasting-facts = { path = "../lasting-facts" }
 pneuma-capture = { path = "../../crates/pneuma-capture" }

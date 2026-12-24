@@ -8,6 +8,7 @@ use pneuma_lasting_facts::{
 /// A single additional reader. The matrix runs all readers at identical cuts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Prototype {
+    Order,
     Prompts,
     Graded,
     Unwitnessed,
@@ -32,6 +33,7 @@ impl Prototype {
     ];
     pub fn name(self) -> &'static str {
         match self {
+            Self::Order => "word-order",
             Self::Prompts => "prompts",
             Self::Graded => "graded",
             Self::Unwitnessed => "unwitnessed",
@@ -113,7 +115,10 @@ impl Trials {
                 attempts: 0,
             });
         }
-        let rules = if kinds.iter().any(|k| !k.prompts() || *k == Prototype::All) {
+        let rules = if kinds
+            .iter()
+            .any(|k| (!k.prompts() && *k != Prototype::Order) || *k == Prototype::All)
+        {
             Some(vt::candidate().map_err(fail("valid-time"))?)
         } else {
             None
@@ -272,6 +277,13 @@ impl Trials {
         }
         let mut bridged = None;
         for arm in &mut self.arms {
+            if arm.kind == Prototype::Order {
+                let (a, order) = super::order::compare(v, p, ordinary)?;
+                let (line, row) = score(script, p, arm.kind.name(), &a);
+                arm.lines.extend([order, line]);
+                arm.rows.push(row);
+                continue;
+            }
             let mut a = ordinary.clone();
             let mut hits = base.hits.clone();
             let mut attachments = BTreeMap::new();
@@ -486,7 +498,7 @@ impl Trials {
     pub(super) fn finish(self, lines: &mut Vec<Value>) {
         for arm in self.arms {
             let kind = arm.kind;
-            let derives = !kind.prompts() || kind == Prototype::All;
+            let derives = (!kind.prompts() && kind != Prototype::Order) || kind == Prototype::All;
             lines.push(obj(vec![
                 ("t", s("prototype")),
                 ("arm", s(kind.name())),

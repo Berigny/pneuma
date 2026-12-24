@@ -653,3 +653,43 @@ fn standalone_prompts_can_disclose_a_closed_fact_even_with_grading() {
     assert_eq!(int(prototype("graded"), "standalone"), 9);
     assert_eq!(int(prototype("all-six"), "standalone"), 0);
 }
+
+#[test]
+fn the_word_keys_move_the_cut_in_both_directions_without_changing_abstention() {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    let params = small(1);
+    let (person, ordinary) = go(&params, &Settings::default());
+    let dir = tempfile::tempdir().expect("folder");
+    let trial = run_with(
+        &person,
+        &params,
+        &Settings::default(),
+        dir.path(),
+        &[Prototype::Order],
+    )
+    .expect("order");
+    assert!(trial.text.starts_with(&ordinary.text));
+    let mut gained = 0;
+    let mut lost = 0;
+    let mut changes = 0;
+    let rows = trial.of("result");
+    let details = trial.of("order");
+    assert_eq!(details.len(), 45);
+    for r in rows.iter().filter(|r| r.str("arm") == "word-order") {
+        let probe = r.str("probe");
+        let old = rows
+            .iter()
+            .find(|o| o.str("arm") == "vault" && o.str("probe") == probe)
+            .expect("original");
+        let details = details
+            .iter()
+            .find(|o| o.str("probe") == probe)
+            .expect("details");
+        assert_eq!(int(r, "items"), int(details, "eligible").min(20));
+        assert_eq!(flag(r, "empty"), flag(old, "empty"));
+        changes += usize::from(r.str("answer") != old.str("answer"));
+        gained += usize::from(flag(r, "hit") && !flag(old, "hit"));
+        lost += usize::from(!flag(r, "hit") && flag(old, "hit"));
+    }
+    assert_eq!((changes, gained, lost), (14, 3, 1));
+}
