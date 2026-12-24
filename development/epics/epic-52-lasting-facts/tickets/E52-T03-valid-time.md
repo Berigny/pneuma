@@ -7,17 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:valid-time"
 context = "epic-52"
 goal = "Second audit section 4.2. Resolve facts by valid time and record time."
+commit = "812f98fdf2f49dde94ab5fd581f2e72828a435eb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-03"
 says = "A candidate rule set, outside the shipped engine versions, answers what held on a given day as known at a given log position, keeps the older value for the past when a fact changes, removes a retracted value from every later answer, reports two equal values as undecided, and gives the same answer under every order of the same events."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md", section = "What held on a day" },
-  { path = "spikes/lasting-facts/rules/valid-time.toml" },
-  { path = "spikes/lasting-facts/src/valid_time.rs" },
-  { path = "spikes/lasting-facts/tests/valid_time.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/lasting-facts/README.md", section = "What held on a day", sha256 = "79362789d0526760c69895fd79a86a7a710c58befacb01fa49c7cc9872a84fa5" },
+  { path = "spikes/lasting-facts/rules/valid-time.toml", sha256 = "6b47a0f1fc1b2a9f594c061ad7dee9d8c84484bae80cd1fc126febec9bd628bb" },
+  { path = "spikes/lasting-facts/src/valid_time.rs", sha256 = "24a7684a2c01ab3c0066e459e2c8c1f318af2487ac95811ef3aca298a3904bb0" },
+  { path = "spikes/lasting-facts/tests/valid_time.rs", sha256 = "65f0cfceb1c4b6d4535d92fe31e2fa8b5a5af929fd5cc5a447cc5327343cc338" },
+  { path = ".github/workflows/ci.yml", sha256 = "caf6fe52e4ccf9c46c081b1437a82b4d0004c1810a2733baba4f5e569e215f8b" }
 ]
 checks = [
   { command = "hence query explain ready-valid-time development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
@@ -29,6 +30,19 @@ checks = [
   { command = "cargo run -q --locked -p pneuma-scan -- deletes", by = "local" },
   { command = "cargo run -q --locked -p pneuma-scan -- rules", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
+]
+captured = [
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::a_log_position_says_what_was_known_and_never_picks_the_value", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::a_move_keeps_the_older_value_for_the_past", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::a_stated_retraction_is_read_before_and_after_it", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::two_values_from_the_same_day_are_undecided", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::every_order_of_the_same_events_gives_the_same_answer", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::the_candidate_rule_set_is_outside_the_shipped_ones", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::a_tainted_claim_supports_nothing", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::a_withdrawn_or_erased_source_is_gone_from_every_answer_at_every_position", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::each_change_to_the_rule_text_changes_some_answer", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::the_same_log_gives_the_same_bytes", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::valid_time::reading_and_resolving_change_no_stored_byte", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" }
 ]
 ```
 
@@ -46,7 +60,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-03. A candidate rule set, outside the shipped engine versions, answers what held on a given day as known at a given log position, keeps the older value for the past when a fact changes, removes a retracted value from every later answer, reports two equal values as undecided, and gives the same answer under every order of the same events.
+- [x] RULE-52-03. A candidate rule set, outside the shipped engine versions, answers what held on a given day as known at a given log position, keeps the older value for the past when a fact changes, removes a retracted value from every later answer, reports two equal values as undecided, and gives the same answer under every order of the same events.
 
 ## Verification
 
@@ -60,6 +74,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `812f98f`**, the head of the branch that combined the four prototypes, which main took unchanged by merge commit `51740d2` in pull request 82. CI run [51570126279](https://github.com/Berigny/pneuma/actions/runs/51570126279), pull request 82's run at `812f98f`, passed in every job that ran: on its first attempt every job passed but the macOS one, which was cancelled before any step for want of a runner, and its second attempt reran that job alone and it passed. The nightly timings job was skipped. The record cites eleven of the `vectors` job's 29 valid-time tests from its test report, each with result `ok`: what was known at a log position, the older value kept for the past, a retraction read before and after it, two values of one day left undecided, every order of the same events, the rule set outside the shipped ones, a tainted claim, a withdrawn or erased source, each change to the rule text, the same bytes from the same log, and no stored byte changed.
+
+Not verified. The cited run is the pull request's: main's own run at `51740d2` passed every job but the macOS one, which was cancelled again with no steps, so it is not cited. The effect on the Epic 47 measures is [E52-T07](E52-T07-prototype-rerun.md)'s. Every reading below still needs the owner's eye, and what was run by hand, below, supports nothing. The hand list still has no entry for the candidate rule set.
 
 **Built (2026-12-24), not yet closed.** The candidate rule set is `spikes/lasting-facts/rules/valid-time.toml`, and the plain code around it is `spikes/lasting-facts/src/valid_time.rs`. The [README](../../../../spikes/lasting-facts/README.md#what-held-on-a-day) gives the behaviour, each part of the set, the readings taken and what the product would need. Nothing under `crates/`, `docs/` or `tools/` changed, no record format changed, and `derived.rs` is as E52-T02 left it. No CI run has checked this work, and no CI step runs `--test valid_time` yet, so the record is unpinned and the criterion is not ticked.
 

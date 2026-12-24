@@ -7,16 +7,17 @@ trace = "ticket-walk/0"
 subject = "task:paraphrase-bridge"
 context = "epic-52"
 goal = "Second audit section 5.3 and design section 9. Bridge paraphrase over derived facts."
+commit = "812f98fdf2f49dde94ab5fd581f2e72828a435eb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-06"
 says = "When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md", section = "The paraphrase bridge" },
-  { path = "spikes/lasting-facts/src/bridge.rs" },
-  { path = "spikes/lasting-facts/tests/bridge.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/lasting-facts/README.md", section = "The paraphrase bridge", sha256 = "ae343b0adbafc58a702c9f5be8422074304b59f9c7f7d971d709be26d84add2d" },
+  { path = "spikes/lasting-facts/src/bridge.rs", sha256 = "427cd27ca522565b4f1c0ee9fc8f3f2b39dd32d4060df72e17b6e84fca70aaf3" },
+  { path = "spikes/lasting-facts/tests/bridge.rs", sha256 = "dcd647d005d9f3be1f771cdbeebf889e5cb4945c01db9e8b91b80388cf01a46d" },
+  { path = ".github/workflows/ci.yml", sha256 = "caf6fe52e4ccf9c46c081b1437a82b4d0004c1810a2733baba4f5e569e215f8b" }
 ]
 checks = [
   { command = "hence query explain ready-paraphrase-bridge development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
@@ -27,6 +28,18 @@ checks = [
   { command = "cargo run -q --locked -p pneuma-scan -- primes", by = "local" },
   { command = "cargo run -q --locked -p pneuma-scan -- deletes", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
+]
+captured = [
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::the_bridge_does_not_run_when_exact_recall_has_a_hit", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_paraphrase_with_no_shared_words_reaches_a_fact_exact_recall_cannot", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_proposal_the_rules_refuse_is_not_returned_whatever_its_score", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_proposal_over_a_tainted_fact_is_refused_however_similar", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_withdrawn_or_erased_source_supports_no_proposal", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_fact_is_returned_only_when_its_value_is_the_current_one", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_score_orders_the_check_and_never_the_facts_or_their_grades", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::a_model_that_cannot_read_gives_a_notice_and_abstention_holds", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::the_same_log_gives_the_same_answer", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" },
+  { run = "51570126279", job = "vectors", test = "pneuma-lasting-facts::bridge::the_bridge_changes_no_stored_byte", report = "69768f94ee7ac2ffa550a225365faa61f64101e532f962f7495f79b8f7174b13" }
 ]
 ```
 
@@ -43,7 +56,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-06. When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives.
+- [x] RULE-52-06. When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives.
 
 ## Verification
 
@@ -57,6 +70,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `812f98f`**, the head of the branch that combined the four prototypes, which main took unchanged by merge commit `51740d2` in pull request 82. CI run [51570126279](https://github.com/Berigny/pneuma/actions/runs/51570126279), pull request 82's run at `812f98f`, passed in every job that ran: on its first attempt every job passed but the macOS one, which was cancelled before any step for want of a runner, and its second attempt reran that job alone and it passed. The nightly timings job was skipped. The record cites ten of the `vectors` job's 18 bridge tests from its test report, each with result `ok`: the bridge not run when exact recall has a hit, a paraphrase with no shared words, a proposal the rules refuse at any score, a proposal over a tainted fact, a withdrawn or erased source, the current value, a score that orders the check and nothing else, a model that cannot read, the same answer from the same log, and no stored byte changed.
+
+Not verified. The cited run is the pull request's: main's own run at `51740d2` passed every job but the macOS one, which was cancelled again with no steps, so it is not cited. The effect on the Epic 47 measures is [E52-T07](E52-T07-prototype-rerun.md)'s. Every reading below still needs the owner's eye, and what was run by hand, below, supports nothing. The tests use the integer test model only, so they say nothing about a real model's hit rate.
 
 **Built (2026-12-24), not yet closed.** The bridge is `spikes/lasting-facts/src/bridge.rs`, its tests `spikes/lasting-facts/tests/bridge.rs`, and the [README](../../../../spikes/lasting-facts/README.md#the-paraphrase-bridge) gives the behaviour, every refusal, what a score does and does not do, the readings taken and what the product would need. Nothing under `crates/` changed, no record format changed, and no dependency was added. No CI run has checked this work, and no CI step runs `--test bridge` yet, so the record is unpinned and the criterion is not ticked.
 
