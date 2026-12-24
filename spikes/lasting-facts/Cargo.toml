@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-lasting-facts"
-description = "Epic 52's prototypes for a long-lived assistant, outside the shipped rules: E52-T08's prompt pairs, a candidate index that also finds the person's own prompts and returns each with its reply. A spike, outside the workspace (spikes/lasting-facts/README.md)."
+description = "Epic 52's prototypes for a long-lived assistant, outside the shipped rules: E52-T08's prompt pairs, a candidate index that also finds the person's own prompts and returns each with its reply, and E52-T02's derived facts, which cite the exact bytes they rest on. A spike, outside the workspace (spikes/lasting-facts/README.md)."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"

@@ -312,6 +312,11 @@ jobs:
       # throwaway folder, on synthetic text (spikes/lasting-facts/README.md).
       - name: The prompt-pairs prototype's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test prompt_pairs
+      # E52-T02: derived facts that cite exact spans, in the same spike. Each
+      # is checked against a vault in a throwaway folder: its spans, its
+      # hashes and how the records it rests on stand.
+      - name: The derived-facts prototype's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test derived
       # E57-T02: a fingerprint of term ids, a spike that is wired into
       # nothing. Its tests check its own vectors, that the tree rule fails
       # for it, that nothing depends on it, and that figures.txt is a fresh
