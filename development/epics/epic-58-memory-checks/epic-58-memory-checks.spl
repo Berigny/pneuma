@@ -108,3 +108,19 @@
 (claims agent:engineer
   :at "2026-12-24T05:11:11Z"
   (given completed-audit-and-conflict))
+
+(claims agent:reviewer
+  :at "2026-12-24T05:44:30Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-24T05:44:30Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-24T05:44:30Z"
+  (given claim-58-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-24T05:44:30Z"
+  (given completed-finalise))
