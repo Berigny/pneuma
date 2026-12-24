@@ -7,20 +7,21 @@ trace = "ticket-walk/0"
 subject = "task:grade-needs"
 context = "epic-57"
 goal = "Third audit section 2.3, design section 5 and E52-T08. Explain what a record's counts lack for a named grade."
+commit = "1e07b4281294cd64ec21b189a7e5f82a619645cb"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-57-03"
 says = "From a record's counts and the level bands, plain code gives the fewest more items each factor needs for a named grade, in whole numbers, the same in the Python reference and in Rust, with vectors that include a prompt with no transcript copy. It explains and changes no grade, and no tool result or screen carries it until the owner's decision says so."
 artifacts = [
-  { path = "crates/pneuma-grade/src/needs.rs" },
-  { path = "crates/pneuma-grade/src/level.rs" },
-  { path = "crates/pneuma-grade/tests/needs.rs" },
-  { path = "tools/ref/grades.py" },
-  { path = "tools/make_grades_vectors.py" },
-  { path = "tools/ref/tests/test_grades.py" },
-  { path = "spikes/vectors/grades/needs.json" },
-  { path = "docs/contracts/grades.md", section = "11. What a record still needs (a candidate)" }
+  { path = "crates/pneuma-grade/src/needs.rs", sha256 = "515703318fc223e780a6dde593d308bcb029dcfa6bcc759efbaade69c99e17a9" },
+  { path = "crates/pneuma-grade/src/level.rs", sha256 = "14943641b46a75bbfd3a41db82faada51b475c15e882dfd7f31b9a95a7297582" },
+  { path = "crates/pneuma-grade/tests/needs.rs", sha256 = "1076668e601de11be8d07d8ace875f290cf7c61e4b6c07983ada61a4a5798995" },
+  { path = "tools/ref/grades.py", sha256 = "219fb66dcbc392e7655d3b13d4789d7613c812174f71ed2cab5d80dd7181aaa8" },
+  { path = "tools/make_grades_vectors.py", sha256 = "2b358936c9f8011531ca5f7b0d93b1222f9541cfff903740eeb0a38b7bb0177e" },
+  { path = "tools/ref/tests/test_grades.py", sha256 = "0dbaa2044f694a248056e6f1b3f7941ec1691747a4dcb2b0f32638038c0598b0" },
+  { path = "spikes/vectors/grades/needs.json", sha256 = "29c959772db7cbe7b6e158e1fb0ffb44f8cfdafcc6ea5912e554ffe83336e5a0" },
+  { path = "docs/contracts/grades.md", section = "11. What a record still needs (a candidate)", sha256 = "71632dcbfc68cbc987df05cd349ef0321a3a7cb0ff43c32c8fb81d96fe57a183" }
 ]
 checks = [
   { command = "python3 tools/make_grades_vectors.py --check", by = "local" },
@@ -28,6 +29,17 @@ checks = [
   { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" },
   { command = "cargo test --locked -p pneuma-grade", by = "local" },
   { command = "cargo mutants --in-place -p pneuma-grade --re 'needs\\.rs|Level::floor|Item::persons_act'", by = "local" }
+]
+captured = [
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::n1_to_n8_every_needs_case_holds", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::the_two_cases_the_ticket_names_hold_under_the_contract", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::the_items_it_gives_are_the_fewest_a_search_finds", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::asking_what_a_record_needs_changes_no_count_and_no_grade", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::no_other_rust_file_reads_what_a_record_needs", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "rust", test = "pneuma-grade::needs::section_11_2_lists_each_need_with_the_kinds_that_fill_it", report = "1f3b57cf8e98e50b156e723dd7ba68e10588d0d2ba1acc1a3f95363f15f1bf9c" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_grades.NeedsTest.test_the_two_cases_the_ticket_names", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors", test = "ref.tests.test_grades.NeedsTest.test_asking_changes_no_count_and_no_grade", report = "58b6344e7f570140d036ae8a8372846e2526df9bb048f3c1f0cb2c9be8e267ec" },
+  { run = "51448184441", job = "vectors" }
 ]
 ```
 
@@ -46,7 +58,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-57-03. From a record's counts and the level bands, plain code gives the fewest more items each factor needs for a named grade, in whole numbers, the same in the Python reference and in Rust, with vectors that include a prompt with no transcript copy. It explains and changes no grade, and no tool result or screen carries it until the owner's decision says so.
+- [x] RULE-57-03. From a record's counts and the level bands, plain code gives the fewest more items each factor needs for a named grade, in whole numbers, the same in the Python reference and in Rust, with vectors that include a prompt with no transcript copy. It explains and changes no grade, and no tool result or screen carries it until the owner's decision says so.
 
 ## Verification
 
@@ -59,6 +71,8 @@ python3 tools/check_vectors.py
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
+
+**Closed on 2026-12-24 at `1e07b42`**, the merge commit on main that holds this work. CI run [51448184441](https://github.com/Berigny/pneuma/actions/runs/51448184441) at that commit passed in every job, the macOS job among them. Its `rust` job ran the six tests of `tests/needs.rs` the record cites by name: the 158 vector cases, the ticket's two cases, that the items given are the fewest, that asking changes no grade, and that no other Rust file reads the answer. Its `vectors` job ran the reference's two cited tests and found the vectors equal to a fresh run. [E57-T01](E57-T01-patterns-decision.md) closed the same day. What was run by hand, below, is as it was and supports nothing. Whether any tool result or screen may carry this is still the owner's decision, and none does.
 
 **Built, not closed (2026-12-23).** It waits for a CI run that passed; no box is ticked and the record is not pinned.
 

@@ -95,3 +95,15 @@
 (claims agent:reviewer
   :at "2026-12-23T12:27:35Z"
   (given borrowed-patterns-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T00:48:01Z"
+  (given completed-patterns-decision))
+
+(claims agent:engineer
+  :at "2026-12-24T00:48:01Z"
+  (given completed-term-fingerprint))
+
+(claims agent:engineer
+  :at "2026-12-24T00:48:01Z"
+  (given completed-grade-needs))
