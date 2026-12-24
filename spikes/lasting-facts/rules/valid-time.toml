@@ -1,0 +1,133 @@
+# What a subject and a predicate hold on one day, as known at one log
+# position (E52-T03, RULE-52-03). A candidate: only the lasting-facts spike
+# reads it (spikes/lasting-facts/src/valid_time.rs). It is not under
+# `rules/`, `pneuma-decide` does not compile it in, and no shipped decision
+# runs it. It runs on the rule engine as shipped and changes nothing there.
+#
+# One run answers one question: a day and a log position. Plain code gives
+# it the claims known at that position, each a derived fact that E52-T02's
+# check accepted against the log as it stands now, and writes what the
+# engine cannot work out, since it compares no two values: which claims
+# start after the day asked, which of two dated claims starts later, and
+# which claims a retraction names. The set decides the rest: which value
+# holds, which claim a later one replaces, and where two values stand
+# undecided.
+#
+# A log position says only what is known. No rule here reads which claim
+# was captured first, so the order of capture never picks a value.
+#
+# A claim, a topic (a subject with a predicate) and a value are each named
+# by the SHA-256 of their text, so each is written as the kind `record`.
+
+id = "pneuma-rules-valid-time-candidate/0"
+engine = "pneuma-reason/0"
+
+# One run holds every topic's claims. Each topic gives one `later` fact for
+# each two of its dated claims that start on different days.
+[limits]
+max_facts = 100000
+max_candidates = 100000
+max_held = 100000
+
+# A claim that names its day: from that day, the topic has the value.
+[[predicate]]
+name = "dated"
+args = ["record", "record", "record"]
+origin = "checked"
+
+# A claim that names no day: the topic has the value.
+[[predicate]]
+name = "undated"
+args = ["record", "record", "record"]
+origin = "checked"
+
+# The claim's day is after the day asked. Plain code compares the two
+# integers.
+[[predicate]]
+name = "starts_after"
+args = ["record"]
+origin = "checked"
+
+# Both claims name a day and are of one topic, and the second's day is
+# after the first's. Plain code compares the two integers.
+[[predicate]]
+name = "later"
+args = ["record", "record"]
+origin = "checked"
+
+# A retraction known at the position asked names this claim's subject,
+# predicate, value and day. Plain code compares the four.
+[[predicate]]
+name = "taken_back"
+args = ["record"]
+origin = "checked"
+
+# A later claim of the topic is in force, so this one no longer says what
+# holds.
+[[predicate]]
+name = "replaced"
+args = ["record"]
+origin = "derived"
+
+# What the topic holds on the day asked.
+[[predicate]]
+name = "value"
+args = ["record", "record"]
+origin = "derived"
+
+# A dated claim c replaces each claim e of its topic that starts on an
+# earlier day, unless c starts after the day asked or is taken back. The
+# overturn conditions below read c, the claim each refuses, here as in
+# by-dated and by-undated.
+[[rule]]
+id = "later-replaces"
+kind = "default"
+head = ["replaced", "?e"]
+body = [["later", "?e", "?c"]]
+
+# A dated claim gives its value.
+[[rule]]
+id = "by-dated"
+kind = "default"
+head = ["value", "?t", "?v"]
+body = [["dated", "?c", "?t", "?v"]]
+
+# A claim with no day gives its value on any day.
+[[rule]]
+id = "by-undated"
+kind = "default"
+head = ["value", "?t", "?v"]
+body = [["undated", "?c", "?t", "?v"]]
+
+# A claim that starts after the day asked says nothing about that day, and
+# replaces nothing on it: the older value is kept for the past.
+[[overturn]]
+id = "not-yet"
+targets = ["by-dated", "later-replaces"]
+body = [["starts_after", "?c"]]
+
+# A claim taken back gives no value and replaces nothing, on any day. The
+# claim it would have replaced holds again.
+[[overturn]]
+id = "taken-back"
+targets = ["by-dated", "by-undated", "later-replaces"]
+body = [["taken_back", "?c"]]
+
+# A replaced claim gives no value.
+[[overturn]]
+id = "replaced"
+targets = ["by-dated"]
+body = [["replaced", "?c"]]
+
+# One value for a topic. Claims that give the same value give one head and
+# do not conflict. Two values that start on the same day, or two that name
+# no day, are left undecided: nothing ranks them.
+[[conflict]]
+id = "one-value"
+predicate = "value"
+key = [0]
+
+# A claim that names its day outranks one that names none.
+[[outranks]]
+higher = "by-dated"
+lower = "by-undated"

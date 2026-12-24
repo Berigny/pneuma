@@ -396,6 +396,8 @@ dependencies = [
  "pneuma-place",
  "pneuma-profile",
  "pneuma-recall",
+ "pneuma-rules",
+ "pneuma-similar",
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",
@@ -479,6 +481,14 @@ name = "pneuma-screen"
 version = "0.1.0"
 dependencies = [
  "zeroize",
+]
+
+[[package]]
+name = "pneuma-similar"
+version = "0.1.0"
+dependencies = [
+ "pneuma-match",
+ "sha2",
 ]
 
 [[package]]

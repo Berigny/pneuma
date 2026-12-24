@@ -13,7 +13,20 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-52-06"
 says = "When exact recall finds nothing, similarity may propose derived facts only. Each is returned only after the rules confirm its spans, its standing and its current value, in a list apart from hits, and abstention holds when none survives."
 artifacts = [
-  { path = "spikes/lasting-facts/tests/bridge.rs" }
+  { path = "spikes/lasting-facts/README.md", section = "The paraphrase bridge" },
+  { path = "spikes/lasting-facts/src/bridge.rs" },
+  { path = "spikes/lasting-facts/tests/bridge.rs" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "hence query explain ready-paraphrase-bridge development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
+  { command = "cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked", by = "local" },
+  { command = "cargo fmt --manifest-path spikes/lasting-facts/Cargo.toml -- --check", by = "local" },
+  { command = "cargo clippy --manifest-path spikes/lasting-facts/Cargo.toml --locked --all-targets -- -D warnings", by = "local" },
+  { command = "cargo run -q --locked -p pneuma-scan -- leak", by = "local" },
+  { command = "cargo run -q --locked -p pneuma-scan -- primes", by = "local" },
+  { command = "cargo run -q --locked -p pneuma-scan -- deletes", by = "local" },
+  { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
 ]
 ```
 
@@ -44,3 +57,32 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Built (2026-12-24), not yet closed.** The bridge is `spikes/lasting-facts/src/bridge.rs`, its tests `spikes/lasting-facts/tests/bridge.rs`, and the [README](../../../../spikes/lasting-facts/README.md#the-paraphrase-bridge) gives the behaviour, every refusal, what a score does and does not do, the readings taken and what the product would need. Nothing under `crates/` changed, no record format changed, and no dependency was added. No CI run has checked this work, and no CI step runs `--test bridge` yet, so the record is unpinned and the criterion is not ticked.
+
+**What was built.** `bridge_recall` runs the shipped recall and returns its answer unchanged, with what the bridge did beside it. When that answer has a hit the bridge does not run. When it has none, `propose` reads by the list's wordings every statement of the records the query searches (the caller's scope, the query's filters, written by the caller's period), builds a similarity index of those statements in memory, and lists the facts at or above a floor, nearest first, at most 20. `confirm` then puts them to the check in that order until 5 have passed or 20 have been put. A proposal is returned only when no cited record is outside the caller's scope; E52-T02's `check` accepts it as a model's proposal, which confirms its spans and that no source is erased, withdrawn, tainted or unverified; recall would serve each source at its grade and age; and the caller's `Current` says its value holds now. Each returned fact is at most Thin. `Current` is a trait the caller gives, and the module has no default for it.
+
+**What a score does.** It leaves out proposals under the floor, and it orders the proposals put to the check. No check reads it, it changes no grade, it does not order the facts returned, and it adds no hit and clears no abstain reason. The facts are in a list apart from the shipped answer's hits, and that answer still abstains when the bridge returns facts, as design section 7 has it for similar records.
+
+**The test model.** The bridge takes a model through `pneuma-similar`'s `SimilarityModel` trait, and the tests give it `TestModel`, the integer test model of E09-T01, as it is; one test gives it the same model with a limit of three words, and one wraps it to count its calls. No other model is chosen or added. The test model counts words in 64 buckets by SHA-256 and knows nothing of meaning. The paraphrase with no shared words is "where has she settled" against "Larch lives in Weir.": the shipped exact index holds none of the question's four terms and the shipped recall abstains with `unknown-terms`, and the test model scores the pair 100 because the two names were picked to fall in the buckets of "she" and "has", as "lives" and "in" happen to fall with "where" and "settled". So the tests show the mechanism and that every gate holds at any score. They do not show that a real model would find real paraphrases, or how many wrong facts one would propose.
+
+**What was run, on the owner's Mac, by an agent.** Hence 0.7.0 concludes `ready-paraphrase-bridge`. `cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked` passed 76 tests: 18 in `tests/bridge.rs`, the 20 of `tests/derived.rs` and the 38 of `tests/prompt_pairs.rs`. Format, clippy with warnings denied, and the leak, primes and deletes scans passed, and `plan_walk.py --strict --offline --no-hence` reported no problem. By hand, 66 changes were made to `bridge.rs` one at a time, each breaking one behaviour, and the bridge's tests were run against each. A test failed for 64 of them. One changed no behaviour as it was written, and the change it was meant to be, the check reading the fold with taint and withdrawal left out, is among the 64. One was caught by no test: a record written after the caller's period hid the reasons about a record cited after it. A test was added and now fails for it. These are local checks and support nothing.
+
+**What the tests show.** A question with no shared word reaches its fact through the bridge, as a derived fact with its spans, Thin, in a list apart, while the shipped answer is equal to what the shipped recall gives on its own. With one of the question's words in a reply the shipped recall has a hit and the bridge does nothing: the model is asked about no text, no fact is checked, and the vault is asked only what the shipped recall asks. A proposal over a tainted fact at 100 is refused with `tainted` while a clean one at 50 is returned, and alone it leaves the shipped abstention and no fact. A withdrawn source refuses until it is restored, an erased one leaves nothing to propose, and a proposal made before the erasure is refused after it. Proposals made by hand at 100 over a doubt, a denial, a wrong subject, a wrong predicate, a wrong value and a changed hash are each refused while a true one at 1 is returned, and the stand-in is never asked about a refused one. A value the stand-in calls replaced is refused and the other value returned, and with none current the answer abstains as shipped. Three facts under four assignments of scores come back in one order and with the same grades. A record in another scope is never read, and a proposal over it is refused for its scope alone with the vault never asked. A source recall would skip (rolled off, faded, an unmatched paste) supports no proposal, and an Established source still gives a Thin fact. The floor, the limit of 5 and the limit of 20 hold. A model that cannot read the question gives a notice and no fact. The same log gives the same answer after the fold and the index are rebuilt, and every file of the vault's folder and every item of the log is the same before and after.
+
+**Readings that need the owner's eye.**
+
+- The paraphrase the bridge spans is in the question, not in the record. Similarity chooses among facts plain code already reads by the list's wordings, so a record that states a fact in words the list has no wording for is still not reached. Letting similarity read free sentences would make the fact itself inferred, which E52-T02's first reading refuses.
+- The answer still abstains when the bridge returns facts. The shipped abstain reason stays, and the facts are beside it with a notice that they are not hits.
+- Tainted and withdrawn records are read to build proposals and refused at the check, so the refusal shows as a reason. A refused proposal takes no place among the 5, so tainted text near the question cannot crowd a clean fact out.
+- A fact goes with its source in recall: one whose record has rolled off or faded is refused. E52-T04's lasting class would change which sources fade; the bridge counts fade ticks as the shipped recall does.
+- Plain code reads which sources recall would serve, with `pneuma-decide`'s `skip_states`. The shipped recall set is not run over a proposal's sources, because its `matches` fact says the query's terms match the record, and writing that for a record similarity chose would put similarity's choice into a rule.
+- The floor has no default, as the design leaves it open, and the limits are the design's 5 for similar records and recall's 20.
+
+**Left to other tickets.** [E52-T03](E52-T03-valid-time.md) decides which value is current; [E52-T07](E52-T07-prototype-rerun.md) wires it in as `Current` and measures the bridge's effect on the Epic 47 eval, with the bridge on and off. That was not run here. A real model, its floor and its false proposals are Epics 21 and 28's and E52-T07's. A fact resting on the person's prompt waits on what E52-T02 lists.
+
+**Not run.** No CI run, so no capture. The whole workspace's tests, the release tests, cargo-mutants and the Linux, Windows and no-network jobs were not run. The Epic 47 eval was not run. `hence task complete` was not run. Nothing was pushed.
+
+**Needed outside this ticket's files.** A step in CI's `vectors` job that runs `--test bridge`, and the README's table row and command line, which the batch's combining commit adds.
+
+**What would overturn this.** A fact returned over a record that is erased, withdrawn, tainted or outside the caller's scope, or over bytes that differ from its spans; a fact returned, a grade changed or the returned order changed because of a score; a hit added or an abstain reason cleared by the bridge; the bridge running when the shipped recall has a hit; a stored byte changed; a different answer for the same log, text, model and settings; or a float in the module.

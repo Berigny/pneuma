@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-lasting-facts"
-description = "Epic 52's prototypes for a long-lived assistant, outside the shipped rules: E52-T08's prompt pairs, a candidate index that also finds the person's own prompts and returns each with its reply, and E52-T02's derived facts, which cite the exact bytes they rest on. A spike, outside the workspace (spikes/lasting-facts/README.md)."
+description = "Epic 52's prototypes for a long-lived assistant, outside the shipped rules: E52-T08's prompt pairs, a candidate index that also finds the person's own prompts and returns each with its reply; E52-T02's derived facts, which cite the exact bytes they rest on; and four that build on those: what held on a day (E52-T03), facts that last (E52-T04), a working set filled to a budget (E52-T05) and a paraphrase bridge (E52-T06). A spike, outside the workspace (spikes/lasting-facts/README.md)."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
@@ -19,6 +19,8 @@ pneuma-grade = { path = "../../crates/pneuma-grade" }
 pneuma-match = { path = "../../crates/pneuma-match" }
 pneuma-profile = { path = "../../crates/pneuma-profile" }
 pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-rules = { path = "../../crates/pneuma-rules" }
+pneuma-similar = { path = "../../crates/pneuma-similar" }
 pneuma-state = { path = "../../crates/pneuma-state" }
 pneuma-vault = { path = "../../crates/pneuma-vault" }
 
