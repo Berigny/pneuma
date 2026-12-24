@@ -144,3 +144,19 @@ A fact has no grade scale of its own. It takes the lowest grade among the record
 - **A standing for prompts.** The fold grades replies, notes, decisions and supersessions, so a fact can rest on those. It holds no view of a prompt, and the person states most facts about themselves in prompts. `check` reads standing through the `Standings` trait, so a view that covers prompts can be given to it. That view needs what [prompt pairs](#what-the-product-would-need) needs first: a way to withdraw a prompt and a logged witness for one.
 - **A record for a fact.** The spike holds facts in memory. The product would write a model's proposal as a note and plain code's reading as an event under a rule version, so both replay from the log.
 - **The person's act on a fact.** Nothing here lifts a model's fact above Thin. In the design the person's later act on a model's record does.
+
+## What held on a day
+
+[E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md). Not written yet.
+
+## Facts that last
+
+[E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md). Not written yet.
+
+## A working set
+
+[E52-T05](../../development/epics/epic-52-lasting-facts/tickets/E52-T05-working-set.md). Not written yet.
+
+## The paraphrase bridge
+
+[E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md). Not written yet.

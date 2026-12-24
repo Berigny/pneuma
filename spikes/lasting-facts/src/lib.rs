@@ -6,8 +6,18 @@
 //!   words and returned with the replies that name them.
 //! - [`derived`] (E52-T02): facts that name a subject, a predicate from a
 //!   closed list and a value, and cite the exact bytes they rest on.
+//! - [`valid_time`] (E52-T03): what held on a day, as known at a log
+//!   position.
+//! - [`lasting`] (E52-T04): which facts take no fade ticks.
+//! - [`brief`] (E52-T05): a working set filled to a budget.
+//! - [`bridge`] (E52-T06): similarity proposing derived facts when exact
+//!   recall finds nothing.
 
 #![deny(clippy::float_arithmetic)]
 
+pub mod bridge;
+pub mod brief;
 pub mod derived;
+pub mod lasting;
 pub mod prompt_pairs;
+pub mod valid_time;

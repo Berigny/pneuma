@@ -19,6 +19,8 @@ pneuma-grade = { path = "../../crates/pneuma-grade" }
 pneuma-match = { path = "../../crates/pneuma-match" }
 pneuma-profile = { path = "../../crates/pneuma-profile" }
 pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-rules = { path = "../../crates/pneuma-rules" }
+pneuma-similar = { path = "../../crates/pneuma-similar" }
 pneuma-state = { path = "../../crates/pneuma-state" }
 pneuma-vault = { path = "../../crates/pneuma-vault" }
 
