@@ -13,7 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-59-01"
 says = "The owner's decision says whether the fact index, the question step and the ranged working set may be tried as a spike under the limits of Epic 52's prototypes, that a range of one path over records as a retrieval layer of its own and one number standing for a set of facts stay rejected, and that the index is kept only if it beats plain sorted columns on the new probes or does the same work more simply."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Try a fact index on four axes in the two spikes" }
 ]
 ```
 
@@ -45,4 +45,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25, Hence 0.7.0 on Linux concluded `ready-axes-decision` at `e0b3347`. The owner approved the [limited trial](../../../../docs/decisions.md#try-a-fact-index-on-four-axes-in-the-two-spikes) in the two spikes. The [comparison](E59-T07-axes-measure.md) still has to measure whether the index earns its place. No performance or product claim follows from the decision. Reopen if the terms, the comparison or the scope changes.
