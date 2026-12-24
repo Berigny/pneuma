@@ -17,6 +17,11 @@ artifacts = [
   { path = "spikes/lasting-facts/tests/prompt_pairs/fact_support.rs" },
   { path = "development/epics/epic-58-memory-checks/findings/03-facts.md" }
 ]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/lasting-facts/Cargo.toml --test prompt_pairs fact_support", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/lasting-facts/Cargo.toml --test prompt_pairs", by = "local" },
+  { command = "rustfmt --edition 2021 --check spikes/lasting-facts/tests/prompt_pairs.rs", by = "local" }
+]
 ```
 
 ## Summary
@@ -43,4 +48,8 @@ Follow [initiation](../../../INITIATION.md). Record local runs under `checks`. A
 
 ## Result
 
-Record the revision, observed outcomes, limitations and conditions that would reverse the conclusion.
+On 2026-12-24, on the working tree from `8d2e896` with Windows and Rust 1.100.1, all eight `fact_support` tests passed, all 38 tests in `prompt_pairs` passed together and formatting passed. The integration lead checked readiness with Hence 0.7.0. The existing `vectors` job runs this test target. The record awaits a confirmed report at the implementation revision.
+
+The [cases and comparison plan](../findings/03-facts.md) use a test grammar and a dated answer key over captured replies. The same verified span appeared in a denial, an attributed quote and a correction. None supported the proposed visit. A historical query lost access to its sole source after withdrawal and after erasure, including after replay. Two capture orders produced different answers before both updates were known. Replaying either log preserved its own answers.
+
+The spike still needs the transcript copy again after rebuilding a graded prompt. The existing prompt withdrawal case still finds a refusal at capture and in the fold. E52-T07 owns the unrun held-out comparison. A wrong relation accepted from the same bytes, a removed source used at any cut or a different dated answer on identical replay inputs would overturn this finding.

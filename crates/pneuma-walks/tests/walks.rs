@@ -120,6 +120,43 @@ fn t9_every_vector_gives_its_verdict() {
     assert_eq!(checked_primes, 88);
 }
 
+/// W-T7, W-T9 and W-T11 have a different prefix or stopping point from
+/// the closest existing vectors. Check the first refusal at its actual index.
+#[test]
+fn audit_walks_with_different_prefixes() {
+    let opened = Open::parse(["b12"]).unwrap();
+    // W-T8, W-T10, W-T12 and W-T13 reuse existing inputs with the
+    // audit's extra block open, even though they never enter it.
+    let fixtures = cases();
+    for name in [
+        "self-loop-node",
+        "7-to-4-after-full-round",
+        "inward-before-full-round",
+        "inward-after-full-round",
+    ] {
+        let case = fixtures.iter().find(|c| c.name == name).unwrap();
+        let primes = case.primes.as_ref().unwrap();
+        let got = check_prime_walk(primes, &opened, true, true);
+        assert_eq!(json(got), case.expect, "{name}");
+    }
+    for (primes, at, rule, reason) in [
+        (&[41, 31, 37, 53, 883][..], 4, Rule::R9, Reason::Closed),
+        (&[5, 1741][..], 1, Rule::R11, Reason::NotInDictionary),
+    ] {
+        assert_eq!(
+            check_prime_walk(primes, &opened, true, true),
+            Verdict::Refused { at, rule, reason }
+        );
+    }
+    let restart = [
+        5, 2, 3, 7, 11, 2, 3, 13, 17, 2, 3, 19, 23, 2, 3, 29, 5, 2, 3, 13,
+    ];
+    assert_eq!(
+        check_prime_walk(&restart, &opened, true, true),
+        Verdict::Lawful
+    );
+}
+
 #[test]
 fn reasons_are_those_walks_json_lists() {
     let walks = read_json("walks.json");

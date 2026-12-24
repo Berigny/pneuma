@@ -15,8 +15,14 @@ says = "All 17 later examples have a unique disposition with a reproducible chec
 artifacts = [
   { path = "tools/tests/test_audit_cases.py" },
   { path = "crates/pneuma-rules/tests/pair_admission.rs" },
+  { path = "crates/pneuma-rules/tests/fixtures/pair-admission.toml" },
+  { path = "spikes/vectors/shared-depth.json" },
   { path = "development/epics/epic-58-memory-checks/findings/04-audit.md" },
   { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_audit_cases.py -v", by = "local" },
+  { command = "cargo test --locked -p pneuma-rules --test pair_admission", by = "local" }
 ]
 ```
 
@@ -45,4 +51,6 @@ Follow [initiation](../../../INITIATION.md). Record local runs under `checks`. A
 
 ## Result
 
-Record the revision, observed outcomes, limitations and conditions that would reverse the conclusion.
+On 2026-12-24, on Windows over `8d2e896`, Hence 0.7.0 concluded `ready-audit-and-conflict`. The eight later-table checks and Rust's `one_pair_key_holds_a_winner_and_an_undecided_sibling` passed locally with Python 3.13 and Rust 1.100.1. The [finding](../findings/04-audit.md) names what was measurable for each case. The missing word sets and refinement maps prevent full reproduction of two examples. The weighted counts use the displayed denominators as group sizes.
+
+Each version admitted exactly the requested winner. A tied sibling gaining use, the record disappearing, a changed numeric result or a duplicate or missing id would reverse this finding. This check exercises a synthetic rule set. E57-T04 retains the separate decision on the hand-run solver. Named CI reports are still required.

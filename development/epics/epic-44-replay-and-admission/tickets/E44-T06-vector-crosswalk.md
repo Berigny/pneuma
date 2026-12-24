@@ -14,9 +14,18 @@ id = "rule-44-06"
 says = "CI checks all 17 dispositions and the applicable reference and Rust vectors. Each divergence is explained or blocks handoff. Experimental examples are separated from current guarantees."
 artifacts = [
   { path = "tools/tests/test_audit_cases.py" },
+  { path = "crates/pneuma-walks/tests/walks.rs" },
+  { path = "crates/pneuma-grade/tests/counting_replay.rs" },
+  { path = "spikes/vectors/walks.json" },
+  { path = "spikes/vectors/reason/conformance.json" },
+  { path = "spikes/vectors/round-trip.json" },
   { path = "crates/pneuma-synth/tests/shared_depth.rs" },
   { path = "development/epics/epic-44-replay-and-admission/findings/03-cases.md" },
   { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_audit_cases.py -v", by = "local" },
+  { command = "cargo test --locked -p pneuma-walks --test walks -p pneuma-grade --test counting_replay", by = "local" }
 ]
 ```
 
@@ -48,4 +57,6 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-24, Hence 0.7.0 concluded `ready-vector-crosswalk` after the grade replay at `ad61852` entered the integration branch. On Windows with Rust 1.100.1 and Python 3.13, the working tree over `8d2e896` passed all seven first-table checks, the twelve walk tests and the four counting cases. [The case table](../findings/03-cases.md) names the fixtures and the experimental expectations. The full depth sweep runs on release CI.
+
+The three distinct walk inputs now have exact Rust cases. The report's grade requires a cap, and admission depended on the guard in both tested rule versions. E46 owns the empty vote and mode comparison. Reopen the comparison for any changed verdict, lost history or missing example. Named `rust` and `vectors` reports are required for closure.

@@ -68,6 +68,8 @@ pub enum Entry {
         session: String,
         /// The client's prompt id, when given.
         prompt_id: Option<String>,
+        /// The client supplies a stable turn id but no event id.
+        by_turn: bool,
         /// The prompt's text.
         text: String,
     },
@@ -77,6 +79,8 @@ pub enum Entry {
         session: String,
         /// The client's prompt id, when given.
         prompt_id: Option<String>,
+        /// The client supplies a stable turn id but no event id.
+        by_turn: bool,
         /// The hook's own copy of the reply, `last_assistant_message`.
         message: Option<String>,
         /// What the transcript gave, or the code of why it gave nothing.
@@ -113,13 +117,20 @@ impl Entry {
     pub fn to_json(&self) -> Value {
         let mut o = Map::new();
         o.insert("spool".into(), json!(FORMAT));
-        let (event, session) = match self {
-            Entry::Prompt { session, .. } => ("UserPromptSubmit", session),
-            Entry::Stop { session, .. } => ("Stop", session),
-            Entry::End { session, .. } => ("SessionEnd", session),
+        let (event, session, by_turn) = match self {
+            Entry::Prompt {
+                session, by_turn, ..
+            } => ("UserPromptSubmit", session, *by_turn),
+            Entry::Stop {
+                session, by_turn, ..
+            } => ("Stop", session, *by_turn),
+            Entry::End { session, .. } => ("SessionEnd", session, false),
         };
         o.insert("event".into(), json!(event));
         o.insert("session_id".into(), json!(session));
+        if by_turn {
+            o.insert("delivery".into(), json!("turn"));
+        }
         match self {
             Entry::Prompt {
                 prompt_id, text, ..
@@ -171,10 +182,18 @@ impl Entry {
         }
         let session = nonempty(&v, "session_id").ok_or("bad-entry")?;
         let prompt_id = nonempty(&v, "prompt_id");
+        // Old entries can still be waiting after an upgrade. They must
+        // keep using their own filenames to find their original receipts.
+        let by_turn = match v.get("delivery") {
+            None => false,
+            Some(key) if key == "turn" && prompt_id.is_some() => true,
+            _ => return Err("bad-entry"),
+        };
         match v.get("event").and_then(Value::as_str) {
             Some("UserPromptSubmit") => Ok(Entry::Prompt {
                 session,
                 prompt_id,
+                by_turn,
                 text: text_of(&v, "prompt").ok_or("bad-entry")?,
             }),
             Some("Stop") => {
@@ -190,11 +209,12 @@ impl Entry {
                 Ok(Entry::Stop {
                     session,
                     prompt_id,
+                    by_turn,
                     message: text_of(&v, "message"),
                     transcript,
                 })
             }
-            Some("SessionEnd") => Ok(Entry::End {
+            Some("SessionEnd") if !by_turn => Ok(Entry::End {
                 session,
                 reason: text_of(&v, "reason"),
             }),
@@ -210,13 +230,24 @@ impl Entry {
         input: &Value,
         read: impl FnOnce(&Path, Option<&str>) -> Result<Snapshot, String>,
     ) -> Result<Entry, &'static str> {
+        Self::from_client_input(CLIENT, input, read)
+    }
+
+    pub(crate) fn from_client_input(
+        client: Client,
+        input: &Value,
+        read: impl FnOnce(&Path, Option<&str>) -> Result<Snapshot, String>,
+    ) -> Result<Entry, &'static str> {
         let event = text_of(input, "hook_event_name").ok_or("not-a-hook-input")?;
         let session = nonempty(input, "session_id").ok_or("not-a-hook-input")?;
-        let prompt_id = nonempty(input, "prompt_id");
+        let desktop = client == Client::CodexCli;
+        let prompt_id = nonempty(input, if desktop { "turn_id" } else { "prompt_id" });
+        let by_turn = desktop && prompt_id.is_some();
         match event.as_str() {
             "UserPromptSubmit" => Ok(Entry::Prompt {
                 session,
                 prompt_id,
+                by_turn,
                 text: text_of(input, "prompt").ok_or("not-a-hook-input")?,
             }),
             "Stop" => {
@@ -227,6 +258,7 @@ impl Entry {
                 Ok(Entry::Stop {
                     session,
                     prompt_id,
+                    by_turn,
                     message: nonempty(input, "last_assistant_message"),
                     transcript,
                 })
@@ -263,9 +295,9 @@ impl Turns {
         (n.to_string().into_bytes(), false)
     }
 
-    /// The capturer's hook events for one entry, with `event` as the
-    /// client's event id of a prompt or stop: the spool file's name, unique
-    /// to the hook call. `no-reply-text` for a stop with no text from
+    /// The capturer's hook events for one entry. Older entries and clients
+    /// without a stable turn delivery use the spool filename for their event.
+    /// `no-reply-text` for a stop with no text from
     /// either source.
     ///
     /// A prompt is the person's. A stop's version is the hook's own copy
@@ -286,6 +318,14 @@ impl Turns {
         entry: &Entry,
         event: &str,
     ) -> Result<Vec<HookEvent>, &'static str> {
+        if client != Client::CodexCli
+            && matches!(
+                entry,
+                Entry::Prompt { by_turn: true, .. } | Entry::Stop { by_turn: true, .. }
+            )
+        {
+            return Err("bad-entry");
+        }
         let session = SessionRef {
             client,
             id: entry.session().as_bytes().to_vec(),
@@ -302,13 +342,16 @@ impl Turns {
         };
         match entry {
             Entry::Prompt {
-                prompt_id, text, ..
+                prompt_id,
+                text,
+                by_turn,
+                ..
             } => {
                 let (turn, given) = self.turn(entry.session(), prompt_id.as_deref(), true);
                 Ok(vec![HookEvent::PromptSubmitted(Turn {
                     session,
                     turn,
-                    event: Some(event.as_bytes().to_vec()),
+                    event: (!by_turn).then(|| event.as_bytes().to_vec()),
                     bytes: text.as_bytes().to_vec(),
                     labels: labels(given, false),
                     // The trial cannot tell who submitted a prompt.
@@ -324,6 +367,7 @@ impl Turns {
                 prompt_id,
                 message,
                 transcript,
+                by_turn,
                 ..
             } => {
                 let snap = transcript.as_ref().ok();
@@ -340,7 +384,9 @@ impl Turns {
                 let make = |bytes: String, id: String| Turn {
                     session: session.clone(),
                     turn: turn.clone(),
-                    event: Some(id.into_bytes()),
+                    // No event id lets capture key this delivery by client,
+                    // session, turn, path and the exact bytes before screening.
+                    event: (!by_turn).then(|| id.into_bytes()),
                     bytes: bytes.into_bytes(),
                     labels: labels(given, model),
                     // The trial cannot tell who submitted a prompt.
@@ -373,6 +419,7 @@ mod tests {
         Entry::Stop {
             session: "s".into(),
             prompt_id: Some("p1".into()),
+            by_turn: false,
             message: message.map(str::to_string),
             transcript,
         }
@@ -391,6 +438,7 @@ mod tests {
             Entry::Prompt {
                 session: "s".into(),
                 prompt_id: None,
+                by_turn: false,
                 text: "a prompt".into(),
             },
             stop(Some("a reply"), snap("a reply")),
@@ -459,6 +507,7 @@ mod tests {
         let prompt = |id: Option<&str>| Entry::Prompt {
             session: "s".into(),
             prompt_id: id.map(str::to_string),
+            by_turn: false,
             text: "p".into(),
         };
         let turn_of = |events: Vec<HookEvent>| match events.as_slice() {
@@ -470,6 +519,7 @@ mod tests {
         let bare_stop = Entry::Stop {
             session: "s".into(),
             prompt_id: None,
+            by_turn: false,
             message: Some("r".into()),
             transcript: Err("no-prompt-id".into()),
         };

@@ -23,6 +23,10 @@ artifacts = [
   { path = "docs/spikes/mcp-thin.md" },
   { path = "development/epics/epic-58-memory-checks/findings/01-capture.md" }
 ]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/mcp-thin/Cargo.toml --lib --test capture_custody --test stdio --test shared -- --test-threads=3", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/mcp-thin/Cargo.toml --lib --test capture_custody", by = "local" }
+]
 ```
 
 ## Summary
@@ -49,4 +53,8 @@ Follow [initiation](../../../INITIATION.md). Record local runs under `checks`. A
 
 ## Result
 
-Record the revision, observed outcomes, limitations and conditions that would reverse the conclusion.
+On 2026-12-24, using Rust 1.100.1 on Windows and the plan checked with Hence 0.7.0, the two retry cases reproduced duplicate writes on the adapter at `8d2e896`. A complete redelivery after restart created a second Thin reply. The shared stop retry added four log positions. The different-answer control kept both replies.
+
+With the [delivery keys](../../../../docs/spikes/mcp-thin.md#delivery-keys), all four cases in `capture_custody` passed locally, along with 22 library, 19 stdio and 16 shared-memory tests. After adding the signed stop round trip, a rerun passed all 23 library tests and the four cases again. The [finding](../findings/01-capture.md) gives the later live trial and the exclusions for mixed builds, earlier filename deliveries, missing ids and post-erasure replay. The live host exercise and CI capture remain open.
+
+An additional turn on a stable delivery retry, a missing intentional repeat or edit, a wrong writer, or a withdrawn reply reaching a reader would overturn this result.

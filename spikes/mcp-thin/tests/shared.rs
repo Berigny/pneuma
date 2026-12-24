@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 
-use common::{hook_with, scratch, waiting, Server, ToolResult, Transcript, REVISIONS};
+use common::{scratch, waiting, Chat, Server, ToolResult, REVISIONS};
 use pneuma_mcp_thin::share::{share_of, BRANCH};
 use serde_json::{json, Value};
 
@@ -20,74 +20,6 @@ fn shared(vault: &Path, client: &str) -> Server {
     let mut s = Server::start_with(vault, "warn", &["--client", client, "--shared"]);
     s.connect(REVISIONS[3]);
     s
-}
-
-/// One scripted chat in a client's own form.
-struct Chat {
-    dir: PathBuf,
-    vault: PathBuf,
-    codex: bool,
-    session: String,
-}
-
-impl Chat {
-    fn new(dir: &Path, vault: &Path, client: &str, session: &str) -> Chat {
-        Chat {
-            dir: dir.to_path_buf(),
-            vault: vault.to_path_buf(),
-            codex: client == "codex-cli",
-            session: session.into(),
-        }
-    }
-
-    fn hook(&self, mut input: Value, turn: &str) {
-        input["session_id"] = json!(self.session);
-        input[if self.codex { "turn_id" } else { "prompt_id" }] = json!(turn);
-        let vault = self.vault.to_str().expect("a path");
-        let codex = ["--client", "codex-cli", "--vault", vault];
-        let args = if self.codex { &codex[..] } else { &codex[2..] };
-        let (status, stdout, stderr) = hook_with(args, input.to_string().as_bytes());
-        assert_eq!(status.code(), Some(0), "{stderr}");
-        assert!(stdout.is_empty(), "{stdout}");
-    }
-
-    fn prompt(&self, turn: &str, text: &str) {
-        self.hook(
-            json!({"hook_event_name": "UserPromptSubmit", "prompt": text}),
-            turn,
-        );
-    }
-
-    fn reply(&self, turn: &str, text: &str) {
-        let dir = self.dir.join(format!("{}-{turn}", self.session));
-        fs::create_dir_all(&dir).expect("a folder");
-        let path = if self.codex {
-            let rows = [
-                json!({"type": "session_meta", "payload": {"id": self.session}}),
-                json!({"type": "turn_context", "payload": {"turn_id": turn}}),
-                json!({"type": "response_item", "payload": {"type": "message",
-                    "role": "assistant", "phase": "final_answer",
-                    "content": [{"type": "output_text", "text": text}]}}),
-            ];
-            let path = dir.join("rollout.jsonl");
-            fs::write(&path, rows.map(|r| format!("{r}\n")).concat()).expect("a transcript");
-            path
-        } else {
-            let t = Transcript::new(&dir);
-            t.prompt(turn, "synthetic");
-            t.reply(&format!("msg-{turn}"), text);
-            t.path
-        };
-        self.hook(
-            json!({"hook_event_name": "Stop", "stop_hook_active": false,
-                "last_assistant_message": text, "transcript_path": path}),
-            turn,
-        );
-    }
-
-    fn end(&self) {
-        self.hook(json!({"hook_event_name": "SessionEnd"}), "");
-    }
 }
 
 fn hits(s: &mut Server, query: &str) -> Vec<Value> {

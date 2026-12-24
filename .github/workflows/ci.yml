@@ -278,6 +278,8 @@ jobs:
           python3 -B tools/toolchain.py check
       - name: Reference package tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/ref/tests -t tools -v
+      - name: The two audit case tables and guarded admission
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_audit_cases.py -v
       # The Epic 40 spike over its kind profiles, which are versioned data
       # (E40-T07): its tests run the spike itself and its replay checks.
       - name: The Epic 40 spike and its tests
@@ -303,6 +305,8 @@ jobs:
       # runs here (spikes/assistant-eval/README.md, "The harness").
       - name: The eval harness's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test harness
+      - name: Recorded and unobserved tool history in the eval
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test taint_paths
       # E52-T08: prompts returned with their replies, a prototype outside the
       # shipped rules. Each case goes through the capturer into a vault in a
       # throwaway folder, on synthetic text (spikes/lasting-facts/README.md).

@@ -104,14 +104,13 @@ pub fn run(args: &[OsString], input: &mut impl Read) -> Result<PathBuf, String> 
 
 /// Codex supplies a turn id. A missing id must never borrow the
 /// previous turn's transcript. The hook and the saved reply are separate.
-fn desktop_entry(mut value: Value) -> Result<Entry, String> {
+fn desktop_entry(value: Value) -> Result<Entry, String> {
     let session = value["session_id"]
         .as_str()
         .filter(|s| !s.is_empty())
         .ok_or("no-session")?
         .to_owned();
-    value["prompt_id"] = value["turn_id"].clone();
-    Entry::from_hook_input(&value, |path, turn| {
+    Entry::from_client_input(pneuma_capture::Client::CodexCli, &value, |path, turn| {
         let turn = turn.ok_or("no-turn-id")?;
         let reply = value["last_assistant_message"]
             .as_str()
