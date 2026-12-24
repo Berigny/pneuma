@@ -151,7 +151,80 @@ A fact has no grade scale of its own. It takes the lowest grade among the record
 
 ## Facts that last
 
-[E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md). Not written yet.
+The shipped decay gives an Established record a fade tick at each age that is a multiple of seven periods and takes it out of recall at the third, 84 days after its write ([design section 5](../../docs/design.md#5-the-grade)). In [E47-T03's first run](../../development/epics/epic-47-assistant-eval/findings/01-first-run.md) 141 of 695 misses were on a faded record.
+
+[E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md) is a candidate policy beside that decay, in `src/lasting.rs`, with its tests in `tests/lasting.rs`. `fade` takes a fact that passed `check`, a period and the fold. For each record the fact rests on it reads the same grade history, counts with `pneuma-grade`'s own `ticks` and the shipped windows, and gives two answers: the states recall skips the record for under the shipped decay, and under the policy. The fact is in while no record it rests on is skipped.
+
+The policy changes one thing. A fact that is marked as lasting, and stands at Established or above, takes no fade tick until it is superseded, withdrawn or erased. It lifts no grade and writes nothing.
+
+A fact is marked in two ways, and `Fade` gives each mark:
+
+- **By the list.** `LASTING` is `lasting-facts-lasting/0`, written against `lasting-facts-predicates/0`: `allergic-to`, `born-in`, `lives-in` and `works-at`. It is closed. A change to it, or to the predicates it is written against, is a new version.
+- **By the person's act.** The person copied or attached a record the fact rests on. The log already holds these acts and the fold already counts them, as its `copy` and `attach` items. The mark names the record and the seq of the logged act. No new event is stored.
+
+| What ends it | Read from | Then |
+|---|---|---|
+| Superseded | `Superseding`, which the caller gives: the period a newer value arrived in, as known at the log position read. That is [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md)'s answer; the tests use a stand-in | It keeps the ticks it was spared and takes each tick that falls in a later period, so it fades at the third |
+| Withdrawn, erased | The fold, read again at the position asked | The fact is out at once, as `withdrawn` or `erased` |
+| Tainted | The fold | Out at once, as `tainted`: a tainted record supports nothing |
+
+`fade` answers nothing, and says why, when it cannot read the fact:
+
+| Code | When |
+|---|---|
+| `bad-list` | The lasting list has no version, is written against another version of the predicates given, or names a predicate twice or one they do not hold |
+| `unknown-list` | The fact was made under a predicate list other than the one the lasting list is written against |
+| `unknown-predicate` | The predicates hold none of the fact's name |
+| `checked-later` | The fact was checked at a log position after the one read |
+| `no-source`, `unknown-record` | The fact rests on no record, or the fold holds no graded record of that id |
+| `no-age` | The period asked is before the record's write, or too far from it to count. It is never read as age 0 |
+
+Every count is a whole number of periods or of ticks. A period is four days, as in the grade crate. The policy has no month: `PROBES` gives three, twelve and sixty months as 23, 92 and 456 periods, the ages the assistant eval's rare-fact probes use. `Fade::text` writes a result as text, the same bytes for the same log, with `lasting-fade/0` as its first line.
+
+### A fact stated once, at 3, 12 and 60 months
+
+Each row is one fact, said once, under the shipped windows. The tests hold each row but the last, which is E52-T02's.
+
+| Where it was said, and who read it | Grade | Shipped decay | The policy |
+|---|---|---|---|
+| A chat's middle turn, read by plain code, marked by the list or the person's act | Established | Faded at each probe, with 3, 13 and 65 ticks | In at each probe, with no tick |
+| The same, with no mark | Established | Faded at each | Faded at each |
+| A chat's middle turn, proposed by a model | Thin | Rolled off from one period old | The same |
+| A session's first or last turn | Thin | Rolled off from one period old | The same |
+| A reply never displayed, or a paste nothing matches | Collapsed | Never in | The same |
+| Only in the person's prompt | No fact | The fold holds no view of a prompt | The same |
+
+### What the claim's floor leaves out
+
+The claim spares a lasting fact "at Established or above". [E52-T02](#how-a-fact-stands) caps a model's fact at Thin, and a fact said once in a session's first or last turn rests on a Thin record. The policy does what the claim says and no more. A roll-off is not a fade tick, so a Thin fact rolls off one period after its write, marked or not. The person's act marks a fact and lifts no grade.
+
+So the policy keeps what plain code reads in an Established record. Its target in the first run is the 141 misses on faded records. It does nothing for the 52 on records that rolled off, which the [proposal](../../development/epics/epic-52-lasting-facts/findings/01-proposal.md) also sent here, or for a fact held only in a prompt or a paste. Three things would reach them, each a decision and none made here:
+
+- spare a lasting fact that plain code read in a Thin record from the roll-off, which is a second rule beside this one;
+- let the person's act on a record lift a model's fact above Thin;
+- count a first turn's links otherwise, which the proposal sends to [E44-T05](../../development/epics/epic-44-replay-and-admission/tickets/E44-T05-counting-replay.md)'s counting replay.
+
+### Readings taken for lasting facts
+
+1. **Which predicates last.** Four of the six: what holds of a person until something says otherwise. `leaves` and `visits` say what someone does and are left out. The list is the owner's to set.
+2. **The act names a record, not a fact.** Nothing in the log names a fact. So the person's copy or attach of one record marks every fact that rests on it, and a fact on several records is marked by an act on any one. Opening a record is no mark: these are the two acts the design counts as the person's own when a model's record is to stand. A paste or import that matches the record is a copy, as the fold counts it.
+3. **Marked at the position read.** A fact lasting at the log position read has no fade tick, whenever its mark came. So the person's act on a faded record brings its facts back. Counting the ticks from before the act would leave them faded.
+4. **Superseded, it fades from then on.** It takes the ticks that fall after the period it was superseded in, and a tick in that very period is spared, as the shipped decay reads a grade as each period starts. An old value therefore stays for 15 to 21 periods after a newer one arrives, about as long as an Established record stays after its write. The other reading counts every shipped tick at once, so a value more than 84 days old leaves the moment it is superseded. Which value to serve meanwhile is E52-T03's.
+5. **A restore puts it back.** The fold keeps only whether the latest withdrawal is in force. A restored fact lasts as if it had never been withdrawn.
+6. **Taint ends it too.** The claim names three ends. The epic's limit adds the fourth: a tainted record supports nothing.
+7. **Each record ages by itself.** A fact on several records has the lowest of their grades and is in only while each of them is. A model's fact has no record of its own here, so the cap is applied to each record it rests on and its age is that record's.
+8. **A demoted record is not spared.** A standing supersession record drops its target to Disputed, which is below Established. This is tested with a history stated by hand, not through the capturer.
+9. **Checked first.** `fade` reads how each record stands again, at the position it is asked at. It does not read the bytes again. A fact is served only after `check` accepts it at the position served.
+
+### What the product would need for lasting facts
+
+- **A place where facts are served.** The policy ages a fact, not a record: the record still fades from recall as shipped. A lasting fact reaches the person only through [E52-T05](../../development/epics/epic-52-lasting-facts/tickets/E52-T05-working-set.md)'s working set, [E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md)'s bridge, or a recall that serves facts.
+- **E52-T03's answer.** `Superseding` is the seam. It needs the period a newer value arrived in, as known at a log position.
+- **A new version of the decay set**, with the lasting list versioned beside it, and the age events the idle pass writes for a record a lasting fact rests on. A verifier recomputes every decay as of any seq, so the list and the policy must be named by each event.
+- **An act that names a fact.** A way for the person to say "keep this" of one fact needs a record for the fact (which E52-T02 also needs) and an act on it. No such act exists, and none is stored here.
+- **A standing for prompts**, as for derived facts: most of what a person says of themselves is in prompts.
+
+The effect on the Epic 47 measures is not measured here. That is [E52-T07](../../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md)'s work.
 
 ## A working set
 
