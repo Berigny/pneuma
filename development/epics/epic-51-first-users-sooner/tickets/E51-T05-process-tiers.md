@@ -13,7 +13,16 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-51-05"
 says = "The owner's decision says whether code outside the evidence store, vault, rule engine, grades, verifier and scan may close tickets on batched records at a milestone, and which CI path rules enforce the split. The trust core keeps every current check."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Record batches outside the trust core" },
+  { path = "AGENTS.md", section = "Tickets" },
+  { path = "development/INITIATION.md", section = "Milestone batches" },
+  { path = "tools/process_tiers.py" },
+  { path = "development/tools/test_process_tiers.py" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -I tools/process_tiers.py", by = "local" },
+  { command = "python3 -I -m unittest discover -s development/tools -p test_process_tiers.py -v", by = "local" }
 ]
 ```
 
@@ -44,4 +53,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+At `540a312` Hence 0.7.0 concluded `ready-process-tiers`. The owner approved [milestone batching](../../../../docs/decisions.md#record-batches-outside-the-trust-core). The [procedure](../../../INITIATION.md#milestone-batches) groups implementation checks and record closure for listed paths. Separate claims, artifact pins and CI captures remain mandatory. Reopen if a core path can enter a batch, a mixed change passes or any required job is skipped because of the split.

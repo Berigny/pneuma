@@ -24,6 +24,8 @@ artifacts = [
 
 **Origin** Second audit section 6.1. Read the [contract](../epic-53.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
 
+The 2026-12-25 decision defers this work. Only a further owner decision naming a permitted service can supply `timestamp-service-approved`. The folder approval does not supply it.
+
 ## Tasks
 
 1. Write the tool under `spikes/timestamp/`.

@@ -13,7 +13,7 @@ governed_by:
   - "../../../docs/auth.md"
 entry_requirements:
   - "E53-T01 has no dependency inside or outside this plan."
-  - "E53-T02 requires E53-T01."
+  - "E53-T02 requires E53-T01 and an approved service. Deferred on 2026-12-25."
   - "E53-T03 requires E53-T01."
   - "E53-T99 requires E53-T01, E53-T02, E53-T03."
 rules:

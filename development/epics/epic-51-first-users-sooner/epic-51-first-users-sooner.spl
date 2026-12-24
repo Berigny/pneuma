@@ -105,3 +105,11 @@
   claim-51-01-cleared)
 (prefer d-trial-breaks-custody r-claim-51-01-reviewed)
 (prefer r-claim-51-01-remediated d-trial-breaks-custody)
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given early-trial-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given process-tiers-approved))

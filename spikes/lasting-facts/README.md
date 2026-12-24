@@ -17,6 +17,8 @@ The prototypes of [Epic 52](../../development/epics/epic-52-lasting-facts/README
 | `tests/brief.rs` | Its tests, run by CI's `vectors` job |
 | `src/bridge.rs` | [E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md): similarity proposing derived facts when exact recall finds nothing |
 | `tests/bridge.rs` | Its tests, run by CI's `vectors` job |
+| `src/axes.rs` | [E59-T04](../../development/epics/epic-59-order-and-fact-axes/tickets/E59-T04-fact-axes.md) indexes the facts held on a day by place, subject, predicate and start day |
+| `tests/axes.rs`, [the seed test](../assistant-eval/tests/fact_axes.rs) | Compare three layouts to the scan, check replay and remove unsupported facts |
 | `tests/harness/mod.rs` | What the test files share: a vault in a throwaway folder, its fold and indexes, and scripted chats written through the capturer |
 
 ```sh
@@ -26,7 +28,17 @@ cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test valid
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test lasting
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes
+cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
 ```
+
+## Four axes on derived facts
+
+`axes::Snapshot::read` checks the vault's hook replies against the fold. `Snapshot::on(day)` applies E52-T03 for that day. An index built from these rows can answer a different question about when each held claim began. Drop the snapshot and rebuild when the log changes. The rows borrow the fold. Ids returned by the scan and all three layouts are offsets into this read's `Rows::all()` only.
+
+Use `Rows::filter` as the reference for `Axes::find`, `Columns::find` and `Tree::find`. A `Query` intersects its specified axes. `At::Under` includes the place itself. Subject and predicate have no descendants. Equal endpoints select a single position. An omitted day allows an undated statement, which an explicit date interval never selects. A place is never evidence. Any reader using these results still has to keep recall's own candidates and recheck the facts it would use.
+
+[Finding 04](../../development/epics/epic-59-order-and-fact-axes/findings/04-fact-axes.md) explains the numbering and the scope of the comparison.
 
 ## Prompt pairs
 

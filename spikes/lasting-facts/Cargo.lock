@@ -369,6 +369,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-depth"
+version = "0.1.0"
+dependencies = [
+ "pneuma-lattice",
+]
+
+[[package]]
 name = "pneuma-evidence"
 version = "0.1.0"
 dependencies = [
@@ -388,9 +395,12 @@ dependencies = [
 name = "pneuma-lasting-facts"
 version = "0.1.0"
 dependencies = [
+ "hmac",
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-depth",
  "pneuma-grade",
+ "pneuma-lattice",
  "pneuma-log",
  "pneuma-match",
  "pneuma-place",
@@ -401,6 +411,7 @@ dependencies = [
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",
+ "sha2",
  "tempfile",
 ]
 

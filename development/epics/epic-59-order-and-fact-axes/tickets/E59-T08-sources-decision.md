@@ -13,7 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-59-08"
 says = "The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Which sources can support a lasting fact" }
 ]
 ```
 
@@ -46,4 +46,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#which-sources-can-support-a-lasting-fact). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.

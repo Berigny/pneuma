@@ -160,3 +160,7 @@
 (claims agent:reviewer
   :at "2026-12-24T20:38:07Z"
   (given prototype-rerun-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given fact-sources-approved))

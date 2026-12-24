@@ -71,6 +71,20 @@ cargo run --locked -p pneuma-scan -- leak
 
 Then cite the run and its jobs under each claim's `captured`, and write the Result: the revision, the run, what was not run, and anything changed from the ticket. `hence task complete` runs on the owner's Mac (below); an agent without Hence leaves it to the owner and says so.
 
+#### Milestone batches
+
+Under [E51-T05](epics/epic-51-first-users-sooner/tickets/E51-T05-process-tiers.md), independent ready tickets in **one** of the following groups may share a milestone branch, a passing run and a single records follow-up. Each ticket still opens with its own record and closes by section 6. All ordinary CI jobs still run. The saving comes from testing and pinning the group together.
+
+| Process | Eligible paths | Before the milestone |
+|---|---|---|
+| Product | `plugins/pneuma/`, `spikes/clients/` | Run the affected interface and integration tests |
+| Experiment | `spikes/assistant-eval/`, `spikes/lasting-facts/`, `spikes/render-probe/`, `spikes/similarity/`, `spikes/term-fingerprint/` | Run the isolated spike checks |
+| Full | All others, including all `crates/`, `rules/`, `evidence/`, `scan/`, manifests at the root, tools, workflows, plans and policy | Every current check and full ticket procedure |
+
+1. Open the individual records first. Note the full Git id of the base immediately before the group's implementation. Keep the implementation range inside one row. A change to the store, vault, rule engine, grades, verifier or scanner always takes the full path.
+2. After milestone CI passes, use section 6's `--at` with the tested commit and pass all the ticket paths to one `--pin` invocation. In each closing record add `batch = { tier = "experiment", base = "<40-digit Git id>" }` before the first `[[claim]]`. Use `"product"` for the product row. Omit `batch` for the full process. Each claim needs its own pinned artifacts and the jobs that actually checked it in the common passing run. Complete each task separately through Hence.
+3. Run `python3 -I tools/process_tiers.py` in a full checkout and the usual strict walker. The `scan` job checks every declared batch, including ones introduced on direct pushes. It checks ancestry, every intermediate change, both sides of moves, regular file modes and every claimed path. All changed files must be covered by the group's claims. A mixed range, missing diff or unknown path fails a batch. Use full records instead. The path check gives no evidence status and cannot substitute for the walker or named CI results.
+
 ### 7. How the work is judged
 
 A reviewer reads the git history and the record, not the agent's account of them:

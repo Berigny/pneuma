@@ -13,7 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-49-01"
 says = "The owner's decision in `docs/decisions.md` says how same-text and different-text repeats within a turn are handled and which comparison and count the 95% target uses."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Count completed replies for capture reliability" }
 ]
 ```
 
@@ -43,4 +43,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#count-completed-replies-for-capture-reliability). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.

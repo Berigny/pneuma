@@ -80,3 +80,7 @@
   claim-50-01-cleared)
 (prefer d-extension-reaches-network r-claim-50-01-reviewed)
 (prefer r-claim-50-01-remediated d-extension-reaches-network)
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given extension-spike-approved))

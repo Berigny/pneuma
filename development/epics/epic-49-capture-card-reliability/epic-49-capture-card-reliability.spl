@@ -91,3 +91,7 @@
   claim-49-01-cleared)
 (prefer d-capture-fold-loses-answer r-claim-49-01-reviewed)
 (prefer r-claim-49-01-remediated d-capture-fold-loses-answer)
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given capture-fold-approved))
