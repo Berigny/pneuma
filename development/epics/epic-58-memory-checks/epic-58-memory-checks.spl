@@ -92,3 +92,19 @@
   claim-58-01-cleared)
 (prefer d-memory-check-failed r-claim-58-01-reviewed)
 (prefer r-claim-58-01-remediated d-memory-check-failed)
+
+(claims agent:engineer
+  :at "2026-12-24T05:11:11Z"
+  (given completed-capture-custody))
+
+(claims agent:engineer
+  :at "2026-12-24T05:11:11Z"
+  (given completed-taint-paths))
+
+(claims agent:engineer
+  :at "2026-12-24T05:11:11Z"
+  (given completed-fact-support))
+
+(claims agent:engineer
+  :at "2026-12-24T05:11:11Z"
+  (given completed-audit-and-conflict))

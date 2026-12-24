@@ -17,6 +17,11 @@ artifacts = [
   { path = "development/epics/epic-58-memory-checks/claim-register.yaml" },
   { path = "development/epics/epic-58-memory-checks/epic-58.contract.yaml" }
 ]
+checks = [
+  { command = "python3 -I development/tools/plan_walk.py --strict --no-hence development/epics/epic-58-*/*.spl development/epics/epic-44-*/*.spl", by = "local" },
+  { command = "python3 -I development/tools/plan_walk.py --strict --offline --emit target/plan-sets development/epics/*/*.spl", by = "local" },
+  { command = "cargo test -p pneuma-rules --locked --test plans -- --ignored", by = "local" }
+]
 ```
 
 ## Summary
@@ -43,4 +48,6 @@ Follow [initiation](../../../INITIATION.md). Record local runs under `checks`. A
 
 ## Result
 
-Record the revision, observed outcomes, limitations and conditions that would reverse the conclusion.
+On 2026-12-24, Hence 0.7.0 on Linux concluded `ready-finalise` from the four engineering completions. The [independent review](../findings/99-review.md) compared the five engineering records against `1261cac` and the named reports in [run 51511999141](https://github.com/Berigny/pneuma/actions/runs/51511999141). The merge at `4032746` preserved that tree. The online walk on Windows verified all five records. The offline walk agreed with Hence on all 55 plans, and the Rust comparison agreed on the emitted results.
+
+The handoff covers the scripted cases and their limits. Reopen for drift in a pin, a missing test, a retry that adds a duplicate, a lost repeat or a consumer relying on an unsupported claim. The review itself needs a passing run at a revision that includes it.
