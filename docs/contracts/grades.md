@@ -540,3 +540,7 @@ Readings 1 to 8 are question 5's of foundation section 12, taken as defaults und
 - F2.5: every part in "Ablation" changes its case when removed, and `cargo mutants -p pneuma-grade` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
 - E57-T03: every case of `needs.json` passes in the crate, the fewest items agree with a search in both implementations, asking changes no count and no grade, and no other Rust file reads it.
 - Every reading has a default, and question 5's eight are in `docs/decisions.md`.
+
+## Counting and decay replay
+
+E44-T05's integration test feeds synthetic counted items and histories to the grade functions. It compares the shipped counts with a candidate cap before later uptake, checks that repeats from a joined family count once, and exercises 1-, 4- and 7-day buckets with 2, 3 and 4 ticks. The candidate is confined to the test. The finding gives the exact products, display scores, grade distributions and boundary readings. [E44-T05 finding](../../development/epics/epic-44-replay-and-admission/findings/02-counting.md)
