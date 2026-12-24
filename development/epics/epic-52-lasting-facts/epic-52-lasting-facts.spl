@@ -93,7 +93,7 @@
 (given task-prototype-rerun)
 (meta task-prototype-rerun
   (description "E52-T07 Rerun the Epic 47 eval with each prototype")
-  (acceptance "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss."))
+  (acceptance "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss. For each prototype the rerun reports how many facts it derives from the eval's turns and how each cause of a miss in the first run moves: the reply lacks the term, neither turn holds it, a Collapsed paste, faded, rolled off, and cut by the limit. It sets the totals beside two lines taken from the fourth audit, total recall against the recent window's and paraphrased recall above 35% with false answers on abstain probes under 5%, and says plainly where a line is not met."))
 (normally r-ready-prototype-rerun
   (and task-prototype-rerun completed-valid-time completed-lasting-class completed-working-set completed-paraphrase-bridge completed-prompt-pairs)
   ready-prototype-rerun)

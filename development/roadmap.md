@@ -58,6 +58,38 @@ A third audit, received on 2026-12-23, reviews how the design's prime and path a
 
 [Epic 58](epics/epic-58-memory-checks/README.md) tests retries and intentional repeats, follows taint to the client, checks time and support for a cited fact, and reconciles the third report's examples alongside a named pair conflict. Run the first report's [E44-T06](epics/epic-44-replay-and-admission/tickets/E44-T06-vector-crosswalk.md) after its grade comparison. Receivers review the exclusions before applying any result to client trials or lasting facts.
 
+## 0d. Work from the fourth audit
+
+A fourth audit, received on 2026-12-25, asks whether arithmetic on place paths can hold a person's facts and find them, starting from the [first run](epics/epic-47-assistant-eval/findings/01-first-run.md) of Epic 47's eval. Its text is not in the repository: it uses internal terms that the scan refuses. Its split of the first run's misses and its counter-examples were recomputed on 2026-12-25 and hold ([synthesis](epics/epic-59-order-and-fact-axes/findings/SYNTHESIS.md)). Its figures for the whole stack are projected, and its figures for other tools were not checked. None of its structures, lines or rule changes is an owner decision, and none of this work displaces P1 to P4 above.
+
+| Order | Work and dependencies | Why |
+|---|---|---|
+| A | [E52-T07](epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md), widened on 2026-12-25. Its plan concludes it ready. | The six prototypes are built and none is yet wired into the eval. Until it runs, no one knows how many of the 602 misses that no index can reach they clear. |
+| B | [E59-T02](epics/epic-59-order-and-fact-axes/tickets/E59-T02-order-on-eval.md) and [E59-T03](epics/epic-59-order-and-fact-axes/tickets/E59-T03-axes-probes.md) can start now, beside A. | The first measures the order that the 93 cut misses wait for, and how many of the false answers on abstain probes it clears. The second adds the questions that would tell an index from plain recall. Both change no result. |
+| C | The owner takes [E59-T01](epics/epic-59-order-and-fact-axes/tickets/E59-T01-axes-decision.md). Then [E59-T04](epics/epic-59-order-and-fact-axes/tickets/E59-T04-fact-axes.md), [E59-T05](epics/epic-59-order-and-fact-axes/tickets/E59-T05-question-to-place.md) and [E59-T06](epics/epic-59-order-and-fact-axes/tickets/E59-T06-ranges-working-set.md), in that order. | A new structure, even in a spike, is tried on the owner's word and under Epic 52's limits. |
+| D | After A closes: the owner takes [E59-T08](epics/epic-59-order-and-fact-axes/tickets/E59-T08-sources-decision.md), and [E59-T07](epics/epic-59-order-and-fact-axes/tickets/E59-T07-axes-measure.md) measures. | Prompts and pastes as sources account for 382 of the 695 misses, and are policy, not structure. The index is read against the prototypes already on. |
+| E | [E59-T99](epics/epic-59-order-and-fact-axes/tickets/E59-T99-finalise.md). | The index is kept only if it beats plain sorted columns on B's probes or does the same work more simply. |
+
+| Audit topic | Disposition |
+|---|---|
+| Where the misses are | Adopted as the basis of the order above. 93 of 695 can be reached by an order or an index; 192 are pastes, 190 have the word in the prompt alone, 141 faded, 52 rolled off and 27 have it in neither turn. E52-T07 now reports each cause for each prototype. |
+| A range of one path over records, as a retrieval layer | Rejected, as the audit rejects it. It returns what [E55-T01](epics/epic-55-place-paths/tickets/E55-T01-path-order.md)'s range returns on all 18,278 paths. No ticket. |
+| One number standing for a set of facts | Rejected, as the audit rejects it. The least common multiple of codes 62 and 123 is 7,626, which 82 divides with no such fact held. Record codes stay for divisibility and verification. No ticket. |
+| Codes of each fact with a filter over a bucket | Not taken up. The audit's own trial has a plain set of bits doing the same work faster. No ticket. |
+| Adding or subtracting path numbers | Already refused by [AGENTS.md](../AGENTS.md) and [E55-T03](epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md). E59-T04 tests that the index does neither. |
+| An index of facts on four axes | [E59-T04](epics/epic-59-order-and-fact-axes/tickets/E59-T04-fact-axes.md), after the owner's decision in E59-T01, in the lasting-facts spike. No word, subject or predicate is given a prime or a lattice place. |
+| A step from a question to a place | [E59-T05](epics/epic-59-order-and-fact-axes/tickets/E59-T05-question-to-place.md), plain code over the closed predicate list. A place widens what is read and is never the only filter, which is the audit's own limit. |
+| A working set as a union of ranges | [E59-T06](epics/epic-59-order-and-fact-axes/tickets/E59-T06-ranges-working-set.md), equal to E52-T05's assembly on its vectors. |
+| Similarity as a proposer beside the index | Unchanged: [E52-T06](epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md) proposes and the rules confirm. A model beyond the test model is E21's. |
+| Standing cannot be read from a code | Adopted. The index is derived and every fact is re-checked against the log (RULE-59-04-DERIVED). |
+| Recall's order and crowding by common words | [E59-T02](epics/epic-59-order-and-fact-axes/tickets/E59-T02-order-on-eval.md) measures now; [E15-T01](epics/epic-15-recall-in-full/tickets/E15-T01-exact-half.md) builds. No word is dropped from matching: MVP (i). |
+| Prompts and pastes as sources, and one subject from two mentions | The owner's, in [E59-T08](epics/epic-59-order-and-fact-axes/tickets/E59-T08-sources-decision.md), with E52-T07's figures. |
+| Projected figures: 796 to 840 of 1,046 recalled, and the rest | Not adopted. [E59-T07](epics/epic-59-order-and-fact-axes/tickets/E59-T07-axes-measure.md) marks each as measured or not measured. |
+| Lines for failure | Adopted as lines to report against, in E52-T07 and E59-T07: the recent window's 59%, paraphrased recall above 35%, false answers on abstain probes under 5%, and plain columns not doing the same with less. |
+| Further directions in the audit's last part | Not taken up. The audit itself sets them aside. |
+
+What each piece of this work closes or feeds among earlier tickets is listed in [Epic 59's README](epics/epic-59-order-and-fact-axes/README.md#earlier-tickets-this-work-closes-or-feeds).
+
 ## 1. Establish rigour
 
 | Order | Work and dependencies | Evidence required to move on |

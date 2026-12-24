@@ -1,0 +1,142 @@
+; PNEUMA-EPIC-59
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-59-01-reviewed.
+; Assert axes-change-an-answer on a demonstrated failure. Record claim-59-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-59")
+  (title "Recall's order and a fact index on four axes")
+  (description "Measure recall's fuller order on the eval, and prototype an index that gives each derived fact a position on four axes, a step that turns a question into ranges on those axes, and a working set read from those ranges, each in a spike that changes no shipped order, rule, tool result or stored byte.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-25")
+  (updated "2026-12-25")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-59-order-and-fact-axes/epic-59.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-fact-axes-approved agent-reviewer-available (not fact-axes-approved))
+(normally r-pending-prototype-rerun-approved agent-reviewer-available (not prototype-rerun-approved))
+(normally r-pending-fact-sources-approved agent-reviewer-available (not fact-sources-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-59-01-reviewed agent-reviewer-available (not claim-59-01-reviewed))
+(normally r-pending-axes-change-an-answer agent-reviewer-available (not axes-change-an-answer))
+(normally r-pending-claim-59-01-remediation-verified agent-reviewer-available (not claim-59-01-remediation-verified))
+
+(given no-deps-axes-decision)
+(given task-axes-decision)
+(meta task-axes-decision
+  (description "E59-T01 Decide whether to try a fact index on four axes")
+  (acceptance "The owner's decision says whether the fact index, the question step and the ranged working set may be tried as a spike under the limits of Epic 52's prototypes, that a range of one path over records as a retrieval layer of its own and one number standing for a set of facts stay rejected, and that the index is kept only if it beats plain sorted columns on the new probes or does the same work more simply."))
+(normally r-ready-axes-decision
+  (and task-axes-decision no-deps-axes-decision)
+  ready-axes-decision)
+(normally r-assign-axes-decision-reviewer
+  (and ready-axes-decision agent-reviewer-available)
+  assign-to-axes-decision-reviewer)
+
+(given no-deps-order-on-eval)
+(given task-order-on-eval)
+(meta task-order-on-eval
+  (description "E59-T02 Measure recall's word order on the eval")
+  (acceptance "In the eval spike, behind a switch, recall's candidates are ordered by tier, then by more of the query's terms matched, then by the rarer matched term, then by record id, before the cut at 20 hits. For seeds 47 and 1 the report gives how the 93 misses cut by the limit and the false answers on abstain probes move, with each probe whose hits changed. `pneuma-recall` is unchanged, and with the switch off every figure is byte-equal. The report counts the abstain probes answered only through terms that more than a stated share of records hold, and puts candidate rules for that case to the owner without adopting one. No term is dropped from matching: a term in 75% of records still matches, as MVP (i) requires."))
+(normally r-ready-order-on-eval
+  (and task-order-on-eval no-deps-order-on-eval)
+  ready-order-on-eval)
+(normally r-assign-order-on-eval-engineer
+  (and ready-order-on-eval agent-engineer-available)
+  assign-to-order-on-eval-engineer)
+
+(given no-deps-axes-probes)
+(given task-axes-probes)
+(meta task-axes-probes
+  (description "E59-T03 Add probes across subjects, about the past and about what changed")
+  (acceptance "Behind a switch, the eval generates three more kinds of probe from the seed, each with its answer taken from the synthetic person's profile: a question across two subjects, a question about a stated past period, and a question about what changed between two dates. The vault and each baseline are scored on them. With the switch off the stream, the probes and every figure of the first run are byte-equal."))
+(normally r-ready-axes-probes
+  (and task-axes-probes no-deps-axes-probes)
+  ready-axes-probes)
+(normally r-assign-axes-probes-engineer
+  (and ready-axes-probes agent-engineer-available)
+  assign-to-axes-probes-engineer)
+
+(given task-fact-axes)
+(meta task-fact-axes
+  (description "E59-T04 Index derived facts on four axes")
+  (acceptance "In the lasting-facts spike each accepted derived fact gets a position on four axes: the place in force of the records it rests on, numbered as E55-T01 numbers a path; its subject, in a keyspace of its own; its predicate and revision from the closed list; and the day it holds from. Each axis is one sorted list of whole numbers and a range on it is two searches. A question over any of the axes returns exactly the facts a plain filter over all the facts returns, on every vector and on the eval's facts. The index is derived and stores nothing in the vault: built from the log it has the same bytes whatever order the facts arrive in, and a fact leaves it when a record it rests on is tainted, withdrawn or erased. No word, subject or predicate is given a prime or a lattice place, no number stands for a set of facts, and no position is added to or subtracted from another."))
+(normally r-ready-fact-axes
+  (and task-fact-axes completed-axes-decision fact-axes-approved)
+  ready-fact-axes)
+(normally r-assign-fact-axes-engineer
+  (and ready-fact-axes agent-engineer-available)
+  assign-to-fact-axes-engineer)
+
+(given task-question-to-place)
+(meta task-question-to-place
+  (description "E59-T05 Turn a question into ranges with plain code")
+  (acceptance "Plain code turns a question into ranges on one or more axes from the closed predicate list's own wordings, the subjects the facts already name and the dates written in the question, with no model and no similarity score. A question it cannot place gets no range and is answered by recall as it is. A place widens what is read and is never the only filter, so a wrong place loses no fact that recall alone returns. On the eval's probes the ticket reports how many questions are placed, placed wrongly and not placed, by kind of probe and by wording, with the smallest case of each."))
+(normally r-ready-question-to-place
+  (and task-question-to-place completed-fact-axes fact-axes-approved)
+  ready-question-to-place)
+(normally r-assign-question-to-place-engineer
+  (and ready-question-to-place agent-engineer-available)
+  assign-to-question-to-place-engineer)
+
+(given task-ranges-working-set)
+(meta task-ranges-working-set
+  (description "E59-T06 Assemble the working set from a union of ranges")
+  (acceptance "The working set of E52-T05 is assembled from a union of ranges: the person's own current facts under each top-level block, and the ranges of the question when it has any, within the same budget and shares and with every fact re-checked as E52-T05 checks it. On every vector it holds the same facts as E52-T05's assembly from a plain list, and the ticket reports what each costs to assemble."))
+(normally r-ready-ranges-working-set
+  (and task-ranges-working-set completed-fact-axes completed-question-to-place fact-axes-approved)
+  ready-ranges-working-set)
+(normally r-assign-ranges-working-set-engineer
+  (and ready-ranges-working-set agent-engineer-available)
+  assign-to-ranges-working-set-engineer)
+
+(given task-axes-measure)
+(meta task-axes-measure
+  (description "E59-T07 Measure the index against plain columns and one tree")
+  (acceptance "The eval runs with the index, the question step and the ranged working set each on and off, on Epic 47's seeds and on E59-T03's probes, beside the same facts in plain sorted columns and in one tree. The report gives every measure for each with bounds, including any loss, and each layout's size, build time and time to answer. The report sets the results beside the fourth audit's lines and says plainly which are met: paraphrased recall above 35%, false answers on abstain probes under 5%, and plain columns not doing the same work with less. Every figure the audit projected is marked as measured here or not measured, and the result is put to the owner."))
+(normally r-ready-axes-measure
+  (and task-axes-measure completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set fact-axes-approved prototype-rerun-approved)
+  ready-axes-measure)
+(normally r-assign-axes-measure-engineer
+  (and ready-axes-measure agent-engineer-available)
+  assign-to-axes-measure-engineer)
+
+(given no-deps-sources-decision)
+(given task-sources-decision)
+(meta task-sources-decision
+  (description "E59-T08 Decide what may be the source of a fact")
+  (acceptance "The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need."))
+(normally r-ready-sources-decision
+  (and task-sources-decision prototype-rerun-approved no-deps-sources-decision)
+  ready-sources-decision)
+(normally r-assign-sources-decision-reviewer
+  (and ready-sources-decision agent-reviewer-available)
+  assign-to-sources-decision-reviewer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E59-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision fact-axes-approved prototype-rerun-approved fact-sources-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-finalise contract-rules-hold review-evidence-recorded claim-59-01-cleared)
+  epic-59-closure-ready)
+(normally r-claim-59-01-reviewed (and claim-59-01-reviewed) claim-59-01-cleared)
+(normally d-axes-change-an-answer (and axes-change-an-answer) (not claim-59-01-cleared))
+(meta d-axes-change-an-answer
+  (description "With a switch off an eval figure changes, a range returns a fact the plain filter does not or misses one it returns, a question's place is the only filter, similarity or a place admits a fact, a tainted, withdrawn or erased record supports a fact, a word, subject or predicate is given a prime or a lattice place, one number stands for a set of facts, or a projected figure is reported as measured.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-59-01-remediated
+  (and claim-59-01-reviewed claim-59-01-remediation-verified)
+  claim-59-01-cleared)
+(prefer d-axes-change-an-answer r-claim-59-01-reviewed)
+(prefer r-claim-59-01-remediated d-axes-change-an-answer)
