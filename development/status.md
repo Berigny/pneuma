@@ -18,7 +18,7 @@ From the [third audit](roadmap.md#0b-work-from-the-third-audit), planned on 2026
 1. Take [E54-T01](epics/epic-54-snapshot-in-pieces/tickets/E54-T01-snapshot-parts.md) to measure the snapshot, and [E55-T01](epics/epic-55-place-paths/tickets/E55-T01-path-order.md), [E55-T02](epics/epic-55-place-paths/tickets/E55-T02-steps-between.md) and [E55-T03](epics/epic-55-place-paths/tickets/E55-T03-arithmetic-limits.md) in `pneuma-depth` and the codes spike. The three tickets of [Epic 56](epics/epic-56-term-order-and-saturation/README.md) are reference code for E46-T03.
 2. Put the decision tickets [E54-T02](epics/epic-54-snapshot-in-pieces/tickets/E54-T02-snapshot-format-decision.md), [E55-T04](epics/epic-55-place-paths/tickets/E55-T04-near-decision.md) and [E57-T01](epics/epic-57-borrowed-patterns/tickets/E57-T01-patterns-decision.md) to the owner.
 
-From the [fourth audit](roadmap.md#0d-work-from-the-fourth-audit), planned on 2026-12-25:
+From the [fourth audit](roadmap.md#0d-work-from-the-fourth-audit), planned on 2026-12-25, with a [handover](fourth-audit-handoff.md) for whoever takes it:
 
 1. Take [E52-T07](epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) first: its plan concludes it ready, and [Epic 59](epics/epic-59-order-and-fact-axes/README.md)'s measuring and its decision on sources wait for its figures.
 2. In parallel take [E59-T02](epics/epic-59-order-and-fact-axes/tickets/E59-T02-order-on-eval.md) and [E59-T03](epics/epic-59-order-and-fact-axes/tickets/E59-T03-axes-probes.md). Both edit the eval spike's harness, as E52-T07 does, so agree who lands first.
