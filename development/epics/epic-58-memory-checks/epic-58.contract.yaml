@@ -1,0 +1,24 @@
+contract_id: epic-58-memory-checks
+version: 0.1.0
+epic: PNEUMA-EPIC-58
+name: "Memory checks across capture, recall and evidence"
+scope: "Reproduce the four findings from the audit review on scripted data in throwaway projects. Keep measured client behaviour, test expectations and future release conditions distinct."
+goals:
+  - "Each finding can be replayed from a named test at a pinned revision, including its failure cases and exclusions."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E58-T01 to T04 have no dependency inside or outside this plan."
+  - "E58-T99 requires E58-T01, E58-T02, E58-T03, E58-T04."
+rules:
+  - RULE-58-01: "A scripted client delivers a completed turn twice across restart and saves it once. An identical answer to a different turn survives. The test checks writer, scope, withdrawal and refusal, and records the limits of available host identity."
+  - RULE-58-02: "A repeatable probe distinguishes injected page reads, recorded taint, what recall and get expose, and what can support evidence for hook, card and paste. Unobserved history and missing consumers are explicit exclusions."
+  - RULE-58-03: "Synthetic cases distinguish matching bytes from support for the subject, predicate and value, protect present erasure in historical queries, and distinguish replay of a fixed log from changing when information arrived."
+  - RULE-58-04: "All 17 later examples have a unique disposition with a reproducible check or a stated limit. A named pair conflict tests simultaneous held and undecided outcomes and checked admission in both rule versions."
+  - RULE-58-99: "Independent review checks each pin, named case, consumer and exclusion at the candidate revision and records what would reverse the result."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A repeated delivery adds an extra turn, a deliberate repeat is lost, or a handoff treats missing provenance, an unsupported fact or an unchecked case as confirmed."
+handoff: "E24 and E49 take the retry fixture. E14, E24 and E47 take the source cases. E52 takes the fact cases. E44, E55, E56 and E57 take their own example and conflict checks."

@@ -1,0 +1,94 @@
+; PNEUMA-EPIC-58
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-58-01-reviewed.
+; Assert memory-check-failed for a demonstrated failure. Record claim-58-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-58")
+  (title "Memory checks across capture, recall and evidence")
+  (description "Reproduce the four findings from the audit review on scripted data in throwaway projects. Keep measured client behaviour, test expectations and future release conditions distinct.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-24")
+  (updated "2026-12-24")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-58-memory-checks/epic-58.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-58-01-reviewed agent-reviewer-available (not claim-58-01-reviewed))
+(normally r-pending-memory-check-failed agent-reviewer-available (not memory-check-failed))
+(normally r-pending-claim-58-01-remediation-verified agent-reviewer-available (not claim-58-01-remediation-verified))
+
+(given no-deps-capture-custody)
+(given task-capture-custody)
+(meta task-capture-custody
+  (description "E58-T01 Retry a completed turn and keep deliberate repeats")
+  (acceptance "A scripted client delivers a completed turn twice across restart and saves it once. An identical answer to a different turn survives. The test checks writer, scope, withdrawal and refusal, and records the limits of available host identity."))
+(normally r-ready-capture-custody
+  (and task-capture-custody no-deps-capture-custody)
+  ready-capture-custody)
+(normally r-assign-capture-custody-engineer
+  (and ready-capture-custody agent-engineer-available)
+  assign-to-capture-custody-engineer)
+
+(given no-deps-taint-paths)
+(given task-taint-paths)
+(meta task-taint-paths
+  (description "E58-T02 Trace observed and missing tool history to the reader")
+  (acceptance "A repeatable probe distinguishes injected page reads, recorded taint, what recall and get expose, and what can support evidence for hook, card and paste. Unobserved history and missing consumers are explicit exclusions."))
+(normally r-ready-taint-paths
+  (and task-taint-paths no-deps-taint-paths)
+  ready-taint-paths)
+(normally r-assign-taint-paths-engineer
+  (and ready-taint-paths agent-engineer-available)
+  assign-to-taint-paths-engineer)
+
+(given no-deps-fact-support)
+(given task-fact-support)
+(meta task-fact-support
+  (description "E58-T03 Check what a cited fact says and when it applies")
+  (acceptance "Synthetic cases distinguish matching bytes from support for the subject, predicate and value, protect present erasure in historical queries, and distinguish replay of a fixed log from changing when information arrived."))
+(normally r-ready-fact-support
+  (and task-fact-support no-deps-fact-support)
+  ready-fact-support)
+(normally r-assign-fact-support-engineer
+  (and ready-fact-support agent-engineer-available)
+  assign-to-fact-support-engineer)
+
+(given no-deps-audit-and-conflict)
+(given task-audit-and-conflict)
+(meta task-audit-and-conflict
+  (description "E58-T04 Reconcile the later examples and name the pair conflict")
+  (acceptance "All 17 later examples have a unique disposition with a reproducible check or a stated limit. A named pair conflict tests simultaneous held and undecided outcomes and checked admission in both rule versions."))
+(normally r-ready-audit-and-conflict
+  (and task-audit-and-conflict no-deps-audit-and-conflict)
+  ready-audit-and-conflict)
+(normally r-assign-audit-and-conflict-engineer
+  (and ready-audit-and-conflict agent-engineer-available)
+  assign-to-audit-and-conflict-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E58-T99 Review the evidence and hand off the cases")
+  (acceptance "Independent review checks each pin, named case, consumer and exclusion at the candidate revision and records what would reverse the result."))
+(normally r-ready-finalise
+  (and task-finalise completed-capture-custody completed-taint-paths completed-fact-support completed-audit-and-conflict)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-capture-custody completed-taint-paths completed-fact-support completed-audit-and-conflict completed-finalise contract-rules-hold review-evidence-recorded claim-58-01-cleared)
+  epic-58-closure-ready)
+(normally r-claim-58-01-reviewed (and claim-58-01-reviewed) claim-58-01-cleared)
+(normally d-memory-check-failed (and memory-check-failed) (not claim-58-01-cleared))
+(meta d-memory-check-failed
+  (description "A repeated delivery adds an extra turn, a deliberate repeat is lost, or a handoff treats missing provenance, an unsupported fact or an unchecked case as confirmed.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-58-01-remediated
+  (and claim-58-01-reviewed claim-58-01-remediation-verified)
+  claim-58-01-cleared)
+(prefer d-memory-check-failed r-claim-58-01-reviewed)
+(prefer r-claim-58-01-remediated d-memory-check-failed)
