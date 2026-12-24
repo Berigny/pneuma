@@ -144,3 +144,19 @@
 (claims agent:reviewer
   :at "2026-12-24T16:45:04Z"
   (given fact-axes-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T20:38:06Z"
+  (given completed-axes-decision))
+
+(claims agent:engineer
+  :at "2026-12-24T20:38:06Z"
+  (given completed-order-on-eval))
+
+(claims agent:engineer
+  :at "2026-12-24T20:38:07Z"
+  (given completed-axes-probes))
+
+(claims agent:reviewer
+  :at "2026-12-24T20:38:07Z"
+  (given prototype-rerun-approved))
