@@ -50,6 +50,8 @@ Risk 6 of [foundation 7.3](../../../../docs/foundation.md#73-risk-register) list
 
 The taint label on hits was added on 2026-12-23 as a fix: design section 7 returns text "with its taint label", and [E47-T03's first run](../../epic-47-assistant-eval/findings/01-first-run.md) found that hits carry none ([decision](../../../../docs/decisions.md#lasting-facts-which-prototypes-go-ahead), item 2).
 
+The order key's two word positions, terms matched and rarest matched term, are measured on the eval ahead of this ticket by [E59-T02](../../epic-59-order-and-fact-axes/tickets/E59-T02-order-on-eval.md), added on 2026-12-25 from the [fourth audit's disposition](../../../roadmap.md#0d-work-from-the-fourth-audit): in [E47-T03's first run](../../epic-47-assistant-eval/findings/01-first-run.md) 93 of the vault's 695 misses were cut by the limit of 20 hits under the thin order. Its figures are an input to task 1 here and change nothing this ticket must build or show.
+
 ## Result
 
 Pending. Ticket verification not run.

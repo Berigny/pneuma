@@ -1,0 +1,41 @@
+contract_id: epic-59-order-and-fact-axes
+version: 0.1.0
+epic: PNEUMA-EPIC-59
+name: "Recall's order and a fact index on four axes"
+scope: "Measure recall's fuller order on the eval, and prototype an index that gives each derived fact a position on four axes, a step that turns a question into ranges on those axes, and a working set read from those ranges, each in a spike that changes no shipped order, rule, tool result or stored byte."
+goals:
+  - "The owner has the measured effect of the fuller order, and of the index beside the same facts held in plain sorted columns and in one tree, on the eval's first probes and its new ones, with a recorded decision on each source of facts. With every switch off, each figure of the eval is byte-equal."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+  - "../../../docs/proposed-assistant-eval.md"
+entry_requirements:
+  - "E59-T01 has no dependency inside or outside this plan."
+  - "E59-T02 has no dependency inside or outside this plan."
+  - "E59-T03 has no dependency inside or outside this plan."
+  - "E59-T04 requires E59-T01."
+  - "E59-T05 requires E59-T04."
+  - "E59-T06 requires E59-T04, E59-T05."
+  - "E59-T07 requires E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E52-T07 closed."
+  - "E59-T08 requires E52-T07 closed."
+  - "E59-T99 requires E59-T01, E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E59-T07, E59-T08."
+rules:
+  - RULE-59-01: "The owner's decision says whether the fact index, the question step and the ranged working set may be tried as a spike under the limits of Epic 52's prototypes, that a range of one path over records as a retrieval layer of its own and one number standing for a set of facts stay rejected, and that the index is kept only if it beats plain sorted columns on the new probes or does the same work more simply."
+  - RULE-59-02: "In the eval spike, behind a switch, recall's candidates are ordered by tier, then by more of the query's terms matched, then by the rarer matched term, then by record id, before the cut at 20 hits. For seeds 47 and 1 the report gives how the 93 misses cut by the limit and the false answers on abstain probes move, with each probe whose hits changed. `pneuma-recall` is unchanged, and with the switch off every figure is byte-equal."
+  - RULE-59-02-COMMON: "The report counts the abstain probes answered only through terms that more than a stated share of records hold, and puts candidate rules for that case to the owner without adopting one. No term is dropped from matching: a term in 75% of records still matches, as MVP (i) requires."
+  - RULE-59-03: "Behind a switch, the eval generates three more kinds of probe from the seed, each with its answer taken from the synthetic person's profile: a question across two subjects, a question about a stated past period, and a question about what changed between two dates. The vault and each baseline are scored on them. With the switch off the stream, the probes and every figure of the first run are byte-equal."
+  - RULE-59-04: "In the lasting-facts spike each accepted derived fact gets a position on four axes: the place in force of the records it rests on, numbered as E55-T01 numbers a path; its subject, in a keyspace of its own; its predicate and revision from the closed list; and the day it holds from. Each axis is one sorted list of whole numbers and a range on it is two searches. A question over any of the axes returns exactly the facts a plain filter over all the facts returns, on every vector and on the eval's facts."
+  - RULE-59-04-DERIVED: "The index is derived and stores nothing in the vault: built from the log it has the same bytes whatever order the facts arrive in, and a fact leaves it when a record it rests on is tainted, withdrawn or erased. No word, subject or predicate is given a prime or a lattice place, no number stands for a set of facts, and no position is added to or subtracted from another."
+  - RULE-59-05: "Plain code turns a question into ranges on one or more axes from the closed predicate list's own wordings, the subjects the facts already name and the dates written in the question, with no model and no similarity score. A question it cannot place gets no range and is answered by recall as it is. A place widens what is read and is never the only filter, so a wrong place loses no fact that recall alone returns."
+  - RULE-59-05-COUNTS: "On the eval's probes the ticket reports how many questions are placed, placed wrongly and not placed, by kind of probe and by wording, with the smallest case of each."
+  - RULE-59-06: "The working set of E52-T05 is assembled from a union of ranges: the person's own current facts under each top-level block, and the ranges of the question when it has any, within the same budget and shares and with every fact re-checked as E52-T05 checks it. On every vector it holds the same facts as E52-T05's assembly from a plain list, and the ticket reports what each costs to assemble."
+  - RULE-59-07: "The eval runs with the index, the question step and the ranged working set each on and off, on Epic 47's seeds and on E59-T03's probes, beside the same facts in plain sorted columns and in one tree. The report gives every measure for each with bounds, including any loss, and each layout's size, build time and time to answer."
+  - RULE-59-07-LINES: "The report sets the results beside the fourth audit's lines and says plainly which are met: paraphrased recall above 35%, false answers on abstain probes under 5%, and plain columns not doing the same work with less. Every figure the audit projected is marked as measured here or not measured, and the result is put to the owner."
+  - RULE-59-08: "The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need."
+  - RULE-59-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. With a switch off an eval figure changes, a range returns a fact the plain filter does not or misses one it returns, a question's place is the only filter, similarity or a place admits a fact, a tainted, withdrawn or erased record supports a fact, a word, subject or predicate is given a prime or a lattice place, one number stands for a set of facts, or a projected figure is reported as measured."
+handoff: "Give E15-T01 the order's figures, E47-T05 the index as an option with its measured effect, E52-T99 the owner's decisions on the sources of facts, and E50-T01 the answer on pastes."

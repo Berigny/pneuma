@@ -10,6 +10,8 @@ Prototype what a long-lived assistant needs, outside the shipped rules: prompts 
 
 **Handoff** Give E14, E15, E33 and E44 the accepted prototypes, their measures and the version change each needs.
 
+**Scope change, 2026-12-25** E52-T07 also reports the facts each prototype derives, how each cause of a miss in the first run moves, and the results beside two lines from the [fourth audit](../../roadmap.md#0d-work-from-the-fourth-audit) (RULE-52-07-MISSES). [Epic 59](../epic-59-order-and-fact-axes/README.md) waits on its figures.
+
 ## Tickets
 
 | Ticket | Role | Depends on |

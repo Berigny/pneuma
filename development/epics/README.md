@@ -30,6 +30,14 @@ Planned on 2026-12-23. See the roadmap's [section 0b](../roadmap.md#0b-work-from
 | [57 · Patterns from a comparable tool](epic-57-borrowed-patterns/README.md) | The owner's decision. | A recorded decision on each pattern, with figures from each approved spike and nothing copied. |
 | [58 · Memory checks across capture, recall and evidence](epic-58-memory-checks/README.md) | Four independent synthetic checks. | Reproducible client, provenance, fact and conflict cases with explicit exclusions. |
 
+## Work from the fourth audit
+
+Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from-the-fourth-audit) for the order and the audit's disposition. It starts with [E52-T07](epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md), widened the same day. Decision tickets need the owner.
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [59 · Recall's order and a fact index on four axes](epic-59-order-and-fact-axes/README.md) | E59-T02 and E59-T03 now. The index needs the owner's decision, and its measuring needs E52-T07. | The order and the index measured on the eval beside plain columns and one tree, a decision on each source of facts, and every figure byte-equal with the switches off. |
+
 ## Restore scale and check evidence
 
 | Epic | Entry | Exit check |
