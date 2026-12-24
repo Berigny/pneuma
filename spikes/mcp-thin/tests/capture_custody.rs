@@ -7,7 +7,7 @@ use std::path::Path;
 
 use common::{person_act, scratch, Chat, Server, REVISIONS};
 use pneuma_capture::{ActKind, Client, HookEvent};
-use pneuma_mcp_thin::spool::{Entry, Turns};
+use pneuma_mcp_thin::spool::{client_spool, Entry, Turns, REJECTED};
 use pneuma_profile::{Kind, RecordId};
 use serde_json::{json, Value};
 
@@ -180,6 +180,71 @@ fn a_changed_answer_in_the_same_turn_keeps_both_versions() {
         assert_eq!(get.body["parts"][0]["text"], expected);
     }
     assert!(client.finish().status.success());
+}
+
+/// The capturer keeps one prompt for a turn, so without this a second,
+/// different prompt under the same turn id would be consumed with nothing
+/// written and nothing said. The drain sets it aside and names it.
+#[test]
+fn a_second_different_prompt_in_one_turn_is_set_aside_and_named() {
+    let (dir, vault) = scratch();
+    let chat = Chat::new(dir.path(), &vault, CLIENT, "synthetic-two-prompts");
+    let other = "Which synthetic depot should close first?";
+    let deliver = || {
+        chat.prompt("t1", PROMPT);
+        chat.prompt("t1", other);
+        chat.reply("t1", ANSWER);
+        chat.end();
+    };
+    let aside = || {
+        let dir = client_spool(&vault, Client::CodexCli)
+            .expect("a spool")
+            .join(REJECTED);
+        let mut texts: Vec<String> = std::fs::read_dir(dir)
+            .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect())
+            .unwrap_or_else(|_| Vec::<std::path::PathBuf>::new())
+            .iter()
+            .map(|path| {
+                let bytes = std::fs::read(path).expect("an entry");
+                match Entry::from_bytes(&bytes).expect("a hook entry") {
+                    Entry::Prompt { text, .. } => text,
+                    entry => panic!("{entry:?}"),
+                }
+            })
+            .collect();
+        texts.sort();
+        texts
+    };
+    let drain = |server: &mut Server| {
+        let result = server.call("verify", json!({}));
+        assert!(!result.refused, "{:?}", result.body);
+        assert_eq!(result.body["report"]["passed"], true, "{:?}", result.body);
+        let spool = &result.body["spool"];
+        assert_eq!(spool["fed"], "3", "{spool}");
+        assert_eq!(spool["rejected"], "1", "{spool}");
+        assert_eq!(spool["why_not"], json!(["second-prompt-in-turn"]));
+        let codes = result.body["why_not"].as_array().expect("codes");
+        assert!(codes.contains(&json!("spool-rejected")), "{codes:?}");
+        result.body
+    };
+
+    deliver();
+    let mut first = server(&vault, CLIENT, false);
+    let initial = drain(&mut first);
+    let original = one_new_turn(&initial);
+    assert_eq!(aside(), [other]);
+    assert!(first.finish().status.success());
+
+    // The whole delivery again, from new hook calls: the first prompt and
+    // the reply find their receipts, and the other prompt is named again.
+    deliver();
+    let mut second = server(&vault, CLIENT, false);
+    let retry = drain(&mut second);
+    assert_eq!(retry["spool"]["records"], json!([]), "{retry}");
+    assert_eq!(retry["report"]["as_of"], initial["report"]["as_of"]);
+    assert_eq!(recalled(&mut second), [original.as_str()]);
+    assert_eq!(aside(), [other, other]);
+    assert!(second.finish().status.success());
 }
 
 #[test]

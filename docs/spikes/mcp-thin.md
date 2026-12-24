@@ -120,6 +120,8 @@ The exercise installs the same plugin into a temporary profile. Two independent 
 
 The `codex-cli` adapter gets a session id and, when available, a stable `turn_id`. It marks new prompt and stop entries with `delivery = "turn"` when it has both. A retry can then come from another hook process and have another spool filename. Capture uses the client's session and turn for the prompt and adds the path and a keyed hash of the exact reply bytes for the stop. A second turn with identical text and a different answer to the same turn each keep their own record. The transcript must still match to witness the answer. [Capture contract §4.3](../contracts/capture.md#43-keys-and-draws)
 
+**One prompt for a turn.** The capturer keeps one prompt for a turn and takes any other under the same turn id as a second delivery, which writes nothing ([capture contract §4.1](../contracts/capture.md#41-open-turns)). So when a prompt's text differs from the session's latest prompt under the same client turn id, the drain moves that entry aside as `second-prompt-in-turn` and counts it in `spool`, where it would otherwise leave no record and no code. The same text again is a retry and passes. The entry stays in the spool's `rejected` folder in plain text and is in no record. The check sees only the prompts one server has drained since it started, or in a shared memory the chat's waiting entries, so a different prompt that arrives after a restart is still taken as a second delivery. Whether a host sends two prompts under one turn id is unmeasured.
+
 Earlier entries, entries with no client turn id and the Code tab use the spool filename as their event id. Replaying a waiting entry keeps its original delivery key. A new hook call cannot identify a delivery previously recorded only by filename. Finish open chats and update every project, client and sync device connected to a shared memory before resuming capture. An older reader ignores the delivery marker, so mixed builds can write a duplicate. [Scripted retry and later live trial](../../development/epics/epic-58-memory-checks/findings/01-capture.md)
 
 ### What this demonstrates
@@ -272,7 +274,7 @@ Before its first capture the server writes the project setting that turns captur
 
 | Hook | Events |
 |---|---|
-| `UserPromptSubmit` | `PromptSubmitted` with the prompt, origin `person` |
+| `UserPromptSubmit` | `PromptSubmitted` with the prompt, origin `person`. A prompt whose text differs from the session's latest prompt under the same client turn id is moved aside (`second-prompt-in-turn`). |
 | `Stop` | `ReplyStopped` with `last_assistant_message`; and `ReplyDisplayed` with the transcript's text, the witness, only beside `last_assistant_message`. With no `last_assistant_message`, `ReplyStopped` takes the transcript's text and there is no witness, so no witness is ever made from one source twice. With neither, the entry is moved aside (`no-reply-text`). |
 | `SessionEnd` | `SessionEnded` |
 
