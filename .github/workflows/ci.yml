@@ -317,6 +317,17 @@ jobs:
       # hashes and how the records it rests on stand.
       - name: The derived-facts prototype's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test derived
+      # E52-T03 to E52-T06: the other four prototypes of the same spike, each
+      # built on derived facts and checked against a vault in a throwaway
+      # folder. None writes a record or changes a stored byte.
+      - name: The valid-time prototype's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test valid_time
+      - name: The lasting-facts policy's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test lasting
+      - name: The working-set prototype's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
+      - name: The paraphrase bridge's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
       # E57-T02: a fingerprint of term ids, a spike that is wired into
       # nothing. Its tests check its own vectors, that the tree rule fails
       # for it, that nothing depends on it, and that figures.txt is a fresh

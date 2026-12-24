@@ -8,11 +8,24 @@ The prototypes of [Epic 52](../../development/epics/epic-52-lasting-facts/README
 | `tests/prompt_pairs.rs` | Its tests, run by CI's `vectors` job |
 | `src/derived.rs` | [E52-T02](../../development/epics/epic-52-lasting-facts/tickets/E52-T02-derived-facts.md): facts that name a subject, a predicate and a value and cite the exact bytes they rest on |
 | `tests/derived.rs` | Its tests, run by CI's `vectors` job |
-| `tests/harness/mod.rs` | What both test files share: a vault in a throwaway folder, its fold and indexes, and scripted chats written through the capturer |
+| `src/valid_time.rs` | [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md): what held on a day, as known at a log position |
+| `rules/valid-time.toml` | Its candidate rule set, outside the shipped ones and loaded only by this spike |
+| `tests/valid_time.rs` | Its tests, run by CI's `vectors` job |
+| `src/lasting.rs` | [E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md): a candidate policy for which facts take no fade ticks |
+| `tests/lasting.rs` | Its tests, run by CI's `vectors` job |
+| `src/brief.rs` | [E52-T05](../../development/epics/epic-52-lasting-facts/tickets/E52-T05-working-set.md): a working set filled to a budget in a fixed order |
+| `tests/brief.rs` | Its tests, run by CI's `vectors` job |
+| `src/bridge.rs` | [E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md): similarity proposing derived facts when exact recall finds nothing |
+| `tests/bridge.rs` | Its tests, run by CI's `vectors` job |
+| `tests/harness/mod.rs` | What the test files share: a vault in a throwaway folder, its fold and indexes, and scripted chats written through the capturer |
 
 ```sh
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test prompt_pairs
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test derived
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test valid_time
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test lasting
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
 ```
 
 ## Prompt pairs
