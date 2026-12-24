@@ -6,9 +6,13 @@ The prototypes of [Epic 52](../../development/epics/epic-52-lasting-facts/README
 |---|---|
 | `src/prompt_pairs.rs` | [E52-T08](../../development/epics/epic-52-lasting-facts/tickets/E52-T08-prompt-pairs.md): prompts found by their own words and returned with their replies |
 | `tests/prompt_pairs.rs` | Its tests, run by CI's `vectors` job |
+| `src/derived.rs` | [E52-T02](../../development/epics/epic-52-lasting-facts/tickets/E52-T02-derived-facts.md): facts that name a subject, a predicate and a value and cite the exact bytes they rest on |
+| `tests/derived.rs` | Its tests, run by CI's `vectors` job |
+| `tests/harness/mod.rs` | What both test files share: a vault in a throwaway folder, its fold and indexes, and scripted chats written through the capturer |
 
 ```sh
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test prompt_pairs
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test derived
 ```
 
 ## Prompt pairs
@@ -70,3 +74,73 @@ These are for the owner's decision after [E52-T07](../../development/epics/epic-
 One limit on siblings: only the version carried forward gains the next prompt. The others stay Collapsed until the person uses them, so most answers show no sibling.
 
 The effect on recall is not measured here. That is E52-T07's work.
+
+## Derived facts
+
+A reply can hold a fact in the middle of other words, and recall returns the whole reply or nothing. A derived fact is the fact alone: a subject, a predicate and a value, with the places in stored records that say so. [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md) to [E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md) build on it.
+
+A `Fact` is a proposal until `check` accepts it. It holds:
+
+- **The list** it was made under, by version id, and **a predicate** of that list. `PREDICATES` is `lasting-facts-predicates/0`: `allergic-to`, `born-in`, `leaves`, `lives-in`, `visits` and `works-at`. A list is closed. A change to one is a new version, and a fact made under another version is refused.
+- **A subject**, one word, and **a value**, both in the cited bytes.
+- **What it rests on**: one `Citation` for each record. A citation names the record by its id, which is the hash of its sealed object, a part of its stored text, and three spans there: the whole statement, the subject and the value. A span is a byte range with the SHA-256 of its bytes.
+
+`check` reads three things and writes none: the fold, for how each record stands at the log position read; the vault's own check of the record; and the record's stored text. It gives the fact back as `Accepted`, or every reason it is refused. Each reason names the citation and the span it is about.
+
+| Code | When |
+|---|---|
+| `unknown-list`, `unknown-predicate` | The fact names another list, or a predicate the list does not hold |
+| `bad-subject`, `bad-value` | The subject is not one word, or the value does not start and end with a letter or a digit |
+| `no-source`, `repeated-source` | It rests on no record, or cites one record twice |
+| `unknown-record` | The fold holds no graded record of that id at the position read |
+| `erased`, `withdrawn`, `tainted` | The record is erased, the person withdrew it, or its session's taint reaches it |
+| `unverified` | The vault's check of the record fails, as after a changed byte |
+| `no-text` | The record has no such part, or the part is not text |
+| `out-of-range`, `off-boundary` | The span is empty or runs past the text, or it cuts a character |
+| `hash-differs` | The bytes there do not hash to the span's hash |
+| `subject-differs`, `value-differs` | The span's bytes are not the fact's subject or value |
+| `not-one-statement` | The statement's span is not exactly one whole statement |
+| `outside-statement` | The subject or the value lies outside the statement |
+| `not-stated` | The statement is no wording of the predicate with the subject and the value at those places |
+| `restated` | Another statement of the same part names the subject with the predicate's words |
+
+One clean citation does not make up for another: a fact with any refused citation is refused.
+
+### How a statement is read
+
+Each predicate lists its wordings, such as `{subject} visits {value}.`. Plain code reads a statement in one way only: as one of those wordings, from the statement's first character to its last, with the cited subject and value in the two slots. A statement ends at a full stop, a question mark or an exclamation mark that a space or the text's end follows, and at a line break.
+
+So matching bytes are not enough. Each of these is refused, and `derive` reads no fact in any of them:
+
+| The record says | Refused as |
+|---|---|
+| "Robin never visits Élan." | `not-stated`; the value cited alone is `not-one-statement` |
+| "Wren said, “Robin visits Élan.”" | `not-stated`; the quoted words cited alone are `not-one-statement` |
+| "Wren doubts that Robin visits Élan." | The same |
+| "Robin visits Élan?" | `not-stated` |
+| "Robin visits Élan. Correction: Robin visits Cove." | `restated` |
+| "Robin visits Élan." cited for Wren, for `leaves` or for Cove | `subject-differs`, `not-stated`, `value-differs` |
+| "Élan visits Élan." with the first Élan cited as the value | `not-stated` |
+
+`derive` is plain code's own reading: every statement of one record that is a wording of the list, each checked as a proposal is. The same log gives the same facts.
+
+### How a fact stands
+
+A fact has no grade scale of its own. It takes the lowest grade among the records it rests on, so it never stands above its weakest source. A fact on a Collapsed record, such as an unmatched paste, is Collapsed, so it gives recall nothing the record would not. When a model proposes it, it is at most Thin, as a model's note is ([design section 5](../../docs/design.md#5-the-grade)). `Accepted` gives both grades, the log position read, and each source's seq, period and grade.
+
+`Fact::text` writes a fact as text, the same bytes for the same fact, with `derived-fact/0` as its first line and every number as a decimal. `Fact::parse` reads it back, and `Fact::id` is its SHA-256. That text fits the body of a model's note, a kind the profile already has and the fold already caps at Thin. A test seals such a note under the profile as it is. The spike writes none.
+
+### Readings taken for facts
+
+1. **Plain code confirms the reading.** A sentence the list has no wording for supports no fact, whoever proposes it. A model's own reading of a free sentence is not admitted, even at Thin. This keeps every accepted fact checkable from its bytes, and it leaves out most of what people say. The owner may prefer to admit such a reading as inferred and labelled; that is a decision, not a fix.
+2. **The subject is the cited word.** "I live in Nar Harbour." gives the subject "I". Who "I" is, and that two names are one person, is not decided here.
+3. **Age refuses nothing.** A fact rests on a record that recall no longer serves for its age. Whether the fact fades is [E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md)'s.
+4. **One record, one statement.** `restated` looks inside one part of one record. A later record that corrects an earlier one is two facts here, and which holds on a day is [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md)'s.
+5. **A day in the sentence is not read.** "From day 2, Robin visits Élan." is no wording of this list, so it is `not-stated`. E52-T03 adds its dated wordings under a list version of its own.
+6. **The list is for the spike's scripts.** Its wordings are plain English in the first and third person. [E52-T07](../../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) should score with wordings held apart from the ones a list was written against ([Epic 58, finding 03](../../development/epics/epic-58-memory-checks/findings/03-facts.md)).
+
+### What the product would need for facts
+
+- **A standing for prompts.** The fold grades replies, notes, decisions and supersessions, so a fact can rest on those. It holds no view of a prompt, and the person states most facts about themselves in prompts. `check` reads standing through the `Standings` trait, so a view that covers prompts can be given to it. That view needs what [prompt pairs](#what-the-product-would-need) needs first: a way to withdraw a prompt and a logged witness for one.
+- **A record for a fact.** The spike holds facts in memory. The product would write a model's proposal as a note and plain code's reading as an event under a rule version, so both replay from the log.
+- **The person's act on a fact.** Nothing here lifts a model's fact above Thin. In the design the person's later act on a model's record does.
