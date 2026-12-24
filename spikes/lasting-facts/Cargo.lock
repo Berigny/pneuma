@@ -411,6 +411,7 @@ dependencies = [
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",
+ "pneuma-walks",
  "sha2",
  "tempfile",
 ]

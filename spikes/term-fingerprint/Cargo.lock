@@ -427,6 +427,7 @@ dependencies = [
  "pneuma-similar",
  "pneuma-state",
  "pneuma-vault",
+ "pneuma-walks",
  "sha2",
 ]
 

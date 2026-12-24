@@ -65,19 +65,31 @@
   (and ready-longitudinal agent-engineer-available)
   assign-to-longitudinal-engineer)
 
+(given no-deps-walk-axis)
+(given task-walk-axis)
+(meta task-walk-axis
+  (description "E60-T05 Compare the scoped walk with direct inspection")
+  (acceptance "A model-independent reader indexes scoped visits to nodes 0 through 3 of lawful record walks, distinguishes the constraint and adaptation passes and compares lookup with a direct scan. Missing support, wrong scope and repeated visits cannot create evidence. The reader preserves ordinary results and changes no grade."))
+(normally r-ready-walk-axis
+  (and task-walk-axis no-deps-walk-axis)
+  ready-walk-axis)
+(normally r-assign-walk-axis-engineer
+  (and ready-walk-axis agent-engineer-available)
+  assign-to-walk-axis-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E60-T99 Finalise and hand off")
   (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
 (normally r-ready-finalise
-  (and task-finalise completed-retrieval-diagnosis completed-retention-replay completed-corroboration completed-longitudinal)
+  (and task-finalise completed-retrieval-diagnosis completed-retention-replay completed-corroboration completed-longitudinal completed-walk-axis)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-retrieval-diagnosis completed-retention-replay completed-corroboration completed-longitudinal completed-finalise contract-rules-hold review-evidence-recorded claim-60-01-cleared)
+  (and completed-retrieval-diagnosis completed-retention-replay completed-corroboration completed-longitudinal completed-walk-axis completed-finalise contract-rules-hold review-evidence-recorded claim-60-01-cleared)
   epic-60-closure-ready)
 (normally r-claim-60-01-reviewed (and claim-60-01-reviewed) claim-60-01-cleared)
 (normally d-probe-evidence-fails (and probe-evidence-fails) (not claim-60-01-cleared))
