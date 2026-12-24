@@ -4,6 +4,16 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-24
 
+### Every build keeps the similarity model, for now
+
+One part of [E57-T01](../development/epics/epic-57-borrowed-patterns/tickets/E57-T01-patterns-decision.md) was left undecided on 2026-12-23: whether a build may leave the similarity model out. Asked "May a build leave the similarity model out and use the term fingerprint instead?", and then, with a recommendation of no, "Shall I record "no, for now" and close E57-T01, T02 and T03 on main?", the owner answered: "Yes, record no for now and close them - merge and push to main then please".
+
+- **What it means.** No build leaves the similarity model out. The design ships it inside the app, and that stands.
+- **Why.** The fingerprint of term ids from [E57-T02](../development/epics/epic-57-borrowed-patterns/tickets/E57-T02-term-fingerprint.md) is no stand-in for it ([finding 02](../development/epics/epic-57-borrowed-patterns/findings/02-term-fingerprint.md), section 1). It finds a near-whole copy of a longer record and little else. On the assistant eval's records, with one word of a copy changed, it found 390 of 552 with 10,108 false matches where the test model found 396 with 2,736.
+- **The fingerprint spike** stays where it is, wired into nothing. It still feeds `inferred[]` alone if it is ever used, and similarity still admits no fact.
+- **For now.** What would reopen it: a build that cannot carry the model, or a fingerprint measured close to the model on edited copies.
+- **Left open.** [E57-T04](../development/epics/epic-57-borrowed-patterns/tickets/E57-T04-formal-check.md), the formal second check: it runs only by hand, so no CI job checks its claim, and what its record may cite is still the owner's to say.
+
 ### Merge on the Linux and Windows jobs when no macOS runner comes, for now
 
 On pull requests 62 to 66 and 68 GitHub had no macOS runner to give: the `macos` job was cancelled with no step run, and each run was marked failed though every other job had passed. Told that pull request 68 was waiting on that job alone, the owner said: "with this issue with mac lack of runner, happy we leverage windows or linux for now".
