@@ -7,15 +7,21 @@ trace = "ticket-walk/0"
 subject = "task:finalise"
 context = "epic-54"
 goal = "Epic 54 contract and claim register. Finalise and hand off."
+commit = "1f824261dcb75682ed3cd9c41fc03d189e7a792f"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-54-99"
 says = "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 artifacts = [
-  { path = "development/epics/epic-54-snapshot-in-pieces/findings/99-review.md" },
-  { path = "development/epics/epic-54-snapshot-in-pieces/claim-register.yaml" },
-  { path = "development/epics/epic-54-snapshot-in-pieces/epic-54.contract.yaml" }
+  { path = "development/epics/epic-54-snapshot-in-pieces/findings/99-review.md", sha256 = "8eac499370893fc39b8ad9dbf72f0d05cc986cc59107cecf8d55dcfcfad18ffe" },
+  { path = "development/epics/epic-54-snapshot-in-pieces/claim-register.yaml", sha256 = "617764e62d4e966295fd5acc1ff5cc81552061d4e19a94d6e7b6084d3ef4d2de" },
+  { path = "development/epics/epic-54-snapshot-in-pieces/epic-54.contract.yaml", sha256 = "6c2287aa18c4562050f4ad7aa146165694d3ab4f9fafb449ae105774e4883c40" },
+  { path = ".github/workflows/ci.yml", sha256 = "d2cfb75a82d95f6b2dce0d5ff5f3186e408972b43f3198956d5693ca1cd52476" },
+  { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "91bcd2a6b8610ebc0df6e3dc4100cf8b058949d471ba8d344e248d05f3e7870e" }
+]
+captured = [
+  { run = "51483987420", job = "snapshot-recall", test = "pneuma-synth::lib::timing::measures::snapshot_tests::snapshot_recall_matches_rebuild_at_50000_records", report = "fb50d083ac8e47cb46cce2a68126e171f4d117eaea946cdd7f8d20c45703a771" }
 ]
 ```
 
@@ -33,7 +39,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-54-99. The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions.
+- [x] RULE-54-99. The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions.
 
 ## Verification
 
@@ -48,4 +54,6 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
 
-The pinned decision, format and refusal evidence and the 50,000-record timings were checked. The review awaits the recorded same-vault recall comparison at 50,000 before handoff. [Review](../findings/99-review.md)
+The pinned decision, format and refusal evidence and the 50,000-record timings at `ed47ad1` were checked. The review records the passing load and peak memory figures, old-format fallback and the damage conditions that would reverse the result. [Review](../findings/99-review.md)
+
+The review is pinned at `1f82426`. The on-demand Linux job passed the same-vault comparison of the canonical index bytes and all 200 replies, including 1,622 hits, 78 abstentions and the separate empty-scope probe. The comparison runs outside the timing job. Hence 0.7.0 was used through WSL. E15-T01 receives the checked snapshot path and E47-T04 receives the time and memory figures. Each accepting reviewer records the handoff separately. [Named test job](https://github.com/Berigny/pneuma/actions/runs/51483987420/job/159103216861) · [Test report](https://github.com/Berigny/pneuma/actions/runs/51483987420/artifacts/17726951505)

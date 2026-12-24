@@ -15,6 +15,12 @@ On pull requests 62 to 66 and 68 GitHub had no macOS runner to give: the `macos`
 - **Not taken up.** Moving the `macos` job to a workflow of its own would let the main run conclude without it; the workflow rules, the test report, the record check and the CI contract all take the job to be part of the main run. Nor were GitHub's Intel macOS runners tried.
 - **For now.** The owner's words. No date is set.
 
+### Gate C scale recheck
+
+The Linux scale job at `ed47ad1` met the F6.3 limits at 8,000 and 50,000 records. At 50,000 records capture-wait was 219.100 ms p95 over 200 full 200-event idle batches, recall was 44.474 ms p95, and snapshot load was 0.856649 s p95. Peak memory added by a load was 104,345,600 bytes against 256,000,000, and index memory was 80,912,384 bytes against 300,000,000. The quote check belongs to its later stage. The macOS job did not start. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51460743861/job/159025181420)
+
+The exact index continues to use the saved snapshot and rebuild it from the log when needed, as in question 11. Question 23's scale job runs nightly or by hand. The separate 50,000-record review job confirmed equality of loaded and rebuilt recall at `1f82426`, outside the timing sequence. The E09-T03 Result retains the two subsequent timed recall misses and links the comparison. This recheck goes to the Gate C reviewer with the Epic 48 handoff. [E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md#passing-scale-job-on-main) · [Snapshot recall job](https://github.com/Berigny/pneuma/actions/runs/51483987420/job/159103216861)
+
 ### Five answers on the third audit's work
 
 With eleven tickets of epics 54 to 57 built and open as pull requests 62 to 65, the owner was asked five questions and answered: "1. Merge, 2. Build, 3. 256. 4. Install 5. Yes". Each question, and how its answer is read:

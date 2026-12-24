@@ -91,3 +91,19 @@
 (claims agent:engineer
   :at "2026-12-24T00:49:38Z"
   (given completed-compact-snapshot))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:46Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:46Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:46Z"
+  (given claim-48-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-24T01:45:46Z"
+  (given completed-finalise))
