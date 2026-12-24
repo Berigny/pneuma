@@ -83,3 +83,11 @@
 (claims agent:engineer
   :at "2026-12-21T23:59:47Z"
   (given completed-record-handles))
+
+(claims agent:engineer
+  :at "2026-12-24T00:49:37Z"
+  (given completed-compact-postings))
+
+(claims agent:engineer
+  :at "2026-12-24T00:49:38Z"
+  (given completed-compact-snapshot))

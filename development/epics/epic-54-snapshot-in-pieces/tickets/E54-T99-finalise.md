@@ -47,3 +47,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+The pinned decision, format and refusal evidence and the 50,000-record timings were checked. The review awaits the recorded same-vault recall comparison at 50,000 before handoff. [Review](../findings/99-review.md)

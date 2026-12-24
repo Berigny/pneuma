@@ -105,6 +105,26 @@ The second run's Rust job exposed an assumption in the small snapshot test. A lo
 
 A full passing scale run is still needed. The combined job's remaining miss is snapshot load. E48-T03 also needs the owner's decision on peak memory during load before it can close. [E48-T03](../../epic-48-compact-index/tickets/E48-T03-compact-snapshot.md#result)
 
+### Passing scale job on main
+
+Run 51460743861 at `ed47ad1` passed the Linux scale job at 8,000 and 50,000 records. The owner set a 256,000,000-byte limit for the peak a load adds. The exact index snapshot is now opened in pieces. This later result supersedes the snapshot-load miss in the preceding runs. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51460743861/job/159025181420) · [E54-T04](../../epic-54-snapshot-in-pieces/tickets/E54-T04-sealed-pieces.md#result)
+
+| Measure | 8,000 records | 50,000 records | Limit |
+|---|---:|---:|---:|
+| Capture wait, p95 over 200 full batches | 185.613 ms | 219.100 ms | 250 ms |
+| Snapshot load, p95 | 0.144971 s | 0.856649 s | 2 s |
+| Peak memory added during load | 15,532,032 bytes | 104,345,600 bytes | 256,000,000 bytes |
+| Index rebuild, p95 | 0.236463 s | 1.884092 s | 60 s |
+| Index memory | 19,763,200 bytes | 80,912,384 bytes | 300,000,000 bytes |
+| Recall, p95 | 4.144 ms | 44.474 ms | 50 ms |
+| Verification | 1.141750 s | 6.937712 s | 60 s |
+| Full recount | 0.490948 s | 3.162319 s | 60 s |
+| Erase, p95 | 0.603835 s | 2.854626 s | 5 s |
+
+The timings archive covers the original 200-event comparison. The Rust job passed the replay and open-time tests. The macOS job was cancelled before it started, so the workflow's overall conclusion was failure. Main CI at `f3b4632` passed every job scheduled on the push. The tree changes between these revisions are the eleven ticket closures and their plan facts. [Timings archive](https://github.com/Berigny/pneuma/actions/runs/51460743861/artifacts/17717406618) · [Main CI](https://github.com/Berigny/pneuma/actions/runs/51470220182)
+
+The reviewer still needs to accept E48-T99 before recording the Gate C outcome in the plan.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.

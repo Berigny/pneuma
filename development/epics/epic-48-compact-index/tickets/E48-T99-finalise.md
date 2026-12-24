@@ -47,3 +47,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+The engineering records and the passing scale and Rust jobs at `ed47ad1` were checked. The required full-size recall comparison is the remaining handoff check. The review records the exact evidence and the condition that would block acceptance. [Review](../findings/99-review.md)

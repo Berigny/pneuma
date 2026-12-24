@@ -47,3 +47,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+Reviewed `f3b4632` against the pinned records for E56-T01 to T03. The online strict plan walk checked their citations and 79 local Python tests passed. The finding records the rule and overturn checks, the limits of the experiment and the material for E46-T03 and E30-T06. This review record awaits a CI pin and separate acceptance by the receivers. [Review](../findings/99-review.md)

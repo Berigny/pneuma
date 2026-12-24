@@ -143,7 +143,74 @@ fn snapshot_loads(a: &Args, plan: &Plan, ix: ExactIndex) -> Result<Value, RunErr
     let sealed = std::fs::metadata(root.join(VAULT).join(EXACT_INDEX_FILE))?.len();
     let mut load = time_snapshot_opens(root, plan, a.runs);
     load["sealed_file_bytes"] = json!(sealed.to_string());
+    if a.records == crate::generate::RECORDS {
+        let checked = Bench::open(root, plan.clone()).and_then(|bench| {
+            let rebuilt = bench.index()?;
+            let OpenedIndex::Loaded(loaded) =
+                ExactIndex::open_snapshot(&bench.vault, bench.shipped, &VaultTexts(&bench.vault))?
+            else {
+                return Err(RunError::run("snapshot-comparison-rebuilt"));
+            };
+            compare_snapshot_recall(&bench, &rebuilt, &loaded, Measure::Recall.default_runs())
+        });
+        load["recall_comparison"] = checked
+            .unwrap_or_else(|error| json!({ "complete": false, "refusal": error.to_string() }));
+    }
     Ok(load)
+}
+
+// This comparison runs after the time and memory samples are collected.
+fn compare_snapshot_recall(
+    bench: &Bench,
+    rebuilt: &ExactIndex,
+    loaded: &ExactIndex,
+    runs: u64,
+) -> Result<Value, RunError> {
+    if rebuilt.bytes() != loaded.bytes() {
+        return Err(RunError::run("snapshot-index-bytes-differ"));
+    }
+    let state = bench.fold()?;
+    let caller = Caller {
+        client: CLIENT.into(),
+        scope: SCOPE.into(),
+        session: CALLER.into(),
+    };
+    let now = bench.vault.last_received();
+    let same_answer = |query: &Query, caller: &Caller| -> Result<Reply, RunError> {
+        let expected = pneuma_recall::recall(rebuilt, &state, &bench.vault, query, caller, now)?;
+        let actual = pneuma_recall::recall(loaded, &state, &bench.vault, query, caller, now)?;
+        if expected != actual {
+            return Err(RunError::run("snapshot-recall-differs"));
+        }
+        Ok(actual)
+    };
+    let mut hits = 0;
+    let mut abstentions = 0;
+    let queries = queries(&bench.plan, runs)?;
+    for query in &queries {
+        let Reply::Answered(reply) = same_answer(query, &caller)? else {
+            return Err(RunError::run("snapshot-comparison-refused-query"));
+        };
+        hits += reply.answer.hits.len();
+        abstentions += usize::from(reply.answer.abstain.is_some());
+    }
+    let other_scope = Caller {
+        scope: "0".repeat(32),
+        ..caller
+    };
+    let probe = queries
+        .first()
+        .ok_or_else(|| RunError::run("snapshot-comparison-no-queries"))?;
+    let Reply::Answered(other) = same_answer(probe, &other_scope)? else {
+        return Err(RunError::run("snapshot-comparison-refused-scope"));
+    };
+    Ok(json!({
+        "complete": true,
+        "samples": queries.len().to_string(),
+        "hits": hits.to_string(),
+        "abstentions": abstentions.to_string(),
+        "other_scope_abstained": other.answer.abstain.is_some(),
+    }))
 }
 
 /// What the index's saved bytes are made of (E54-T01): the header, the
@@ -272,10 +339,10 @@ fn status_kib(field: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod snapshot_tests {
-    use super::{index, queries, time_snapshot_opens, write, Args, Bench, Measure};
-    use crate::generate::{Plan, CALLER, CLIENT, SCOPE};
+    use super::{compare_snapshot_recall, index, time_snapshot_opens, write, Args, Bench, Measure};
+    use crate::generate::Plan;
     use crate::texts::VaultTexts;
-    use pneuma_recall::{recall, Caller, ExactIndex, OpenedIndex, Reply};
+    use pneuma_recall::{ExactIndex, OpenedIndex};
     use serde_json::{json, Value};
 
     fn built() -> (tempfile::TempDir, Args) {
@@ -304,6 +371,7 @@ mod snapshot_tests {
         assert_eq!(load["samples"], "2", "{load}");
         assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
         assert_eq!(load["refused"], json!([]), "{load}");
+        assert!(load["recall_comparison"].is_null());
         // Every byte of the index's text form is in exactly one part.
         let part = |key: &str| -> u64 {
             result["snapshot_parts"][key]
@@ -346,24 +414,13 @@ mod snapshot_tests {
         else {
             panic!("the checked snapshot should load");
         };
-        assert_eq!(loaded.bytes(), ix.bytes());
-        let state = b.fold().unwrap();
-        let caller = Caller {
-            client: CLIENT.into(),
-            scope: SCOPE.into(),
-            session: CALLER.into(),
-        };
-        let now = b.vault.last_received();
-        let mut hits = 0;
-        for q in queries(&b.plan, 5).unwrap() {
-            let want = recall(&ix, &state, &b.vault, &q, &caller, now).unwrap();
-            let got = recall(&loaded, &state, &b.vault, &q, &caller, now).unwrap();
-            assert_eq!(got, want);
-            if let Reply::Answered(a) = got {
-                hits += a.answer.hits.len();
-            }
-        }
-        assert!(hits > 0);
+        let rebuilt = b.index().unwrap();
+        assert_eq!(rebuilt, ix);
+        let comparison = compare_snapshot_recall(&b, &rebuilt, &loaded, 5).unwrap();
+        assert_eq!(comparison["complete"], true);
+        assert_eq!(comparison["samples"], "5");
+        assert!(comparison["hits"].as_str().unwrap().parse::<u64>().unwrap() > 0);
+        assert_eq!(comparison["other_scope_abstained"], true);
 
         // Seal invalid bytes with the current key and a valid log binding,
         // so the decoder itself must send each case to the rebuild.
