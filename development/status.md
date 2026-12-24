@@ -6,7 +6,7 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Priority work
 
-For the [audit follow-up](epics/epic-58-memory-checks/README.md), assign one engineer each to capture, taint, fact support and audit cases. The reviewer checks all four reports before handoff. Use E44's plan for the earlier case table. Live host observations belong to the later scripted trial.
+For the [audit follow-up](epics/epic-58-memory-checks/README.md), start with the [review and exclusions](epics/epic-58-memory-checks/findings/99-review.md). The [earlier case table](epics/epic-44-replay-and-admission/findings/03-cases.md) belongs to E44. For a later host trial, use [the scripted procedure](epics/epic-58-memory-checks/findings/01-capture.md) with new throwaway projects. Update the hook, readers and sync helpers together.
 
 From the [second audit](roadmap.md#0-priority-work-from-the-second-audit), planned on 2026-12-21:
 

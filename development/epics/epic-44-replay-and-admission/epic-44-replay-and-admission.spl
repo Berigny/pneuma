@@ -137,3 +137,7 @@
 (claims agent:engineer
   :at "2026-12-24T01:16:32Z"
   (given completed-counting-replay))
+
+(claims agent:engineer
+  :at "2026-12-24T05:11:12Z"
+  (given completed-vector-crosswalk))
