@@ -20,6 +20,8 @@ Reproduce the four findings from the audit review on scripted data in throwaway 
 
 ## Review
 
+[Independent review](findings/99-review.md) · [Earlier audit cases](../epic-44-replay-and-admission/findings/03-cases.md) · [Later audit cases](findings/04-audit.md) · [Scripted trial](findings/01-capture.md)
+
 A repeated delivery adds an extra turn, a deliberate repeat is lost, or a handoff treats missing provenance, an unsupported fact or an unchecked case as confirmed. If demonstrated at review, assert `memory-check-failed`. Clear it only after verifying the repair at its pin.
 
 [Contract](epic-58.contract.yaml) · [Claim register](claim-register.yaml) · [Plan](epic-58-memory-checks.spl) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
