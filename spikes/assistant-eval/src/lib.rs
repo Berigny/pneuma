@@ -16,6 +16,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+mod axes;
+pub use axes::generate_axes;
+
 pub mod harness;
 
 /// The output's format id, in its header line.

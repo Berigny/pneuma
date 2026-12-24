@@ -2,7 +2,7 @@
 //! from its parameters, run against the vault and three baselines.
 //!
 //! ```text
-//! assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT]
+//! assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT]
 //!                        [--taint PCT] [--probe-every N] [--top-k N]
 //!                        [--window TOKENS] [--trace] [--out PATH | --golden]
 //! ```
@@ -18,9 +18,9 @@ use std::io::Write as _;
 use std::process::ExitCode;
 
 use pneuma_assistant_eval::harness::{run_with, Prototype, Settings, SETTING_BOUNDS};
-use pneuma_assistant_eval::{generate, sha256_hex, Params, BOUNDS};
+use pneuma_assistant_eval::{generate, generate_axes, sha256_hex, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix] [--word-order] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix] [--word-order] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
@@ -103,7 +103,10 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out, Vec<Prototype>), Str
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let axes = args.iter().any(|s| s == "--axes-probes");
+    args.retain(|s| s != "--axes-probes");
+    let generate = if axes { generate_axes } else { generate };
     let (params, settings, out, trials) = match parse(&args) {
         Ok(parsed) => parsed,
         Err(why) => {

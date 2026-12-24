@@ -1,7 +1,7 @@
 //! The synthetic person's generator, from the command line.
 //!
 //! ```text
-//! assistant-eval-person [--seed N] [--periods N] [--turns N] [--noise PCT]
+//! assistant-eval-person [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT]
 //!                       [--taint PCT] [--probe-every N] [--out PATH | --golden]
 //! ```
 //!
@@ -13,9 +13,9 @@
 use std::io::Write as _;
 use std::process::ExitCode;
 
-use pneuma_assistant_eval::{generate, golden_line, Params, BOUNDS};
+use pneuma_assistant_eval::{generate, generate_axes, golden_line, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-person [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-person [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
@@ -55,7 +55,10 @@ fn parse(args: &[String]) -> Result<(Params, Out), String> {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let axes = args.iter().any(|s| s == "--axes-probes");
+    args.retain(|s| s != "--axes-probes");
+    let generate = if axes { generate_axes } else { generate };
     let (params, out) = match parse(&args) {
         Ok(parsed) => parsed,
         Err(why) => {

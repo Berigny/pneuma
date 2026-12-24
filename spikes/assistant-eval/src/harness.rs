@@ -1145,6 +1145,10 @@ fn groups(script: &Script, p: &Probe) -> Vec<String> {
         format!("words:{}", p.words),
         format!("year:{}", p.period * 4 / 365),
     ];
+    if matches!(p.kind.as_str(), "across" | "past" | "change") {
+        g.push(format!("axes:{}:{}", p.kind, p.words));
+        g.push("axes".to_owned());
+    }
     if p.kind == "rare" {
         if let Some(from) = p.must.first().and_then(|&f| script.facts[f].from) {
             for (name, periods) in RARE_AFTER {
@@ -1192,6 +1196,11 @@ fn score(script: &Script, p: &Probe, arm: &str, a: &Answer) -> (Value, Row) {
         facts.extend(c);
     }
     let superseded = |f: &usize| {
+        // For a dated question even today's value can be the wrong
+        // version. Each key already excludes its required endpoints.
+        if matches!(p.kind.as_str(), "across" | "past" | "change") {
+            return true;
+        }
         let x = &script.facts[*f];
         x.fate == "changed" || x.fate == "contradicted"
     };

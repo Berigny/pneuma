@@ -17,7 +17,18 @@ artifacts = [
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/README.md" },
   { path = "docs/proposed-assistant-eval.md" },
-  { path = "development/epics/epic-59-order-and-fact-axes/findings/03-axes-probes.md" }
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/03-axes-probes.md" },
+  { path = "spikes/assistant-eval/src/main.rs" },
+  { path = "spikes/assistant-eval/src/bin/harness.rs" },
+  { path = "spikes/assistant-eval/src/axes.rs" },
+  { path = "spikes/assistant-eval/tests/harness.rs" },
+  { path = "spikes/assistant-eval/axes_report.py" },
+  { path = "spikes/assistant-eval/order_report.py" },
+  { path = "spikes/assistant-eval/rerun.py" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
+  { command = "python3 -B spikes/assistant-eval/axes_report.py target/measure", by = "local" }
 ]
 ```
 
@@ -49,4 +60,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25, Hence 0.7.0 on Linux concluded `ready-axes-probes` at `e0b3347`. The [comparison](../findings/03-axes-probes.md) over `ce8edfe` with Rust 1.100.1 on Windows scored all four readers on 1,128 extra questions. All four ordinary controls retained the first run's input and result hashes. The vault recalled 215/564 complete answers and gave no right silence on 564 controls. A missing score, a wrong subject or period in a key or a changed ordinary stream would overturn this result. Confirm the two new harness cases in the vectors report before closure.
