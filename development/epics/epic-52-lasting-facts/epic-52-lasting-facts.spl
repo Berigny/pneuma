@@ -148,3 +148,7 @@
 (claims agent:reviewer
   :at "2026-12-23T05:10:17Z"
   (given completed-facts-proposal))
+
+(claims agent:engineer
+  :at "2026-12-24T08:18:59Z"
+  (given completed-prompt-pairs))

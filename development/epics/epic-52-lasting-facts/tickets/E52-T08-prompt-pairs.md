@@ -7,15 +7,28 @@ trace = "ticket-walk/0"
 subject = "task:prompt-pairs"
 context = "epic-52"
 goal = "E47-T03's finding that recall never serves the person's own words. Return a prompt with its reply."
+commit = "71c65bef9a25cae31cdba18a6c8545920a76285e"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-08"
 says = "A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md" },
-  { path = "spikes/lasting-facts/src/prompt_pairs.rs" },
-  { path = "spikes/lasting-facts/tests/prompt_pairs.rs" }
+  { path = "spikes/lasting-facts/README.md", sha256 = "c560aa71e5fbd2876b7517a48d347e2eb3f6a1298828abf4717089c199d08da9" },
+  { path = "spikes/lasting-facts/src/prompt_pairs.rs", sha256 = "d3e951d95541846c8e33593d225a86b1054cf9723aa4bd72988bd75e699f6256" },
+  { path = "spikes/lasting-facts/tests/prompt_pairs.rs", sha256 = "cd16a353d6ffb51efe833569c06973873cb4e658b9d1ac64af9f982ab7021b87" }
+]
+captured = [
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_term_only_in_the_prompt_returns_its_reply_with_the_prompt", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_term_only_in_the_reply_returns_the_reply_with_its_prompt", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_term_in_both_and_a_term_in_each_give_one_answer", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::versions_of_one_reply_are_one_answer_with_the_others_as_siblings", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_prompt_with_no_captured_reply_is_returned_alone_and_labelled", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_tainted_reply_keeps_its_label_and_the_prompt_takes_none", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_reply_takes_nothing_from_its_prompts_grade", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_prompt_with_its_transcript_copy_scores_as_its_reply_does", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_prompt_with_no_transcript_copy_is_collapsed_and_never_served", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" },
+  { run = "51524839614", job = "vectors", test = "pneuma-lasting-facts::prompt_pairs::a_witness_alone_does_not_lift_a_prompt", report = "d2a77b84e7286a222416007200ec1ab177a1ec33d97693c2cefff3867dbd80b7" }
 ]
 ```
 
@@ -41,7 +54,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-08. A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness.
+- [x] RULE-52-08. A query term found in a prompt returns the turn that names that prompt, with the prompt attached, as one answer, and other versions of the reply as siblings under it. A prompt with no captured reply is returned alone and labelled. Neither takes the other's grade or taint label, and nothing is indexed under a record that is not its own text. Where prompts are graded, each is graded from its own evidence on the reply's scale, with the transcript's copy as its witness.
 
 ## Verification
 
@@ -55,6 +68,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `71c65be`.** Main's CI run [51524839614](https://github.com/Berigny/pneuma/actions/runs/51524839614) passed every job at that commit. The record cites ten of the `vectors` job's prompt-pair tests from its test report, each with result `ok`: three for a term found in the prompt, in the reply and in both, one for versions as siblings, one for a prompt with no captured reply, two for grades and taint labels kept apart, and three for grading from the prompt's own evidence. The run holds 38 prompt-pair tests in all; eight of them are Epic 58's fact-support cases and are not this ticket's.
+
+What the closing does not change: every finding below stands. Graded prompts still cannot be replayed from the log alone, the person still cannot withdraw a prompt, and the effect on the Epic 47 measures is still not run. Whether shipped recall serves prompts is decided after [E52-T07](E52-T07-prototype-rerun.md).
 
 **Built (2026-12-23), not yet closed.** The prototype is `spikes/lasting-facts/`, and its [README](../../../../spikes/lasting-facts/README.md) gives the behaviour, the readings taken and what the product would need. Nothing under `crates/` changed. CI's `vectors` job runs the tests.
 
