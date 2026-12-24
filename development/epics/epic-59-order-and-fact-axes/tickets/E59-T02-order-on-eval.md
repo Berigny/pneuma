@@ -15,14 +15,39 @@ says = "In the eval spike, behind a switch, recall's candidates are ordered by t
 artifacts = [
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/README.md" },
-  { path = "development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md" }
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md" },
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/assistant-eval/src/bin/harness.rs" },
+  { path = "spikes/assistant-eval/src/harness/order.rs" },
+  { path = "spikes/assistant-eval/src/harness/trials.rs" },
+  { path = "spikes/assistant-eval/tests/harness.rs" },
+  { path = "spikes/assistant-eval/order_report.py" },
+  { path = "spikes/assistant-eval/rerun.py" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
+  { command = "python3 -B spikes/assistant-eval/order_report.py target/measure", by = "local" }
 ]
 
 [[claim]]
 id = "rule-59-02-common"
 says = "The report counts the abstain probes answered only through terms that more than a stated share of records hold, and puts candidate rules for that case to the owner without adopting one. No term is dropped from matching: a term in 75% of records still matches, as MVP (i) requires."
 artifacts = [
-  { path = "development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md" }
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md" },
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/assistant-eval/src/harness.rs" },
+  { path = "spikes/assistant-eval/src/bin/harness.rs" },
+  { path = "spikes/assistant-eval/src/harness/order.rs" },
+  { path = "spikes/assistant-eval/src/harness/trials.rs" },
+  { path = "spikes/assistant-eval/tests/harness.rs" },
+  { path = "spikes/assistant-eval/order_report.py" },
+  { path = "spikes/assistant-eval/rerun.py" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
+  { command = "python3 -B spikes/assistant-eval/order_report.py target/measure", by = "local" }
 ]
 ```
 
@@ -56,4 +81,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25, Hence 0.7.0 on Linux concluded `ready-order-on-eval` at `e0b3347`. The [comparison](../findings/02-order-on-eval.md) on Windows with Rust 1.100.1 over `53e0661` reproduced all four ordinary and traced hashes. Of 93 cut misses, 30 became hits and 28 earlier hits were lost. There were still 213 false answers. A single common word accounted for 100 of them. No abstention change or shipped change follows. Recheck on any change to the candidate set, verification or order. The vectors report must confirm the named test before closure.

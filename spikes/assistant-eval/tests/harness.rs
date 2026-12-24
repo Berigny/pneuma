@@ -544,3 +544,268 @@ fn list<'v>(v: &'v Value, key: &str) -> Vec<&'v Value> {
         _ => panic!("{key} is a list"),
     }
 }
+
+// Each alternative sees the same cut. The matrix cannot affect the
+// original four readers or the use events on which later probes depend.
+fn matrix() -> &'static Run {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    static RUN: OnceLock<Run> = OnceLock::new();
+    RUN.get_or_init(|| {
+        let params = Params {
+            periods: 32,
+            ..small(1)
+        };
+        let dir = tempfile::tempdir().expect("folder");
+        run_with(
+            &generate(&params),
+            &params,
+            &Settings::default(),
+            dir.path(),
+            &Prototype::ALL,
+        )
+        .expect("matrix")
+    })
+}
+
+fn prototype(arm: &str) -> &'static Value {
+    matrix()
+        .of("prototype")
+        .into_iter()
+        .find(|r| r.str("arm") == arm)
+        .expect("metadata")
+}
+
+#[test]
+fn the_matrix_preserves_the_original_run_and_scores_every_reader() {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    let params = Params {
+        periods: 32,
+        ..small(1)
+    };
+    let (person, original) = go(&params, &Settings::default());
+    assert!(matrix().text.starts_with(&original.text));
+    assert_eq!(matrix().of("vault"), original.of("vault"));
+    assert_eq!(matrix().of("prototype").len(), Prototype::ALL.len());
+    for arm in Prototype::ALL {
+        for name in MEASURES {
+            assert_eq!(
+                int(measure(matrix(), arm.name(), "all", name), "of"),
+                int(measure(&original, "vault", "all", name), "of")
+            );
+        }
+    }
+    let dir = tempfile::tempdir().expect("folder");
+    let one = run_with(
+        &person,
+        &params,
+        &Settings::default(),
+        dir.path(),
+        &[Prototype::Graded],
+    )
+    .expect("one reader");
+    let only = |r: &Run| {
+        r.records
+            .iter()
+            .filter(|l| l.str("arm") == "graded")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(only(&one), only(matrix()));
+}
+
+#[test]
+fn an_unmatched_paste_matches_the_grammar_but_supports_no_answer() {
+    for arm in ["derived", "time", "lasting", "brief", "bridge", "all-six"] {
+        let m = prototype(arm);
+        assert_eq!(int(m, "turns_checked"), 192);
+        assert_eq!(int(m, "derived"), 1);
+        assert_eq!(int(m, "from_paste"), 1);
+        assert_eq!(int(m, "served_facts"), 0);
+    }
+    assert_eq!(int(prototype("bridge"), "attempts"), 12);
+    for arm in ["brief", "all-six"] {
+        assert_eq!(int(measure(matrix(), arm, "all", "tainted"), "n"), 0);
+        for line in matrix()
+            .of("result")
+            .into_iter()
+            .filter(|r| r.str("arm") == arm)
+        {
+            assert!(int(line, "tokens") <= 1024);
+        }
+    }
+}
+
+#[test]
+fn standalone_prompts_can_disclose_a_closed_fact_even_with_grading() {
+    // Count exposure, never treat the prompt as a source for a derived fact.
+    for (arm, count) in [
+        ("vault", 0),
+        ("prompts", 4),
+        ("graded", 9),
+        ("unwitnessed", 0),
+        ("all-six", 0),
+    ] {
+        assert_eq!(int(measure(matrix(), arm, "all", "closed"), "n"), count);
+    }
+    assert!(int(prototype("graded"), "copies") > 0);
+    assert_eq!(int(prototype("unwitnessed"), "copies"), 0);
+    assert_eq!(int(prototype("unwitnessed"), "attached"), 0);
+    assert_eq!(int(prototype("graded"), "standalone"), 9);
+    assert_eq!(int(prototype("all-six"), "standalone"), 0);
+}
+
+#[test]
+fn the_word_keys_move_the_cut_in_both_directions_without_changing_abstention() {
+    use pneuma_assistant_eval::harness::{run_with, Prototype};
+    let params = small(1);
+    let (person, ordinary) = go(&params, &Settings::default());
+    let dir = tempfile::tempdir().expect("folder");
+    let trial = run_with(
+        &person,
+        &params,
+        &Settings::default(),
+        dir.path(),
+        &[Prototype::Order],
+    )
+    .expect("order");
+    assert!(trial.text.starts_with(&ordinary.text));
+    let mut gained = 0;
+    let mut lost = 0;
+    let mut changes = 0;
+    let rows = trial.of("result");
+    let details = trial.of("order");
+    assert_eq!(details.len(), 45);
+    for r in rows.iter().filter(|r| r.str("arm") == "word-order") {
+        let probe = r.str("probe");
+        let old = rows
+            .iter()
+            .find(|o| o.str("arm") == "vault" && o.str("probe") == probe)
+            .expect("original");
+        let details = details
+            .iter()
+            .find(|o| o.str("probe") == probe)
+            .expect("details");
+        assert_eq!(int(r, "items"), int(details, "eligible").min(20));
+        assert_eq!(flag(r, "empty"), flag(old, "empty"));
+        changes += usize::from(r.str("answer") != old.str("answer"));
+        gained += usize::from(flag(r, "hit") && !flag(old, "hit"));
+        lost += usize::from(!flag(r, "hit") && flag(old, "hit"));
+    }
+    assert_eq!((changes, gained, lost), (14, 3, 1));
+}
+
+// The seed supplies labels. Only the dated profile supplies answer ids.
+#[test]
+fn axis_questions_have_two_wordings_and_keys_at_the_cut() {
+    use pneuma_assistant_eval::generate_axes;
+    for seed in [1, 47] {
+        let params = small(seed);
+        let plain = generate(&params);
+        let expanded = generate_axes(&params);
+        assert_eq!(expanded.text, generate_axes(&params).text);
+        assert_ne!(plain.text, expanded.text);
+        for t in ["turn", "event", "fact", "probe", "key"] {
+            let old: Vec<_> = expanded
+                .of(t)
+                .into_iter()
+                .filter(|r| {
+                    !r.str(if t == "key" { "probe" } else { "id" })
+                        .starts_with('x')
+                })
+                .collect();
+            assert_eq!(old, plain.of(t));
+        }
+        let times: Vec<_> = expanded
+            .records
+            .iter()
+            .filter_map(|r| r.int("at"))
+            .collect();
+        assert!(times.windows(2).all(|pair| pair[0] <= pair[1]));
+        let facts = expanded.of("fact");
+        let keys = expanded.of("key");
+        let probes: Vec<_> = expanded
+            .of("probe")
+            .into_iter()
+            .filter(|r| r.str("id").starts_with("xp"))
+            .collect();
+        assert_eq!(probes.len(), 36);
+        for (index, [a, b]) in probes.as_chunks::<2>().0.iter().enumerate() {
+            assert_eq!((a.str("words"), b.str("words")), ("direct", "paraphrase"));
+            assert_ne!(a.str("text"), b.str("text"));
+            let key = |probe: &Value| {
+                keys.iter()
+                    .find(|k| k.str("probe") == probe.str("id"))
+                    .copied()
+                    .expect("key")
+            };
+            let k = key(a);
+            let ids = k.strs("must");
+            assert_eq!(ids, key(b).strs("must"));
+            assert_eq!(k.strs("must_not"), key(b).strs("must_not"));
+            assert_eq!(flag(k, "abstain"), index % 2 == 1);
+            if index % 2 == 1 {
+                assert!(ids.is_empty());
+                continue;
+            }
+            let p = int(a, "period");
+            let wanted: Vec<_> = ids
+                .iter()
+                .map(|id| {
+                    facts
+                        .iter()
+                        .find(|f| f.str("id") == *id)
+                        .copied()
+                        .expect("version")
+                })
+                .collect();
+            let holds = |f: &Value, when: u64| int(f, "from") <= when && when < int(f, "to");
+            match a.str("kind") {
+                "across" => {
+                    assert_eq!(wanted.len(), 2);
+                    assert_ne!(wanted[0].str("about"), wanted[1].str("about"));
+                    assert!(wanted.iter().all(|f| holds(f, p)));
+                }
+                "past" => {
+                    assert_eq!(wanted.len(), 1);
+                    assert!(holds(wanted[0], p - 1));
+                    assert!(!holds(wanted[0], p));
+                }
+                "change" => {
+                    assert_eq!(wanted.len(), 2);
+                    assert_eq!(wanted[0].str("about"), wanted[1].str("about"));
+                    assert_ne!(wanted[0].str("value"), wanted[1].str("value"));
+                    assert!(holds(wanted[0], p - 1) && holds(wanted[1], p));
+                }
+                _ => panic!("unknown kind"),
+            }
+        }
+    }
+}
+
+#[test]
+fn all_four_readers_answer_each_axis_question_and_can_miss_a_date() {
+    let params = Params {
+        periods: 8,
+        ..small(47)
+    };
+    let person = pneuma_assistant_eval::generate_axes(&params);
+    let dir = tempfile::tempdir().expect("folder");
+    let r = run(&person, &params, &Settings::default(), dir.path()).expect("run");
+    for arm in ARMS {
+        for kind in ["across", "past", "change"] {
+            for words in ["direct", "paraphrase"] {
+                let group = format!("axes:{kind}:{words}");
+                assert_eq!(int(measure(&r, arm, &group, "recall"), "of"), 1);
+                assert_eq!(int(measure(&r, arm, &group, "abstain-correct"), "of"), 1);
+            }
+        }
+    }
+    // Today's profile answers the two questions about both current homes.
+    // It has no past value, so its two answers giving today's are stale.
+    assert_eq!(int(measure(&r, "profile", "axes", "recall"), "n"), 2);
+    assert_eq!(
+        int(measure(&r, "profile", "kind:past", "stale-only"), "n"),
+        2
+    );
+    assert_eq!(int(measure(&r, "profile", "kind:change", "recall"), "n"), 0);
+}

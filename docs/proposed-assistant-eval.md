@@ -94,3 +94,19 @@ The report answers each question of section 2 with numbers for pneuma and for ea
 ## 9. Related work
 
 Public benchmarks for long-term chat memory, such as LongMemEval and LoCoMo, test similar abilities: extracting facts across sessions, reasoning over time, updating knowledge and abstaining. This eval differs in three ways. It is synthetic and seeded, so every run replays exactly. It scores retrieval against a key instead of a model's answers. And it adds what those benchmarks leave out: erasure, injection through outside content, and the same vault read by a second model.
+
+## 10. Questions across subjects and dates
+
+[E59-T03](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T03-axes-probes.md) adds an optional `--axes-probes` stream. Keep the ordinary seed and clock. An independent seeded script introduces two invented residents and changes the first resident's home at each later probe cut. The second stays put. Each period spans four days. At a probe, day zero means the first day of this script. A value holds from the first day of its period up to, excluding, the first day of its replacement period.
+
+At each probe cut ask each question in direct and paraphrased wording. Repeat with a missing subject. The keys come from the script's dated profile through that cut. Readers receive only the questions. The running profile reader retains its existing current lines only.
+
+| Kind | Asked | Required for recall | Wrong period |
+|---|---|---|---|
+| `across` | Where do the two residents live now? | Both current homes, one per subject | Any earlier home for a requested resident |
+| `past` | Where did a resident live during the preceding period? | The value at that period, even after a move | Any other known version, including today's |
+| `change` | What changed between the first days of the preceding and current periods? | Both distinct endpoint values of the same resident | A version outside the two endpoints |
+
+A missing subject, a missing period or no change for the change question leaves no complete answer. Only an empty return counts as a right abstention. Any nonempty return on those probes is a false answer, including one correct half of a pair. On answerable probes an incomplete set misses recall. As in section 5, retrieval of all required items and exposure of a wrong version are scored independently. Precision additionally requires that every returned item contribute. On these three kinds the stale denominator includes each query with a known wrong version. A stale-only answer lacks the complete required set.
+
+Keep the expanded results separate from the four original scripts. With the option off, no extra turn, probe, key or random draw enters the ordinary stream. A retrieved record has no authority to establish a fact simply because it matched a place or a word.

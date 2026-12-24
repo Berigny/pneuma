@@ -169,3 +169,17 @@ Two of the proposal's measures are not the harness's: the same hits, order and e
 | `must` | For each fact the key needs, its `fact` id and `records`: every turn record that stated it so far, each with the fields of a hit, `said_terms` (those the person's own words in its turn hold: the prompt, which recall never serves) and `hit` |
 
 `tests/harness.rs` checks that a traced run without its trace lines is the plain run byte for byte, that the trace's hits are the vault's returned turns and its injected ones the result's `tainted` count, that a probe is a hit exactly when a record of each needed fact was returned, that no record recall skips or that holds no query term is a hit, and that the lines hold no word of the person.
+
+### Prototype readers
+
+Use `--prototype matrix` with the harness to add the [six-prototype comparison](../../development/epics/epic-52-lasting-facts/findings/02-rerun.md). Repeat `--prototype NAME` to select readers individually. The names are `prompts`, `graded`, `unwitnessed`, `derived`, `time`, `lasting`, `brief`, `bridge` and `all-six`. The last runs the six together using graded prompts. A run without these options retains the original bytes.
+
+Each selected reader appends a `prototype` line, its `result` lines, measures and sizes after the original stream, including any trace. The line counts scanned turns, distinct derived statements including paste matches, facts actually served, supplied transcript copies, attachments, standalone prompts and attempts to bridge an empty answer. The script supplies independent copies only for hook prompts in graded and combined runs. No reader writes a use event beyond the ordinary vault's. The [aggregate report](rerun.py) uses the original trace to assign each miss once. Never use a standalone prompt or an unmatched paste as evidence for a new fact.
+
+### The two word keys
+
+Use `--word-order --trace` to append a read-only comparison at each original log cut. It rebuilds the full exact candidate set before the 20-hit limit, checks that the original tier and id ordering reproduces the vault's verified hits, then tries more matched terms and a lower document frequency before the id. An `order` line gives counts only. No common term is filtered and no abstention rule is changed. See the [four runs](../../development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md).
+
+### Extra subjects and dates
+
+Pass `--axes-probes` to either binary. The person then includes a second seeded script with two invented residents, dated hook turns and questions at the ordinary probe cuts. The header identifies this stream with `axes_probes`. Extra ids begin with `x`. The ordinary turn count still controls the base script. The harness adds the `axes` group and `axes:KIND:WORDING` groups to each reader's measures. See the [scoring definitions](../../docs/proposed-assistant-eval.md#10-questions-across-subjects-and-dates) and the [four paired runs](../../development/epics/epic-59-order-and-fact-axes/findings/03-axes-probes.md).

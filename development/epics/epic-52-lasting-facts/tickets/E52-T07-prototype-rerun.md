@@ -13,15 +13,42 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-52-07"
 says = "The Epic 47 eval runs with each prototype on and off, and each one's effect on every measure is reported, including any loss."
 artifacts = [
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/term-fingerprint/Cargo.lock" },
+  { path = "spikes/assistant-eval/src/harness.rs" },
+  { path = "spikes/assistant-eval/src/harness/trials.rs" },
+  { path = "spikes/assistant-eval/src/bin/harness.rs" },
+  { path = "spikes/assistant-eval/tests/harness.rs" },
+  { path = "spikes/assistant-eval/rerun.py" },
+  { path = "spikes/assistant-eval/README.md" },
   { path = "development/epics/epic-52-lasting-facts/findings/02-rerun.md" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/term-fingerprint/Cargo.toml", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/lasting-facts/Cargo.toml", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/rerun.py target/measure", by = "local" }
 ]
 
 [[claim]]
 id = "rule-52-07-misses"
 says = "For each prototype the rerun reports how many facts it derives from the eval's turns and how each cause of a miss in the first run moves: the reply lacks the term, neither turn holds it, a Collapsed paste, faded, rolled off, and cut by the limit. It sets the totals beside two lines taken from the fourth audit, total recall against the recent window's and paraphrased recall above 35% with false answers on abstain probes under 5%, and says plainly where a line is not met."
 artifacts = [
-  { path = "development/epics/epic-52-lasting-facts/findings/02-rerun.md" },
-  { path = "spikes/assistant-eval/src/harness.rs" }
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/assistant-eval/src/harness.rs" },
+  { path = "spikes/assistant-eval/src/harness/trials.rs" },
+  { path = "spikes/assistant-eval/src/bin/harness.rs" },
+  { path = "spikes/assistant-eval/tests/harness.rs" },
+  { path = "spikes/assistant-eval/rerun.py" },
+  { path = "spikes/assistant-eval/README.md" },
+  { path = "development/epics/epic-52-lasting-facts/findings/02-rerun.md" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/lasting-facts/Cargo.toml", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/rerun.py target/measure", by = "local" }
 ]
 ```
 
@@ -58,4 +85,6 @@ Widened on 2026-12-25, before any work on it, from the [fourth audit's dispositi
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25, Hence 0.7.0 on Linux concluded `ready-prototype-rerun` at `e0b3347`. On Windows with Rust 1.100.1 and Python 3.13.11 the [four reruns](../findings/02-rerun.md) matched all four original outputs and all four trace hashes with the alternatives isolated. The six together recalled 502/1,046 against the window's 618 and returned something on 353/364 abstention probes. All 22 grammar matches came from pastes. None was used as evidence.
+
+The proposal to the owner is to keep prompts out of shipped recall. Graded prompts alone exposed closed facts on 47 probes. The one- and three-year results say nothing about five years or a real similarity model. A different baseline hash, changed source eligibility or a different count on replay would reopen the comparison. The `vectors` job already runs the harness test target. Its named matrix, paste and closed-prompt cases need confirmation at the implementation commit before closure.

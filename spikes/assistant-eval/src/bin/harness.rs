@@ -2,7 +2,7 @@
 //! from its parameters, run against the vault and three baselines.
 //!
 //! ```text
-//! assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT]
+//! assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT]
 //!                        [--taint PCT] [--probe-every N] [--top-k N]
 //!                        [--window TOKENS] [--trace] [--out PATH | --golden]
 //! ```
@@ -17,22 +17,29 @@
 use std::io::Write as _;
 use std::process::ExitCode;
 
-use pneuma_assistant_eval::harness::{run, Settings, SETTING_BOUNDS};
-use pneuma_assistant_eval::{generate, sha256_hex, Params, BOUNDS};
+use pneuma_assistant_eval::harness::{run_with, Prototype, Settings, SETTING_BOUNDS};
+use pneuma_assistant_eval::{generate, generate_axes, sha256_hex, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-harness [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix] [--word-order] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
     Golden,
 }
 
-fn parse(args: &[String]) -> Result<(Params, Settings, Out), String> {
+fn parse(args: &[String]) -> Result<(Params, Settings, Out, Vec<Prototype>), String> {
     let mut params = Params::default();
     let mut settings = Settings::default();
     let mut out = Out::Path("-".to_owned());
+    let mut trials = Vec::new();
     let mut args = args.iter();
     while let Some(flag) = args.next() {
+        if flag == "--word-order" {
+            if !trials.contains(&Prototype::Order) {
+                trials.push(Prototype::Order);
+            }
+            continue;
+        }
         if flag == "--golden" {
             out = Out::Golden;
             continue;
@@ -42,6 +49,24 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out), String> {
             continue;
         }
         let given = args.next().ok_or_else(|| format!("{flag} needs a value"))?;
+        if flag == "--prototype" {
+            if given == "matrix" {
+                for arm in Prototype::ALL {
+                    if !trials.contains(&arm) {
+                        trials.push(arm);
+                    }
+                }
+            } else {
+                let trial = Prototype::ALL
+                    .iter()
+                    .find(|p| p.name() == given)
+                    .ok_or_else(|| format!("unknown prototype {given}"))?;
+                if !trials.contains(trial) {
+                    trials.push(*trial);
+                }
+            }
+            continue;
+        }
         if flag == "--out" {
             out = Out::Path(given.clone());
             continue;
@@ -74,12 +99,15 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out), String> {
         }
     }
     params.check()?;
-    Ok((params, settings, out))
+    Ok((params, settings, out, trials))
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let (params, settings, out) = match parse(&args) {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let axes = args.iter().any(|s| s == "--axes-probes");
+    args.retain(|s| s != "--axes-probes");
+    let generate = if axes { generate_axes } else { generate };
+    let (params, settings, out, trials) = match parse(&args) {
         Ok(parsed) => parsed,
         Err(why) => {
             eprintln!("assistant-eval-harness: {why}\n{USAGE}");
@@ -89,7 +117,8 @@ fn main() -> ExitCode {
     let result = tempfile::tempdir()
         .map_err(|e| e.to_string())
         .and_then(|dir| {
-            run(&generate(&params), &params, &settings, dir.path()).map_err(|e| e.to_string())
+            run_with(&generate(&params), &params, &settings, dir.path(), &trials)
+                .map_err(|e| e.to_string())
         });
     let r = match result {
         Ok(r) => r,

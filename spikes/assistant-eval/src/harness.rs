@@ -60,6 +60,10 @@ use pneuma_vault::{
 
 use crate::{sha256_hex, Params, Person, Value, PERIOD};
 
+mod order;
+mod trials;
+pub use trials::Prototype;
+
 /// The output's format id, in its header line.
 pub const FORMAT: &str = "pneuma-assistant-eval-run/0";
 
@@ -383,6 +387,7 @@ impl Script {
 enum Item {
     Turn(usize),
     Line(usize),
+    Prompt(usize),
 }
 
 /// An arm's answer to one probe.
@@ -892,6 +897,7 @@ impl VaultArm {
         script: &Script,
         p: &Probe,
         trace: bool,
+        trials: &mut trials::Trials,
     ) -> Result<(Answer, Option<Value>), HarnessError> {
         self.clock.set(p.at);
         let reply = recall(
@@ -924,6 +930,7 @@ impl VaultArm {
                 }
             }
         }
+        trials.score(self, script, p, &a.answer, &out)?;
         let traced = if trace {
             Some(self.trace(script, p, &a.answer)?)
         } else {
@@ -1138,6 +1145,10 @@ fn groups(script: &Script, p: &Probe) -> Vec<String> {
         format!("words:{}", p.words),
         format!("year:{}", p.period * 4 / 365),
     ];
+    if matches!(p.kind.as_str(), "across" | "past" | "change") {
+        g.push(format!("axes:{}:{}", p.kind, p.words));
+        g.push("axes".to_owned());
+    }
     if p.kind == "rare" {
         if let Some(from) = p.must.first().and_then(|&f| script.facts[f].from) {
             for (name, periods) in RARE_AFTER {
@@ -1155,6 +1166,14 @@ fn carried(script: &Script, item: Item) -> Vec<usize> {
     match item {
         Item::Turn(t) => script.turns[t].states.clone(),
         Item::Line(f) => vec![f],
+        Item::Prompt(t) => {
+            let turn = &script.turns[t];
+            if turn.tainted {
+                Vec::new()
+            } else {
+                turn.states.clone()
+            }
+        }
     }
 }
 
@@ -1177,6 +1196,11 @@ fn score(script: &Script, p: &Probe, arm: &str, a: &Answer) -> (Value, Row) {
         facts.extend(c);
     }
     let superseded = |f: &usize| {
+        // For a dated question even today's value can be the wrong
+        // version. Each key already excludes its required endpoints.
+        if matches!(p.kind.as_str(), "across" | "past" | "change") {
+            return true;
+        }
         let x = &script.facts[*f];
         x.fate == "changed" || x.fate == "contradicted"
     };
@@ -1477,9 +1501,22 @@ pub fn run(
     settings: &Settings,
     dir: &Path,
 ) -> Result<Run, HarnessError> {
+    run_with(person, params, settings, dir, &[])
+}
+
+/// Evaluate the selected read-only alternatives against the very same
+/// probes and log cuts. Only ordinary recall writes a use event.
+pub fn run_with(
+    person: &Person,
+    params: &Params,
+    settings: &Settings,
+    dir: &Path,
+    prototypes: &[Prototype],
+) -> Result<Run, HarnessError> {
     let script = Script::read(person, params)?;
     let start = script.start.saturating_sub(60);
     let mut vault = VaultArm::open(dir, params.seed, start, script.turns.len())?;
+    let mut trials = trials::Trials::new(prototypes, &vault, settings.window)?;
     let model = TestModel::new();
     let mut entries: BTreeMap<String, Entry> = BTreeMap::new();
     let mut window: Vec<(usize, u64)> = Vec::new();
@@ -1513,7 +1550,7 @@ pub fn run(
         let profile = profile(&script, at as u64);
         for &pi in &period.probes {
             let p = &script.probes[pi];
-            let (at_vault, traced) = vault.probe(&script, p, settings.trace)?;
+            let (at_vault, traced) = vault.probe(&script, p, settings.trace, &mut trials)?;
             traces.extend(traced);
             let answers = [
                 at_vault,
@@ -1555,6 +1592,7 @@ pub fn run(
         ("grades", Value::Obj(grades)),
     ]));
     lines.extend(traces);
+    trials.finish(&mut lines);
     let mut text = String::new();
     for r in &lines {
         r.write(&mut text);
