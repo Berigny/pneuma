@@ -7,17 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:derived-facts"
 context = "epic-52"
 goal = "Second audit section 4.1 and E14-T05. Derive facts that cite exact spans."
+commit = "bb696340c083e584be404fb64c95e9b83fe2350b"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-52-02"
 says = "A derived fact names its subject, a predicate from a closed versioned list, a value and the exact byte spans and hashes of the records it rests on, is held as ordinary evidence, starts at most Thin when a model proposes it, and is refused when any span is erased, withdrawn, tainted or does not match."
 artifacts = [
-  { path = "spikes/lasting-facts/README.md", section = "Derived facts" },
-  { path = "spikes/lasting-facts/src/derived.rs" },
-  { path = "spikes/lasting-facts/tests/derived.rs" },
-  { path = "spikes/lasting-facts/tests/harness/mod.rs" },
-  { path = ".github/workflows/ci.yml" }
+  { path = "spikes/lasting-facts/README.md", section = "Derived facts", sha256 = "32a46ff390acd81086dc4a594a22aed29c4749f8d817250d21bafab9ac8e1be4" },
+  { path = "spikes/lasting-facts/src/derived.rs", sha256 = "8195fe8e1f56c6c17c46ae3dcb66a4797c5dfbadd6a3649ddb55899cca6520c3" },
+  { path = "spikes/lasting-facts/tests/derived.rs", sha256 = "074f88384d563b0e531d9ec39b92fc914cc84c21181652b8efbc5a1f9729df12" },
+  { path = "spikes/lasting-facts/tests/harness/mod.rs", sha256 = "6f8aa13263b583283b879c6f6e292cd2a23eb279ff196f189e67ede83ee6809b" },
+  { path = ".github/workflows/ci.yml", sha256 = "1339f77f58ce38aa63339d8f9910c34bb8295709f9ba78aeb8d1b047924c0479" }
 ]
 checks = [
   { command = "hence query explain ready-derived-facts development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
@@ -35,6 +36,19 @@ checks = [
   { command = "python3 -I development/tools/spl_lint.py --root . development/epics/*/*.spl", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict --offline --no-hence development/epics/epic-52-lasting-facts/*.spl", by = "local" }
 ]
+captured = [
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_fact_names_its_subject_predicate_value_and_the_exact_bytes_it_rests_on", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_list_is_closed_and_a_predicate_may_have_several_wordings", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_fact_has_one_text_and_fits_an_ordinary_note", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_model_proposal_is_at_most_thin_and_no_fact_stands_above_its_source", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::an_erased_source_supports_nothing_and_stays_so_on_replay", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_withdrawn_source_supports_nothing_until_it_is_restored", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_tainted_source_supports_nothing", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_changed_byte_in_the_proposal_is_refused", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_changed_byte_in_the_stored_record_is_refused", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::a_span_must_lie_on_character_boundaries_and_inside_the_text", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" },
+  { run = "51550018060", job = "vectors", test = "pneuma-lasting-facts::derived::deriving_and_checking_change_no_stored_byte", report = "aa33340f7fc4eaee6250771ec62b0b737b7a45046942f11ab8a86b6f0c19ec5e" }
+]
 ```
 
 ## Summary
@@ -51,7 +65,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-52-02. A derived fact names its subject, a predicate from a closed versioned list, a value and the exact byte spans and hashes of the records it rests on, is held as ordinary evidence, starts at most Thin when a model proposes it, and is refused when any span is erased, withdrawn, tainted or does not match.
+- [x] RULE-52-02. A derived fact names its subject, a predicate from a closed versioned list, a value and the exact byte spans and hashes of the records it rests on, is held as ordinary evidence, starts at most Thin when a model proposes it, and is refused when any span is erased, withdrawn, tainted or does not match.
 
 ## Verification
 
@@ -65,6 +79,10 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+
+**Closed on 2026-12-24 at `bb69634`**, the head of this ticket's branch, which main took unchanged by merge commit `b63314d` in pull request 80. CI run [51550018060](https://github.com/Berigny/pneuma/actions/runs/51550018060), the pull request's run at `bb69634`, passed in every job that ran, the macOS job among them; the nightly timings job was skipped. The record cites eleven of the `vectors` job's 20 derived-fact tests from its test report, each with result `ok`: the fact's shape and its exact bytes, the closed list, the text that fits an ordinary note, a model's proposal at most Thin, an erased, a withdrawn and a tainted source, a changed byte in the proposal and in the stored record, spans on character boundaries, and no stored byte changed.
+
+Not verified. The cited run is the pull request's: no run of main's own is cited. The effect on the Epic 47 measures is [E52-T07](E52-T07-prototype-rerun.md)'s. The readings below still need the owner's eye, and everything listed below as left to E52-T03 to E52-T06 is still left to them.
 
 **Built (2026-12-24), not yet closed.** The fact's shape and its checks are `spikes/lasting-facts/src/derived.rs`, and the [README](../../../../spikes/lasting-facts/README.md#derived-facts) gives the behaviour, every refusal code, the readings taken and what the product would need. Nothing under `crates/` changed, and no record format changed. CI's `vectors` job has a new step that runs `--test derived`; no CI run has checked this work yet, so the record is unpinned and the criterion is not ticked.
 
