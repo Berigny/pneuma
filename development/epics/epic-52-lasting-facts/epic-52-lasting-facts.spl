@@ -152,3 +152,7 @@
 (claims agent:engineer
   :at "2026-12-24T08:18:59Z"
   (given completed-prompt-pairs))
+
+(claims agent:engineer
+  :at "2026-12-24T09:23:25Z"
+  (given completed-derived-facts))
