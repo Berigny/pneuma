@@ -13,7 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-50-01"
 says = "The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Explore local browser capture on synthetic pages" }
 ]
 ```
 
@@ -43,4 +43,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#explore-local-browser-capture-on-synthetic-pages). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.

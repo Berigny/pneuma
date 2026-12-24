@@ -13,10 +13,23 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-59-04"
 says = "In the lasting-facts spike each accepted derived fact gets a position on four axes: the place in force of the records it rests on, numbered as E55-T01 numbers a path; its subject, in a keyspace of its own; its predicate and revision from the closed list; and the day it holds from. Each axis is one sorted list of whole numbers and a range on it is two searches. A question over any of the axes returns exactly the facts a plain filter over all the facts returns, on every vector and on the eval's facts."
 artifacts = [
+  { path = "spikes/lasting-facts/src/regions.rs" },
+  { path = "spikes/lasting-facts/tests/regions.rs" },
   { path = "spikes/lasting-facts/src/axes.rs" },
+  { path = "spikes/lasting-facts/src/lib.rs" },
+  { path = "spikes/lasting-facts/Cargo.toml" },
+  { path = "spikes/lasting-facts/Cargo.lock" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/term-fingerprint/Cargo.lock" },
+  { path = "spikes/assistant-eval/tests/fact_axes.rs" },
   { path = "spikes/lasting-facts/tests/axes.rs" },
   { path = "spikes/lasting-facts/README.md" },
   { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test regions", by = "local" },
+  { command = "cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes", by = "local" },
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes", by = "local" }
 ]
 
 [[claim]]
@@ -25,7 +38,13 @@ says = "The index is derived and stores nothing in the vault: built from the log
 artifacts = [
   { path = "spikes/lasting-facts/src/axes.rs" },
   { path = "spikes/lasting-facts/tests/axes.rs" },
-  { path = "development/epics/epic-59-order-and-fact-axes/findings/04-fact-axes.md" }
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/04-fact-axes.md" },
+  { path = "spikes/lasting-facts/src/valid_time.rs" },
+  { path = "spikes/lasting-facts/src/derived.rs" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes", by = "local" }
 ]
 ```
 
@@ -54,10 +73,11 @@ artifacts = [
 ```sh
 hence query explain ready-fact-axes development/epics/epic-59-order-and-fact-axes/epic-59-order-and-fact-axes.spl
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes
+cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
 ```
 
 Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before implementation. Wire new checks into a named CI job and retain its test report. Add the job definition to the artifacts if it changes. Keep local measurements under `checks`. Pin only after a passing run and cite the jobs that verify this claim.
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+At `540a312` Hence concluded `ready-fact-axes` from the completed decision and the owner's approval. The [comparison](../findings/04-fact-axes.md) describes the four positions, the independent scan, the three layouts and the limits of the seed check. Local checks covered exact and descendant queries at all 18,278 paths, generated sources, all 16 subsets of axes, replay, source exclusion and the 102 dated statements added to the four synthetic scripts. The original 4,416 turns supplied no eligible fact. A different id set, a changed replay byte or any inadmissible source reopens this finding. No speed, retention or answer-quality improvement follows from these checks. E59-T07 measures the alternatives.

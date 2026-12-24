@@ -176,3 +176,7 @@
 (claims agent:engineer
   :at "2026-12-24T20:38:06Z"
   (given completed-prototype-rerun))
+
+(claims agent:reviewer
+  :at "2026-12-24T22:23:05Z"
+  (given prototype-breaks-evidence))

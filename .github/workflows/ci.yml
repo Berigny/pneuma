@@ -362,6 +362,10 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
       - name: The paraphrase bridge's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
+      - name: Compare four fact axes with a plain filter
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes --test regions
+      - name: Compare fact axes on the synthetic histories
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
       # E57-T02: a fingerprint of term ids, a spike that is wired into
       # nothing. Its tests check its own vectors, that the tree rule fails
       # for it, that nothing depends on it, and that figures.txt is a fresh
@@ -594,6 +598,8 @@ jobs:
         run: |
           rustc -V
           python3 -B tools/toolchain.py check
+      - name: Require full records outside the allowed milestone paths
+        run: python3 -I tools/process_tiers.py
       # docs/contracts/scan.md, sections 8, 11, 12 and 13.
       - name: Internal terms and model names in the repository's files
         run: cargo run --locked -p pneuma-scan -- leak

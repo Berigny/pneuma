@@ -44,6 +44,7 @@ The first build has no account. The plan is [docs/auth.md](docs/auth.md). When t
 
 - Every new ticket opens with a record block ([development/ticket-records.md](development/ticket-records.md)): its origin, goal and one claim per acceptance criterion, unpinned until it closes. No status is written by hand; the rule engine derives it.
 - A ticket closes on a CI run that passed. Pin its record at that commit (`plan_walk.py --at <commit> --pin`), cite the run's jobs under `captured`, and run `plan_walk.py --strict`. A check run by hand or by an agent goes under `checks` and supports nothing.
+- Only listed product or experiment paths may share a [milestone batch](development/INITIATION.md#milestone-batches). Each ticket keeps its claims, pins, named evidence and Result. Any trust-core, mixed or unlisted change uses the full process. CI checks the batch against Git history and keeps every existing check.
 - Code with no record gets one when a ticket next changes it. Past Results are not rewritten.
 
 ## Commits

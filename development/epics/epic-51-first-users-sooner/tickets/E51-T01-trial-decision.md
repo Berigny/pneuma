@@ -13,7 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-51-01"
 says = "The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back."
 artifacts = [
-  { path = "docs/decisions.md" }
+  { path = "docs/decisions.md", section = "Prepare a limited local trial" }
 ]
 ```
 
@@ -43,4 +43,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#prepare-a-limited-local-trial). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.

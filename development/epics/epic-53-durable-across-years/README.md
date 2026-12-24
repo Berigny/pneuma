@@ -15,7 +15,7 @@ Explore an external timestamp for checkpoints and sync across devices without a 
 | Ticket | Role | Depends on |
 |---|---|---|
 | [E53-T01 · Decide which durability spikes to run](tickets/E53-T01-durability-decision.md) | reviewer | none |
-| [E53-T02 · Spike an external timestamp for checkpoints](tickets/E53-T02-timestamp.md) | engineer | E53-T01 |
+| [E53-T02 · Spike an external timestamp for checkpoints](tickets/E53-T02-timestamp.md) | engineer | E53-T01 and a separately approved service (deferred) |
 | [E53-T03 · Spike sync through a shared folder](tickets/E53-T03-folder-sync.md) | engineer | E53-T01 |
 | [E53-T99 · Finalise and hand off](tickets/E53-T99-finalise.md) | reviewer | E53-T01, E53-T02, E53-T03 |
 

@@ -34,12 +34,14 @@
   (and ready-durability-decision agent-reviewer-available)
   assign-to-durability-decision-reviewer)
 
+; E53-T01 defers all timestamp services. A separate owner decision must name one.
+(normally r-pending-timestamp-service-approved agent-reviewer-available (not timestamp-service-approved))
 (given task-timestamp)
 (meta task-timestamp
   (description "E53-T02 Spike an external timestamp for checkpoints")
   (acceptance "A separate opt-in tool sends only a checkpoint root to the chosen service and stores the returned proof beside the checkpoint, and a verifier checks it offline. The vault and every test make no network call."))
 (normally r-ready-timestamp
-  (and task-timestamp completed-durability-decision durability-spikes-approved)
+  (and task-timestamp completed-durability-decision timestamp-service-approved)
   ready-timestamp)
 (normally r-assign-timestamp-engineer
   (and ready-timestamp agent-engineer-available)
@@ -80,3 +82,7 @@
   claim-53-01-cleared)
 (prefer d-durability-spike-leaks r-claim-53-01-reviewed)
 (prefer r-claim-53-01-remediated d-durability-spike-leaks)
+
+(claims agent:reviewer
+  :at "2026-12-24T22:17:53Z"
+  (given durability-spikes-approved))

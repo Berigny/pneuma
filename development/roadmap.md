@@ -6,6 +6,14 @@ Baseline [4357604](https://github.com/Berigny/pneuma/tree/4357604) · [Next tick
 
 The [audit](../docs/audit.md) guides the questions. Its author reports partial source access. Some formulae and algorithms are missing, and some benchmark results have no reproducible inputs. Use the [design](../docs/design.md), [foundation](../docs/foundation.md), [decisions](../docs/decisions.md) and pinned tests to resolve them. None of the proposed thresholds or new rule semantics is an owner decision.
 
+## December 25 follow-up
+
+The [owner decisions](../docs/decisions.md#which-sources-can-support-a-lasting-fact) authorise isolated experiments. [Epic 60](epics/epic-60-retention-and-abstention/README.md) separates inaccessible sources, retention failures, incorrect matches and cases where the right answer is silence. Compare each reader with a plain recent window at the same cut. Keep the window size and token spend visible. Report both directions of changed answers, false responses and stale versions by question family. Keep scripted traces independent of the assistant client.
+
+[The four-axis experiment](epics/epic-59-order-and-fact-axes/findings/04-fact-axes.md) tests a union of constrained ranges against simpler layouts. E59-T05 and T06 must preserve ordinary recall candidates when a range is empty or wrong. E59-T07 measures the same candidates under the same ranking and budget. A lookup speedup and a change in the facts a reader can answer are separate results. The audit's long-term recall figures are projections. Preserve rare-at-three-months, one-year and five-year counts separately.
+
+E49 measures completed replies. E50 is local only. E51 prepares a limited trial and explicit milestone batches. E53 tests sealed folder exchange, with external timestamping deferred. The product keeps existing capture and retrieval rules. E52's review must account for log-only replay before any promotion.
+
 ## 0. Priority work from the second audit
 
 A second audit, received on 2026-12-21, proposes how to clear Gate C and capture reach sooner and how pneuma could become a long-lived assistant's memory. Its text is not in the repository: it uses internal terms and model names that the scan refuses. Most of its figures come from its author's own models, not from runs of this repository. The epics below measure them. None of its thresholds, rule semantics, capture paths or process changes is an owner decision until a decision ticket records one.

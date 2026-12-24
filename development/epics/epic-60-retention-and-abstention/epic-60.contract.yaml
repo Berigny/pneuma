@@ -1,0 +1,29 @@
+contract_id: epic-60-retention-and-abstention
+version: 0.1.0
+epic: PNEUMA-EPIC-60
+name: "Retention and abstention"
+scope: "Find why an old, rarely stated fact disappears and why a reader returns text about the wrong subject. Compare remedies on the same synthetic history before changing recall."
+goals:
+  - "Each comparison reports the cost in lost correct answers and incorrect disclosures. Account for age, source eligibility, scope and version independently before recommending a change."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E60-T01 has no dependency inside or outside this plan."
+  - "E60-T02 requires E60-T01."
+  - "E60-T03 requires E60-T01."
+  - "E60-T04 requires E60-T02, E60-T03."
+  - "E60-T99 requires E60-T01, E60-T02, E60-T03, E60-T04."
+rules:
+  - RULE-60-01: "On the synthetic harness, count each eligible rare probe once per age threshold and split ordinary misses by the original trace causes. Keep all rolled-off misses separate from their rare subset and refuse a missing or inconsistent pairing."
+  - RULE-60-01-SILENCE: "Measure a single common matching term on ordered hits and exact coverage of the requested subjects on the residence probes. Decisions read neither keys nor future turns. Report false responses prevented and hits lost on the original runs and separate fresh seeds."
+  - RULE-60-02: "An isolated reader replays a rare fact with and without subsequent use and reports whether its evidence remains eligible before and after fade and roll-off. Lookup never increases a grade or serves tainted, withdrawn, erased, replaced or unsupported evidence."
+  - RULE-60-03: "In an isolated reader, test each requested subject, predicate and period against supported, in-scope sources at the cut. Withhold on missing evidence or unresolved conflict. Measure prevented errors, lost hits, stale versions and disclosures on new scripts without dropping common words from matching."
+  - RULE-60-04: "Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04."
+  - RULE-60-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if this is shown. A missing or duplicated probe changes a denominator, a reader uses a key or future turn to decide, a withheld response hides a lost hit, a blocked source supports an answer, or an unrun age is reported as measured."
+handoff: "Give E15 and E16 the measured trade-offs and replay cases, E47 the longitudinal split, and the owner the choice of any versioned rule. No product change follows from a comparison."

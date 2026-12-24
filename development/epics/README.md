@@ -36,7 +36,8 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 
 | Epic | Entry | Exit check |
 |---|---|---|
-| [59 · Recall's order and a fact index on four axes](epic-59-order-and-fact-axes/README.md) | E59-T02 and E59-T03 now. The index needs the owner's decision, and its measuring needs E52-T07. | The order and the index measured on the eval beside plain columns and one tree, a decision on each source of facts, and every figure byte-equal with the switches off. |
+| [59 · Recall's order and a fact index on four axes](epic-59-order-and-fact-axes/README.md) | The limited index trial is approved. Measure alongside plain columns and a tree. | The order and the index measured on the eval beside plain columns and one tree, a decision on each source of facts, and every figure byte-equal with the switches off. |
+| [60 · Retention and abstention](epic-60-retention-and-abstention/README.md) | Reuse the original histories and fresh seeds. | Separate lost support from missed retrieval and compare correct answers, stale versions and silence with the plain window. |
 
 ## Restore scale and check evidence
 

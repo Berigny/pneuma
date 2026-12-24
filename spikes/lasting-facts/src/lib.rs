@@ -15,9 +15,11 @@
 
 #![deny(clippy::float_arithmetic)]
 
+pub mod axes;
 pub mod bridge;
 pub mod brief;
 pub mod derived;
 pub mod lasting;
 pub mod prompt_pairs;
+pub mod regions;
 pub mod valid_time;
