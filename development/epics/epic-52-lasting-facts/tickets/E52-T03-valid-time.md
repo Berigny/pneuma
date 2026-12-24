@@ -16,7 +16,8 @@ artifacts = [
   { path = "spikes/lasting-facts/README.md", section = "What held on a day" },
   { path = "spikes/lasting-facts/rules/valid-time.toml" },
   { path = "spikes/lasting-facts/src/valid_time.rs" },
-  { path = "spikes/lasting-facts/tests/valid_time.rs" }
+  { path = "spikes/lasting-facts/tests/valid_time.rs" },
+  { path = ".github/workflows/ci.yml" }
 ]
 checks = [
   { command = "hence query explain ready-valid-time development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },

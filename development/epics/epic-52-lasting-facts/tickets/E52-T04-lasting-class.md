@@ -15,7 +15,8 @@ says = "A candidate policy marks facts as lasting by a closed list of predicates
 artifacts = [
   { path = "spikes/lasting-facts/README.md", section = "Facts that last" },
   { path = "spikes/lasting-facts/src/lasting.rs" },
-  { path = "spikes/lasting-facts/tests/lasting.rs" }
+  { path = "spikes/lasting-facts/tests/lasting.rs" },
+  { path = ".github/workflows/ci.yml" }
 ]
 checks = [
   { command = "hence query explain ready-lasting-class development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },

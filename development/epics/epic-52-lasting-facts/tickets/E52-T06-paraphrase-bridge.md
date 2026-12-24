@@ -15,7 +15,8 @@ says = "When exact recall finds nothing, similarity may propose derived facts on
 artifacts = [
   { path = "spikes/lasting-facts/README.md", section = "The paraphrase bridge" },
   { path = "spikes/lasting-facts/src/bridge.rs" },
-  { path = "spikes/lasting-facts/tests/bridge.rs" }
+  { path = "spikes/lasting-facts/tests/bridge.rs" },
+  { path = ".github/workflows/ci.yml" }
 ]
 checks = [
   { command = "hence query explain ready-paraphrase-bridge development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },

@@ -15,7 +15,8 @@ says = "Given a budget, a candidate assembler fills open conflicts, lasting fact
 artifacts = [
   { path = "spikes/lasting-facts/README.md", section = "A working set" },
   { path = "spikes/lasting-facts/src/brief.rs" },
-  { path = "spikes/lasting-facts/tests/brief.rs" }
+  { path = "spikes/lasting-facts/tests/brief.rs" },
+  { path = ".github/workflows/ci.yml" }
 ]
 checks = [
   { command = "hence query explain ready-working-set development/epics/epic-52-lasting-facts/epic-52-lasting-facts.spl", by = "local" },
