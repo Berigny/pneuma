@@ -155,7 +155,84 @@ A fact has no grade scale of its own. It takes the lowest grade among the record
 
 ## A working set
 
-[E52-T05](../../development/epics/epic-52-lasting-facts/tickets/E52-T05-working-set.md). Not written yet.
+[E52-T05](../../development/epics/epic-52-lasting-facts/tickets/E52-T05-working-set.md). Recall answers a query. Nothing decides what stays in front of the model, or how much of it. `brief::assemble` is a candidate for that: given a budget, it fills a working set from four lists in a fixed order and never goes over. Design section 7 names `brief://`, and no shipped crate builds it yet, so there is no shipped brief to compare this with.
+
+The four classes, in the order they are filled:
+
+| Class | The list the caller gives | Its order |
+|---|---|---|
+| `open-conflicts` | Two values or more for one subject and predicate that [E52-T03](../../development/epics/epic-52-lasting-facts/tickets/E52-T03-valid-time.md)'s rules left undecided, each a `Conflict` of accepted facts | Subject, predicate, then the conflict's id |
+| `lasting-facts` | The accepted facts [E52-T04](../../development/epics/epic-52-lasting-facts/tickets/E52-T04-lasting-class.md)'s policy keeps from fading | Recall's tier, highest first; then the newest record the fact rests on, newest first; then the fact's id |
+| `project-facts` | Accepted facts on records of the caller's read scope. `project_facts` reads them from every record the index holds under that scope | The same as lasting facts |
+| `query-hits` | The shipped recall's hits for the query | Recall's own |
+
+The assembler trusts no list. It checks each fact again with `derived::check` at the log position it reads, and each hit against the fold and the vault's own check. So a tainted, withdrawn or erased record supports nothing here, even when a list made earlier still names it. The tests make the first two lists from E52-T02's facts; [E52-T07](../../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) gives it E52-T03's and E52-T04's.
+
+### The budget
+
+- **The estimate.** An item costs the bytes of its entry over four, rounded up (`bytes-over-four/0`). It is an estimate and no tokenizer's count: a real count can be higher or lower. Because it rounds up, entries shown together never estimate above the sum of their costs.
+- **What is counted.** The whole entry: what the item says and what it rests on. In the tests a fact on one record costs about 91, a conflict of two such facts 178, and a reply of 37 bytes as a hit 34.
+- **Shares.** `working-set-shares/0` gives the four classes 2, 3, 2 and 3 tenths of the budget, each rounded down. A budget of 100 gives 20, 30, 20 and 30. A budget of 7 gives 1, 2, 1 and 2.
+- **Filling.** Each class first takes, in its order, each item that fits what is left of its own share. What the budget then has unspent, with what the rounding left, goes round the classes again in the same order, to each item not yet placed that fits. So a class with nothing to show gives its share up, to open conflicts first.
+- **Whole items.** An item is placed whole or left out, never cut. One that does not fit is passed over, and a smaller one after it may be placed. A budget smaller than every item gives an empty set that names each item, its cost and `over-budget`.
+
+`WorkingSet::spent` is never above the budget. Nor is the estimate of `WorkingSet::shown`, which is the placed entries and nothing else.
+
+### What is left out, and why
+
+Every candidate that is not placed is in `left_out`, with its class, what names it and each reason:
+
+| Code | When |
+|---|---|
+| `tainted`, `withdrawn`, `erased`, `unverified`, `unknown-record` and the other codes of `check` | The fact does not pass E52-T02's check at the position read, or the hit's record stands so. A fact with any refused citation is left out |
+| `collapsed` | The fact's grade is Collapsed, so recall would not serve what it rests on |
+| `out-of-scope` | A record it rests on is not held under the caller's read scope |
+| `rolled-off`, `expired`, `faded`, `unmatched-paste` | Project facts only: recall would skip a record the fact rests on in the period asked |
+| `written-later` | Project facts only: a record the fact rests on was written in a period after the one asked |
+| `not-a-conflict` | The sides are not two values or more for one subject and predicate |
+| `in-conflict` | An open conflict in the list is about the fact's subject and predicate |
+| `repeated` | The same fact, conflict or record is listed already, in this class or an earlier one |
+| `said-already` | A fact placed before it says the same subject, predicate and value from another record |
+| `no-text` | The hit's record has no stored text |
+| `over-budget`, `no-room` | The item costs more than the whole budget, or fits the budget but not what was left. Its cost is given |
+
+### The set as text
+
+`WorkingSet::text` writes the set, with `working-set/0` as its first line: the log position read, the period and the scope asked, the predicate list's version, the ids of the estimate and the shares, the budget and what was spent; then each class with its share, what it spent and its entries; then each candidate left out, by class and then by what names it. Every number is a decimal. An entry starts with its class's word:
+
+```text
+lasting Wren born-in Nar Harbour
+grade thin by code
+source sha256:… 0 0 29 sha256:… 0 4 sha256:… 17 28 sha256:…
+```
+
+A fact's `source` line is the record's id, the part, and the statement's, the subject's and the value's spans with their hashes. A conflict's entry gives each side's value, grade and sources. A hit's gives the record's id and grade, then each stored part: its form and its length in bytes on one line and its bytes on the next.
+
+The same log, lists, shares, scope, period and budget give the same bytes. So do the same conflicts and facts listed in another order, and so does the fold rebuilt from the log.
+
+### Readings taken for the working set
+
+1. **What a fact rests on counts against the budget.** More than four fifths of a fact's cost is its citation: the record's id and three spans with their hashes, 312 of 364 bytes for the fact above. The product could show the model the fact with its record ids and keep the spans beside the set, which would fit several times as many facts. That changes what the budget covers, so it is the owner's choice.
+2. **The shares are a first guess.** Nothing measured chose 2, 3, 2 and 3. `assemble` takes any `Shares`, so E52-T07 can try others under their own version ids.
+3. **Unspent share goes to the earliest class first.** A set asked with no query has no hits, and their three tenths go to conflicts, then lasting facts, then the project's.
+4. **Every class is held to the caller's read scope**, lasting facts and conflicts too. A lasting fact about the person that was said in one project is not shown in another. The owner may want lasting facts to cross projects. That is a decision, not a fix.
+5. **"Current" means recall would still serve the record.** A project fact on a Thin record goes when the record rolls off, one period on, and one on an Established record when it fades. A lasting fact and an open conflict are not aged here: which facts last is E52-T04's to say, and the assembler takes its list.
+6. **A contested fact is shown only as a conflict.** When an open conflict is listed, no class shows a plain fact about its subject and predicate, even when the conflict does not fit or a side no longer stands. A conflict with a refused side is left out whole. The assembler does not conclude that the other side holds; the caller's rules do, when they next run.
+7. **The assembler finds no conflict itself.** Two listed facts that give one subject and predicate two values are both shown unless the caller lists them as a conflict.
+8. **A fact and a hit may rest on one record.** The fact is one statement and the hit is the whole reply, and neither is dropped for the other.
+9. **A tainted hit is left out.** The shipped recall returns a tainted record as a hit. Design section 7 keeps tainted turns out of `brief://`, so the working set leaves it out and says so.
+10. **A model's proposal may be placed**, marked `by model` and at most Thin. When plain code read the same fact, its copy is the one placed.
+11. **A hit's age is recall's.** The assembler checks again that a hit is known, not erased, withdrawn or tainted, verified, in scope and has text. It does not ask again whether the record has rolled off or faded.
+
+### What the product would need for a working set
+
+- **A count that fits the model.** Bytes over four suits the scripts' English. Other scripts and other tokenizers give other ratios, so the product needs each model's own count or a bound measured for it.
+- **A rule on use.** Each recall call writes a use fact naming the records it returned (design section 7). The working set shows records and writes nothing. The product has to say whether being shown in a brief is a use, and what it does to a record's unused count.
+- **The lists in the log.** Project facts and hits are read from the log each time. The conflicts and the lasting facts are given, so a set replays only when E52-T03 and E52-T04 give the same lists from the same log. In the product each would be an event under a rule version.
+- **Versions.** The shares, the estimate and the text form have ids here. In the product they would be versioned with the rules, and `brief://` would name them.
+- **The notice on quoted text.** Design section 7 has returned text carry "verified means unaltered since recording, not correct". A hit's entry here carries the record's bytes and no notice.
+
+The effect on the Epic 47 measures is not measured here. That is E52-T07's work.
 
 ## The paraphrase bridge
 
