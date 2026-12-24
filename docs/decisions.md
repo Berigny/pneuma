@@ -2,6 +2,16 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-25
+
+### Try a fact index on four axes in the two spikes
+
+For [E59-T01](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T01-axes-decision.md), the owner answered “Approve the limited trial under those conditions”. Try an index over derived facts by source place, subject, versioned predicate and first valid day. Try turning a question into ranges and assembling a working set from ranges. Keep the work in the lasting-facts and assistant-eval spikes, behind switches off by default.
+
+- Preserve stored bytes, shipped crates, rules and tool results. Use integers only and replay every result from the log. Recheck support and standing. A tainted, withdrawn or erased record supports nothing. Similarity may propose a candidate and cannot admit a fact.
+- A place can widen retrieval. It cannot exclude a fact recall would return. A single path range over records as its own retrieval layer and a single number representing a set of facts both stay rejected.
+- Keep the index only if it beats plain sorted columns on the new probes or does the same work more simply. The trial leaves the choice of sources and any product change open.
+
 ## 2026-12-24
 
 ### Every build keeps the similarity model, for now
