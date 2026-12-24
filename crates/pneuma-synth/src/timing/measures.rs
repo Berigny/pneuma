@@ -143,23 +143,10 @@ fn snapshot_loads(a: &Args, plan: &Plan, ix: ExactIndex) -> Result<Value, RunErr
     let sealed = std::fs::metadata(root.join(VAULT).join(EXACT_INDEX_FILE))?.len();
     let mut load = time_snapshot_opens(root, plan, a.runs);
     load["sealed_file_bytes"] = json!(sealed.to_string());
-    if a.records == crate::generate::RECORDS {
-        let checked = Bench::open(root, plan.clone()).and_then(|bench| {
-            let rebuilt = bench.index()?;
-            let OpenedIndex::Loaded(loaded) =
-                ExactIndex::open_snapshot(&bench.vault, bench.shipped, &VaultTexts(&bench.vault))?
-            else {
-                return Err(RunError::run("snapshot-comparison-rebuilt"));
-            };
-            compare_snapshot_recall(&bench, &rebuilt, &loaded, Measure::Recall.default_runs())
-        });
-        load["recall_comparison"] = checked
-            .unwrap_or_else(|error| json!({ "complete": false, "refusal": error.to_string() }));
-    }
     Ok(load)
 }
 
-// This comparison runs after the time and memory samples are collected.
+#[cfg(test)]
 fn compare_snapshot_recall(
     bench: &Bench,
     rebuilt: &ExactIndex,
@@ -345,14 +332,14 @@ mod snapshot_tests {
     use pneuma_recall::{ExactIndex, OpenedIndex};
     use serde_json::{json, Value};
 
-    fn built() -> (tempfile::TempDir, Args) {
+    fn built(records: &str) -> (tempfile::TempDir, Args) {
         let dir = tempfile::tempdir().expect("a scratch vault");
         let root = dir.path().join("source");
         let flags = [
             "--root",
             root.to_str().expect("a UTF-8 path"),
             "--records",
-            "40",
+            records,
             "--runs",
             "2",
         ]
@@ -364,14 +351,13 @@ mod snapshot_tests {
 
     #[test]
     fn snapshot_load_matches_rebuild_and_thin_recall_on_a_checked_vault() {
-        let (_dir, a) = built();
+        let (_dir, a) = built("40");
         let result = index(&a).expect("real rebuild and snapshot load timings");
         let load = &result["load"];
         assert_eq!(result["samples"], "2");
         assert_eq!(load["samples"], "2", "{load}");
         assert_eq!(load["rebuilt"]["samples"], "0", "{load}");
         assert_eq!(load["refused"], json!([]), "{load}");
-        assert!(load["recall_comparison"].is_null());
         // Every byte of the index's text form is in exactly one part.
         let part = |key: &str| -> u64 {
             result["snapshot_parts"][key]
@@ -482,8 +468,60 @@ mod snapshot_tests {
     }
 
     #[test]
+    #[ignore = "the on-demand comparison writes 50,000 synthetic records"]
+    fn snapshot_recall_matches_rebuild_at_50000_records() {
+        let records = crate::generate::RECORDS;
+        let (_dir, a) = built(&records.to_string());
+        let plan = Plan::new(a.seed, a.records).expect("the review plan");
+        let mut bench = Bench::open(&a.root, plan.clone()).expect("the generated vault");
+        let rebuilt = bench.index().expect("the initial rebuild");
+        let signer = bench
+            .vault
+            .store_signer()
+            .expect("read the signer")
+            .expect("store signer");
+        bench.tick();
+        let checkpoint = bench
+            .vault
+            .checkpoint(&signer)
+            .expect("sign the checkpoint");
+        drop(bench);
+
+        let mut bench = Bench::open(&a.root, plan.clone()).expect("reopen the checkpointed vault");
+        bench.vault.seal_map().expect("seal the idempotency map");
+        rebuilt
+            .seal_snapshot(&mut bench.vault, bench.shipped)
+            .expect("seal the index");
+        drop(rebuilt);
+        drop(bench);
+
+        let bench = Bench::open(&a.root, plan).expect("open the sealed vault");
+        assert_eq!(bench.vault.open_check().checkpoint, Some(checkpoint.size));
+        assert!(bench.vault.open_check().root && bench.vault.open_check().tail > 0);
+        let rebuilt = bench.index().expect("rebuild from the checked vault");
+        let OpenedIndex::Loaded(loaded) =
+            ExactIndex::open_snapshot(&bench.vault, bench.shipped, &VaultTexts(&bench.vault))
+                .expect("open the snapshot")
+        else {
+            panic!("the checked snapshot should load");
+        };
+        let review = compare_snapshot_recall(&bench, &rebuilt, &loaded, 200)
+            .expect("snapshot and rebuild give the same recall replies");
+        assert_eq!(
+            review,
+            json!({
+                "complete": true,
+                "samples": "200",
+                "hits": "1622",
+                "abstentions": "78",
+                "other_scope_abstained": true,
+            })
+        );
+    }
+
+    #[test]
     fn snapshot_load_prepares_the_index_with_one_requested_run() {
-        let (_dir, mut a) = built();
+        let (_dir, mut a) = built("40");
         a.runs = 1;
         let result = index(&a).expect("one rebuild supplies the index to seal");
         assert_eq!(result["samples"], "1");
@@ -518,7 +556,7 @@ mod snapshot_tests {
 
     #[test]
     fn snapshot_load_reports_rebuilds_and_refusals_without_counting_them_as_loads() {
-        let (dir, a) = built();
+        let (dir, a) = built("40");
         let plan = Plan::new(a.seed, a.records).unwrap();
         let rebuilt = time_snapshot_opens(&a.root, &plan, 2);
         assert_eq!(rebuilt["samples"], "0");

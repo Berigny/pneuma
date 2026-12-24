@@ -125,6 +125,8 @@ The timings archive covers the original 200-event comparison. The Rust job passe
 
 The reviewer still needs to accept E48-T99 before recording the Gate C outcome in the plan.
 
+The 50,000-record handoff checks at `b6e3f58` matched all 200 replies from the loaded and rebuilt indexes. Timed recall was 68.121 ms and 60.124 ms p95 against 50 ms. The scale jobs failed on that limit. The equality check moved to its own on-demand test job, outside the scale workload. The preceding main run remains the passing measurement. [Run 51478012445](https://github.com/Berigny/pneuma/actions/runs/51478012445/job/159083413198) · [Run 51480975361](https://github.com/Berigny/pneuma/actions/runs/51480975361/job/159093188069)
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.

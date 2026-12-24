@@ -654,6 +654,10 @@ fn two_processes_build_the_2000_record_vault_byte_for_byte() {
 /// release build, where the 2,000-record check runs.
 #[test]
 fn each_push_runs_only_the_2000_record_check() {
+    const REVIEW_FILTER: &str =
+        "timing::measures::snapshot_tests::snapshot_recall_matches_rebuild_at_50000_records";
+    const REVIEW_TRIGGER: &str =
+        "if: github.event_name == 'workflow_dispatch' && inputs.snapshot_recall";
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows");
     let mut on_push = 0;
     for entry in std::fs::read_dir(&dir).unwrap() {
@@ -681,11 +685,20 @@ fn each_push_runs_only_the_2000_record_check() {
             "{} runs the generator on a push",
             path.display()
         );
-        // Ignored tests run only for a package named, never this one.
-        for line in text
-            .lines()
-            .filter(|l| l.contains("--ignored") || l.contains("--include-ignored"))
-        {
+        let mut job = "";
+        for line in text.lines() {
+            if line.starts_with("  ") && !line.starts_with("   ") && line.ends_with(':') {
+                job = line.trim_end_matches(':').trim();
+            }
+            if !line.contains("--ignored") && !line.contains("--include-ignored") {
+                continue;
+            }
+            if job == "snapshot-recall" && path.file_name().is_some_and(|name| name == "ci.yml") {
+                assert!(line.trim().ends_with(&format!(
+                    "-p pneuma-synth --lib {REVIEW_FILTER} -- --ignored --exact"
+                )));
+                continue;
+            }
             assert!(
                 line.contains(" -p ")
                     && !line.contains("pneuma-synth")
@@ -696,7 +709,16 @@ fn each_push_runs_only_the_2000_record_check() {
         }
     }
     assert!(on_push >= 1);
-    let ci = std::fs::read_to_string(dir.join("ci.yml")).unwrap();
+    let ci = std::fs::read_to_string(dir.join("ci.yml"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let (_, review) = ci.split_once("\n  snapshot-recall:\n").unwrap();
+    let review: Vec<_> = review
+        .lines()
+        .take_while(|line| line.starts_with("    "))
+        .collect();
+    assert!(review.contains(&format!("    {REVIEW_TRIGGER}").as_str()));
+    assert!(review.iter().any(|line| line.contains(REVIEW_FILTER)));
     let rust = ci.split("\n  rust:\n").nth(1).unwrap();
     let rust = rust.split("\n  stable:\n").next().unwrap();
     assert!(rust.contains("cargo test --workspace --locked --release"));
