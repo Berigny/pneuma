@@ -935,3 +935,7 @@ Design v3 accepted with every recommended default:
 - **D5, lattice and codes.** Codes are coordinate/0 decimal strings in every layer; shared depth is tested over all 18,278 valid paths.
 - **D6, similarity and the idle pass.** The similarity model is chosen in the phase 0 spike; similarity is never evidence.
 - **D7, CER.** CER stays unmodified. This vault holds real conversations, which is the app's own departure from CER's stated use.
+
+### Class affinities in the synthetic reader
+
+On 2026-12-25 the owner authorised [E60-T06](../development/epics/epic-60-retention-and-abstention/tickets/E60-T06-class-affinity.md). Try both subject frames as roles of classes and compare prescribed links with links derived from prior synthetic history. Build independent examples. Keep external taxonomies out of the repository and the build. A link may suggest where to look. Only checked evidence can support an answer. This grants no change to stored data, product rules or live recall.
