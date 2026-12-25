@@ -2,6 +2,10 @@
 #![allow(clippy::unwrap_used)]
 #[path = "affinity/cases.rs"]
 mod cases;
+#[path = "affinity/natural.rs"]
+mod natural;
+#[path = "affinity/selective.rs"]
+mod selective;
 #[path = "affinity/sources.rs"]
 mod sources;
 #[path = "affinity/walk.rs"]
@@ -823,4 +827,97 @@ fn one_inquiry_keeps_eight_roles_across_a_revision_and_an_equal_name() {
     assert!(!original.current.contains(&16));
     assert!(!later.current.contains(&7));
     assert!(original.current.contains(&7));
+}
+
+// T08 x T09. Only words enter a request. The date here limits which
+// notes can identify a person. It never restores a superseded statement.
+fn from_words(
+    script: &Script,
+    current: &BTreeSet<usize>,
+    screen: &selective::Screen<'_>,
+    words: &str,
+    costs: &[u64],
+) -> (Option<usize>, u64) {
+    let items = &script.items;
+    let (day, request) = words
+        .strip_prefix("In the first 30 days of notes, ")
+        .map_or((script.day, words), |tail| (30.min(script.day), tail));
+    let inventory = natural::Inventory::at(items, current, day);
+    let Some(q) = inventory.question(request) else {
+        return (None, 0);
+    };
+    assert!(q.brief.is_empty());
+    let selected = screen.find(&q);
+    let (shown, spent) = packed(&selected, costs, 6);
+    // Check for a second binding independently of the screen and
+    // budget. A date restricting identification cannot hide a conflict.
+    let mut matching = current.iter().copied().filter(|&i| {
+        let x = &items[i];
+        x.standing == Standing::Active
+            && x.day <= script.day
+            && Some(&x.subject) == q.subject.as_ref()
+            && x.predicate == q.predicate
+    });
+    let id = matching.next().filter(|i| {
+        matching.next().is_none()
+            && items[*i].day <= day
+            && items[*i].class == q.class
+            && items[*i].role == q.role
+            && shown.contains(i)
+    });
+    (id, spent)
+}
+
+#[test]
+fn words_and_screening_preserve_silence_and_require_an_explicit_time_cue() {
+    for seed in [9341, 9413] {
+        let mut s = cases::script(seed, 192);
+        let cut = sources::read(&s.items, s.day, &[]);
+        let variants = natural::wordings(&s);
+        let costs = s
+            .items
+            .iter()
+            .map(|x| tokens((sources::PROMPT.len() + 1 + sources::reply(x).len()) as u64))
+            .collect::<Vec<_>>();
+        for item in &mut s.items {
+            item.brief.clear();
+        }
+        let pairs = inferred(&s.observations, s.day)
+            .into_keys()
+            .collect::<Vec<_>>();
+        let screen = selective::Screen::roles(&s.items, &cut.current, &pairs);
+        let read = |text: &str| from_words(&s, &cut.current, &screen, text, &costs);
+        let mut hits = 0;
+        let mut silent = 0;
+        let mut used = 0;
+        for (i, alt) in variants {
+            let probe = &s.probes[i];
+            let (got, spent) = read(&probe.q.words);
+            assert_eq!(read(&alt), (got, spent));
+            if let Some(id) = got {
+                assert_eq!(Some(id), probe.wanted);
+                assert_eq!(spent, costs[id]);
+                hits += 1;
+            } else if probe.wanted.is_none() {
+                silent += 1;
+            }
+            used += spent;
+        }
+        let mut without = 0;
+        let mut dated = 0;
+        for (expected, text) in natural::PANEL.iter().enumerate() {
+            let (got, _) = read(text);
+            if let Some(id) = got {
+                assert_eq!(id, expected);
+                without += 1;
+            }
+            let request = format!("In the first 30 days of notes, {}", text.to_lowercase());
+            let (id, spent) = read(&request);
+            assert_eq!(id, Some(expected));
+            assert_eq!(spent, costs[expected]);
+            dated += spent;
+        }
+        eprintln!("combined {seed}: hits={hits}/24 silent={silent}/22 tokens={used} team={without}/8 first-month=8/8 tokens={dated}");
+        assert_eq!((hits, silent), (5, 22));
+    }
 }

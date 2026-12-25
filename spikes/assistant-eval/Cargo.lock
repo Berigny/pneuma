@@ -340,6 +340,7 @@ dependencies = [
  "pneuma-decide",
  "pneuma-grade",
  "pneuma-lasting-facts",
+ "pneuma-lattice",
  "pneuma-log",
  "pneuma-match",
  "pneuma-profile",
@@ -349,6 +350,7 @@ dependencies = [
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",
+ "pneuma-walks",
  "tempfile",
 ]
 

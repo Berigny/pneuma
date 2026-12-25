@@ -13,6 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-60-04"
 says = "Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04."
 artifacts = [
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/Cargo.lock" },
+  { path = "spikes/assistant-eval/src/lib.rs" },
+  { path = "spikes/assistant-eval/src/axes.rs" },
+  { path = "spikes/assistant-eval/rerun.py" },
+  { path = "spikes/assistant-eval/retrieval.py" },
+  { path = "spikes/assistant-eval/order_report.py" },
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/src/bin/harness.rs" },
   { path = "spikes/assistant-eval/src/harness/projection.rs" },
@@ -22,6 +29,8 @@ artifacts = [
   { path = "development/epics/epic-60-retention-and-abstention/findings/04-longitudinal.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/longitudinal.py target/longitudinal", by = "local" },
   { command = "python3 -I spikes/assistant-eval/longitudinal.py --check", by = "local" }
 ]
 ```
@@ -34,7 +43,7 @@ checks = [
 
 ## Tasks
 
-Use the archived seeds 47 and 1 at 92 and 276 periods. Hold out seeds 8201 at 92, 8202 at 276 and 8203 at 496 periods, including the extra tail for the oldest probes. Run the same policy on all seven histories. Separate added multi-subject controls.
+Use the archived seeds 47 and 1 at 92 and 276 periods. Hold out seeds 8201 at 92, 8202 at 276 and 8203 at 496 periods, including the extra tail for the oldest probes. Run the same policy on all seven histories. Separate added multi-subject controls. A further stress history at seed 8204 over 640 periods tests older sources separately because only one question in the planned set reached 456 periods.
 
 1. Freeze scripts, policy versions and held-out seeds. Add probes at least 456 periods after a rare statement. A 456-period stream alone ends too early. Keep separate controls for the original runs.
 2. Use identical log cuts and budgets for the plain window, ordinary recall and each candidate. Report paired wins and losses against the window. Include rare probes at each measured age and separate answers returned on the wrong subject, relationship or date. Report exact counts by source, wording, age and reader, including single-subject and multi-subject controls. Show both the numerator and denominator for each threshold. Keep the ordinary scoring bounds.
@@ -57,4 +66,4 @@ Use the [ticket procedure](../../../INITIATION.md). Check readiness before start
 
 ## Result
 
-Record the revision, evidence, exclusions and reopening conditions at review.
+The [paired replay](../findings/04-longitudinal.md) reproduced all four original controls and found 82 of 200 missed rare probes, covering six of twelve distinct targets. On the fresh histories, only one of nine rare targets was retrieved. Higher aggregate retrieval and zero nonempty silence controls coexist with stale misses and losses against the window. Keep this experiment isolated. Reopen for explicit invalidation, independently witnessed assertions and new rare cohorts.

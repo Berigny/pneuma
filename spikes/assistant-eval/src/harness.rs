@@ -61,6 +61,7 @@ use pneuma_vault::{
 use crate::{sha256_hex, Params, Person, Value, PERIOD};
 
 mod order;
+mod projection;
 mod trials;
 pub use trials::Prototype;
 
@@ -1513,7 +1514,21 @@ pub fn run_with(
     dir: &Path,
     prototypes: &[Prototype],
 ) -> Result<Run, HarnessError> {
+    run_with_projection(person, params, settings, dir, prototypes, false)
+}
+
+/// Optionally project the checked reply pool at each pre-use cut. Removing
+/// these rows recovers the ordinary output, including every trace and use.
+pub fn run_with_projection(
+    person: &Person,
+    params: &Params,
+    settings: &Settings,
+    dir: &Path,
+    prototypes: &[Prototype],
+    project: bool,
+) -> Result<Run, HarnessError> {
     let script = Script::read(person, params)?;
+    let mut projection = project.then(projection::Projection::default);
     let start = script.start.saturating_sub(60);
     let mut vault = VaultArm::open(dir, params.seed, start, script.turns.len())?;
     let mut trials = trials::Trials::new(prototypes, &vault, settings.window)?;
@@ -1534,6 +1549,16 @@ pub fn run_with(
         }
         if !period.turns.is_empty() {
             vault.chat(&script, period)?;
+            if let Some(pool) = &mut projection {
+                for &i in &period.turns {
+                    let t = &script.turns[i];
+                    // The card path does not see the hook's web read.
+                    // Omit outside inputs here on every path.
+                    if t.source.is_none() && t.outside.is_none() {
+                        pool.capture(&vault.records_of[i], &t.id, &t.path, &t.reply, t.period);
+                    }
+                }
+            }
         }
         if period.probes.is_empty() {
             continue;
@@ -1550,6 +1575,9 @@ pub fn run_with(
         let profile = profile(&script, at as u64);
         for &pi in &period.probes {
             let p = &script.probes[pi];
+            if let Some(pool) = &mut projection {
+                lines.push(pool.before(&vault, &p.id, ts(p.at))?);
+            }
             let (at_vault, traced) = vault.probe(&script, p, settings.trace, &mut trials)?;
             traces.extend(traced);
             let answers = [

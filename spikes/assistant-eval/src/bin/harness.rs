@@ -4,23 +4,24 @@
 //! ```text
 //! assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT]
 //!                        [--taint PCT] [--probe-every N] [--top-k N]
-//!                        [--window TOKENS] [--trace] [--out PATH | --golden]
+//!                        [--window TOKENS] [--trace] [--projection] [--out PATH | --golden]
 //! ```
 //!
 //! The vault lives in a throwaway folder under the system's temporary
 //! folder, gone when the run ends. `--out` writes the lines to PATH, or to
 //! standard output when PATH is `-` (the default); `--golden` writes only
 //! the run's parameters, byte count and sha256. `--trace` adds a `trace`
-//! line for each probe: what the vault's recall saw of it. Exit status 0, or 2 on a
+//! line for each probe. `--projection` adds a delta of visible checked
+//! replies before each use. Exit status 0, or 2 on a
 //! wrong argument and 1 when the run stops or its output cannot be written.
 
 use std::io::Write as _;
 use std::process::ExitCode;
 
-use pneuma_assistant_eval::harness::{run_with, Prototype, Settings, SETTING_BOUNDS};
+use pneuma_assistant_eval::harness::{run_with_projection, Prototype, Settings, SETTING_BOUNDS};
 use pneuma_assistant_eval::{generate, generate_axes, sha256_hex, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix] [--word-order] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix] [--word-order] [--projection] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
@@ -105,7 +106,8 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out, Vec<Prototype>), Str
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let axes = args.iter().any(|s| s == "--axes-probes");
-    args.retain(|s| s != "--axes-probes");
+    let project = args.iter().any(|s| s == "--projection");
+    args.retain(|s| s != "--axes-probes" && s != "--projection");
     let generate = if axes { generate_axes } else { generate };
     let (params, settings, out, trials) = match parse(&args) {
         Ok(parsed) => parsed,
@@ -117,8 +119,15 @@ fn main() -> ExitCode {
     let result = tempfile::tempdir()
         .map_err(|e| e.to_string())
         .and_then(|dir| {
-            run_with(&generate(&params), &params, &settings, dir.path(), &trials)
-                .map_err(|e| e.to_string())
+            run_with_projection(
+                &generate(&params),
+                &params,
+                &settings,
+                dir.path(),
+                &trials,
+                project,
+            )
+            .map_err(|e| e.to_string())
         });
     let r = match result {
         Ok(r) => r,
@@ -129,11 +138,12 @@ fn main() -> ExitCode {
     };
     let written = match out {
         Out::Golden => write_stdout(&format!(
-            "{} top_k={} window={}{} bytes={} sha256={}\n",
+            "{} top_k={} window={}{}{} bytes={} sha256={}\n",
             params.golden_key(),
             settings.top_k,
             settings.window,
             if settings.trace { " trace=1" } else { "" },
+            if project { " projection=1" } else { "" },
             r.text.len(),
             sha256_hex(r.text.as_bytes())
         )),

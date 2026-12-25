@@ -14,10 +14,15 @@ id = "rule-60-08"
 says = "Compare routing from question words alone with the supplied assignment on matched histories. Count correct, unresolved and wrong identifications and answers. Check ambiguous names, missing scope and held-out wording across both subject frames without key access."
 artifacts = [
   { path = "spikes/assistant-eval/tests/affinity.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/selective.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/sources.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/walk.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/cases.rs" },
   { path = "spikes/assistant-eval/tests/affinity/natural.rs" },
   { path = "development/epics/epic-60-retention-and-abstention/findings/08-subject-from-words.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity words_and_screening", by = "local" },
   { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity natural::", by = "local" }
 ]
 ```
@@ -44,4 +49,4 @@ cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affi
 
 ## Result
 
-Record results, exclusions and conditions for reopening.
+Local [comparison](../findings/08-subject-from-words.md). The strict reader identified five of 24 people per history from the original questions. Eight pairs of intentions had identical wording. A time qualifier resolved the separate eight-request panel on the large histories. Reopen with unscripted wording or without supplied directory attributes.

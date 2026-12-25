@@ -14,10 +14,15 @@ id = "rule-60-09"
 says = "Compare selective traversal with the full affinity walk and a direct scan at the same cuts and budgets. Record irrelevant promotions, context saved, lost hits, false responses and blocked sources. Check both frames and disclose the cost of screening."
 artifacts = [
   { path = "spikes/assistant-eval/tests/affinity.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/natural.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/sources.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/walk.rs" },
+  { path = "spikes/assistant-eval/tests/affinity/cases.rs" },
   { path = "spikes/assistant-eval/tests/affinity/selective.rs" },
   { path = "development/epics/epic-60-retention-and-abstention/findings/09-selective-affinity.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity words_and_screening", by = "local" },
   { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity selective::", by = "local" }
 ]
 ```
@@ -44,4 +49,4 @@ cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affi
 
 ## Result
 
-Record results, exclusions and conditions for reopening.
+Local [comparison](../findings/09-selective-affinity.md). Role screening saved 54,815 estimated tokens across two histories at normal budget and gained ten hits. At six places it gained none. Reopen for missing assignments, multiple legitimate answers or learned subject labels. The comparison still uses a supplied task for final checking.
