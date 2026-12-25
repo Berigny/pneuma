@@ -49,4 +49,4 @@ cargo test --manifest-path spikes/related-reader/Cargo.toml --locked
 
 ## Result
 
-Record results, exclusions and conditions for reopening.
+The [directory experiment](../findings/07-related-reader.md) distinguishes three outcomes and compares every key on 64 subjects. A separate finite inventory checks an exact partition before and after a split. Reopen if a related source can answer, the reference disagrees or the caller can reuse a stale cut. The timings cover in-memory lookup only.
