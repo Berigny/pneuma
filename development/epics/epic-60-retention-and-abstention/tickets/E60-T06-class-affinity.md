@@ -7,18 +7,34 @@ trace = "ticket-walk/0"
 subject = "task:class-affinity"
 context = "epic-60"
 goal = "Owner request. Test whether structural classes and revisable affinities improve retrieval without widening the grounds for answering."
+commit = "13d1a55261f2f73034ffcb6e0c7016ff92d157c6"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-60-06"
 says = "Compare the recent window, ordinary recall, four fact axes, a class walk, their combination and two cross-domain expansions on identical synthetic histories. Exercise both frames and every centre pass. Measure rare retrieval, silence, false associations, changed links and cost. No class or affinity can establish an answer."
 artifacts = [
-  { path = "spikes/assistant-eval/tests/affinity.rs" },
-  { path = "spikes/assistant-eval/tests/affinity/walk.rs" },
-  { path = "spikes/assistant-eval/tests/affinity/sources.rs" },
-  { path = "spikes/assistant-eval/tests/affinity/cases.rs" },
-  { path = ".github/workflows/ci.yml" },
-  { path = "development/epics/epic-60-retention-and-abstention/findings/06-class-affinity.md" }
+  { path = "spikes/assistant-eval/tests/affinity.rs", sha256 = "b1cdcf369b6907c1ce314049c66ad6205c4f1dabc5a6de92b105115a9036ef52" },
+  { path = "spikes/assistant-eval/tests/affinity/walk.rs", sha256 = "5cdc5fbf51e54ecffea2305c66a561510f291dbd115465bf35cd492e151fd597" },
+  { path = "spikes/assistant-eval/tests/affinity/sources.rs", sha256 = "8a6dc90c351573687608ac065044e18c942910ad832a06278fcee693941cd704" },
+  { path = "spikes/assistant-eval/tests/affinity/cases.rs", sha256 = "1c9f26a9a389d0a77828c8e89bf9bc9a686a15dea5bbdc33d3ee888bf1f3ec1e" },
+  { path = ".github/workflows/ci.yml", sha256 = "067b7a715741a3a0d8b063679a5c4ecf249375e4fcfe5c9831e99a388b43401e" },
+  { path = "development/epics/epic-60-retention-and-abstention/findings/06-class-affinity.md", sha256 = "7c6d2711b942400d6b183b0347f2ac24f2d62dd0b0436ff482b3b95a74649ccc" }
+]
+captured = [
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::cases::every_task_key_matches_the_unique_live_assignment_at_the_cut", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::class_and_affinity_comparisons_hold_at_both_budgets", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::new_people_test_the_reservation_without_changing_the_routes", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::a_reservation_changes_order_only_and_can_cost_a_recent_hit", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::only_checked_assignments_can_answer_and_a_tie_outside_the_budget_counts", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::revising_an_affinity_preserves_the_prior_cut_and_needs_fresh_independent_visits", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::sources::a_replacement_then_a_same_day_conflict_change_the_checked_cut_only", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::sources::axes_use_exact_subject_predicate_and_recent_order_without_task_hints", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::sources::other_projects_taint_withdrawal_and_erasure_cannot_supply_or_replace_a_fact", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::walk::an_overturned_link_leaves_a_checked_local_alternative_available", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::walk::selective_walk_keeps_live_alternatives_through_narrowing_and_widening", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::walk::walk_derives_each_constraint_and_adaptation_at_both_frames", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" },
+  { run = "51743937882", job = "vectors", test = "pneuma-assistant-eval::affinity::one_inquiry_keeps_eight_roles_across_a_revision_and_an_equal_name", report = "aea798fe18efec668093185db28e9945304bf1fb9e11e5f258a10d036b431ad4" }
 ]
 checks = [
   { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity -- --nocapture", by = "local" }
@@ -37,7 +53,7 @@ checks = [
 
 ## Acceptance criteria
 
-- [ ] RULE-60-06. Compare the recent window, ordinary recall, four fact axes, a class walk, their combination and two cross-domain expansions on identical synthetic histories. Exercise both frames and every centre pass. Measure rare retrieval, silence, false associations, changed links and cost. No class or affinity can establish an answer.
+- [x] RULE-60-06. Compare the recent window, ordinary recall, four fact axes, a class walk, their combination and two cross-domain expansions on identical synthetic histories. Exercise both frames and every centre pass. Measure rare retrieval, silence, false associations, changed links and cost. No class or affinity can establish an answer.
 
 ## Verification
 
@@ -49,3 +65,5 @@ cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affi
 ## Result
 
 The [synthetic comparison](../findings/06-class-affinity.md) measures ordered retrieval at two budgets, each with a common answer check. On the 243-statement scripts the inferred links gave 19 of 24 answers at 1,024 tokens against seven for the window. This depends on scripted roles and checked task context. Reopen on a changed denominator, a lost source, stale support, a hidden cost or an answer justified by a route alone. The comparison changes no product policy.
+
+[CI run 51743937882](https://github.com/Berigny/pneuma/actions/runs/51743937882) passed on main at 13d1a55. The vectors report verified all thirteen cases, including eight roles on one subject across two cuts, selective and exhaustive agreement, both budgets, the partner swap and a counterexample to reserving space. Clock measurements stay local.
