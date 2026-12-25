@@ -18,8 +18,17 @@ pub enum Prototype {
     Brief,
     Bridge,
     All,
+    /// E60-T08: checked facts under the predicate revision, with the
+    /// shipped decay and E52-T03's rules as they are.
+    Stated,
+    /// The same, kept under the revision's lasting list.
+    StatedLasting,
+    /// The same again, with a replacing statement taken at its word.
+    StatedReplace,
 }
 impl Prototype {
+    /// E60-T08's three readers. They are not part of the matrix.
+    pub const STATED: [Self; 3] = [Self::Stated, Self::StatedLasting, Self::StatedReplace];
     pub const ALL: [Self; 9] = [
         Self::Prompts,
         Self::Graded,
@@ -43,7 +52,13 @@ impl Prototype {
             Self::Brief => "brief",
             Self::Bridge => "bridge",
             Self::All => "all-six",
+            Self::Stated => "stated",
+            Self::StatedLasting => "stated-lasting",
+            Self::StatedReplace => "stated-replace",
         }
+    }
+    fn stated(self) -> bool {
+        Self::STATED.contains(&self)
     }
     fn prompts(self) -> bool {
         matches!(
@@ -61,6 +76,13 @@ struct Arm {
     attached: u64,
     served_facts: u64,
     attempts: u64,
+    /// E60-T08: probes whose question the closed list holds, those of
+    /// them answered with nothing, and of those the ones where a value
+    /// holds but has faded and the ones where no value is decided.
+    placed: u64,
+    silent: u64,
+    faded: u64,
+    undecided: u64,
 }
 
 pub(super) struct Trials {
@@ -76,6 +98,9 @@ pub(super) struct Trials {
     seen: BTreeSet<String>,
     pasted: BTreeSet<String>,
     rules: Option<pneuma_rules::Compiled>,
+    stated: stated::Reader,
+    /// Untainted turns the hook captured that the script says state a fact.
+    stating: u64,
 }
 
 impl Trials {
@@ -113,6 +138,10 @@ impl Trials {
                 attached: 0,
                 served_facts: 0,
                 attempts: 0,
+                placed: 0,
+                silent: 0,
+                faded: 0,
+                undecided: 0,
             });
         }
         let rules = if kinds
@@ -135,6 +164,8 @@ impl Trials {
             seen: BTreeSet::new(),
             pasted: BTreeSet::new(),
             rules,
+            stated: stated::Reader::default(),
+            stating: 0,
         })
     }
 
@@ -173,6 +204,16 @@ impl Trials {
                     }
                     self.copies += 1;
                 }
+            }
+            if item.record.kind == Kind::Turn && self.arms.iter().any(|a| a.kind.stated()) {
+                let turn = v
+                    .turn_of
+                    .get(item.id.as_str())
+                    .ok_or_else(|| bad("trial", "source without a turn"))?;
+                let turn = &script.turns[*turn];
+                self.stating +=
+                    u64::from(turn.path == "hook" && !turn.tainted && !turn.states.is_empty());
+                self.stated.note(&item.id, turn.path.as_str(), &from)?;
             }
             if item.record.kind == Kind::Turn && self.rules.is_some() {
                 self.turn_count += 1;
@@ -275,8 +316,71 @@ impl Trials {
                 active.push(fact.clone());
             }
         }
+        let held = if self.arms.iter().any(|a| a.kind.stated()) {
+            let rules = self
+                .rules
+                .as_ref()
+                .ok_or_else(|| bad("stated", "no rule set"))?;
+            self.stated.read(v, &sources, rules, p.period * 4, period)?
+        } else {
+            Vec::new()
+        };
         let mut bridged = None;
         for arm in &mut self.arms {
+            if arm.kind.stated() {
+                let kind = arm.kind;
+                // A question the closed list does not hold gets the
+                // ordinary answer. One it holds gets checked facts only,
+                // and nothing when none holds.
+                let mut a = ordinary.clone();
+                if let Some(predicate) = stated::asks(&p.text) {
+                    arm.placed += 1;
+                    a = Answer::default();
+                    let holds = |h: &stated::Held| {
+                        if kind == Prototype::StatedReplace {
+                            h.by_word
+                        } else {
+                            h.strict
+                        }
+                    };
+                    let kept = |h: &stated::Held| {
+                        if kind == Prototype::Stated {
+                            h.shipped
+                        } else {
+                            h.lasting
+                        }
+                    };
+                    let asked: Vec<&stated::Held> = held
+                        .iter()
+                        .filter(|h| h.accepted.fact.predicate == predicate)
+                        .collect();
+                    // One line for each value, from the newest record
+                    // that states it.
+                    let mut newest: BTreeMap<&str, &stated::Held> = BTreeMap::new();
+                    for h in asked.iter().copied().filter(|h| holds(h) && kept(h)) {
+                        let slot = newest.entry(h.accepted.fact.value.as_str()).or_insert(h);
+                        if h.seq > slot.seq {
+                            *slot = h;
+                        }
+                    }
+                    for h in newest.values() {
+                        add_fact(&mut a, v, &h.accepted)?;
+                        arm.served_facts += 1;
+                    }
+                    if newest.is_empty() {
+                        arm.silent += 1;
+                        if asked.iter().any(|h| holds(h)) {
+                            arm.faded += 1;
+                        } else if !asked.is_empty() {
+                            arm.undecided += 1;
+                        }
+                    }
+                }
+                let (line, row) = score(script, p, kind.name(), &a);
+                arm.lines.push(line);
+                arm.rows.push(row);
+                continue;
+            }
             if arm.kind == Prototype::Order {
                 let (a, order) = super::order::compare(v, p, ordinary)?;
                 let (line, row) = score(script, p, arm.kind.name(), &a);
@@ -498,6 +602,26 @@ impl Trials {
     pub(super) fn finish(self, lines: &mut Vec<Value>) {
         for arm in self.arms {
             let kind = arm.kind;
+            if kind.stated() {
+                lines.push(obj(vec![
+                    ("t", s("prototype")),
+                    ("arm", s(kind.name())),
+                    ("predicates", s(stated::PREDICATES.version)),
+                    ("lasting", s(stated::LASTING.version)),
+                    ("questions", s(stated::QUESTIONS_VERSION)),
+                    ("turns_checked", Value::Int(self.turn_count)),
+                    ("stating_turns", Value::Int(self.stating)),
+                    ("sources", Value::Int(self.stated.sources())),
+                    ("served_facts", Value::Int(arm.served_facts)),
+                    ("placed", Value::Int(arm.placed)),
+                    ("silent", Value::Int(arm.silent)),
+                    ("silent_faded", Value::Int(arm.faded)),
+                    ("silent_undecided", Value::Int(arm.undecided)),
+                ]));
+                lines.extend(arm.lines);
+                summaries(kind.name(), &arm.rows, lines);
+                continue;
+            }
             let derives = (!kind.prompts() && kind != Prototype::Order) || kind == Prototype::All;
             lines.push(obj(vec![
                 ("t", s("prototype")),

@@ -386,6 +386,8 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity
       - name: Separate related subjects from verified answers
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/related-reader/Cargo.toml --offline --locked
+      - name: Checked facts under the predicate revision
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib --test stated
       - name: Compare fact axes on the synthetic histories
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
       # E57-T02: a fingerprint of term ids, a spike that is wired into

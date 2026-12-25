@@ -16,6 +16,10 @@ The [path implementation](../../../../crates/pneuma-depth/src/lib.rs) uses 29 fo
 
 [E60-T06](06-class-affinity.md) used a fixed script taxonomy and tested one subject across both frames. It did not test creation of a new class, prove coverage of a growing taxonomy or change any admission rule. A future test should add more than 29 independent subjects under one foundation, then try a duplicate, a refinement, a cross-cutting claim and a missing class. Check replay after each revision and compare a direct subject lookup with traversal at the same budget.
 
+## Facts to read
+
+[E60-T08](08-stated-facts.md) gave the reader a predicate revision and a question list written from the script itself. With that help checked facts found 817 of 1,046 against the window's 618, kept 82 of 200 rare facts past three months and gave nothing false on a listed question. The 40 false answers that remain are all on questions outside the list. The coverage was given, so the result is a ceiling. It leaves three questions for the owner: whether a reply's confirmation can support a fact, whether a replacing statement decides between two values, and which predicates last.
+
 ## What would overturn the handoff
 
 A missing or duplicated probe changes a denominator, a reader uses a key or future turn to decide, a withheld response hides a lost hit, a blocked source supports an answer, or an unrun age is reported as measured. Use the [register](../claim-register.yaml). Preserve the failure and report a later retest separately.

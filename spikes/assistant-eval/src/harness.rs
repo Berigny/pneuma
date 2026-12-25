@@ -61,6 +61,7 @@ use pneuma_vault::{
 use crate::{sha256_hex, Params, Person, Value, PERIOD};
 
 mod order;
+mod stated;
 mod trials;
 pub use trials::Prototype;
 
