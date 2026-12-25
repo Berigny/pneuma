@@ -18,7 +18,9 @@ entry_requirements:
   - "E60-T05 has no dependency inside or outside this plan."
   - "E60-T06 requires E60-T03, E60-T05."
   - "E60-T07 requires E60-T06."
-  - "E60-T99 requires E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07."
+  - "E60-T08 requires E60-T06, E60-T07."
+  - "E60-T09 requires E60-T06, E60-T07."
+  - "E60-T99 requires E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T08, E60-T09."
 rules:
   - RULE-60-01: "On the synthetic harness, count each eligible rare probe once per age threshold and split ordinary misses by the original trace causes. Keep all rolled-off misses separate from their rare subset and refuse a missing or inconsistent pairing."
   - RULE-60-01-SILENCE: "Measure a single common matching term on ordered hits and exact coverage of the requested subjects on the residence probes. Decisions read neither keys nor future turns. Report false responses prevented and hits lost on the original runs and separate fresh seeds."
@@ -28,6 +30,8 @@ rules:
   - RULE-60-05: "A model-independent reader indexes scoped visits to nodes 0 through 3 of lawful record walks, distinguishes the constraint and adaptation passes and compares lookup with a direct scan. Missing support, wrong scope and repeated visits cannot create evidence. The reader preserves ordinary results and changes no grade."
   - RULE-60-06: "Compare the recent window, ordinary recall, four fact axes, a class walk, their combination and two cross-domain expansions on identical synthetic histories. Exercise both frames and every centre pass. Measure rare retrieval, silence, false associations, changed links and cost. No class or affinity can establish an answer."
   - RULE-60-07: "A standalone synthetic reader separates a checked answer from related material and no match. Use more than 29 subjects and all eight roles. Check scope, freshness and eligibility before display, compare with exhaustive lookup and report executable size, index size and measured lookup costs."
+  - RULE-60-08: "Compare routing from question words alone with the supplied assignment on matched histories. Count correct, unresolved and wrong identifications and answers. Check ambiguous names, missing scope and held-out wording across both subject frames without key access."
+  - RULE-60-09: "Compare selective traversal with the full affinity walk and a direct scan at the same cuts and budgets. Record irrelevant promotions, context saved, lost hits, false responses and blocked sources. Check both frames and disclose the cost of screening."
   - RULE-60-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"
