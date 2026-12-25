@@ -737,3 +737,90 @@ fn only_checked_assignments_can_answer_and_a_tie_outside_the_budget_counts() {
     assert_eq!(answer(&pair, &BTreeSet::from([0]), &wrong, &[0]), None);
     assert_eq!(packed(&[1, 0], &[25, 1000], 6), (vec![1], 1000));
 }
+
+// The subject of the inquiry is a project. The grammatical subject of
+// each checked fact is a person. In this synthetic binding the scope and
+// offset of the project's first turn supply its stable identity. The
+// display name is only for finding candidates.
+#[test]
+fn one_inquiry_keeps_eight_roles_across_a_revision_and_an_equal_name() {
+    let local = Class {
+        domain: "clinic",
+        theme: "queues",
+    };
+    let peer = Class {
+        domain: "harbour",
+        theme: "queues",
+    };
+    let key = |scope: &str, origin: usize| format!("{scope}/opening-turn/{origin}");
+    let names = [
+        "Alda", "Brin", "Cori", "Deen", "Elda", "Fern", "Guri", "Hett", "Iver", "Juno", "Kiri",
+        "Lumi", "Mira", "Nora", "Olin", "Perr",
+    ];
+    let mut items: Vec<_> = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| Item {
+            class: local,
+            role: (i % 8) as u8,
+            subject: name.to_string(),
+            predicate: "works-at",
+            value: if i < 8 { "Mallow" } else { "Alder" }.into(),
+            day: i as u64 + 1,
+            brief: key("here", i / 8 * 8),
+            standing: Standing::Active,
+        })
+        .collect();
+    let mut revised = items[7].clone();
+    revised.day = 25;
+    revised.value = "Wharf".into();
+    revised.class = peer;
+    items.push(revised);
+    let mut qs: Vec<_> = (0..8)
+        .map(|role| Question {
+            class: local,
+            role,
+            subject: None,
+            predicate: "works-at",
+            brief: key("here", 0),
+            words: "Where did the lead on the Queue pilot work?".into(),
+        })
+        .collect();
+    let links = [Link {
+        from: local,
+        to: peer,
+        role: 7,
+    }];
+    let original = sources::read(&items, 20, &qs);
+    let later = sources::read(&items, 30, &qs);
+    for (cut, seven) in [(&original, 7), (&later, 16)] {
+        let router = Router::new(&items, &cut.current, &links);
+        for (role, q) in qs.iter().enumerate() {
+            let shown = router.find(q);
+            assert_eq!(shown, router.scan(q));
+            let target = if role == 7 { seven } else { role };
+            assert_eq!(shown.len(), 2);
+            assert_eq!(answer(&items, &cut.current, q, &shown), Some(target));
+            let mut other = q.clone();
+            other.brief = key("here", 8);
+            assert_eq!(router.find(&other), shown);
+            assert_eq!(answer(&items, &cut.current, &other, &shown), Some(role + 8));
+            other.brief = key("elsewhere", 0);
+            assert_eq!(answer(&items, &cut.current, &other, &shown), None);
+            other.brief.clear();
+            assert_eq!(answer(&items, &cut.current, &other, &shown), None);
+        }
+    }
+    // At the later cut, withdrawing the proposed route may lose a match.
+    // Neither the old workplace nor the namesake is a valid substitute.
+    let no_link = Router::new(&items, &later.current, &[]);
+    let last = qs.pop().unwrap();
+    assert_eq!(no_link.find(&last), [15]);
+    assert_eq!(
+        answer(&items, &later.current, &last, &no_link.find(&last)),
+        None
+    );
+    assert!(!original.current.contains(&16));
+    assert!(!later.current.contains(&7));
+    assert!(original.current.contains(&7));
+}

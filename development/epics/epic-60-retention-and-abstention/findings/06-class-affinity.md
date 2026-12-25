@@ -19,6 +19,12 @@ A class is a domain and a theme together. Each of the eight roles can apply to m
 
 For example, one question seeks the employer of the person who started a survey for the clinic. A pilot and a shared review use exactly those words, but the answer can differ. Each of the eight roles has such a pair. The test requires the seven candidate rankings to remain identical across the pair. Only the independent assignment check can tell the two requests apart. The visible words on their own are ambiguous.
 
+### One subject across both frames
+
+In the [subject walk](../../../../docs/contracts/subject-walk.md) the subject is what the inquiry concerns. A kind supplies positions for examining it. In a separate replay the subject is one queue pilot. The people in its workplace statements are the grammatical subjects of those individual facts. Two pilots share a display name. Each has all eight roles and an independent key made from its scope and opening turn in the script.
+
+The same inquiry moves from the original cut on day 20 to a revised workplace for the rollout lead on day 25, visible on day 30 in the partner class. Seven other roles still find their original sources. Removing the route loses the revised result and leaves the same-named project's lead as a candidate. The reader stays silent. Changing only the project key selects the other project. Missing and out-of-scope keys supply neither answer. This isolates identity and revision from the budget comparison. It uses synthetic assignment receipts and opens no new kind in the product.
+
 ## What the walk did
 
 The [router](../../../../spikes/assistant-eval/tests/affinity/walk.rs) runs the existing rule engine with an isolated rule set. Each passage has O for requirements, inputs, fixed conclusions and gaps, then X for applicable defaults, their outcomes and overturn conditions.
