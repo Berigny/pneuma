@@ -143,3 +143,7 @@
 (claims agent:engineer
   :at "2026-12-25T07:28:43Z"
   (given completed-class-affinity))
+
+(claims agent:engineer
+  :at "2026-12-25T08:13:54Z"
+  (given completed-related-reader))
