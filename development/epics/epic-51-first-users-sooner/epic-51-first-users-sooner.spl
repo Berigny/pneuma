@@ -121,3 +121,7 @@
 (claims agent:reviewer
   :at "2026-12-24T23:54:00Z"
   (given completed-process-tiers))
+
+(claims agent:engineer
+  :at "2026-12-25T01:36:59Z"
+  (given completed-plain-cues))
