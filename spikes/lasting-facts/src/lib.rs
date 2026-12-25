@@ -12,6 +12,8 @@
 //! - [`brief`] (E52-T05): a working set filled to a budget.
 //! - [`bridge`] (E52-T06): similarity proposing derived facts when exact
 //!   recall finds nothing.
+//! - [`place_question`] (E59-T05) adds checked sources to ordinary recall
+//!   for questions with known subjects and predicate wordings.
 
 #![deny(clippy::float_arithmetic)]
 
@@ -20,6 +22,7 @@ pub mod bridge;
 pub mod brief;
 pub mod derived;
 pub mod lasting;
+pub mod place_question;
 pub mod prompt_pairs;
 pub mod regions;
 pub mod valid_time;

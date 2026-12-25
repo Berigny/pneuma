@@ -7,13 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:trial-decision"
 context = "epic-51"
 goal = "Roadmap recommendation and second audit section 3.3. Decide whether a thin build goes to a few people early."
+commit = "7d50446d045dface395f554aa44661b2f3f430ca"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-51-01"
 says = "The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back."
 artifacts = [
-  { path = "docs/decisions.md", section = "Prepare a limited local trial" }
+  { path = "docs/decisions.md", section = "Prepare a limited local trial", sha256 = "57798de8ce1a5f5479c6644d3f26e9bdeb3b61e6cefb366565348740ea7e4849" }
+]
+captured = [
+  { run = "51685523077", job = "scan" },
+  { run = "51685523077", job = "vectors", test = "pneuma-rules::plans::every_plan_and_record_holds_the_same_in_rust", report = "1e9777902d0acffa79ee1fab4839bf292f50f24fba1cf01b5a645c14296643e0" }
 ]
 ```
 
@@ -30,7 +35,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-51-01. The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back.
+- [x] RULE-51-01. The owner's decision says whether a thin build goes to a few people before E45, who they are, what it includes and excludes, that their data stays on their machines, and that only their answers to agreed questions come back.
 
 ## Verification
 
@@ -44,3 +49,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#prepare-a-limited-local-trial). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.
+
+[CI run 51685523077](https://github.com/Berigny/pneuma/actions/runs/51685523077) passed on main at 7d50446. The scan and plan replay checked the recorded decision. The downstream experiments have their own checks.

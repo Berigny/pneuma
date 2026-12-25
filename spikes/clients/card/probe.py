@@ -28,6 +28,8 @@ import json
 import os
 import re
 import secrets
+import sqlite3
+from contextlib import contextmanager
 import sys
 import time
 
@@ -151,14 +153,25 @@ class Log:
     def close(self):
         self.file.close()
 
-    def siblings(self):
+    @contextmanager
+    def turn_events(self):
+        # Serialize readers and writers across processes. The log is the
+        # source of truth. A lock failure must never grant a second write.
+        lock = sqlite3.connect(os.path.join(self.folder, ".turn-lock"))
+        try:
+            lock.execute("BEGIN IMMEDIATE")
+            yield self.siblings(include_self=True)
+        finally:
+            lock.close()
+
+    def siblings(self, include_self=False):
         """The events in the other processes' files in this folder, in file
         name order. A line still being written, or one that is not JSON, is
         skipped."""
         events = []
         for name in sorted(os.listdir(self.folder)):
             path = os.path.join(self.folder, name)
-            if not name.endswith(".jsonl") or os.path.abspath(path) == os.path.abspath(self.path):
+            if not name.endswith(".jsonl") or (not include_self and os.path.abspath(path) == os.path.abspath(self.path)):
                 continue
             try:
                 with open(path, encoding="utf-8") as f:
@@ -292,11 +305,49 @@ class Probe:
             id_like=id_like(keys(params) + keys(meta)),
         )
         if name == "capture_answer":
+            turn_id = meta.get("pneuma/turn")
+            if isinstance(turn_id, str) and turn_id.strip():
+                return self.keyed_capture(args, carried, turn_id)
             return self.capture_answer(args, carried)
         if name == "card_shown":
             return self.card_shown(args, carried)
         self.log.write("call", outcome="unknown-tool", **carried)
         return result({"why": "No such tool.", "why_not": ["unknown-tool"]}, error=True)
+
+    def keyed_capture(self, args, carried, turn_id):
+        sid, text = args.get("session_id"), args.get("text")
+        if not isinstance(sid, str) or not isinstance(text, str):
+            return self.capture_answer(args, carried)
+        token = sha256_hex(turn_id)
+        with self.log.turn_events() as events:
+            if any(e.get("event") == "capture_mode" and e.get("session_id") == sid for e in events):
+                for e in events:
+                    if (e.get("event") == "call" and e.get("outcome") == "written"
+                            and e.get("session_id") == sid and e.get("turn_sha256") == token
+                            and e.get("text_stripped_sha256") == sha256_hex(text.strip())):
+                        cid = e["capture_id"]
+                        self.log.write("repeat", session_id=sid, capture_id=cid, turn_sha256=token)
+                        return result({"capture_id": cid, "why": "Already captured for this turn."})
+                carried["turn_sha256"] = token
+            return self.capture_answer(args, carried)
+
+    def post_turn(self, sid, turn_id):
+        """Called once the host reports completion. A miss never writes text."""
+        if not isinstance(turn_id, str) or not turn_id.strip():
+            return "uncovered"
+        token = sha256_hex(turn_id)
+        with self.log.turn_events() as events:
+            same = [e for e in events if e.get("session_id") == sid]
+            if not any(e.get("event") == "capture_mode" for e in same):
+                return "uncovered"
+            bound = [e for e in same if e.get("turn_sha256") == token]
+            for e in bound:
+                if e.get("event") == "post_turn":
+                    return e["outcome"]
+            count = sum(e.get("event") == "call" and e.get("outcome") == "written" for e in bound)
+            outcome = "missing" if not count else "single" if count == 1 else "multiple"
+            self.log.write("post_turn", session_id=sid, turn_sha256=token, outcome=outcome)
+            return outcome
 
     def capture_answer(self, args, carried):
         sid = args.get("session_id")
@@ -455,14 +506,16 @@ def serve(probe, stdin, stdout):
             stdout.flush()
 
 
-USAGE = "usage: probe.py --cards DIR [--label NAME]"
+USAGE = "usage: probe.py --cards DIR [--label NAME] [--post-turn]"
 
 
 def main(argv):
-    cards, label = None, "run"
+    cards, label, post = None, "run", False
     it = iter(argv)
     for a in it:
-        if a == "--cards":
+        if a == "--post-turn":
+            post = True
+        elif a == "--cards":
             cards = next(it, None)
         elif a == "--label":
             label = next(it, None)
@@ -477,6 +530,18 @@ def main(argv):
         return 2
     probe = Probe(Log(os.path.expanduser(cards), label))
     probe.log.write("start", version=VERSION, python=sys.version.split()[0])
+    if post:
+        try:
+            event = json.load(sys.stdin)
+            if not isinstance(event, dict) or not isinstance(event.get("session_id"), str):
+                raise ValueError("missing session")
+            outcome = probe.post_turn(event["session_id"], event.get("turn_id"))
+            print(outcome)
+            return 0 if outcome != "uncovered" else 2
+        except (ValueError, OSError, sqlite3.Error):
+            return 2
+        finally:
+            probe.log.close()
     serve(probe, sys.stdin, sys.stdout)
     probe.log.write("end")
     probe.log.close()

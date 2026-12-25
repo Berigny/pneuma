@@ -553,5 +553,67 @@ class TestCi(unittest.TestCase):
             self.assertNotIn(key, steps[0])
 
 
+
+class TestTurnBinding(Temp):
+    def setUp(self):
+        super().setUp()
+        self.first = self.probe(label="one")
+        self.other = self.probe(label="two")
+        self.first.prompts_get({"name": "capture-mode"})
+        self.sid = next(iter(self.first.sessions))
+
+    def capture(self, server, turn, text=ANSWER):
+        args = {"session_id": self.sid, "text": text}
+        return self.call(server, "capture_answer", args, {"pneuma/turn": turn})["structuredContent"]["capture_id"]
+
+    def events(self, kind):
+        return [e for e in self.first.log.siblings(include_self=True) if e.get("event") == kind]
+
+    def test_session_turn_and_normalised_text_bound_retries_across_servers(self):
+        first = self.capture(self.first, "t1")
+        self.assertEqual(first, self.capture(self.other, "t1", "  " + ANSWER + " "))
+        self.assertNotEqual(first, self.capture(self.first, "t1", ANSWER + " corrected"))
+        self.assertNotEqual(first, self.capture(self.first, "t2"))
+        self.assertEqual("multiple", self.other.post_turn(self.sid, "t1"))
+        self.first.prompts_get({"name": "capture-mode"})
+        self.sid = list(self.first.sessions)[-1]
+        self.assertNotEqual(first, self.capture(self.other, "t1"))
+        self.assertEqual(4, len(self.events("call")))
+        self.assertEqual(1, len(self.events("repeat")))
+
+    def test_post_turn_is_idempotent_across_servers_and_never_writes_a_reply(self):
+        self.assertEqual("uncovered", self.other.post_turn(self.sid, None))
+        self.assertEqual("uncovered", self.other.post_turn("unknown", "t1"))
+        self.assertEqual("missing", self.first.post_turn(self.sid, "t1"))
+        self.assertEqual("missing", self.other.post_turn(self.sid, "t1"))
+        self.capture(self.other, "t2")
+        self.capture(self.other, "t2")
+        self.assertEqual("single", self.first.post_turn(self.sid, "t2"))
+        self.assertEqual(2, len(self.events("post_turn")))
+        self.assertEqual(1, len(self.events("call")))
+
+    def test_post_turn_hook_repeats_in_separate_processes(self):
+        self.capture(self.first, "t1")
+        for turn, expected in [("t1", "single"), ("t2", "missing"), ("t2", "missing")]:
+            out = subprocess.run([sys.executable, "-B", str(HERE / "probe.py"), "--cards",
+                                  self.cards, "--post-turn"],
+                                 input=json.dumps({"session_id": self.sid, "turn_id": turn}),
+                                 text=True, capture_output=True, check=True)
+            self.assertEqual(expected, out.stdout.strip())
+        self.assertEqual(2, len(self.events("post_turn")))
+
+    def test_replay_of_published_counts_keeps_different_text_and_missing_answers(self):
+        # Reconstruct categories, not the untracked original raw chat logs.
+        call = {"session_ok": True, "text_sha256": sha(ANSWER), "text_stripped_sha256": sha(ANSWER)}
+        changed = dict(call, text_sha256=sha("other"), text_stripped_sha256=sha("other"))
+        base = {"calls": [call], "answer_stripped_sha256": sha(ANSWER)}
+        turns = [base]*52 + [dict(base, calls=[call, call])]*5
+        turns += [dict(base, calls=[call, changed, changed])] + [dict(base, answer_empty=True)]*2
+        self.assertEqual(52, sum(compare.judge(t, [call, changed]) is None for t in turns))
+        self.assertEqual(57, sum(compare.judge(compare.folded_turn(t), [call, changed]) is None for t in turns))
+        unknown = dict(call, session_ok=False)
+        self.assertEqual(2, len(compare.folded_turn(dict(base, calls=[call, unknown]))["calls"]))
+
+
 if __name__ == "__main__":
     unittest.main()

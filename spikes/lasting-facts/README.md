@@ -19,6 +19,8 @@ The prototypes of [Epic 52](../../development/epics/epic-52-lasting-facts/README
 | `tests/bridge.rs` | Its tests, run by CI's `vectors` job |
 | `src/axes.rs` | [E59-T04](../../development/epics/epic-59-order-and-fact-axes/tickets/E59-T04-fact-axes.md) indexes the facts held on a day by place, subject, predicate and start day |
 | `tests/axes.rs`, [the seed test](../assistant-eval/tests/fact_axes.rs) | Compare three layouts to the scan, check replay and remove unsupported facts |
+| `src/place_question.rs` | [E59-T05](../../development/epics/epic-59-order-and-fact-axes/tickets/E59-T05-question-to-place.md) turns whole questions into ranges for known subjects, predicates and optional dates |
+| `tests/place_question.rs`, [the seed test](../assistant-eval/tests/place_question.rs) | Check scope, source eligibility, days, missed placements and preservation of every ordinary result |
 | `tests/harness/mod.rs` | What the test files share: a vault in a throwaway folder, its fold and indexes, and scripted chats written through the capturer |
 
 ```sh
@@ -30,6 +32,8 @@ cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
 cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes
 cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test place_question
+cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test place_question
 ```
 
 ## Four axes on derived facts
@@ -39,6 +43,14 @@ cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact
 Use `Rows::filter` as the reference for `Axes::find`, `Columns::find` and `Tree::find`. A `Query` intersects its specified axes. `At::Under` includes the place itself. Subject and predicate have no descendants. Equal endpoints select a single position. An omitted day allows an undated statement, which an explicit date interval never selects. A place is never evidence. Any reader using these results still has to keep recall's own candidates and recheck the facts it would use.
 
 [Finding 04](../../development/epics/epic-59-order-and-fact-axes/findings/04-fact-axes.md) explains the numbering and the scope of the comparison.
+
+## Question ranges
+
+`place_question::InScope` pairs the ordinary exact index with the caller's read scope and vault verifier. Call `read` on that same log, fold, texts, key and day. Filtering before resolution keeps another project's statement from replacing a value here. Rebuild on a new head, scope or day.
+
+`read.questions().ask(text)` accepts a whole question in `lasting-facts-questions/0`, paired with `lasting-facts-predicates/0`. Each subject must match the exact keyed spelling in a held fact. The reader guesses no alias, place or date. “Where do Al and Bo live now?” produces two ranges without a start-day condition. “Where did Al live on day 8?” resolves as of day 8, then includes starts up to day 8 and any undated statement that still holds. Period 2 denotes day 8. Two requested dates resolve separately. Unsupported forms and missing subjects leave recall alone.
+
+`Placement::widen` preserves the ordinary list and appends only new checked source ids. This path accepts no bridge proposals. A caller following a proposal must still verify the underlying statement and eligibility. The ranges grant no standing and the returned candidates carry no new grade. [Finding 05](../../development/epics/epic-59-order-and-fact-axes/findings/05-question-to-place.md) gives every measured outcome, including the wrong placements.
 
 ## Prompt pairs
 

@@ -101,3 +101,11 @@
   claim-60-01-cleared)
 (prefer d-probe-evidence-fails r-claim-60-01-reviewed)
 (prefer r-claim-60-01-remediated d-probe-evidence-fails)
+
+(claims agent:engineer
+  :at "2026-12-24T23:54:00Z"
+  (given completed-retrieval-diagnosis))
+
+(claims agent:engineer
+  :at "2026-12-24T23:54:01Z"
+  (given completed-walk-axis))

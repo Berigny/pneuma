@@ -13,9 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-49-02"
 says = "The probe folds repeats as decided, answering a repeat with the first capture's id, and a replay of the recorded eval's logs gives the folded rate. No fold joins different text unless the decision says so."
 artifacts = [
+  { path = "spikes/clients/card/README.md" },
   { path = "spikes/clients/card/probe.py" },
   { path = "spikes/clients/card/compare.py" },
   { path = "spikes/clients/card/test_card.py" }
+]
+checks = [
+  { command = "python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py'", by = "local" }
 ]
 ```
 
@@ -46,4 +50,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+The probes fold exact normalised repeats inside one bound turn across processes. The published categories reconstruct 57/60 pre-call successes. The original driver logs were unavailable, so their replay remains unmeasured and this ticket stays open.

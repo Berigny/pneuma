@@ -91,6 +91,7 @@ class Host:
         # turns
         self.turns = 0
         self.single = 0
+        self.repeats = self.after_fold = self.fold_turns = 0
         self.raw_equal = 0
         self.failures = dict((r, 0) for r in REASONS)
         self.text_after_call = 0
@@ -152,6 +153,8 @@ def read_cards(folder):
                     h.sibling_session_calls += 1 if e.get("session_from") == "sibling" else 0
                 else:
                     h.unknown_session_calls += 1
+            elif ev == "repeat":
+                h.repeats += 1
             elif ev == "card_shown":
                 h.card_shown += 1
                 h.card_matches += 1 if e.get("matches") else 0
@@ -181,6 +184,19 @@ def judge(turn, server_calls):
     if c.get("text_sha256") not in set(s.get("text_sha256") for s in server_calls):
         return "call not in the server's log"
     return None
+
+
+def folded_turn(turn):
+    """Only driver-delimited calls in one turn, retaining first text hashes."""
+    kept, seen = [], set()
+    for call in turn.get("calls", []):
+        digest = call.get("text_stripped_sha256")
+        if digest and call.get("session_ok"):
+            if digest in seen:
+                continue
+            seen.add(digest)
+        kept.append(call)
+    return dict(turn, calls=kept)
 
 
 def read_answers(folder, hosts, session_host, calls):
@@ -217,6 +233,9 @@ def read_answers(folder, hosts, session_host, calls):
                 h.turns += 1
                 h.text_after_call += 1 if t.get("text_after_call") else 0
                 h.other_tool_calls += int(t.get("other_tool_calls", 0))
+                h.fold_turns += 1
+                if judge(folded_turn(t), server_calls) is None:
+                    h.after_fold += 1
                 why = judge(t, server_calls)
                 if why is None:
                     h.single += 1
@@ -292,6 +311,9 @@ def report(hosts):
             lb = lower_bound(h.single, h.turns)
             out.append("  turns run: %d" % h.turns)
             out.append("  single writes: %d" % h.single)
+            if h.fold_turns:
+                out.append("  after folding, pre-call only: %d/%d; live repeats folded: %d" %
+                           (h.after_fold, h.fold_turns, h.repeats))
             out.append("  rate: %.1f%%, one-sided 95%% lower bound %.1f%%; against 95%%: %s"
                        % (100 * rate, 100 * lb, "meets" if rate >= THRESHOLD else "below"))
             out.append("  not single: " + "; ".join("%s %d" % (r, h.failures[r]) for r in REASONS))

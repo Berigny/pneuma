@@ -7,13 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:extension-decision"
 context = "epic-50"
 goal = "Design section 10's client table and second audit section 3.2. Decide whether to explore a browser extension."
+commit = "7d50446d045dface395f554aa44661b2f3f430ca"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-50-01"
 says = "The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow."
 artifacts = [
-  { path = "docs/decisions.md", section = "Explore local browser capture on synthetic pages" }
+  { path = "docs/decisions.md", section = "Explore local browser capture on synthetic pages", sha256 = "47a0e9b0e9c399a1c42b363e63d5c11af234540ec2b8b5037b27acf6522b482a" }
+]
+captured = [
+  { run = "51685523077", job = "scan" },
+  { run = "51685523077", job = "vectors", test = "pneuma-rules::plans::every_plan_and_record_holds_the_same_in_rust", report = "1e9777902d0acffa79ee1fab4839bf292f50f24fba1cf01b5a645c14296643e0" }
 ]
 ```
 
@@ -30,7 +35,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-50-01. The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow.
+- [x] RULE-50-01. The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow.
 
 ## Verification
 
@@ -44,3 +49,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#explore-local-browser-capture-on-synthetic-pages). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.
+
+[CI run 51685523077](https://github.com/Berigny/pneuma/actions/runs/51685523077) passed on main at 7d50446. The scan and plan replay checked the recorded decision. The downstream experiments have their own checks.

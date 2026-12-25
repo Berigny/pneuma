@@ -14,7 +14,15 @@ id = "rule-51-02"
 says = "A contract lists what is shown first, the quote, the source client and date, the standing and any taint warning, each mapped to the design's grades and labels, with codes, rule hashes, proofs and overturn conditions behind a detail view, and every word passes the leak scan."
 artifacts = [
   { path = "docs/contracts/plain-cues.md" },
-  { path = "tools/tests/test_plain_cues.py" }
+  { path = "tools/tests/test_plain_cues.py" },
+  { path = ".github/workflows/ci.yml" },
+  { path = "docs/design.md", section = "5. The grade" },
+  { path = "docs/design.md", section = "6. Capture, writing and shown" },
+  { path = "docs/design.md", section = "7. Recall" }
+]
+checks = [
+  { command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_plain_cues.py -v", by = "local" },
+  { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }
 ]
 ```
 

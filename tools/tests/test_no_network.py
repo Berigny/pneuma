@@ -452,8 +452,15 @@ class Workflow(unittest.TestCase):
                          "(Keep the test report) runs outside the namespace")
         self.assertFails(edit(TEXT, upload, "actions/upload-artifact@", "actions/cache@"),
                          "(Keep the test report) runs outside the namespace")
-        # With no step that runs the tests, nothing outside is let through.
-        self.assertFails(remove(TEXT, TESTS_STEP), "(Keep the test report) runs outside the namespace")
+        cmd = ("python3 -I tools/test_report.py run cargo test --manifest-path "
+               "spikes/browser-capture/Cargo.toml --locked --offline --release --test framing")
+        self.assertGreater(find(TEXT, cmd), find(TEXT, CANARY_STEP))
+        self.assertFails(edit(TEXT, cmd, SHELL_LINE, ""), "runs tests outside the namespace")
+        self.assertFails(remove(TEXT, TESTS_STEP), f"no step runs {cw.TESTS}")
+
+        # With no step that runs either suite, nothing outside is let through.
+        no_tests = remove(remove(TEXT, TESTS_STEP), cmd)
+        self.assertFails(no_tests, "(Keep the test report) runs outside the namespace")
 
     def test_j16_a_step_or_job_that_may_be_skipped_or_soft_fails(self):
         for needle, name in ((CANARY_STEP, "canary"), (FETCH_STEP, None), (OPEN_STEP, None), (TESTS_STEP, None)):

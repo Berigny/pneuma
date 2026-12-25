@@ -100,3 +100,35 @@ python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py' -v
 ```
 
 They drive the server over stdio and in process, check that the log holds hashes and names but no text, run the view's script in Node against a stand-in host that relays its `card_shown` call to the server, compare the view's SHA-256 with Python's, count a synthetic eval with every failure reason, and check that CI's `macos` job runs them ([CI contract](../../../docs/contracts/ci.md), reading 58). The stand-in host shows that the view's code calls back; only a real host shows that the host relays it.
+
+## Retries and completion checks
+
+Only a scripted host that supplies the same stable, nonempty turn key under
+`_meta["pneuma/turn"]` for all its attempts enables folding. A call id
+changes on retry and cannot substitute. Keep no metadata value in the log.
+Within a known session and that turn, trim both ends as the original
+comparison does. A matching hash reuses the original capture id and writes
+a repeat event. A different text gets a new capture. Unkeyed writes retain
+the old behaviour. This experimental key conveys no authority or grade.
+
+The synthetic completion adapter can pipe one object with `session_id`
+and `turn_id` to `python3 -B probe.py --cards DIR --post-turn` after the
+last attempt. It prints single, multiple or missing and logs that outcome
+once. A repeat returns the recorded result, including a miss. Unknown
+sessions or absent turn keys are uncovered. The adapter never writes a
+reply. Use the same local directory for the probe processes. An SQLite
+transaction on a separate lock file serialises keyed operations over the
+flushed JSON lines. A timeout stops the operation.
+
+The command-line host with a Stop hook already has direct hook capture
+(E19-T01). This check only helps an adapter that can bind the same turn to
+a card attempt and a completion event. E19-T04's observed call metadata
+did not provide that binding. The desktop card path and browser pages
+without this hook and binding are uncovered. No live host rate follows.
+
+`compare.py` keeps the original pre-call comparison and separately folds
+attempts within one driver turn. On a reconstruction of the published
+counts (52 singles, five identical repeats, one turn with different text,
+two missing pre-call answers) the count rises from 52 to 57 of 60. The
+raw logs were unavailable. This is neither a replay of those logs nor a
+measurement of completed visible replies.

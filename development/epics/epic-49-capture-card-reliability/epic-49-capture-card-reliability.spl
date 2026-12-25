@@ -95,3 +95,7 @@
 (claims agent:reviewer
   :at "2026-12-24T22:17:53Z"
   (given capture-fold-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T23:53:59Z"
+  (given completed-fold-decision))
