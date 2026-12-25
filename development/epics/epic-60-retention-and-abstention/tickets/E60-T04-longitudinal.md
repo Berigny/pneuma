@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-60-04"
 says = "Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04."
 artifacts = [
+  { path = "spikes/term-fingerprint/Cargo.lock" },
   { path = "spikes/assistant-eval/Cargo.toml" },
   { path = "spikes/assistant-eval/Cargo.lock" },
   { path = "spikes/assistant-eval/src/lib.rs" },
@@ -29,6 +30,7 @@ artifacts = [
   { path = "development/epics/epic-60-retention-and-abstention/findings/04-longitudinal.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/term-fingerprint/Cargo.toml --locked", by = "local" },
   { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib", by = "local" },
   { command = "python3 -I spikes/assistant-eval/longitudinal.py target/longitudinal", by = "local" },
   { command = "python3 -I spikes/assistant-eval/longitudinal.py --check", by = "local" }
@@ -67,3 +69,5 @@ Use the [ticket procedure](../../../INITIATION.md). Check readiness before start
 ## Result
 
 The [paired replay](../findings/04-longitudinal.md) reproduced all four original controls and found 82 of 200 missed rare probes, covering six of twelve distinct targets. On the fresh histories, only one of nine rare targets was retrieved. Higher aggregate retrieval and zero nonempty silence controls coexist with stale misses and losses against the window. Keep this experiment isolated. Reopen for explicit invalidation, independently witnessed assertions and new rare cohorts.
+
+At `cdf0ce4` the repeated release replay matched all 32 local input, output and report files. [Run 51762802940](https://github.com/Berigny/pneuma/actions/runs/51762802940) then failed in the downstream term fingerprint build. Its independent lockfile needed the same two local dependencies as the evaluation harness. The follow-up refreshes that lockfile without changing any package version. The failed run supplies no evidence.
