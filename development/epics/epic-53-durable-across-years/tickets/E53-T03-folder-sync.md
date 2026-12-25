@@ -14,7 +14,17 @@ id = "rule-53-03"
 says = "Two synthetic machines exchange the allowed sealed segments through a folder, verify them offline, deduplicate canonical records by evidence/0 id and report conflicting claims as undecided in both delivery orders."
 artifacts = [
   { path = "spikes/folder-sync/README.md" },
+  { path = "spikes/folder-sync/Cargo.toml" },
+  { path = "spikes/folder-sync/Cargo.lock" },
+  { path = "crates/pneuma-verify/tests/common/mod.rs" },
+  { path = "docs/decisions.md", section = "Try sealed folder exchange and defer timestamps" },
+  { path = "development/epics/epic-53-durable-across-years/findings/03-folder-sync.md" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/folder-sync/tests/sync.rs" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/folder-sync/Cargo.toml --locked --test sync -- --nocapture", by = "local" },
+  { command = "cargo clippy --manifest-path spikes/folder-sync/Cargo.toml --locked --test sync -- -D warnings", by = "local" }
 ]
 
 [[claim]]
@@ -22,8 +32,18 @@ id = "rule-53-03-replay"
 says = "The receiver reports its last verified position before the withdrawal or erasure arrives, applies the verified event before indexing or serving the updated view, and keeps the record out of lookup and recall when the old backup is copied back in."
 artifacts = [
   { path = "spikes/folder-sync/README.md" },
+  { path = "spikes/folder-sync/Cargo.toml" },
+  { path = "spikes/folder-sync/Cargo.lock" },
+  { path = "crates/pneuma-verify/tests/common/mod.rs" },
+  { path = "docs/decisions.md", section = "Try sealed folder exchange and defer timestamps" },
+  { path = "development/epics/epic-53-durable-across-years/findings/03-folder-sync.md" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/folder-sync/tests/sync.rs" },
   { path = "docs/contracts/vault.md", section = "17. Erasure across a restore" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/folder-sync/Cargo.toml --locked --test sync -- --nocapture", by = "local" },
+  { command = "cargo clippy --manifest-path spikes/folder-sync/Cargo.toml --locked --test sync -- -D warnings", by = "local" }
 ]
 ```
 
@@ -56,4 +76,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+On the candidate over `7d50446`, Hence 0.7.0 derived `ready-folder-sync`. Four local tests passed. The [experiment](../findings/03-folder-sync.md) verified checkpoint positions 27 and 30, duplicate ids, unresolved competing places and anchor reapplication before lookup, indexing and recall in both delivery orders. The receiving device already had the private text. The routes are paired in memory and retain their verified positions only for the experiment. Reopen on a stale hit, an accepted fork on one route, an unchecked delivery, lost evidence identity or a change in the permitted scope.

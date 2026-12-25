@@ -13,8 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-49-03"
 says = "In hosts with a post-turn hook, one check per turn finds a turn with no capture and records it as missed, or writes the displayed answer if the decision allows, never twice. Hosts without such a hook are listed as uncovered."
 artifacts = [
+  { path = "spikes/clients/card/compare.py" },
+  { path = "spikes/clients/card/probe.py" },
   { path = "spikes/clients/card/README.md" },
   { path = "spikes/clients/card/test_card.py" }
+]
+checks = [
+  { command = "python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py'", by = "local" }
 ]
 ```
 
@@ -44,4 +49,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+The scripted completion adapter records a miss once across processes without writing a reply. The coverage table in the probe README explains why the existing host observations do not demonstrate a live turn binding. Reopen for cross-turn folding or a duplicate check.

@@ -13,9 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-50-02"
 says = "A host on standard input and output reads and writes length-prefixed frames, refuses oversized, truncated and malformed frames, works in binary mode on each platform, and makes no network call, shown in the `no-network` job."
 artifacts = [
+  { path = "tools/check_workflow.py" },
+  { path = "tools/tests/test_no_network.py" },
+  { path = "spikes/browser-capture/Cargo.toml" },
+  { path = "spikes/browser-capture/Cargo.lock" },
+  { path = "spikes/browser-capture/src/main.rs" },
+  { path = "spikes/browser-capture/src/lib.rs" },
   { path = "spikes/browser-capture/README.md" },
   { path = "spikes/browser-capture/tests/framing.rs" },
   { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/browser-capture/Cargo.toml --test framing", by = "local" }
 ]
 ```
 
@@ -46,4 +55,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+After E50-T01 at `7d50446`, Hence derived readiness. Four local tests exercised the actual host over binary pipes, the symmetric one MiB cap, malformed input and every cut of a short frame. No browser, live account or persisted conversation is involved. Reopen for any accepted malformed frame, partial write on refused input, platform-specific byte change or network use.

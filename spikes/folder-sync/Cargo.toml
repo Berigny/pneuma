@@ -1,0 +1,26 @@
+[package]
+name = "pneuma-folder-sync"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+description = "Synthetic, offline folder exchange experiment for E53-T03"
+
+[workspace]
+
+[dev-dependencies]
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-log = { path = "../../crates/pneuma-log" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-state = { path = "../../crates/pneuma-state" }
+pneuma-store = { path = "../../crates/pneuma-store" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+pneuma-verify = { path = "../../crates/pneuma-verify" }
+serde_json = "1"
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"

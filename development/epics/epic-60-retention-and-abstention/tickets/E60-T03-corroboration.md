@@ -14,7 +14,15 @@ id = "rule-60-03"
 says = "In an isolated reader, test each requested subject, predicate and period against supported, in-scope sources at the cut. Withhold on missing evidence or unresolved conflict. Measure prevented errors, lost hits, stale versions and disclosures on new scripts without dropping common words from matching."
 artifacts = [
   { path = "spikes/assistant-eval/tests/corroboration.rs" },
+  { path = "spikes/assistant-eval/tests/corroboration/scripts.rs" },
+  { path = "spikes/lasting-facts/tests/harness/mod.rs" },
+  { path = "docs/decisions.md", section = "Which sources can support a lasting fact" },
+  { path = ".github/workflows/ci.yml" },
   { path = "development/epics/epic-60-retention-and-abstention/findings/03-corroboration.md" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test corroboration", by = "local" },
+  { command = "cargo clippy --locked --manifest-path spikes/assistant-eval/Cargo.toml --test corroboration -- -D warnings", by = "local" }
 ]
 ```
 
@@ -47,4 +55,4 @@ Use the [ticket procedure](../../../INITIATION.md). Check readiness before start
 
 ## Result
 
-Record the revision, evidence, exclusions and reopening conditions at review.
+On the candidate over `7d50446`, Hence 0.7.0 derived `ready-corroboration`. Six local tests passed. The [paired comparison](../findings/03-corroboration.md) found 52 prevented false responses and zero lost exact hits on the harder scripts with dated support. The 26 questions without lexical matches still failed. A separate second-assertion requirement lost 50 hits. The typed questions, provenance, dates, aliases and external witnesses are scripted. The prompt replay defect remains. No product rule changes. Reopen for a changed pairing, false admission, lost source check, future input or changed policy.

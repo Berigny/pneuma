@@ -164,3 +164,11 @@
 (claims agent:reviewer
   :at "2026-12-24T22:17:53Z"
   (given fact-sources-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T23:54:00Z"
+  (given completed-sources-decision))
+
+(claims agent:engineer
+  :at "2026-12-24T23:54:00Z"
+  (given completed-fact-axes))

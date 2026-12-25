@@ -7,13 +7,18 @@ trace = "ticket-walk/0"
 subject = "task:sources-decision"
 context = "epic-59"
 goal = "Fourth audit's split of the misses, E47-T03's first run and the decision of 2026-12-23 on lasting facts. Decide whether prompts and pastes may support facts, and what makes two mentions one subject."
+commit = "7d50446d045dface395f554aa44661b2f3f430ca"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-59-08"
 says = "The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need."
 artifacts = [
-  { path = "docs/decisions.md", section = "Which sources can support a lasting fact" }
+  { path = "docs/decisions.md", section = "Which sources can support a lasting fact", sha256 = "f6eb89664494549b603d7284be749672c4c8322a52ea20e05b5211afd4747404" }
+]
+captured = [
+  { run = "51685523077", job = "scan" },
+  { run = "51685523077", job = "vectors", test = "pneuma-rules::plans::every_plan_and_record_holds_the_same_in_rust", report = "1e9777902d0acffa79ee1fab4839bf292f50f24fba1cf01b5a645c14296643e0" }
 ]
 ```
 
@@ -33,7 +38,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-59-08. The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need.
+- [x] RULE-59-08. The owner's decision says whether a person's prompt may be the source of a derived fact and at what grade, what second copy lets a pasted text support a fact, and what makes two mentions the same subject, each with the figures of E52-T07 beside it and the rule, version and epic a yes would need.
 
 ## Verification
 
@@ -47,3 +52,5 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before put
 ## Result
 
 On 2026-12-25 the owner approved the [recommendations](../../../../docs/decisions.md#which-sources-can-support-a-lasting-fact). The decision covers the stated scope only. Reopen if the permitted sources, scope or evidence requirements change. Implementation and measurements have their own tickets.
+
+[CI run 51685523077](https://github.com/Berigny/pneuma/actions/runs/51685523077) passed on main at 7d50446. The scan and plan replay checked the recorded decision. The downstream experiments have their own checks.

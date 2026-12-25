@@ -113,3 +113,11 @@
 (claims agent:reviewer
   :at "2026-12-24T22:17:53Z"
   (given process-tiers-approved))
+
+(claims agent:reviewer
+  :at "2026-12-24T23:54:00Z"
+  (given completed-trial-decision))
+
+(claims agent:reviewer
+  :at "2026-12-24T23:54:00Z"
+  (given completed-process-tiers))
