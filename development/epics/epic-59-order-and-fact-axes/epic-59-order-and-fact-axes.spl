@@ -172,3 +172,7 @@
 (claims agent:engineer
   :at "2026-12-24T23:54:00Z"
   (given completed-fact-axes))
+
+(claims agent:engineer
+  :at "2026-12-25T01:36:58Z"
+  (given completed-question-to-place))
