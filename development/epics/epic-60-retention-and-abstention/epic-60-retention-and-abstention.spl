@@ -169,3 +169,15 @@
 (claims agent:engineer
   :at "2026-12-25T08:13:54Z"
   (given completed-related-reader))
+
+(claims agent:engineer
+  :at "2026-12-25T10:21:12Z"
+  (given completed-longitudinal))
+
+(claims agent:engineer
+  :at "2026-12-25T10:21:12Z"
+  (given completed-subject-from-words))
+
+(claims agent:engineer
+  :at "2026-12-25T10:21:12Z"
+  (given completed-selective-affinity))
