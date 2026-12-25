@@ -9,4 +9,4 @@ claims:
       - text: "With a switch off an eval figure changes, a range returns a fact the plain filter does not or misses one it returns, a question's place is the only filter, similarity or a place admits a fact, a tainted, withdrawn or erased record supports a fact, a word, subject or predicate is given a prime or a lattice place, one number stands for a set of facts, or a projected figure is reported as measured."
         mitigating_ticket: E59-T99
     spl_overturn_rule: d-axes-change-an-answer
-    tickets: [E59-T01, E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E59-T07, E59-T08, E59-T09, E59-T99]
+    tickets: [E59-T01, E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E59-T07, E59-T08, E59-T09, E59-T10, E59-T99]

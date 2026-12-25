@@ -4,6 +4,12 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-25
 
+### Measure the paired reading of checked facts
+
+On 2026-12-25 the owner asked for a ticket that measures the answers on [sources, replacement and doubt](#sources-replacement-and-lasting-for-checked-facts), and for its run. [E59-T10](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T10-paired-sources.md) builds them as plain code in the assistant-eval spike. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall.
+
+The [finding](../development/epics/epic-59-order-and-fact-axes/findings/10-paired-sources.md) leaves three questions with the owner: whether the doubt mark may read the order of capture, whether a doubted topic is marked or withheld, and whether a person's retraction or erasure should reach the prompt as well as the reply.
+
 ### Which sources can support a lasting fact
 
 The owner approved the twelve recommendations together on 2026-12-25. The sections below give the implementation limits of that approval. These are experiments. No prototype moves to the product in this decision. Keep the shipped rules, tool outputs and stored bytes unchanged.
