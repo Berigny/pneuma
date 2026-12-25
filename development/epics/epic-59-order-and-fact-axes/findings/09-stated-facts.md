@@ -70,6 +70,8 @@ By year of the history the same reader found 394 of 467, 212 of 267, 194 of 288 
 
 ## Questions for the owner
 
+The owner answered all three on 2026-12-25: a paired source, a narrow replacement rule and a test for what lasts. See the [decision](../../../../docs/decisions.md#sources-replacement-and-lasting-for-checked-facts). The questions stay below as they were asked.
+
 1. **May an assistant's confirmation support a fact about the person?** The reply “Noted: your home city is …” is witnessed, but it is the assistant repeating what the person said. The [source decision](../../../../docs/decisions.md#which-sources-can-support-a-lasting-fact) rejects relayed assertions in a prompt and is silent on a reply. The alternative is the person's own witnessed prompt, which needs its own wordings and [E52-T08](../../epic-52-lasting-facts/tickets/E52-T08-prompt-pairs.md)'s grading.
 2. **Does a statement that says it replaces an earlier one decide between two values?** Accepting it changes E52-T03. Refusing it leaves every changed fact unanswered until a day is named.
 3. **Which predicates last?** All 14 were listed here. A diet or an employer lasts until it changes, which the second question governs.
