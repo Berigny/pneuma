@@ -48,4 +48,4 @@ cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affi
 
 ## Result
 
-Record the scope, limits and reopening conditions with the comparison.
+The [synthetic comparison](../findings/06-class-affinity.md) measures ordered retrieval at two budgets, each with a common answer check. On the 243-statement scripts the inferred links gave 19 of 24 answers at 1,024 tokens against seven for the window. This depends on scripted roles and checked task context. Reopen on a changed denominator, a lost source, stale support, a hidden cost or an answer justified by a route alone. The comparison changes no product policy.
