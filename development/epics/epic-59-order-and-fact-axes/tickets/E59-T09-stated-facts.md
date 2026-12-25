@@ -1,31 +1,31 @@
-# E60-T10 · Read what a witnessed reply confirms, under a predicate revision
+# E59-T09 · Read what a witnessed reply confirms, under a predicate revision
 
 ## Record
 
 ```record
 trace = "ticket-walk/0"
 subject = "task:stated-facts"
-context = "epic-60"
+context = "epic-59"
 goal = "E52-T07, E60-T02 and E60-T03. The rerun derived 22 facts from 4,416 turns and served none, so nothing after the reader was measured. Give the reader a predicate revision that covers the scripted replies and measure what follows."
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-60-10"
+id = "rule-59-09"
 says = "A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word."
 artifacts = [
   { path = "spikes/assistant-eval/src/harness/stated.rs" },
   { path = "spikes/assistant-eval/src/harness/trials.rs" },
   { path = "spikes/assistant-eval/tests/stated.rs" },
   { path = "spikes/assistant-eval/stated_report.py" },
-  { path = "development/epics/epic-60-retention-and-abstention/findings/10-stated-facts.md" }
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md" }
 ]
 ```
 
 ## Summary
 
-**Role** engineer. **Depends on** [E60-T02](E60-T02-retention-replay.md), [E60-T03](E60-T03-corroboration.md).
+**Role** engineer. **Depends on** [E59-T05](E59-T05-question-to-place.md), [E59-T08](E59-T08-sources-decision.md).
 
-**Origin** [E52-T07's rerun](../../epic-52-lasting-facts/findings/02-rerun.md) found that the fact reader had nothing to read: the scripted replies use wordings outside the six predicates, so the time, retention and brief prototypes ran over an empty set. The [source decision](../../../../docs/decisions.md#which-sources-can-support-a-lasting-fact) says a wider wording needs a new predicate revision. The owner asked for this ticket and one experiment on 2026-12-25 ([decision](../../../../docs/decisions.md#read-what-a-witnessed-reply-confirms)). Read the [contract](../epic-60.contract.yaml), [claim register](../claim-register.yaml) and [synthesis](../findings/SYNTHESIS.md).
+**Origin** [E52-T07's rerun](../../epic-52-lasting-facts/findings/02-rerun.md) found that the fact reader had nothing to read: the scripted replies use wordings outside the six predicates, so the time, retention and brief prototypes ran over an empty set. The [source decision](../../../../docs/decisions.md#which-sources-can-support-a-lasting-fact) says a wider wording needs a new predicate revision. The owner asked for this ticket and one experiment on 2026-12-25 ([decision](../../../../docs/decisions.md#read-what-a-witnessed-reply-confirms)). Read the [contract](../epic-59.contract.yaml), [claim register](../claim-register.yaml) and [synthesis](../findings/SYNTHESIS.md).
 
 ## Tasks
 
@@ -37,12 +37,12 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-60-10. A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word.
+- [ ] RULE-59-09. A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word.
 
 ## Verification
 
 ```sh
-hence query explain ready-stated-facts development/epics/epic-60-retention-and-abstention/epic-60-retention-and-abstention.spl
+hence query explain ready-stated-facts development/epics/epic-59-order-and-fact-axes/epic-59-order-and-fact-axes.spl
 cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib --test stated
 python3 -I spikes/assistant-eval/stated_report.py DIR
 ```

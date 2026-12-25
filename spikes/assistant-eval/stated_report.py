@@ -1,4 +1,4 @@
-"""Summarise E60-T10 from four runs, against the first run's cohorts.
+"""Summarise E59-T09 from four runs, against the first run's cohorts.
 
 Run python3 -I spikes/assistant-eval/stated_report.py DIR after writing
 off-S-P.jsonl and trial-S-P.jsonl in DIR for seeds 47 and 1 at 92 and 276

@@ -23,5 +23,4 @@ Keep the plain window and report paired wins and losses on every comparison. To 
 | [E60-T07 · Look up related subjects without query-time inference](tickets/E60-T07-related-reader.md) | engineer | E60-T06 |
 | [E60-T08 · Identify the subject from the question alone](tickets/E60-T08-subject-from-words.md) | engineer | E60-T06, E60-T07 |
 | [E60-T09 · Filter related material before spending context](tickets/E60-T09-selective-affinity.md) | engineer | E60-T06, E60-T07 |
-| [E60-T10 · Read what a witnessed reply confirms, under a predicate revision](tickets/E60-T10-stated-facts.md) | engineer | E60-T02, E60-T03 |
-| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T08, E60-T09, E60-T10 |
+| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T08, E60-T09 |

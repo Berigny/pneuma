@@ -18,7 +18,7 @@ pub enum Prototype {
     Brief,
     Bridge,
     All,
-    /// E60-T10: checked facts under the predicate revision, with the
+    /// E59-T09: checked facts under the predicate revision, with the
     /// shipped decay and E52-T03's rules as they are.
     Stated,
     /// The same, kept under the revision's lasting list.
@@ -27,7 +27,7 @@ pub enum Prototype {
     StatedReplace,
 }
 impl Prototype {
-    /// E60-T10's three readers. They are not part of the matrix.
+    /// E59-T09's three readers. They are not part of the matrix.
     pub const STATED: [Self; 3] = [Self::Stated, Self::StatedLasting, Self::StatedReplace];
     pub const ALL: [Self; 9] = [
         Self::Prompts,
@@ -76,7 +76,7 @@ struct Arm {
     attached: u64,
     served_facts: u64,
     attempts: u64,
-    /// E60-T10: probes whose question the closed list holds, those of
+    /// E59-T09: probes whose question the closed list holds, those of
     /// them answered with nothing, and of those the ones where a value
     /// holds but has faded and the ones where no value is decided.
     placed: u64,

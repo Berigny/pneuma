@@ -42,7 +42,7 @@ artifacts = [
 
 ## Notes
 
-The comparison of layouts is over an almost empty set unless the facts exist. [E60-T10](../../epic-60-retention-and-abstention/findings/10-stated-facts.md) measured checked facts under `lasting-facts-predicates/1` with a closed question list and no index at all: 817 of 1,046, read by a scan of 843 records at each probe. That is the figure plain columns and each layout have to match, and the one the keep-or-drop line should be read against. Tasks and criteria are unchanged.
+The comparison of layouts is over an almost empty set unless the facts exist. [E59-T09](../findings/09-stated-facts.md) measured checked facts under `lasting-facts-predicates/1` with a closed question list and no index at all: 817 of 1,046, read by a scan of 843 records at each probe. That is the figure plain columns and each layout have to match, and the one the keep-or-drop line should be read against. Tasks and criteria are unchanged.
 
 ## Acceptance criteria
 

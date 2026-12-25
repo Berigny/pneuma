@@ -1,4 +1,4 @@
-//! RULE-60-10: checked facts under the predicate revision, on the scripted
+//! RULE-59-09: checked facts under the predicate revision, on the scripted
 //! histories. A question the closed list holds gets checked facts or
 //! nothing; one it does not hold gets the ordinary answer, unchanged. No
 //! fact rests on a tainted, withdrawn or erased record. Keeping a fact

@@ -938,9 +938,9 @@ Design v3 accepted with every recommended default:
 
 ### Read what a witnessed reply confirms
 
-On 2026-12-25 the owner asked for a ticket that widens what the reader takes as a stated fact, and for one experiment that uses the latest work. [E60-T10](../development/epics/epic-60-retention-and-abstention/tickets/E60-T10-stated-facts.md) writes `lasting-facts-predicates/1` in the assistant-eval spike and measures three readers on the scripted histories. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall, and it leaves `lasting-facts-predicates/0` and the facts made under it alone.
+On 2026-12-25 the owner asked for a ticket that widens what the reader takes as a stated fact, and for one experiment that uses the latest work. [E59-T09](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T09-stated-facts.md) writes `lasting-facts-predicates/1` in the assistant-eval spike and measures three readers on the scripted histories. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall, and it leaves `lasting-facts-predicates/0` and the facts made under it alone.
 
-Three questions from the trial are the owner's and are not answered here: whether an assistant's witnessed confirmation can support a fact about the person, whether a statement that says it replaces what came before decides between two values, and which predicates last. The [finding](../development/epics/epic-60-retention-and-abstention/findings/10-stated-facts.md) sets them out.
+Three questions from the trial are the owner's and are not answered here: whether an assistant's witnessed confirmation can support a fact about the person, whether a statement that says it replaces what came before decides between two values, and which predicates last. The [finding](../development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md) sets them out.
 
 ### Class affinities in the synthetic reader
 

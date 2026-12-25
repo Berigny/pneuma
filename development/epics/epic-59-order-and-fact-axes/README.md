@@ -22,7 +22,8 @@ Measure recall's fuller order on the eval, and prototype an index that gives eac
 | [E59-T06 · Assemble the working set from a union of ranges](tickets/E59-T06-ranges-working-set.md) | engineer | E59-T04, E59-T05 |
 | [E59-T07 · Measure the index against plain columns and one tree](tickets/E59-T07-axes-measure.md) | engineer | E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E52-T07 closed |
 | [E59-T08 · Decide what may be the source of a fact](tickets/E59-T08-sources-decision.md) | reviewer | E52-T07 closed |
-| [E59-T99 · Finalise and hand off](tickets/E59-T99-finalise.md) | reviewer | E59-T01, E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E59-T07, E59-T08 |
+| [E59-T09 · Read what a witnessed reply confirms, under a predicate revision](tickets/E59-T09-stated-facts.md) | engineer | E59-T05, E59-T08 |
+| [E59-T99 · Finalise and hand off](tickets/E59-T99-finalise.md) | reviewer | E59-T01, E59-T02, E59-T03, E59-T04, E59-T05, E59-T06, E59-T07, E59-T08, E59-T09 |
 
 ## Earlier tickets this work closes or feeds
 
