@@ -5,6 +5,7 @@ claims:
     text: "The receiving reviewer can reproduce the comparisons at the recorded revision and identify every exclusion."
     evidence_refs:
       - findings/SYNTHESIS.md
+      - findings/99-review.md
     overturn_conditions:
       - text: "A missing or duplicated probe changes a denominator, a reader uses a key or future turn to decide, a withheld response hides a lost hit, a blocked source supports an answer, or an unrun age is reported as measured."
         mitigating_ticket: E60-T99

@@ -13,9 +13,14 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-60-99"
 says = "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 artifacts = [
+  { path = "development/tools/test_epic60_review.py" },
   { path = "development/epics/epic-60-retention-and-abstention/findings/99-review.md" },
   { path = "development/epics/epic-60-retention-and-abstention/claim-register.yaml" },
   { path = "development/epics/epic-60-retention-and-abstention/epic-60.contract.yaml" }
+]
+checks = [
+  { command = "python3 -I -m unittest discover -s development/tools -p test_epic60_review.py -v", by = "local" },
+  { command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-60-retention-and-abstention/epic-60-retention-and-abstention.spl", by = "local" }
 ]
 ```
 
@@ -39,6 +44,7 @@ artifacts = [
 
 ```sh
 hence query explain ready-finalise development/epics/epic-60-retention-and-abstention/epic-60-retention-and-abstention.spl
+python3 -I -m unittest discover -s development/tools -p test_epic60_review.py -v
 python3 -I development/tools/plan_walk.py --strict development/epics/epic-60-retention-and-abstention/epic-60-retention-and-abstention.spl
 ```
 
@@ -46,4 +52,4 @@ Use the [ticket procedure](../../../INITIATION.md). Check readiness before start
 
 ## Result
 
-Record the revision, evidence, exclusions and reopening conditions at review.
+The [review](../findings/99-review.md) covers all nine comparisons at their own pins and the rejection and retest paths. This is a handoff of experimental evidence. Production adoption, unscripted questions, independent model runs and any change to versioned rules remain outside this review.
