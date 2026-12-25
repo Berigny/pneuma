@@ -942,6 +942,17 @@ On 2026-12-25 the owner asked for a ticket that widens what the reader takes as 
 
 Three questions from the trial are the owner's and are not answered here: whether an assistant's witnessed confirmation can support a fact about the person, whether a statement that says it replaces what came before decides between two values, and which predicates last. The [finding](../development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md) sets them out.
 
+### Sources, replacement and lasting for checked facts
+
+On 2026-12-25 the owner accepted three recommendations that followed [E59-T09](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T09-stated-facts.md)'s trial. They answer the three questions its [finding](../development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md) left open and set what later experiments may build. No prototype moves to the product in this decision. Stored bytes, shipped rules and tool results stay as they are.
+
+- **Sources.** An assistant's confirmation does not support a fact about the person on its own. A fact rests on the person's own witnessed prompt, with the reply that confirms the same subject, relationship and value as its second record. It takes the weaker grade of the two. It ends when either record is withdrawn, erased or tainted. E59-T09 read the reply alone, so its 817 of 1,046 is a ceiling for the paired reading, which is not measured.
+- **Replacement.** A statement decides between two values only when its own opening words, from a closed list, say it replaces what was said before. It must be in the person's own words, and it replaces only earlier statements of the same subject and relationship in the same device's log. A named day still outranks it. Withdrawing it restores the earlier value. Two plain statements that differ are never ranked, and across devices they stay undecided unless a day is named. This is a new version of the dated rules with its own version id. It is no rereading of E52-T03's.
+- **Doubt.** An unwitnessed record, such as a paste or a card, replaces nothing. When it states a different value for the same subject and relationship, the topic is marked in doubt and the reader says so or stays silent. This mark is not built or measured.
+- **Lasting.** A predicate lasts when it says what holds until something says otherwise. It fades when it says what happened on a day. The 14 added predicates of `lasting-facts-lasting/1` pass that test, and it is the test for any later predicate. Each served fact carries the date it was stated. Change is for the replacement rule, not for fading.
+
+One thing is left open. The lasting list keeps a fact only when its source stands at Established or above. Of the 220 answerable probes the best reader left silent, 116 rested on a Thin record alone. How a fact stated once comes to a grade that keeps it is not decided here.
+
 ### Class affinities in the synthetic reader
 
 On 2026-12-25 the owner authorised [E60-T06](../development/epics/epic-60-retention-and-abstention/tickets/E60-T06-class-affinity.md). Try both subject frames as roles of classes and compare prescribed links with links derived from prior synthetic history. Build independent examples. Keep external taxonomies out of the repository and the build. A link may suggest where to look. Only checked evidence can support an answer. This grants no change to stored data, product rules or live recall.
