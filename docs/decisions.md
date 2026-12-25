@@ -4,6 +4,28 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-25
 
+### Epic 48's handoff accepted for Gate C
+
+On 2026-12-25 the owner accepted [Epic 48's handoff](../development/epics/epic-48-compact-index/tickets/E48-T99-finalise.md#result) to [E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md), answering "Yes let's accept". The handoff is the compact exact index: its revision, its scale run and its memory figure.
+
+What the owner was shown, from the [review](../development/epics/epic-48-compact-index/findings/99-review.md), at 50,000 records on the Linux runner:
+
+| Measure | Limit | Result |
+|---|---:|---:|
+| Index memory | 300,000,000 bytes | 80,912,384 bytes |
+| Snapshot load, p95 | 2 s | 0.856649 s |
+| Peak memory added by a load | 256,000,000 bytes | 104,345,600 bytes |
+| Replies from the loaded snapshot and from a rebuilt index | equal | equal on all 200, with 1,622 hits and 78 abstentions |
+
+The figures are from the scale job of run [51460743861](https://github.com/Berigny/pneuma/actions/runs/51460743861) at `ed47ad1` and the comparison job of run [51483987420](https://github.com/Berigny/pneuma/actions/runs/51483987420) at `1f82426`. Both jobs passed. `crates/pneuma-recall`, `crates/pneuma-vault` and `crates/pneuma-synth` have no commit on main after `1f82426`. None of the review's blocking conditions applies: no reply differs, no older snapshot is read as valid, and no figure comes from a smaller run.
+
+Two things go with the acceptance and are E09-T03's to settle, not Epic 48's:
+
+- **Recall's margin is thin.** The passing run gave 44.474 ms p95 against 50 ms. Two later runs at `b6e3f58` gave 68.121 ms and 60.124 ms, with the full-size comparison in the same job. The comparison now runs in a job of its own.
+- **No Mac figure.** No macOS runner took the job on these runs, so every figure is from Linux.
+
+The acceptance says the evidence is enough for Gate C's rerun to go ahead. It does not say Gate C holds. `epic-48-handoff-accepted` is asserted in Epic 9's plan.
+
 ### Which sources can support a lasting fact
 
 The owner approved the twelve recommendations together on 2026-12-25. The sections below give the implementation limits of that approval. These are experiments. No prototype moves to the product in this decision. Keep the shipped rules, tool outputs and stored bytes unchanged.
