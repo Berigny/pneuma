@@ -9,4 +9,4 @@ claims:
       - text: "A missing or duplicated probe changes a denominator, a reader uses a key or future turn to decide, a withheld response hides a lost hit, a blocked source supports an answer, or an unrun age is reported as measured."
         mitigating_ticket: E60-T99
     spl_overturn_rule: d-probe-evidence-fails
-    tickets: [E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T99]
+    tickets: [E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T08, E60-T99]

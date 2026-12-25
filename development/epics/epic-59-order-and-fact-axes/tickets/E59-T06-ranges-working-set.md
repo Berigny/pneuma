@@ -34,6 +34,10 @@ artifacts = [
 3. Test that the two assemblies are equal on E52-T05's vectors, and that a tainted record's fact is left out of both.
 4. Report the reads and the time of each assembly at the eval's sizes, measured.
 
+## Notes
+
+Under `lasting-facts-predicates/0` the eval's scripts give 22 facts, none from a witnessed turn, so an assembly read from ranges has almost nothing to read. [E60-T08](../../epic-60-retention-and-abstention/findings/08-stated-facts.md) adds `lasting-facts-predicates/1`, under which 843 witnessed turns give a fact. Report task 4's reads and times over that revision as well. Tasks and criteria are unchanged.
+
 ## Acceptance criteria
 
 - [ ] RULE-59-06. The working set of E52-T05 is assembled from a union of ranges: the person's own current facts under each top-level block, and the ranges of the question when it has any, within the same budget and shares and with every fact re-checked as E52-T05 checks it. On every vector it holds the same facts as E52-T05's assembly from a plain list, and the ticket reports what each costs to assemble.

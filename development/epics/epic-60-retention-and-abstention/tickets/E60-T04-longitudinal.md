@@ -32,6 +32,10 @@ artifacts = [
 
 4. Compare the same widened queries with and without scoped walk visits. Use a union of complete regions and keep the ordinary candidates in both arms. Separate effects on ordering and the budget from evidence availability. Report which of 0, 1, 2, 3 and which completed constraint and adaptation passes were present on each paired win or loss. A step cannot restore a blocked source.
 
+## Notes
+
+[E60-T08](E60-T08-stated-facts.md) measured three readers of checked facts on the first run's scripts only. This ticket's fresh people and longer histories are where they should be read next: `--prototype stated-facts` runs them at the same cuts. Their lists are fitted to the script's wordings, which a fresh seed does not change, so a held-out seed tests retention and change and not the reading of text. Tasks and criteria are unchanged.
+
 ## Acceptance criteria
 
 - [ ] RULE-60-04. Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04.

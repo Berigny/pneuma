@@ -40,6 +40,10 @@ artifacts = [
 4. Mark each of the audit's projected figures as measured or not measured. A similarity model beyond the repository's test model is not measured here.
 5. Put the report to the owner with the keep-or-drop line of E59-T01.
 
+## Notes
+
+The comparison of layouts is over an almost empty set unless the facts exist. [E60-T08](../../epic-60-retention-and-abstention/findings/08-stated-facts.md) measured checked facts under `lasting-facts-predicates/1` with a closed question list and no index at all: 817 of 1,046, read by a scan of 843 records at each probe. That is the figure plain columns and each layout have to match, and the one the keep-or-drop line should be read against. Tasks and criteria are unchanged.
+
 ## Acceptance criteria
 
 - [ ] RULE-59-07. The eval runs with the index, the question step and the ranged working set each on and off, on Epic 47's seeds and on E59-T03's probes, beside the same facts in plain sorted columns and in one tree. The report gives every measure for each with bounds, including any loss, and each layout's size, build time and time to answer.

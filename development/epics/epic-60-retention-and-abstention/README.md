@@ -21,4 +21,5 @@ Keep the plain window and report paired wins and losses on every comparison. To 
 | [E60-T05 · Compare the scoped walk with direct inspection](tickets/E60-T05-walk-axis.md) | engineer | none |
 | [E60-T06 · Compare class walks and cross-domain affinities](tickets/E60-T06-class-affinity.md) | engineer | E60-T03, E60-T05 |
 | [E60-T07 · Look up related subjects without query-time inference](tickets/E60-T07-related-reader.md) | engineer | E60-T06 |
-| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07 |
+| [E60-T08 · Read what a witnessed reply confirms, under a predicate revision](tickets/E60-T08-stated-facts.md) | engineer | E60-T02, E60-T03 |
+| [E60-T99 · Finalise and hand off](tickets/E60-T99-finalise.md) | reviewer | E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06, E60-T07, E60-T08 |
