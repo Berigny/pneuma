@@ -129,6 +129,26 @@ The 50,000-record handoff checks at `b6e3f58` matched all 200 replies from the l
 
 The isolated exact-reply check passed at `1f82426`. The E48 finalisation record gives the comparison and the passing measurements together for the receiving reviewer. [Snapshot recall job](https://github.com/Berigny/pneuma/actions/runs/51483987420/job/159103216861) · [E48-T99](../../epic-48-compact-index/tickets/E48-T99-finalise.md#result)
 
+### Gate C recheck after the Epic 48 handoff
+
+The owner accepted Epic 48's handoff on 2026-12-25 ([decision](../../../../docs/decisions.md#epic-48s-handoff-accepted-for-gate-c)), and `epic-48-handoff-accepted` is in the plan. A fresh scale job then ran on main at `c855a64`, started by hand as run 51784271680. Every measure is within its limit at 2,000, 4,000, 8,000, 16,000 and 50,000 records. `timings.json`'s sha256 is `60bc762e897c5f4716bb0f8fd5b2caf616d428eb33c5d2d91fb81a6904b87f27`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51784271680) · [Gate C](../../../../docs/decisions.md#gate-c)
+
+| Measure at 50,000 records | Result | Limit |
+|---|---:|---:|
+| Recall, p95 | 41.309 ms | 50 ms |
+| Capture wait, p95 over 200 full batches | 185.797 ms | 250 ms |
+| Snapshot load, p95 | 1.074527 s | 2 s |
+| Peak memory added during load | 91,222,016 bytes | 256,000,000 bytes |
+| Index rebuild, p95 | 1.929902 s | 60 s |
+| Index memory | 95,457,280 bytes | 300,000,000 bytes |
+| Verification | 8.155160 s | 60 s |
+| Full recount | 3.839110 s | 60 s |
+| Erase, p95 | 2.814255 s | 5 s |
+
+Gate C's section in `docs/decisions.md` now records that it holds on the Linux runner, with the defaults of questions 11 and 23. The run's macOS job was cancelled before a runner took it, so the workflow's overall conclusion was failure. Recall's margin is thin: 44.474 ms and 41.309 ms in the two runs of the scale job alone, and 68.121 ms and 60.124 ms in the two runs that also compared replies in the same job. The quote check is F7.1's. Mac timings are E20-T02's.
+
+**Not closed here.** The record is unpinned. It is pinned, and `gate-c-recorded` asserted, at a commit whose own CI and scale job pass with this text in place.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
