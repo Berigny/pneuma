@@ -382,6 +382,8 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test corroboration
       - name: Scoped visits and centre passes on record walks
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test walk_axis
+      - name: Compare class walks and cross-domain affinities
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity
       - name: Compare fact axes on the synthetic histories
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
       # E57-T02: a fingerprint of term ids, a spike that is wired into

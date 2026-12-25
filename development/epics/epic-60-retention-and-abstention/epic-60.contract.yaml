@@ -16,7 +16,8 @@ entry_requirements:
   - "E60-T03 requires E60-T01."
   - "E60-T04 requires E60-T02, E60-T03."
   - "E60-T05 has no dependency inside or outside this plan."
-  - "E60-T99 requires E60-T01, E60-T02, E60-T03, E60-T04, E60-T05."
+  - "E60-T06 requires E60-T03, E60-T05."
+  - "E60-T99 requires E60-T01, E60-T02, E60-T03, E60-T04, E60-T05, E60-T06."
 rules:
   - RULE-60-01: "On the synthetic harness, count each eligible rare probe once per age threshold and split ordinary misses by the original trace causes. Keep all rolled-off misses separate from their rare subset and refuse a missing or inconsistent pairing."
   - RULE-60-01-SILENCE: "Measure a single common matching term on ordered hits and exact coverage of the requested subjects on the residence probes. Decisions read neither keys nor future turns. Report false responses prevented and hits lost on the original runs and separate fresh seeds."
@@ -24,6 +25,7 @@ rules:
   - RULE-60-03: "In an isolated reader, test each requested subject, predicate and period against supported, in-scope sources at the cut. Withhold on missing evidence or unresolved conflict. Measure prevented errors, lost hits, stale versions and disclosures on new scripts without dropping common words from matching."
   - RULE-60-04: "Report paired controls for one, three and five simulated years, denominators for ages of three, twelve and sixty months, false responses against the strict under-five-percent target, lost hits and closed or tainted disclosures. Empty cohorts are unmeasured. Keep these spike results separate from E47-T04."
   - RULE-60-05: "A model-independent reader indexes scoped visits to nodes 0 through 3 of lawful record walks, distinguishes the constraint and adaptation passes and compares lookup with a direct scan. Missing support, wrong scope and repeated visits cannot create evidence. The reader preserves ordinary results and changes no grade."
+  - RULE-60-06: "Compare the recent window, ordinary recall, four fact axes, a class walk, their combination and two cross-domain expansions on identical synthetic histories. Exercise both frames and every centre pass. Measure rare retrieval, silence, false associations, changed links and cost. No class or affinity can establish an answer."
   - RULE-60-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"

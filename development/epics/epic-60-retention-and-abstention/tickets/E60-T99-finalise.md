@@ -21,7 +21,7 @@ artifacts = [
 
 ## Summary
 
-**Role** reviewer. **Depends on** [E60-T01](E60-T01-retrieval-diagnosis.md), [E60-T02](E60-T02-retention-replay.md), [E60-T03](E60-T03-corroboration.md), [E60-T04](E60-T04-longitudinal.md), [E60-T05](E60-T05-walk-axis.md).
+**Role** reviewer. **Depends on** [E60-T01](E60-T01-retrieval-diagnosis.md), [E60-T02](E60-T02-retention-replay.md), [E60-T03](E60-T03-corroboration.md), [E60-T04](E60-T04-longitudinal.md), [E60-T05](E60-T05-walk-axis.md), [E60-T06](E60-T06-class-affinity.md).
 
 **Origin** Epic 60 contract and claim register. Finalise and hand off. Read the [contract](../epic-60.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md).
 
