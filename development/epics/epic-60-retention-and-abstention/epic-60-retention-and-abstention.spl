@@ -181,3 +181,19 @@
 (claims agent:engineer
   :at "2026-12-25T10:21:12Z"
   (given completed-selective-affinity))
+
+(claims agent:reviewer
+  :at "2026-12-25T10:57:56Z"
+  (given claim-60-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-25T10:57:56Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-25T10:57:56Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-25T10:57:57Z"
+  (given completed-finalise))
