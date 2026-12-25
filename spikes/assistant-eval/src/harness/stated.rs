@@ -1,4 +1,4 @@
-//! E60-T08. What the checked-fact reader does once its closed lists cover
+//! E60-T10. What the checked-fact reader does once its closed lists cover
 //! the scripted chats: a predicate revision that reads what a witnessed
 //! reply confirms, the lasting list over it, a closed list of the
 //! questions the script asks, and one plain-code reading of a statement

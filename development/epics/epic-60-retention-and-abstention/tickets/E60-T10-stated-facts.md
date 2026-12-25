@@ -1,4 +1,4 @@
-# E60-T08 · Read what a witnessed reply confirms, under a predicate revision
+# E60-T10 · Read what a witnessed reply confirms, under a predicate revision
 
 ## Record
 
@@ -10,14 +10,14 @@ goal = "E52-T07, E60-T02 and E60-T03. The rerun derived 22 facts from 4,416 turn
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-60-08"
+id = "rule-60-10"
 says = "A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word."
 artifacts = [
   { path = "spikes/assistant-eval/src/harness/stated.rs" },
   { path = "spikes/assistant-eval/src/harness/trials.rs" },
   { path = "spikes/assistant-eval/tests/stated.rs" },
   { path = "spikes/assistant-eval/stated_report.py" },
-  { path = "development/epics/epic-60-retention-and-abstention/findings/08-stated-facts.md" }
+  { path = "development/epics/epic-60-retention-and-abstention/findings/10-stated-facts.md" }
 ]
 ```
 
@@ -37,7 +37,7 @@ artifacts = [
 
 ## Acceptance criteria
 
-- [ ] RULE-60-08. A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word.
+- [ ] RULE-60-10. A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word.
 
 ## Verification
 

@@ -1,4 +1,4 @@
-# E60-T08 · What the fact reader does once it has facts to read
+# E60-T10 · What the fact reader does once it has facts to read
 
 **With lists that cover the script, checked facts answer more than the plain window, keep rare facts for a year, and give nothing false on a question they can place. The lists were written from the script itself, so this is a ceiling and no proof that a reader can earn that coverage.** On the first run's 1,046 answerable probes the vault found 351 and the window 618. Checked facts found 499 with the shipped decay, 690 kept under the lasting list, and 817 when a statement that says it replaces an earlier one is taken at its word. On the 270 listed questions that should get silence they answered none. The vault answered 173.
 
@@ -62,7 +62,7 @@ By year of the history the same reader found 394 of 467, 212 of 267, 194 of 288 
 
 ## What the three steps show
 
-**Decay.** With the shipped decay the reader loses 308 listed probes to fading. The lasting list cuts that to 112 and gives the first rare recall after three months in any run: 82 of 200. It keeps a fact only when its source stands at Established or above, as [E60-T02](02-replay.md) found. Of the 220 answerable probes the best reader left silent, 116 rest on a Thin hook record alone. Grade, not the list, now decides whether a rare fact survives.
+**Decay.** With the shipped decay the reader loses 308 listed probes to fading. The lasting list cuts that to 112 and gives the first rare recall after three months on these four scripts: 82 of 200. It keeps a fact only when its source stands at Established or above, as [E60-T02](02-replay.md) found. Of the 220 answerable probes the best reader left silent, 116 rest on a Thin hook record alone. Grade, not the list, now decides whether a rare fact survives.
 
 **Which of two holds.** [E52-T03's rules](../../../../spikes/lasting-facts/rules/valid-time.toml) rank two statements only by a day they name. The script's replies name none, so after any change both values stand and the reader gives neither: 190 listed probes go silent that way. Reading “Updated:” and “Corrected:” as saying what they say cuts that to 55 and adds 127 hits. This is the largest single gain in the trial, and it is not E52-T03's rule. It reads the order of the log to find what “before” means. It never ranks two plain statements.
 
@@ -80,7 +80,7 @@ By year of the history the same reader found 394 of 467, 212 of 267, 194 of 288 
 - A second person in the history, so a fact can be about the wrong one.
 - A path by which a paste or card can be checked against an original, which the stale answers and 41 silent probes wait on.
 - A trace of the 55 undecided probes.
-- Held-out seeds and longer histories under [E60-T04](../tickets/E60-T04-longitudinal.md).
+- [E60-T04](04-longitudinal.md)'s fresh people and longer histories. These readers were not run on them.
 
 ## Reproduce
 

@@ -382,6 +382,10 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test corroboration
       - name: Scoped visits and centre passes on record walks
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test walk_axis
+      - name: Verify eligibility and unchanged history before each ordinary use
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib
+      - name: Check paired histories, rare ages and withholding
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/assistant-eval -p test_longitudinal.py -v
       - name: Compare class walks and cross-domain affinities
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test affinity
       - name: Separate related subjects from verified answers

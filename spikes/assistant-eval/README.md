@@ -178,7 +178,7 @@ Each selected reader appends a `prototype` line, its `result` lines, measures an
 
 ### Checked facts under a predicate revision
 
-`--prototype stated-facts` adds [E60-T08](../../development/epics/epic-60-retention-and-abstention/findings/08-stated-facts.md)'s three readers, `stated`, `stated-lasting` and `stated-replace`. They are not part of the matrix. Each reads `lasting-facts-predicates/1`, which covers the scripted replies, and a closed list of the script's questions. A listed question gets checked facts or nothing, and any other gets the ordinary answer. Their `prototype` line names the three lists and counts the stating turns, the records that gave a fact, the listed probes, and the silent ones by cause. `stated_report.py DIR` totals four runs against the first run's cohorts.
+`--prototype stated-facts` adds [E60-T10](../../development/epics/epic-60-retention-and-abstention/findings/10-stated-facts.md)'s three readers, `stated`, `stated-lasting` and `stated-replace`. They are not part of the matrix. Each reads `lasting-facts-predicates/1`, which covers the scripted replies, and a closed list of the script's questions. A listed question gets checked facts or nothing, and any other gets the ordinary answer. Their `prototype` line names the three lists and counts the stating turns, the records that gave a fact, the listed probes, and the silent ones by cause. `stated_report.py DIR` totals four runs against the first run's cohorts.
 
 ### The two word keys
 

@@ -36,7 +36,7 @@ artifacts = [
 
 ## Notes
 
-Under `lasting-facts-predicates/0` the eval's scripts give 22 facts, none from a witnessed turn, so an assembly read from ranges has almost nothing to read. [E60-T08](../../epic-60-retention-and-abstention/findings/08-stated-facts.md) adds `lasting-facts-predicates/1`, under which 843 witnessed turns give a fact. Report task 4's reads and times over that revision as well. Tasks and criteria are unchanged.
+Under `lasting-facts-predicates/0` the eval's scripts give 22 facts, none from a witnessed turn, so an assembly read from ranges has almost nothing to read. [E60-T10](../../epic-60-retention-and-abstention/findings/10-stated-facts.md) adds `lasting-facts-predicates/1`, under which 843 witnessed turns give a fact. Report task 4's reads and times over that revision as well. Tasks and criteria are unchanged.
 
 ## Acceptance criteria
 

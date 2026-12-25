@@ -938,10 +938,14 @@ Design v3 accepted with every recommended default:
 
 ### Read what a witnessed reply confirms
 
-On 2026-12-25 the owner asked for a ticket that widens what the reader takes as a stated fact, and for one experiment that uses the latest work. [E60-T08](../development/epics/epic-60-retention-and-abstention/tickets/E60-T08-stated-facts.md) writes `lasting-facts-predicates/1` in the assistant-eval spike and measures three readers on the scripted histories. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall, and it leaves `lasting-facts-predicates/0` and the facts made under it alone.
+On 2026-12-25 the owner asked for a ticket that widens what the reader takes as a stated fact, and for one experiment that uses the latest work. [E60-T10](../development/epics/epic-60-retention-and-abstention/tickets/E60-T10-stated-facts.md) writes `lasting-facts-predicates/1` in the assistant-eval spike and measures three readers on the scripted histories. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall, and it leaves `lasting-facts-predicates/0` and the facts made under it alone.
 
-Three questions from the trial are the owner's and are not answered here: whether an assistant's witnessed confirmation can support a fact about the person, whether a statement that says it replaces what came before decides between two values, and which predicates last. The [finding](../development/epics/epic-60-retention-and-abstention/findings/08-stated-facts.md) sets them out.
+Three questions from the trial are the owner's and are not answered here: whether an assistant's witnessed confirmation can support a fact about the person, whether a statement that says it replaces what came before decides between two values, and which predicates last. The [finding](../development/epics/epic-60-retention-and-abstention/findings/10-stated-facts.md) sets them out.
 
 ### Class affinities in the synthetic reader
 
 On 2026-12-25 the owner authorised [E60-T06](../development/epics/epic-60-retention-and-abstention/tickets/E60-T06-class-affinity.md). Try both subject frames as roles of classes and compare prescribed links with links derived from prior synthetic history. Build independent examples. Keep external taxonomies out of the repository and the build. A link may suggest where to look. Only checked evidence can support an answer. This grants no change to stored data, product rules or live recall.
+
+### Question wording, selective traversal and long histories
+
+On 2026-12-25 the owner requested a synthetic comparison of identification from the question alone, filtering before the context budget and longitudinal replay including all 200 original rare misses. Keep the [Epic 60](../development/epics/epic-60-retention-and-abstention/README.md) experiments isolated. Preserve the original controls, count losses as well as gains and require an eligible witness before answering. No change to the product, its rules or stored data.
