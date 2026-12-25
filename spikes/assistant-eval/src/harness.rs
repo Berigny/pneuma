@@ -62,6 +62,7 @@ use crate::{sha256_hex, Params, Person, Value, PERIOD};
 
 mod order;
 mod projection;
+mod stated;
 mod trials;
 pub use trials::Prototype;
 

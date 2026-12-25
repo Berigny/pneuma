@@ -116,19 +116,30 @@
   (and ready-sources-decision agent-reviewer-available)
   assign-to-sources-decision-reviewer)
 
+(given task-stated-facts)
+(meta task-stated-facts
+  (description "E59-T09 Read what a witnessed reply confirms, under a predicate revision")
+  (acceptance "A predicate revision reads what a witnessed reply confirms, and a closed list holds the questions the script asks. A listed question gets checked facts or nothing, and an unlisted one gets the ordinary answer unchanged. No fact rests on a tainted, withdrawn or erased record. Report recall against the vault and the plain window, rare recall by age, false answers, stale and closed disclosures, silence by cause and cost, with the shipped decay, with the lasting list, and with a replacing statement taken at its word."))
+(normally r-ready-stated-facts
+  (and task-stated-facts completed-question-to-place completed-sources-decision fact-sources-approved)
+  ready-stated-facts)
+(normally r-assign-stated-facts-engineer
+  (and ready-stated-facts agent-engineer-available)
+  assign-to-stated-facts-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E59-T99 Finalise and hand off")
   (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
 (normally r-ready-finalise
-  (and task-finalise completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision fact-axes-approved prototype-rerun-approved fact-sources-approved)
+  (and task-finalise completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts fact-axes-approved prototype-rerun-approved fact-sources-approved)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-finalise contract-rules-hold review-evidence-recorded claim-59-01-cleared)
+  (and completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts completed-finalise contract-rules-hold review-evidence-recorded claim-59-01-cleared)
   epic-59-closure-ready)
 (normally r-claim-59-01-reviewed (and claim-59-01-reviewed) claim-59-01-cleared)
 (normally d-axes-change-an-answer (and axes-change-an-answer) (not claim-59-01-cleared))

@@ -19,6 +19,10 @@ Two of the six causes are not this epic's to build. Recall's fuller order is fou
 
 [Roadmap disposition](../../../roadmap.md#0d-work-from-the-fourth-audit) · [Design](../../../../docs/design.md) · [Decisions](../../../../docs/decisions.md)
 
+## Facts to read
+
+[E59-T09](09-stated-facts.md) gave the reader a predicate revision and a question list written from the script itself. With that help checked facts found 817 of 1,046 against the window's 618, kept 82 of 200 rare facts past three months and gave nothing false on a listed question. The 40 false answers that remain are all on questions outside the list. The coverage was given, so the result is a ceiling. It read the facts by a scan, with no index, which is the figure E59-T07 has to match. It leaves three questions for the owner: whether a reply's confirmation can support a fact, whether a replacing statement decides between two values, and which predicates last.
+
 ## What would overturn the handoff
 
 With a switch off an eval figure changes, a range returns a fact the plain filter does not or misses one it returns, a question's place is the only filter, similarity or a place admits a fact, a tainted, withdrawn or erased record supports a fact, a word, subject or predicate is given a prime or a lattice place, one number stands for a set of facts, or a projected figure is reported as measured. Use the trigger in the [register](../claim-register.yaml). Preserve the finding and record subsequent retests separately.

@@ -176,6 +176,10 @@ Use `--prototype matrix` with the harness to add the [six-prototype comparison](
 
 Each selected reader appends a `prototype` line, its `result` lines, measures and sizes after the original stream, including any trace. The line counts scanned turns, distinct derived statements including paste matches, facts actually served, supplied transcript copies, attachments, standalone prompts and attempts to bridge an empty answer. The script supplies independent copies only for hook prompts in graded and combined runs. No reader writes a use event beyond the ordinary vault's. The [aggregate report](rerun.py) uses the original trace to assign each miss once. Never use a standalone prompt or an unmatched paste as evidence for a new fact.
 
+### Checked facts under a predicate revision
+
+`--prototype stated-facts` adds [E59-T09](../../development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md)'s three readers, `stated`, `stated-lasting` and `stated-replace`. They are not part of the matrix. Each reads `lasting-facts-predicates/1`, which covers the scripted replies, and a closed list of the script's questions. A listed question gets checked facts or nothing, and any other gets the ordinary answer. Their `prototype` line names the three lists and counts the stating turns, the records that gave a fact, the listed probes, and the silent ones by cause. `stated_report.py DIR` totals four runs against the first run's cohorts.
+
 ### The two word keys
 
 Use `--word-order --trace` to append a read-only comparison at each original log cut. It rebuilds the full exact candidate set before the 20-hit limit, checks that the original tier and id ordering reproduces the vault's verified hits, then tries more matched terms and a lower document frequency before the id. An `order` line gives counts only. No common term is filtered and no abstention rule is changed. See the [four runs](../../development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md).
