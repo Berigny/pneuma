@@ -1028,3 +1028,7 @@ On 2026-12-25 the owner requested a synthetic comparison of identification from 
 ### Five parallel experiments
 
 On 2026-12-26 the owner authorised the ranged working set, question scope and clarification, independently witnessed rare facts, safe fallback and isolated inference adapter including its CI coverage and synthetic browser provider. [Epic 63](../development/epics/epic-63-long-lived-retrieval/README.md) holds the three retrieval trials. E59 and E61 retain their own checkpoints. Compare withholding on later disagreement and withdrawal of either side of a pair in the trials. Product policies, stored bytes and real providers remain outside this decision.
+
+### Checked retrieval across long histories
+
+On 2026-12-27 the owner asked to try safer retention of rare facts, resolution of ambiguous subjects and separation of supported corrections from disagreement. [Epic 64](../development/epics/epic-64-checked-retrieval/README.md) also tests when four axes could earn their extra space and work. These are synthetic comparisons. The E59 decision to keep the plain reference stands unless the new comparison supports reconsideration. Product admission, rule changes and stored formats remain outside the trials.
