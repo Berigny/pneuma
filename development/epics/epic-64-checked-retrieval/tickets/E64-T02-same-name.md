@@ -43,4 +43,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test same
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+See [scope and lineage](../findings/02-same-name.md). Explicit scope and one neutral exchange each recovered 8/9 eligible answers. Checked source chains prevented transfer between namesakes after erasure. The script uses one opening roster entry per source session.

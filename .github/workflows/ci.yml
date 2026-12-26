@@ -414,7 +414,7 @@ jobs:
       - name: The paraphrase bridge's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
       - name: Compare four fact axes with a plain filter
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes --test regions --test layouts
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes --test regions --test layouts --test selective_layouts
       - name: Questions widen retrieval on the four axes
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test place_question
       - name: Question ranges on the scripted histories
@@ -438,7 +438,7 @@ jobs:
       - name: Paired sources for checked facts
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test paired
       - name: Identify subjects, check independent sources and withhold unsupported answers
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence --test same_name --test rare_retention --test correction_scope
       - name: Compare fact axes on the synthetic histories
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes --test dated_layouts
       - name: Compare layout offsets and both brief readers on a frozen synthetic cut

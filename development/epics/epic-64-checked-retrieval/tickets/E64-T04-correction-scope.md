@@ -43,4 +43,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test corr
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+See [replacement versus dispute](../findings/04-correction-scope.md). With a shared invalid-chain veto, targeting recovered 11 more of the 36 eligible probes and left 25 unresolved. A live recapture after full erasure still caused a stale answer in both arms.

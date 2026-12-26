@@ -13,11 +13,17 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-64-03"
 says = "Compare ordinary recall, retained pairs, independent agreement and bounded single-source use on the same old targets. Report gains and losses by distinct fact and probe at 23, 92 and 456 periods, including unsafe answers and the reason for withholding."
 artifacts = [
+  { path = "development/epics/epic-64-checked-retrieval/findings/03-rare-audit.md" },
+  { path = "spikes/assistant-eval/rare_audit.py" },
+  { path = "spikes/assistant-eval/tests/rare_support/mod.rs" },
+  { path = "spikes/assistant-eval/tests/rare_sources.rs" },
   { path = "spikes/assistant-eval/tests/rare_retention.rs" },
   { path = ".github/workflows/ci.yml" },
   { path = "development/epics/epic-64-checked-retrieval/findings/03-rare-retention.md" }
 ]
 checks = [
+  { command = "python3 -I spikes/assistant-eval/rare_audit.py target/phase62", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare_sources", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare_retention", by = "local" }
 ]
 ```
@@ -43,4 +49,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+See [attributed reports](../findings/03-rare-retention.md) and [the original probes](../findings/03-rare-audit.md). The holdout gave 5/8, 4/8 and 4/8 distinct answers. Assisted restatements are separate. Loss of later evidence can revive a stale report. A blanket gap check also loses unrelated answers.
