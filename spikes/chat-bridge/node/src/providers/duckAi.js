@@ -4,28 +4,68 @@
 import { chromium } from 'playwright';
 import { Provider } from '../provider.js';
 
-async function extractDuckReply(page) {
-  return page.evaluate(() => {
-    const all = Array.from(document.querySelectorAll('p, div, span'));
-    for (let i = all.length - 1; i >= 0; i--) {
-      const el = all[i];
-      const t = (el.textContent || '').trim();
-      if (t === 'Duck.ai said') {
-        const parent = el.parentElement;
-        if (parent) {
-          let next = parent.nextElementSibling;
-          while (next && next.innerText.trim().length < 2) {
-            next = next.nextElementSibling;
+const UI_NOISE = [
+  'Duck.ai',
+  'New Chat',
+  'New Voice Chat',
+  'New Image',
+  'Settings & More',
+  'Privacy protected',
+  'We don\'t track you',
+  'Privacy Policy',
+  'Terms of Service',
+  'Learn more',
+  'All chats are private',
+  '2nd Opinion',
+  'Jump to latest response',
+  'Tools',
+  'Fast',
+];
+
+function isUiNoise(text) {
+  const t = text.trim();
+  if (!t || t.length < 15) return true;
+  if (UI_NOISE.some((n) => t === n || t.startsWith(n))) return true;
+  return false;
+}
+
+async function extractDuckReply(page, promptText) {
+  return page.evaluate(
+    ({ promptText, isUiNoiseSrc }) => {
+      const isNoise = new Function('text', `return (${isUiNoiseSrc})(text);`);
+      const promptPrefix = promptText.slice(0, 40);
+
+      // Strategy 1: find "Duck.ai said" heading and return the next non-model paragraph.
+      const all = Array.from(document.querySelectorAll('*'));
+      for (let i = all.length - 1; i >= 0; i--) {
+        const el = all[i];
+        if ((el.textContent || '').trim() === 'Duck.ai said') {
+          // Search following elements in document order for the reply paragraph.
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+          let past = false;
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (node === el.firstChild || (el.contains && el.contains(node))) {
+              past = true;
+            }
+            if (!past) continue;
+            const txt = node.textContent.trim();
+            if (txt.length < 5) continue;
+            if (isNoise(txt)) continue;
+            if (txt.startsWith(promptPrefix)) continue;
+            return txt;
           }
-          if (next) return next.innerText.trim();
         }
       }
-    }
-    const paras = Array.from(document.querySelectorAll('p'))
-      .map((p) => p.innerText.trim())
-      .filter((t) => t.length > 15 && !t.startsWith('Privacy') && !t.includes('Terms'));
-    return paras[paras.length - 1] || '';
-  });
+
+      // Strategy 2: collect candidate text blocks and return the last good one.
+      const candidates = Array.from(document.querySelectorAll('p, div'))
+        .map((el) => el.innerText ? el.innerText.trim() : '')
+        .filter((t) => !isNoise(t) && !t.startsWith(promptPrefix) && !t.includes('\n\n'));
+      return candidates[candidates.length - 1] || '';
+    },
+    { promptText, isUiNoiseSrc: isUiNoise.toString() }
+  );
 }
 
 export class DuckAiProvider extends Provider {
@@ -34,27 +74,48 @@ export class DuckAiProvider extends Provider {
     this.pageUrl = options.pageUrl || 'https://duck.ai/chat?ia=chat';
     this.headless = options.headless !== undefined ? options.headless : true;
     this.browserBin = options.browserBin || null;
-    this.timeoutMs = options.timeoutMs || 45000;
+    this.cdpUrl = options.cdpUrl || null;
+    this.userDataDir = options.userDataDir || null;
+    this.timeoutMs = options.timeoutMs || 60000;
     this.selectors = options.selectors || {};
+    this._context = null;
+  }
+
+  async _getContext() {
+    if (this._context) return this._context;
+    if (this.userDataDir) {
+      this._context = await chromium.launchPersistentContext(this.userDataDir, {
+        headless: false,
+        executablePath: this.browserBin || undefined,
+        args: [
+          '--disable-background-networking',
+          '--disable-component-update',
+          '--disable-domain-reliability',
+          '--disable-sync',
+          '--no-first-run',
+        ],
+      });
+      return this._context;
+    }
+    if (this.cdpUrl) {
+      const browser = await chromium.connectOverCDP(this.cdpUrl);
+      this._context = browser.contexts()[0];
+      return this._context;
+    }
+    const browser = await chromium.launch({
+      headless: this.headless,
+      executablePath: this.browserBin || undefined,
+      args: ['--disable-background-networking', '--no-first-run'],
+    });
+    this._context = await browser.newContext();
+    return this._context;
   }
 
   async complete(_sessionId, input) {
     const promptText = this.promptText(input);
-    const browser = await chromium.launch({
-      headless: this.headless,
-      executablePath: this.browserBin || undefined,
-      args: [
-        '--disable-background-networking',
-        '--disable-component-update',
-        '--disable-domain-reliability',
-        '--disable-sync',
-        '--no-first-run',
-      ],
-    });
-
+    const context = await this._getContext();
+    const page = await context.newPage();
     try {
-      const context = await browser.newContext();
-      const page = await context.newPage();
       await page.goto(this.pageUrl, { waitUntil: 'domcontentloaded' });
 
       const continueBtn = page.locator('button:has-text("Continue")').first();
@@ -76,17 +137,15 @@ export class DuckAiProvider extends Provider {
         await page.keyboard.press('Enter');
       }
 
-      await page.waitForTimeout(4000);
+      // Poll until the reply text stops changing or timeout.
+      const deadline = Date.now() + this.timeoutMs;
       let text = '';
-      for (let i = 0; i < 8; i++) {
-        text = await extractDuckReply(page);
-        if (text && text.length > 2) {
-          await page.waitForTimeout(1500);
-          const later = await extractDuckReply(page);
-          if (later === text) break;
-          text = later;
-        }
-        await page.waitForTimeout(1000);
+      let lastText = '';
+      while (Date.now() < deadline) {
+        await page.waitForTimeout(1500);
+        text = await extractDuckReply(page, promptText);
+        if (text && text === lastText) break;
+        lastText = text;
       }
 
       if (!text || text.trim().length === 0) {
@@ -100,7 +159,8 @@ export class DuckAiProvider extends Provider {
         providerId: this.id,
       };
     } finally {
-      await browser.close();
+      // Leave page open only if needed; close page to keep context clean.
+      await page.close().catch(() => {});
     }
   }
 }

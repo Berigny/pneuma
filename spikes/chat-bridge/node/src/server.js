@@ -13,11 +13,11 @@ import { CaptureClient } from './captureClient.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
 
-export function defaultProviders() {
+export function defaultProviders(cdpUrl = process.env.PNEUMA_CDP_URL || null, userDataDir = process.env.PNEUMA_USER_DATA_DIR || null) {
   return [
     new MockProvider({ id: 'mock', label: 'Mock (offline)' }),
-    new DuckAiProvider({ headless: true }),
-    new GoogleSearchAiProvider({ headless: true }),
+    new DuckAiProvider({ headless: true, cdpUrl, userDataDir }),
+    new GoogleSearchAiProvider({ headless: true, cdpUrl, userDataDir }),
   ];
 }
 
@@ -168,9 +168,9 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
   });
 }
 
-export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir } = {}) {
+export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR } = {}) {
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
-  const server = createServer({ providers: defaultProviders(), captureClient, publicDir });
+  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir), captureClient, publicDir });
   return new Promise((resolve) => {
     server.listen(port, '127.0.0.1', () => {
       const addr = server.address();
@@ -182,7 +182,9 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 0);
   const url = process.env.PNEUMA_BRIDGE_URL || '';
-  startServer({ port, captureBridgeUrl: url || null })
+  const cdpUrl = process.env.PNEUMA_CDP_URL || null;
+  const userDataDir = process.env.PNEUMA_USER_DATA_DIR || null;
+  startServer({ port, captureBridgeUrl: url || null, cdpUrl, userDataDir })
     .then(({ url }) => {
       console.error(`chat server listening at ${url}`);
     })
