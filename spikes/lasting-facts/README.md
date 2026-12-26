@@ -422,6 +422,19 @@ The same log, lists, shares, scope, period and budget give the same bytes. So do
 
 The effect on the Epic 47 measures is not measured here. That is E52-T07's work.
 
+### Working set from ranges
+
+[E59-T06](../../development/epics/epic-59-order-and-fact-axes/tickets/E59-T06-ranges-working-set.md) adds `brief::ProjectRanges` and `brief::assemble_ranges`. Build the ranges at the caller's fold and scope with the vault's term key. Give it one `RangeFact` per original project-list occurrence, with `project: true`. Additional rows can be selected by a question range once the caller has resolved them under its ordinary policy. A row already in the project list also appears in a question range through the same offset.
+
+The reader takes one descendant range for each of the 26 top-level blocks. An ordinary fact without a placed source remains in the list. The question ranges then widen the result. `QuestionRange::Axes` takes an E59-T05 query over `lasting-facts-predicates/0`, with an option to include undated claims on a dated leg. `QuestionRange::Predicate` selects one exact name in the active predicate revision, as E59-T09's closed question list supplies. A question with no placement supplies an empty slice. Resolve each question day before applying its ranges. A start-day bound alone cannot establish that an old value still holds.
+
+`RangedGiven` keeps conflicts, lasting facts and ordinary hits. Both entry points then run the same E52-T05 assembly. It checks evidence and scope again, leaves undecided conflicts intact, and uses the same order, shares, token estimate and output bytes for the same candidates. Rebuild the postings after the fold changes. `RangeReads` counts interval lookups, boundary comparisons, posting entries and distinct candidate rows. The [local comparison](../../development/epics/epic-59-order-and-fact-axes/findings/06-ranges-working-set.md) also counts the checks and text reads in the assembler. A separate revision-zero fixture measures question-only placements from intersecting place, subject and predicate bounds.
+
+```sh
+cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief --test brief_ranges
+cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test brief_ranges_measure -- --ignored --nocapture
+```
+
 ## The paraphrase bridge
 
 [E52-T06](../../development/epics/epic-52-lasting-facts/tickets/E52-T06-paraphrase-bridge.md). Exact recall finds a record by its words, so a question asked in other words finds nothing. In [E47-T03's first run](../../development/epics/epic-47-assistant-eval/findings/01-first-run.md) that was 27 of 695 misses. The bridge lets similarity propose derived facts for such a question. It returns a fact only after the checks below confirm it.

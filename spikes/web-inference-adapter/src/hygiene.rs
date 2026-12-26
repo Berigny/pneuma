@@ -1,10 +1,5 @@
-//! Output hygiene: strip UI chrome and known error/rate-limit notices.
-//!
-//! This is the deterministic, rule-based cleanup step. It removes trailing
-//! whitespace, common canned error prefixes, and unsolicited follow-up text.
-//! It does not use a model to judge quality.
+//! Clean known provider notices and trailing UI chrome.
 
-/// Canned error/rate-limit prefixes the spike refuses to return as text.
 const REFUSED_PREFIXES: &[&str] = &[
     "Rate limit exceeded",
     "Too many requests",
@@ -15,7 +10,6 @@ const REFUSED_PREFIXES: &[&str] = &[
     "Unable to load",
 ];
 
-/// Unsolicited follow-up markers that suggest trailing UI chrome.
 const FOLLOW_UP_MARKERS: &[&str] = &[
     "Related searches:",
     "People also ask:",
@@ -24,63 +18,51 @@ const FOLLOW_UP_MARKERS: &[&str] = &[
     "Upgrade to",
 ];
 
-/// Clean captured text before deterministic checks.
-pub fn clean(text: &str) -> String {
-    let mut out = text.trim().to_string();
+fn starts_with_notice(text: &str, notices: &[&str]) -> bool {
+    notices.iter().any(|notice| {
+        text.as_bytes()
+            .get(..notice.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(notice.as_bytes()))
+    })
+}
 
-    // Refuse canned error messages by returning an empty string. The retry
-    // loop will treat this as a check failure and try again.
-    for prefix in REFUSED_PREFIXES {
-        if out.starts_with(prefix) {
-            return String::new();
-        }
+/// Trim edges and cut at the first UI marker at the start of a line.
+/// Body whitespace and inline text stay byte-for-byte as captured.
+pub fn clean(text: &str) -> &str {
+    let text = text.trim();
+    if starts_with_notice(text, REFUSED_PREFIXES) {
+        return "";
     }
-
-    // Trim at unsolicited follow-up markers.
-    for marker in FOLLOW_UP_MARKERS {
-        if let Some(pos) = out.find(marker) {
-            out.truncate(pos);
-            out = out.trim().to_string();
+    let mut offset = 0;
+    for line in text.split_inclusive('\n') {
+        if starts_with_notice(line.trim_start(), FOLLOW_UP_MARKERS) {
+            return text[..offset].trim_end();
         }
+        offset += line.len();
     }
-
-    // Normalise line endings and collapse runs of spaces.
-    out = out.replace("\r\n", "\n").replace('\r', "\n");
-    let mut collapsed = String::with_capacity(out.len());
-    let mut prev_space = false;
-    for ch in out.chars() {
-        if ch.is_whitespace() {
-            if !prev_space {
-                collapsed.push(' ');
-            }
-            prev_space = true;
-        } else {
-            collapsed.push(ch);
-            prev_space = false;
-        }
-    }
-    collapsed.trim().to_string()
+    text
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::clean;
 
     #[test]
     fn canned_error_returns_empty() {
-        assert!(clean("Rate limit exceeded. Please try again.").is_empty());
+        assert!(clean("  rate limit exceeded. Try again.").is_empty());
     }
 
     #[test]
-    fn follow_up_is_trimmed() {
+    fn trailing_chrome_is_cut_at_the_first_marker() {
         assert_eq!(
-            clean("The answer is 42.\n\nRelated searches: more info"),
+            clean("The answer is 42.\r\n  People also ask:\nRelated searches: more info"),
             "The answer is 42."
         );
     }
 
     #[test]
-    fn whitespace_is_collapsed() {
-        assert_eq!(clean("hello\n\n\tworld  !!"), "hello world !!");
+    fn body_whitespace_and_inline_markers_are_preserved() {
+        let body = "{\r\n  \"value\": \"a  b\\tRelated searches:\"\r\n}";
+        assert_eq!(clean(&format!(" {body}\n")), body);
     }
 }

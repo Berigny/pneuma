@@ -1,22 +1,24 @@
-//! Request and response types for the chat-completions protocol shape.
-//!
-//! This spike does not attesting to the correctness of any returned text.
-//! It returns a response whose shape matches the protocol, plus a
-//! `pneuma_meta` field that records provenance and deterministic-check
-//! results for the caller to log as reported facts.
+//! Chat-completions request and response types with adapter provenance.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// A single chat message.
+/// Roles supported for text messages in the spike.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    System,
+    User,
+    Assistant,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct Message {
-    pub role: String,
+    pub role: Role,
     pub content: String,
 }
 
-/// Incoming request. Only the fields the spike needs are required; unknown
-/// fields are refused by `deny_unknown_fields`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChatRequest {
@@ -24,67 +26,67 @@ pub struct ChatRequest {
     pub messages: Vec<Message>,
     #[serde(default)]
     pub stream: bool,
-    #[serde(default)]
     pub temperature: Option<f64>,
-    #[serde(default)]
     pub max_tokens: Option<u64>,
 }
 
-/// One choice in the response.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Choice {
     pub index: u32,
     pub message: Message,
-    pub finish_reason: String,
+    pub finish_reason: &'static str,
 }
 
-/// Result of one deterministic check.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct CheckResult {
     pub pass: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub why_not: Option<Vec<String>>,
+    pub why_not: Option<Vec<&'static str>>,
 }
 
-/// A map of check names to results, used in `pneuma_meta`.
-pub type CheckResults = std::collections::BTreeMap<String, CheckResult>;
+pub type CheckResults = BTreeMap<&'static str, CheckResult>;
 
-/// Provenance and governance metadata returned with every response.
+/// Provenance and checks reported by the adapter.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct PneumaMeta {
     pub provider: String,
     pub provider_kind: String,
     pub thread_mode: String,
-    pub model_requested: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_requested: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model_reported: Option<String>,
     pub attempt: u32,
-    pub strategy: String,
-    pub deterministic_checks: BTreeMap<String, CheckResult>,
+    pub strategy: &'static str,
+    pub deterministic_checks: CheckResults,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_response_hash: Option<String>,
-    pub cleaned_response_hash: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cleaned_response_hash: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub capture_method: Option<String>,
     pub latency_ms: u64,
-    pub queue_wait_ms: u64,
 }
 
-/// Outgoing response. The `pneuma_meta` field is a non-standard extension.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct ChatResponse {
     pub id: String,
-    pub object: String,
+    pub object: &'static str,
     pub created: u64,
     pub model: String,
     pub choices: Vec<Choice>,
     pub pneuma_meta: PneumaMeta,
 }
 
-/// A refusal response, returned as a tool-style error inside the normal
-/// response shape with `finish_reason: "refused"`.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct RefusalBody {
-    pub why: String,
-    pub why_not: Vec<String>,
+    pub why: &'static str,
+    pub why_not: Vec<&'static str>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct RefusalResponse {
+    pub choices: Vec<Choice>,
+    pub error: RefusalBody,
+    pub pneuma_meta: PneumaMeta,
 }

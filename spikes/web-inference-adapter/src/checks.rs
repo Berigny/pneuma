@@ -1,149 +1,192 @@
-//! Free deterministic checks run on captured text before it is returned.
-//!
-//! These checks are cheap and exact. They can refuse a response, but they
-//! never promote a response to checked evidence. The caller must still run
-//! its own governance before writing anything to durable state.
+//! Deterministic checks on cleaned text. Their results describe the adapter's
+//! checks of that text. The caller owns any subsequent evidence decision.
 
-use std::collections::BTreeMap;
+use crate::api::{CheckResult, CheckResults};
+use serde::de::{self, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 
-/// Name of a check and its result.
-pub type CheckResults = BTreeMap<String, CheckResult>;
-
-/// Result of one check.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CheckResult {
-    pub pass: bool,
-    pub why_not: Vec<String>,
+/// A structural subset of JSON Schema. Serde rejects unsupported types and
+/// keywords, including external references, when loading the configuration.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+pub enum JsonSchema {
+    Object {
+        #[serde(default)]
+        properties: BTreeMap<String, JsonSchema>,
+        #[serde(default)]
+        required: BTreeSet<String>,
+        #[serde(default = "allow_additional", rename = "additionalProperties")]
+        additional_properties: bool,
+    },
+    Array {
+        items: Box<JsonSchema>,
+    },
+    String {},
+    Number {},
+    Boolean {},
+    Null {},
 }
 
-impl CheckResult {
-    fn pass() -> Self {
-        Self {
-            pass: true,
-            why_not: Vec::new(),
-        }
-    }
+fn allow_additional() -> bool {
+    true
+}
 
-    fn fail(reason: impl Into<String>) -> Self {
-        Self {
-            pass: false,
-            why_not: vec![reason.into()],
+impl JsonSchema {
+    fn matches(&self, value: &Value) -> bool {
+        match self {
+            Self::Object {
+                properties,
+                required,
+                additional_properties,
+            } => value.as_object().is_some_and(|object| {
+                required.iter().all(|key| object.contains_key(key))
+                    && object.iter().all(|(key, value)| match properties.get(key) {
+                        Some(schema) => schema.matches(value),
+                        None => *additional_properties,
+                    })
+            }),
+            Self::Array { items } => value
+                .as_array()
+                .is_some_and(|values| values.iter().all(|value| items.matches(value))),
+            Self::String {} => value.is_string(),
+            Self::Number {} => value.is_number(),
+            Self::Boolean {} => value.is_boolean(),
+            Self::Null {} => value.is_null(),
         }
     }
 }
 
-/// Configuration for the deterministic checks.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// Reject repeated decoded member names at every depth before trusting the
+/// parsed value. JSON syntax is checked separately.
+struct UniqueMembers;
+
+impl<'de> Deserialize<'de> for UniqueMembers {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(UniqueMembers)
+    }
+}
+
+impl<'de> Visitor<'de> for UniqueMembers {
+    type Value = Self;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("JSON with unique object members")
+    }
+
+    fn visit_bool<E: de::Error>(self, _: bool) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_str<E: de::Error>(self, _: &str) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self, A::Error> {
+        while sequence.next_element::<UniqueMembers>()?.is_some() {}
+        Ok(self)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<Self, A::Error> {
+        let mut names = BTreeSet::new();
+        while let Some(name) = object.next_key::<String>()? {
+            if !names.insert(name) {
+                return Err(de::Error::custom("duplicate JSON member"));
+            }
+            object.next_value::<UniqueMembers>()?;
+        }
+        Ok(self)
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
 pub struct CheckConfig {
     pub required_terms: Vec<String>,
     pub banned_terms: Vec<String>,
     pub word_cap: Option<u64>,
     pub abstention_phrases: Vec<String>,
     pub require_valid_json: bool,
+    pub schema: Option<JsonSchema>,
 }
 
-/// Run every configured check on `text`. Returns the map and whether all
-/// passed.
-pub fn check(text: &str, cfg: &CheckConfig) -> (CheckResults, bool) {
-    let mut results = BTreeMap::new();
+fn record(results: &mut CheckResults, name: &'static str, pass: bool, reason: &'static str) {
+    results.insert(
+        name,
+        CheckResult {
+            pass,
+            why_not: (!pass).then(|| vec![reason]),
+        },
+    );
+}
+
+/// Check cleaned text. The result contains only checks that actually ran.
+pub fn check(text: &str, cfg: &CheckConfig) -> CheckResults {
+    let mut results = CheckResults::new();
+    record(&mut results, "nonempty", !text.is_empty(), "empty-response");
     let lower = text.to_lowercase();
+    let has = |term: &String| lower.contains(&term.to_lowercase());
 
-    results.insert(
-        "required_terms".into(),
-        if cfg.required_terms.is_empty() {
-            CheckResult::pass()
-        } else {
-            let mut missing = Vec::new();
-            for term in &cfg.required_terms {
-                if !lower.contains(&term.to_lowercase()) {
-                    missing.push(term.clone());
-                }
-            }
-            if missing.is_empty() {
-                CheckResult::pass()
+    if !cfg.required_terms.is_empty() {
+        record(
+            &mut results,
+            "required_terms",
+            cfg.required_terms.iter().all(has),
+            "missing-required-term",
+        );
+    }
+    if !cfg.banned_terms.is_empty() {
+        record(
+            &mut results,
+            "banned_terms",
+            !cfg.banned_terms.iter().any(has),
+            "banned-term",
+        );
+    }
+    if let Some(cap) = cfg.word_cap {
+        record(
+            &mut results,
+            "word_cap",
+            text.split_whitespace().count() as u64 <= cap,
+            "word-cap-exceeded",
+        );
+    }
+    if !cfg.abstention_phrases.is_empty() {
+        record(
+            &mut results,
+            "abstention_wording",
+            !cfg.abstention_phrases.iter().any(has),
+            "abstention-wording",
+        );
+    }
+    if cfg.require_valid_json || cfg.schema.is_some() {
+        let json = serde_json::from_str(text);
+        record(&mut results, "json_syntax", json.is_ok(), "invalid-json");
+        if let (Some(schema), Ok(value)) = (&cfg.schema, json) {
+            let (pass, reason) = if serde_json::from_str::<UniqueMembers>(text).is_ok() {
+                (schema.matches(&value), "schema-mismatch")
             } else {
-                CheckResult::fail(format!("missing required terms: {}", missing.join(", ")))
-            }
-        },
-    );
-
-    results.insert("banned_terms".into(), {
-        let mut found = Vec::new();
-        for term in &cfg.banned_terms {
-            if lower.contains(&term.to_lowercase()) {
-                found.push(term.clone());
-            }
-        }
-        if found.is_empty() {
-            CheckResult::pass()
-        } else {
-            CheckResult::fail(format!("banned terms found: {}", found.join(", ")))
-        }
-    });
-
-    results.insert(
-        "word_cap".into(),
-        if let Some(cap) = cfg.word_cap {
-            let words = text.split_whitespace().count() as u64;
-            if words <= cap {
-                CheckResult::pass()
-            } else {
-                CheckResult::fail(format!("word count {words} exceeds cap {cap}"))
-            }
-        } else {
-            CheckResult::pass()
-        },
-    );
-
-    results.insert("abstention_wording".into(), {
-        let mut found = Vec::new();
-        for phrase in &cfg.abstention_phrases {
-            if lower.contains(&phrase.to_lowercase()) {
-                found.push(phrase.clone());
-            }
-        }
-        // The check passes if the wording is *absent*. If present, it is a
-        // signal, not a failure, but we record it so the caller can decide.
-        if found.is_empty() {
-            CheckResult::pass()
-        } else {
-            CheckResult::fail(format!("abstention wording detected: {}", found.join(", ")))
-        }
-    });
-
-    results.insert(
-        "schema_valid".into(),
-        if cfg.require_valid_json {
-            match serde_json::from_str::<serde_json::Value>(text) {
-                Ok(_) => CheckResult::pass(),
-                Err(e) => CheckResult::fail(format!("invalid json: {e}")),
-            }
-        } else {
-            CheckResult::pass()
-        },
-    );
-
-    let all_pass = results.values().all(|r| r.pass);
-    (results, all_pass)
-}
-
-/// Convert internal check results into the API serialisable form.
-pub fn to_api_results(results: &CheckResults) -> crate::api::CheckResults {
-    results
-        .iter()
-        .map(|(k, v)| {
-            let why_not = if v.why_not.is_empty() {
-                None
-            } else {
-                Some(v.why_not.clone())
+                (false, "duplicate-json-member")
             };
-            (
-                k.clone(),
-                crate::api::CheckResult {
-                    pass: v.pass,
-                    why_not,
-                },
-            )
-        })
-        .collect()
+            record(&mut results, "schema_valid", pass, reason);
+        }
+    }
+    results
 }

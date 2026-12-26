@@ -71,18 +71,17 @@ pub fn run(args: &[&str]) -> (ExitStatus, String, String) {
 /// A run of `hook` with its arguments and these bytes on its standard
 /// input, to its end: its exit status, standard output and standard error.
 pub fn hook_with(args: &[&str], input: &[u8]) -> (ExitStatus, String, String) {
-    let mut child = Command::new(binary())
+    // Invalid arguments can end the child before its first read. Give
+    // it all the bytes at startup so the parent cannot race that exit.
+    let mut stdin = tempfile::tempfile().expect("the input file");
+    stdin.write_all(input).expect("the input");
+    std::io::Seek::rewind(&mut stdin).expect("the start of the input");
+    let out = Command::new(binary())
         .arg("hook")
         .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the hook runs");
-    let mut stdin = child.stdin.take().expect("stdin");
-    stdin.write_all(input).expect("the input");
-    drop(stdin);
-    let out = child.wait_with_output().expect("the hook ends");
+        .stdin(Stdio::from(stdin))
+        .output()
+        .expect("the hook ends");
     (
         out.status,
         String::from_utf8_lossy(&out.stdout).into_owned(),

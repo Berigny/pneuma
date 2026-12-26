@@ -108,3 +108,4 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 |---|---|---|
 | [61 · Web-inference adapter (isolated spike)](epic-61-web-llm-adapter/README.md) | None. | The spike builds in its own workspace, its mock-backed tests pass, and its protocol response shape and metadata are documented. |
 | [62 · Online inference chat bridge](epic-62-chat-bridge/README.md) | Owner agreement to scope. | A custom chat UI routes prompts to Playwright-driven online inference providers, returns replies and writes both prompt and reply to a throwaway vault. |
+| [63 · Long-lived retrieval](epic-63-long-lived-retrieval/README.md) | Independent synthetic trials. | Measure identity, single mentions and silence separately with all losses visible. |

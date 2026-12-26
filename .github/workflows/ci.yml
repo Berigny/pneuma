@@ -85,6 +85,42 @@ jobs:
           retention-days: 90
           overwrite: true
 
+  adapter:
+    name: isolated chat adapter checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: Fetch the isolated workspace's locked dependencies
+        run: cargo fetch --locked --manifest-path spikes/web-inference-adapter/Cargo.toml
+      - name: Check formatting and lints in isolation
+        run: |
+          cargo fmt --manifest-path spikes/web-inference-adapter/Cargo.toml -- --check
+          cargo clippy --locked --offline --manifest-path spikes/web-inference-adapter/Cargo.toml --all-targets -- -D warnings
+      - name: Scripted completions, checks and refusals
+        run: python3 -I tools/test_report.py run cargo test --locked --offline --manifest-path spikes/web-inference-adapter/Cargo.toml
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-adapter
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
+
   snapshot-recall:
     name: snapshot recall on the 50,000-record review vault
     if: github.event_name == 'workflow_dispatch' && inputs.snapshot_recall
@@ -374,7 +410,7 @@ jobs:
       - name: The lasting-facts policy's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test lasting
       - name: The working-set prototype's tests
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief --test brief_ranges
       - name: The paraphrase bridge's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
       - name: Compare four fact axes with a plain filter
@@ -401,6 +437,8 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --lib --test stated
       - name: Paired sources for checked facts
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test paired
+      - name: Identify subjects, check independent sources and withhold unsupported answers
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence
       - name: Compare fact axes on the synthetic histories
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
       # E57-T02: a fingerprint of term ids, a spike that is wired into

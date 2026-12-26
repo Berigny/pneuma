@@ -13,11 +13,16 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-59-06"
 says = "The working set of E52-T05 is assembled from a union of ranges: the person's own current facts under each top-level block, and the ranges of the question when it has any, within the same budget and shares and with every fact re-checked as E52-T05 checks it. On every vector it holds the same facts as E52-T05's assembly from a plain list, and the ticket reports what each costs to assemble."
 artifacts = [
+  { path = "spikes/assistant-eval/tests/brief_ranges_measure.rs" },
   { path = "spikes/lasting-facts/src/brief.rs" },
   { path = "spikes/lasting-facts/tests/brief_ranges.rs" },
   { path = "spikes/lasting-facts/README.md" },
   { path = ".github/workflows/ci.yml" },
   { path = "development/epics/epic-59-order-and-fact-axes/findings/06-ranges-working-set.md" }
+]
+checks = [
+  { command = "cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test brief --test brief_ranges", by = "local" },
+  { command = "cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test brief_ranges_measure -- --ignored --nocapture", by = "local" }
 ]
 ```
 
@@ -53,4 +58,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+The [local comparison](../findings/06-ranges-working-set.md) found identical results with additional posting reads. Timings cover checked hook inputs in four histories. Reconsider parity on any different answer, refusal reason or budget. The three-layout comparison belongs to E59-T07.
