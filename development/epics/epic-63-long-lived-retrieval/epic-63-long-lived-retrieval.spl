@@ -90,3 +90,19 @@
 (claims agent:engineer
   :at "2026-12-26T08:50:27Z"
   (given completed-safe-fallback))
+
+(claims agent:reviewer
+  :at "2026-12-26T10:13:58Z"
+  (given claim-63-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-26T10:13:58Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-26T10:13:58Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-26T10:13:58Z"
+  (given completed-finalise))
