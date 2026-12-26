@@ -15,3 +15,7 @@ A fold merges two different answers, drops a turn's only capture, or the post-tu
 ## Review instructions
 
 Check the original and completed-reply measures and the correction case in [E49-T04](../tickets/E49-T04-host-rerun.md). Record host coverage and apply the 95% target to the measure selected in E49-T01. Use scripted data in throwaway projects and publish only synthetic fixtures or permitted counts. Add each planned findings file with its implementing ticket.
+
+## Retests
+
+**Retest of 2026-12-26 (E49-T02).** The sixty scripted turns were run again in headless Claude Code 2.1.357 and the hash-only logs kept as a [recorded run](../../../../spikes/clients/card/README.md#the-recorded-run-of-2026-12-26). Every turn was one write before any fold: 60 of 60, lower bound 95.1%, no repeat. The finding above stands for the client it measured. This run adds that the newer client repeated nothing, so the fold changed nothing, and that all 60 turns had text after the call, which the pre-call rate does not compare.

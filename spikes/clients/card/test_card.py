@@ -615,5 +615,75 @@ class TestTurnBinding(Temp):
         self.assertEqual(2, len(compare.folded_turn(dict(base, calls=[call, unknown]))["calls"]))
 
 
+# One run of the eval's sixty scripted turns in headless Claude Code, kept as
+# the probe and the driver wrote it: names, counts and hashes, no text
+# (E49-T02). SHA256SUMS lists each file; pinning it pins them all.
+RECORDED = HERE / "recorded" / "20261226"
+PLAIN = re.compile(r"^[A-Za-z0-9_./:-]{0,80}$")
+
+
+class TestRecordedRun(unittest.TestCase):
+    def listed(self):
+        out = {}
+        for line in (RECORDED / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+            digest, name = line.split("  ", 1)
+            out[name] = digest
+        return out
+
+    def test_the_recorded_files_are_the_listed_ones(self):
+        listed = self.listed()
+        found = sorted(p.relative_to(RECORDED).as_posix() for p in RECORDED.rglob("*.jsonl"))
+        self.assertEqual(sorted(listed), found)
+        self.assertEqual(20, len(found))
+        for name, digest in listed.items():
+            # A checkout may turn each line's end into two bytes; the list is of the one-byte form.
+            data = (RECORDED / name).read_bytes().replace(b"\r\n", b"\n")
+            self.assertEqual(digest, hashlib.sha256(data).hexdigest(), name)
+
+    def test_the_recorded_run_keeps_no_text(self):
+        def walk(value):
+            if isinstance(value, dict):
+                for k, v in value.items():
+                    walk(k)
+                    walk(v)
+            elif isinstance(value, list):
+                for v in value:
+                    walk(v)
+            elif isinstance(value, str):
+                self.assertRegex(value, PLAIN)
+        for name in self.listed():
+            for line in (RECORDED / name).read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    walk(json.loads(line))
+
+    def test_a_replay_of_the_recorded_run_gives_the_folded_rate(self):
+        hosts, session_host, calls = compare.read_cards(str(RECORDED / "cards"))
+        compare.read_answers(str(RECORDED / "answers"), hosts, session_host, calls)
+        self.assertEqual(1, len(hosts))
+        h = next(iter(hosts.values()))
+        self.assertEqual(("claude-code", 10, 60), (h.name, h.chats, h.turns))
+        # Every turn was one write before the fold, so the fold had nothing
+        # to join: the folded rate is the unfolded one, and no repeat event
+        # was logged.
+        self.assertEqual((60, 60, 60, 0), (h.single, h.fold_turns, h.after_fold, h.repeats))
+        self.assertEqual(0, sum(h.failures.values()))
+        self.assertEqual(60, h.calls)
+
+    def test_the_fold_joins_a_recorded_turns_repeat_and_keeps_other_text(self):
+        # The recorded run has no repeat, so make one from its own first
+        # turn: the same call twice folds to one write, and a call with
+        # other text stays a second write.
+        lines = [json.loads(l) for l in (RECORDED / "answers" / "chat-01.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        turn = next(r for r in lines if r.get("kind") == "turn")
+        call = turn["calls"][0]
+        server = [{"text_sha256": call["text_sha256"]}]
+        twice = dict(turn, calls=[call, dict(call)])
+        self.assertEqual("two or more calls", compare.judge(twice, server))
+        self.assertIsNone(compare.judge(compare.folded_turn(twice), server))
+        other = dict(call, text_sha256=sha("other"), text_stripped_sha256=sha("other"))
+        mixed = dict(turn, calls=[call, other])
+        self.assertEqual("two or more calls", compare.judge(compare.folded_turn(mixed), server))
+
+
 if __name__ == "__main__":
     unittest.main()
