@@ -1,0 +1,417 @@
+{
+ "shown": false,
+ "browser": "Chrome/153.0.8010.12",
+ "extension_workers": 1,
+ "loaded": {
+  "replies": 11,
+  "tapped": true,
+  "local_file": true
+ },
+ "turns": [
+  {
+   "turn": "1",
+   "state": "done",
+   "capture": "agree",
+   "lines": 1
+  },
+  {
+   "turn": "2",
+   "state": "done",
+   "capture": "agree",
+   "lines": 1
+  },
+  {
+   "turn": "3",
+   "state": "done",
+   "capture": "agree",
+   "lines": 4
+  },
+  {
+   "turn": "4",
+   "state": "done",
+   "capture": "agree",
+   "lines": 1
+  },
+  {
+   "turn": "5",
+   "state": "done",
+   "capture": "agree",
+   "lines": 1
+  },
+  {
+   "turn": "6",
+   "state": "done",
+   "capture": "agree",
+   "lines": 0
+  },
+  {
+   "turn": "7",
+   "state": "done",
+   "capture": "agree",
+   "lines": 7150
+  },
+  {
+   "turn": "8",
+   "state": "done",
+   "capture": "differ",
+   "lines": 1
+  },
+  {
+   "turn": "9",
+   "state": "done",
+   "capture": "differ",
+   "lines": 1
+  },
+  {
+   "turn": "10",
+   "state": "done",
+   "capture": "differ",
+   "lines": 2
+  },
+  {
+   "turn": "11",
+   "state": "done",
+   "capture": "too-large",
+   "lines": 7200
+  }
+ ],
+ "requests": {
+  "local_files": 3,
+  "other": 0
+ },
+ "frames": [
+  {
+   "turn": "1",
+   "frame_bytes": 182,
+   "response_bytes": 39,
+   "rendered_bytes": 39
+  },
+  {
+   "turn": "2",
+   "frame_bytes": 240,
+   "response_bytes": 68,
+   "rendered_bytes": 68
+  },
+  {
+   "turn": "3",
+   "frame_bytes": 236,
+   "response_bytes": 63,
+   "rendered_bytes": 61
+  },
+  {
+   "turn": "4",
+   "frame_bytes": 161,
+   "response_bytes": 31,
+   "rendered_bytes": 23
+  },
+  {
+   "turn": "5",
+   "frame_bytes": 170,
+   "response_bytes": 38,
+   "rendered_bytes": 28
+  },
+  {
+   "turn": "6",
+   "frame_bytes": 104,
+   "response_bytes": 0,
+   "rendered_bytes": 0
+  },
+  {
+   "turn": "7",
+   "frame_bytes": 1044000,
+   "response_bytes": 514799,
+   "rendered_bytes": 514799
+  },
+  {
+   "turn": "8",
+   "frame_bytes": 172,
+   "response_bytes": 37,
+   "rendered_bytes": 31
+  },
+  {
+   "turn": "9",
+   "frame_bytes": 149,
+   "response_bytes": 22,
+   "rendered_bytes": 22
+  },
+  {
+   "turn": "10",
+   "frame_bytes": 154,
+   "response_bytes": 24,
+   "rendered_bytes": 23
+  }
+ ],
+ "answers": [
+  {
+   "turn": "1",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "182",
+   "response_bytes": "39",
+   "rendered_bytes": "39",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "2",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "240",
+   "response_bytes": "68",
+   "rendered_bytes": "68",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "3",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "236",
+   "response_bytes": "63",
+   "rendered_bytes": "61",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "4",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "161",
+   "response_bytes": "31",
+   "rendered_bytes": "23",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "5",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "170",
+   "response_bytes": "38",
+   "rendered_bytes": "28",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "6",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "104",
+   "response_bytes": "0",
+   "rendered_bytes": "0",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "7",
+   "kind": "result",
+   "compare": "agree",
+   "written": "new",
+   "frame_bytes": "1044000",
+   "response_bytes": "514799",
+   "rendered_bytes": "514799",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "8",
+   "kind": "result",
+   "compare": "differ",
+   "written": "new",
+   "frame_bytes": "172",
+   "response_bytes": "37",
+   "rendered_bytes": "31",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "9",
+   "kind": "result",
+   "compare": "differ",
+   "written": "new",
+   "frame_bytes": "149",
+   "response_bytes": "22",
+   "rendered_bytes": "22",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  },
+  {
+   "turn": "10",
+   "kind": "result",
+   "compare": "differ",
+   "written": "new",
+   "frame_bytes": "154",
+   "response_bytes": "24",
+   "rendered_bytes": "23",
+   "standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   },
+   "copy_standing": {
+    "adaptation": "0",
+    "constraint": "0",
+    "grade": "collapsed",
+    "intact": "5",
+    "linked": "0",
+    "matched": false,
+    "path": "paste"
+   }
+  }
+ ],
+ "host_stderr_bytes": 0
+}
