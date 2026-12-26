@@ -1,0 +1,74 @@
+// Google Search AI provider driven by Playwright.
+// Extracts the AI Overview / AI Mode block from a search results page.
+
+import { chromium } from 'playwright';
+import { Provider } from '../provider.js';
+
+export class GoogleSearchAiProvider extends Provider {
+  constructor(options = {}) {
+    super({ id: 'google-search-ai', label: 'Google Search AI', kind: 'playwright' });
+    this.headless = options.headless !== undefined ? options.headless : true;
+    this.browserBin = options.browserBin || null;
+    this.timeoutMs = options.timeoutMs || 45000;
+    this.region = options.region || 'en-US';
+  }
+
+  async complete(_sessionId, input) {
+    const promptText = this.promptText(input);
+    const browser = await chromium.launch({
+      headless: this.headless,
+      executablePath: this.browserBin || undefined,
+      args: [
+        '--disable-background-networking',
+        '--disable-component-update',
+        '--disable-domain-reliability',
+        '--disable-sync',
+        '--no-first-run',
+      ],
+    });
+
+    try {
+      const context = await browser.newContext({ locale: this.region });
+      const page = await context.newPage();
+      await page.goto('https://www.google.com/', { waitUntil: 'domcontentloaded' });
+
+      // Type the query into the search box and submit.
+      const searchBox = page.locator('textarea[name="q"], input[name="q"]').first();
+      await searchBox.waitFor({ state: 'visible', timeout: this.timeoutMs });
+      await searchBox.fill(promptText);
+      await page.keyboard.press('Enter');
+
+      // Wait for search results or an AI block.
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForTimeout(2500);
+
+      const text = await page.evaluate(() => {
+        // Try to find an AI Overview or AI Mode block by its heading text.
+        const candidates = Array.from(document.querySelectorAll('div, section, main'));
+        const headingTexts = ['AI Overview', 'AI overview', 'AI Mode', 'AI mode'];
+        for (const c of candidates) {
+          const h = c.querySelector('h1, h2, h3, span');
+          if (h && headingTexts.includes(h.textContent.trim())) {
+            const body = c.innerText || c.textContent || '';
+            // Strip the heading itself.
+            return body.replace(h.textContent.trim(), '').trim();
+          }
+        }
+        return '';
+      });
+
+      if (!text || text.length < 20) {
+        throw new Error('no Google AI Overview/Mode text found for this query');
+      }
+
+      return {
+        text: text.slice(0, 4000).trim(),
+        model: 'Google Search AI',
+        captureMethod: 'playwright-dom',
+        providerId: this.id,
+      };
+    } finally {
+      await browser.close();
+    }
+  }
+}
