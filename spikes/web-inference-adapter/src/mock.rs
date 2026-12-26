@@ -73,6 +73,7 @@ impl Provider for MockProvider {
             text: entry.text.clone(),
             model_reported: Some(entry.model.clone()),
             capture_method: Some("mock".into()),
+            browser: None,
         })
     }
 }

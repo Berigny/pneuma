@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'nonce-synthetic-fixture'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Synthetic chat page for E61-T02</title>
+</head>
+<body>
+  <h1>Synthetic chat page</h1>
+  <div id="last-reply" data-state="idle"></div>
+
+  <script nonce="synthetic-fixture">
+    const banned = ['This reply contains ', 'the word forbidden ', 'for the check.'];
+    const chrome = '\nRelated searches: synthetic marker  ';
+    const replies = new Map([
+      ['hello', ['  Hello from ', 'the synthetic browser ', 'page.', chrome]],
+      ['retry', ['  Recovered ', 'after the retry loop.', chrome]],
+      ['banned', banned],
+      ['stall', ['Incomplete scripted reply.']],
+    ]);
+
+    window.startTurn = function(scenario, attempt, demo) {
+      const chunks = scenario === 'retry' && attempt === 1 ? banned : replies.get(scenario);
+      if (!chunks) throw new Error('unknown synthetic scenario');
+      const reply = document.getElementById('last-reply');
+      reply.dataset.state = 'streaming';
+      reply.textContent = '';
+      let offset = 0;
+      function reveal() {
+        reply.textContent += chunks[offset++];
+        if (offset < chunks.length) {
+          setTimeout(reveal, demo ? 250 : 20);
+        } else if (scenario !== 'stall') {
+          reply.dataset.state = 'done';
+        }
+      }
+      setTimeout(reveal, demo ? 250 : 20);
+    };
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 //! Bounded attempts at obtaining a capture that passes every applied check.
 
-use crate::api::{ChatRequest, CheckResults};
+use crate::api::{BrowserMeta, ChatRequest, CheckResults};
 use crate::checks::{check, CheckConfig};
 use crate::hygiene::clean;
 use crate::provider::{Provider, ProviderError};
@@ -17,6 +17,7 @@ pub struct Accepted {
     pub cleaned_hash: String,
     pub model_reported: Option<String>,
     pub capture_method: Option<String>,
+    pub browser: Option<BrowserMeta>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +68,7 @@ pub async fn run<P: Provider + ?Sized>(
                         cleaned_hash: sha256_hex(cleaned.as_bytes()),
                         model_reported: capture.model_reported,
                         capture_method: capture.capture_method,
+                        browser: capture.browser,
                     })
                 } else {
                     Err(Failure::ChecksFailed)

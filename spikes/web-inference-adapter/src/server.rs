@@ -51,6 +51,7 @@ async fn completions(
         raw_response_hash: None,
         cleaned_response_hash: None,
         capture_method: None,
+        browser: None,
         latency_ms: 0,
     };
     let Json(req) = match request {
@@ -138,6 +139,7 @@ async fn completions(
     meta.model_requested = Some(req.model);
     meta.model_reported = accepted.model_reported;
     meta.capture_method = accepted.capture_method;
+    meta.browser = accepted.browser;
     meta.raw_response_hash = Some(accepted.raw_hash);
     meta.cleaned_response_hash = Some(accepted.cleaned_hash);
     meta.latency_ms = elapsed_ms(start);

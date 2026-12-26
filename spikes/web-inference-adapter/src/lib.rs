@@ -6,6 +6,7 @@
 //! the Pneuma ledger and depends on no workspace crate.
 
 pub mod api;
+pub mod browser;
 pub mod checks;
 pub mod hygiene;
 pub mod mock;

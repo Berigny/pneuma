@@ -1,0 +1,8 @@
+{
+  "name": "pneuma-web-inference-adapter-driver",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
