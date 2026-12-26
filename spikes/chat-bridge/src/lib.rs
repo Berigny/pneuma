@@ -1,0 +1,414 @@
+//! Capture bridge for the online inference chat application (E62-T01).
+//!
+//! Opens a throwaway Pneuma vault in a folder outside the repository and
+//! writes prompt/reply pairs through `pneuma-capture` as linked hook events.
+//! An actor thread owns the vault and capturer so their borrow lifetimes stay
+//! local and no self-referential struct is needed.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc as std_mpsc;
+use std::thread;
+
+use pneuma_capture::{
+    CaptureError, Capturer, Client, HookEvent, Label, Origin, Prior, SessionRef, Settings, Turn,
+};
+use pneuma_profile::{FactLog, Kind, RecordId, Seq, Timestamp};
+use pneuma_store::{Clock, SqliteLog, SystemClock};
+use pneuma_vault::{
+    Entropy, FileKeyStore, Key, NoFaults, OsEntropy, RecoverySecret, Seams, SyncDurable, Vault,
+    Written, STORE,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+/// A 32-hex scope key for this project. Synthetic and fixed per vault.
+const SCOPE: &str = "62e262e262e262e262e262e262e262e2";
+/// The log file name inside the vault store.
+const LOG: &str = "log.db";
+/// A made-up person id for the local user (32 lowercase hex after `human:`).
+const DEFAULT_PERSON: &str = "human:62626262626262626262626262626262";
+
+/// Error from the capture bridge.
+#[derive(Debug)]
+pub enum BridgeError {
+    /// A vault or key path lies inside the repository.
+    InsideRepository,
+    /// The vault or capture layer refused the operation.
+    Capture(String),
+    /// A filesystem or other IO error.
+    Io(String),
+}
+
+impl std::fmt::Display for BridgeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BridgeError::InsideRepository => write!(f, "vault or keys inside repository"),
+            BridgeError::Capture(s) => write!(f, "capture: {s}"),
+            BridgeError::Io(s) => write!(f, "io: {s}"),
+        }
+    }
+}
+
+impl std::error::Error for BridgeError {}
+
+impl From<CaptureError> for BridgeError {
+    fn from(e: CaptureError) -> Self {
+        BridgeError::Capture(e.code().to_string())
+    }
+}
+
+impl From<std::io::Error> for BridgeError {
+    fn from(e: std::io::Error) -> Self {
+        BridgeError::Io(e.to_string())
+    }
+}
+
+impl From<pneuma_vault::VaultError> for BridgeError {
+    fn from(e: pneuma_vault::VaultError) -> Self {
+        BridgeError::Capture(e.code().to_string())
+    }
+}
+
+/// A request to record one prompt and its reply.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RecordTurnRequest {
+    pub session_id: String,
+    pub turn_id: String,
+    pub model: String,
+    pub prompt: String,
+    pub reply: String,
+}
+
+/// The result of recording a turn.
+#[derive(Clone, Debug, Serialize)]
+pub struct RecordTurnResponse {
+    pub written: String,
+    pub prompt_id: Option<String>,
+    pub reply_id: Option<String>,
+    pub reply_grade: Option<Value>,
+}
+
+/// Commands sent to the actor thread.
+enum BridgeCommand {
+    RecordTurn {
+        req: RecordTurnRequest,
+        reply: std_mpsc::Sender<Result<RecordTurnResponse, BridgeError>>,
+    },
+    EndSession {
+        session_id: String,
+        reply: std_mpsc::Sender<Result<Value, BridgeError>>,
+    },
+    Shutdown {
+        reply: std_mpsc::Sender<Result<(), BridgeError>>,
+    },
+}
+
+/// A handle to the capture bridge actor.
+pub struct CaptureBridge {
+    tx: std_mpsc::Sender<BridgeCommand>,
+}
+
+impl CaptureBridge {
+    /// Start the bridge in its own thread, opening or initialising the vault.
+    pub fn start(vault_dir: PathBuf, keys_dir: PathBuf) -> Result<Self, BridgeError> {
+        refuse_inside_repo(&vault_dir)?;
+        refuse_inside_repo(&keys_dir)?;
+
+        let (tx, rx) = std_mpsc::channel::<BridgeCommand>();
+        let (init_tx, init_rx) = std_mpsc::channel::<Result<(), BridgeError>>();
+
+        thread::Builder::new()
+            .name("pneuma-chat-capture-bridge".into())
+            .spawn(move || run_actor(rx, vault_dir, keys_dir, init_tx))
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+
+        init_rx
+            .recv()
+            .map_err(|e| BridgeError::Io(e.to_string()))??;
+        Ok(Self { tx })
+    }
+
+    /// Record one prompt and reply, closing the turn immediately.
+    pub async fn record_turn(
+        &self,
+        req: RecordTurnRequest,
+    ) -> Result<RecordTurnResponse, BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::RecordTurn { req, reply: tx })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    /// Close any open turn in a session and write its session record.
+    pub async fn end_session(&self, session_id: String) -> Result<Value, BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::EndSession {
+                session_id,
+                reply: tx,
+            })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    /// Close the actor thread cleanly.
+    pub fn shutdown(self) -> Result<(), BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Shutdown { reply: tx })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        rx.recv().map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+}
+
+fn run_actor(
+    rx: std_mpsc::Receiver<BridgeCommand>,
+    vault_dir: PathBuf,
+    keys_dir: PathBuf,
+    init_tx: std_mpsc::Sender<Result<(), BridgeError>>,
+) {
+    let mut vault = match open_vault(&vault_dir, &keys_dir) {
+        Ok(v) => {
+            let _ = init_tx.send(Ok(()));
+            v
+        }
+        Err(e) => {
+            let _ = init_tx.send(Err(e));
+            return;
+        }
+    };
+
+    let shipped = match pneuma_decide::shipped() {
+        Ok(s) => s,
+        Err(e) => {
+            let _ = init_tx.send(Err(BridgeError::Capture(e.code().to_string())));
+            return;
+        }
+    };
+
+    let capturer = Capturer::new(
+        &mut vault,
+        shipped,
+        SCOPE,
+        Box::new(OsEntropy),
+        Box::new(SystemClock),
+    );
+    let capturer = match capturer {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = init_tx.send(Err(BridgeError::Capture(e.code().to_string())));
+            return;
+        }
+    };
+    let mut capturer = match capturer.with_settings(Settings {
+        idle_ms: Some(0),
+        person: Some(DEFAULT_PERSON.into()),
+    }) {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = init_tx.send(Err(BridgeError::Capture(e.code().to_string())));
+            return;
+        }
+    };
+
+    for cmd in rx {
+        match cmd {
+            BridgeCommand::RecordTurn { req, reply } => {
+                let res = record_turn_inner(&mut capturer, req);
+                let _ = reply.send(res);
+            }
+            BridgeCommand::EndSession { session_id, reply } => {
+                let res = end_session_inner(&mut capturer, &session_id);
+                let _ = reply.send(res);
+            }
+            BridgeCommand::Shutdown { reply } => {
+                let _ = reply.send(Ok(()));
+                break;
+            }
+        }
+    }
+}
+
+fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, BridgeError> {
+    let shipped =
+        pneuma_decide::shipped().map_err(|e| BridgeError::Capture(e.code().to_string()))?;
+    let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
+
+    fs::create_dir_all(vault_dir)?;
+    let store = FileKeyStore::open(keys_dir, &[vault_dir], SyncDurable)
+        .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
+    let seams = Seams {
+        keys: Box::new(store),
+        entropy: Box::new(OsEntropy),
+        durable: Box::new(SyncDurable),
+        faults: Box::new(NoFaults),
+    };
+
+    if vault_dir.join(STORE).join(LOG).try_exists()? {
+        Vault::open(vault_dir, seams, Box::new(SystemClock), &rules)
+    } else {
+        let mut seed = [0u8; 32];
+        OsEntropy
+            .fill(&mut seed)
+            .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
+        let recovery = RecoverySecret::draw(&mut OsEntropy)
+            .map_err(|e| BridgeError::Capture(e.code().to_string()))?
+            .public();
+        Vault::init(
+            vault_dir,
+            seams,
+            Box::new(SystemClock),
+            "pneuma-chat-bridge",
+            &Key::new(&seed).map_err(|e| BridgeError::Capture(e.code().to_string()))?,
+            recovery,
+            &rules,
+        )
+    }
+    .map_err(|e| BridgeError::Capture(e.code().to_string()))
+}
+
+fn record_turn_inner(
+    capturer: &mut Capturer<'_, SqliteLog>,
+    req: RecordTurnRequest,
+) -> Result<RecordTurnResponse, BridgeError> {
+    let session = SessionRef {
+        client: Client::Other,
+        id: req.session_id.as_bytes().to_vec(),
+    };
+
+    let all_labels: BTreeSet<Label> = Label::ALL.into_iter().collect();
+
+    let prompt_turn = Turn {
+        session: session.clone(),
+        turn: req.turn_id.as_bytes().to_vec(),
+        event: None,
+        bytes: req.prompt.as_bytes().to_vec(),
+        labels: all_labels.clone(),
+        origin: Origin::Person,
+        prior: Prior::NotGiven,
+    };
+    let reply_turn = Turn {
+        session: session.clone(),
+        turn: req.turn_id.as_bytes().to_vec(),
+        event: None,
+        bytes: req.reply.as_bytes().to_vec(),
+        labels: all_labels,
+        origin: Origin::Person,
+        prior: Prior::NotGiven,
+    };
+
+    let _ = capturer.on_event(HookEvent::PromptSubmitted(prompt_turn))?;
+    let _ = capturer.on_event(HookEvent::ReplyStopped(reply_turn))?;
+    // Close the open turn at once through the idle-timeout mechanism; this
+    // is the batch that writes prompt and reply to the log.
+    let clock = SystemClock;
+    let written = capturer.on_event(HookEvent::Tick(clock.now()))?;
+
+    let receipts = match &written {
+        Written::New(r) | Written::Already(r) | Written::Erased(r) => r.clone(),
+    };
+
+    let mut prompt_id: Option<RecordId> = None;
+    let mut reply_id: Option<RecordId> = None;
+    for r in &receipts {
+        if let Some(id) = RecordId::parse(&r.reference) {
+            if let Some(item) = capturer.vault().facts().by_id(&id) {
+                match item.record.kind {
+                    Kind::Prompt => prompt_id = Some(id),
+                    Kind::Turn => reply_id = Some(id),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    let reply_grade = reply_id
+        .as_ref()
+        .and_then(|id| capturer.view(id))
+        .map(grade_json);
+
+    let status = match written {
+        Written::New(_) => "new",
+        Written::Already(_) => "already",
+        Written::Erased(_) => "erased",
+    };
+
+    Ok(RecordTurnResponse {
+        written: status.into(),
+        prompt_id: prompt_id.map(|id| id.as_str().to_string()),
+        reply_id: reply_id.map(|id| id.as_str().to_string()),
+        reply_grade,
+    })
+}
+
+fn end_session_inner(
+    capturer: &mut Capturer<'_, SqliteLog>,
+    session_id: &str,
+) -> Result<Value, BridgeError> {
+    let session = SessionRef {
+        client: Client::Other,
+        id: session_id.as_bytes().to_vec(),
+    };
+    let written = capturer.on_event(HookEvent::SessionEnded(session))?;
+    let status = match written {
+        Written::New(_) => "new",
+        Written::Already(_) => "already",
+        Written::Erased(_) => "erased",
+    };
+    let receipts = match written {
+        Written::New(r) | Written::Already(r) | Written::Erased(r) => r,
+    };
+    Ok(json!({
+        "written": status,
+        "records": receipts.len().to_string(),
+    }))
+}
+
+fn grade_json(view: &pneuma_state::RecordView) -> Value {
+    json!({
+        "grade": view.graded.grade.name(),
+        "score": view.score.to_string(),
+        "intact": view.counts.intact.to_string(),
+        "linked": view.counts.linked.to_string(),
+        "constraint": view.counts.constraint.to_string(),
+        "adaptation": view.counts.adaptation.to_string(),
+        "state": format!("{:?}", view.state),
+    })
+}
+
+fn refuse_inside_repo(path: &Path) -> Result<(), BridgeError> {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let repo_canon = repo.canonicalize()?;
+    let resolved = resolved_path(path)?;
+    if resolved.starts_with(&repo_canon) {
+        return Err(BridgeError::InsideRepository);
+    }
+    Ok(())
+}
+
+fn resolved_path(path: &Path) -> std::io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let mut rest = Vec::new();
+    let mut at = absolute.as_path();
+    loop {
+        if let Ok(real) = at.canonicalize() {
+            return Ok(rest.iter().rev().fold(real, |p, part| p.join(part)));
+        }
+        match (at.parent(), at.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                at = parent;
+            }
+            _ => return Ok(absolute),
+        }
+    }
+}
