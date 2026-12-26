@@ -5,6 +5,7 @@ claims:
     text: "The trials account for losses and safety at the reviewed revisions."
     evidence_refs:
       - findings/SYNTHESIS.md
+      - findings/99-finalise.md
     overturn_conditions:
       - text: "A reader uses a key or a future turn, admits a blocked or ambiguous source, hides losses or compares different workloads."
         mitigating_ticket: E64-T99

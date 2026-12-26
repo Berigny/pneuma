@@ -90,3 +90,19 @@
   claim-64-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-26T23:25:13Z"
+  (given completed-selective-layouts))
+
+(claims agent:engineer
+  :at "2026-12-26T23:25:13Z"
+  (given completed-same-name))
+
+(claims agent:engineer
+  :at "2026-12-26T23:25:13Z"
+  (given completed-rare-retention))
+
+(claims agent:engineer
+  :at "2026-12-26T23:25:13Z"
+  (given completed-correction-scope))
