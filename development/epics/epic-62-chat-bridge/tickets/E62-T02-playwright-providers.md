@@ -16,7 +16,7 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-62-02. A Provider interface abstracts online inference backends; Playwright adapters drive Duck.ai and Google Search AI, and MockProvider passes deterministic tests without network.
+- [ ] RULE-62-02. A Provider interface abstracts online inference backends; Playwright adapters drive Duck.ai and Google Search AI, and MockProvider passes deterministic tests without network. Prompts are rendered from canonical state using the plain-heading template with no XML/JSON markup.
 
 ## Verification
 
@@ -46,6 +46,8 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-62-02-providers"
 says = "A Provider interface abstracts online inference backends; Playwright adapters drive Duck.ai and Google Search AI, and MockProvider passes deterministic tests without network."
 artifacts = [{ path = "spikes/chat-bridge/node/package.json" },
+             { path = "spikes/chat-bridge/node/package-lock.json" },
+             { path = "spikes/chat-bridge/node/src/promptFormatter.js" },
              { path = "spikes/chat-bridge/node/src/provider.js" },
              { path = "spikes/chat-bridge/node/src/providers/duckAi.js" },
              { path = "spikes/chat-bridge/node/src/providers/googleSearchAi.js" },

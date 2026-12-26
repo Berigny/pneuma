@@ -1,0 +1,16 @@
+{
+  "name": "pneuma-chat-bridge-node",
+  "version": "0.1.0",
+  "description": "Node/Playwright provider and server layer for the online inference chat bridge",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "PNEUMA_RUN_BROWSER_TESTS=1 node --test test/browser.test.js",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "playwright": "^1.57.0"
+  }
+}
