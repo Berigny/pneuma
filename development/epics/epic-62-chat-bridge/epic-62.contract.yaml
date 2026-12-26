@@ -1,0 +1,31 @@
+contract_id: epic-62-chat-bridge
+version: 0.1.0
+epic: PNEUMA-EPIC-62
+name: "Online inference chat bridge"
+scope: "Build a standalone local chat application that prompts online inference engines through Playwright, returns replies to a custom UI, and records both prompt and reply in a Pneuma vault."
+goals:
+  - "A Rust capture bridge writes prompt and reply as linked hook events through pneuma-capture."
+  - "A Playwright-based provider abstraction drives online chat interfaces with a model switcher."
+  - "A custom web chat UI provides a prompt box, message history and provider selector."
+  - "Tests use synthetic data only; no real account, token or committed conversation is written."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E62-T01 has no dependency."
+  - "E62-T02 requires E62-T01."
+  - "E62-T03 requires E62-T02."
+  - "E62-T04 requires E62-T03."
+rules:
+  RULE-62-01: "The bridge writes prompt and reply through pneuma-capture HookEvents into a vault that lives outside the repository."
+  RULE-62-02: "A Provider trait abstracts inference backends; PlaywrightProvider drives online chat UIs and MockProvider drives tests."
+  RULE-62-03: "A chat server exposes a model switcher and records both prompt and reply for each turn through the capture bridge."
+  RULE-62-04: "A custom chat UI lets the person type a prompt, choose a provider and see the reply in the same view."
+  RULE-62-05: "Default tests use synthetic data only, make no network call, and write no vault inside the repository."
+  RULE-62-99: "The review accounts for every rule, pin, dependency and overturn condition."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if the bridge writes a vault inside the repository, records secrets in clear, or commits real conversations to git."
+handoff: "None required. If pursued, the capture bridge and provider interface feed into Epic 26 (Capture paths)."
