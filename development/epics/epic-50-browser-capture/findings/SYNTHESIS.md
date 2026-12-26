@@ -6,6 +6,12 @@ The second audit (2026-12-21, section 3.2) proposes a browser extension that tal
 
 [Roadmap disposition](../../../roadmap.md#0-priority-work-from-the-second-audit) · [Design](../../../../docs/design.md) · [Decisions](../../../../docs/decisions.md)
 
+## Findings
+
+| Finding | For | What it gives |
+|---|---|---|
+| [01 · The page spike](01-page-spike.md) | E50-T03 | On a synthetic local page, run in Node with stand-ins and no browser, an extension's two copies of each scripted reply reach the host. Seven of ten pairs agree under the witness comparison and three differ, by a rendered mark, a tab and a space before a line end. One message holds both copies of a plain reply up to 524,238 bytes. Both copies are written as pastes: Collapsed, out of recall, with no witness. The two copies are one response read twice and both are in the page's hands. |
+
 ## What would overturn the handoff
 
 The native host or the vault opens a network connection, the extension reads pages beyond the sites the decision names, or a capture gets standing above paste without the decision granting it. Use the trigger in the [register](../claim-register.yaml). Preserve the finding and record subsequent retests separately.
