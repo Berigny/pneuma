@@ -1,6 +1,10 @@
 //! Shadow reads against the fold immediately before the vault writes its
 //! ordinary use event. No trial gets to change another trial's history.
 use super::*;
+
+#[cfg(feature = "layout-measure")]
+#[path = "layouts.rs"]
+mod layouts;
 use pneuma_lasting_facts::{
     bridge, brief, derived as d, lasting, prompt_pairs as pp, valid_time as vt,
 };
@@ -379,6 +383,28 @@ impl Trials {
             )
         } else {
             (Vec::new(), Vec::new())
+        };
+        // Intersect only after the two source readers see the whole cut.
+        // Keep every source of doubt, even when an index would omit it.
+        #[cfg(feature = "layout-measure")]
+        let (held, pairings) = if self.arms.iter().any(|arm| arm.kind.checked()) {
+            let ids = layouts::select(v, &p.text, &held)?;
+            let asked = brief::Asked {
+                scope: v.caller.read_scope(),
+                now: period,
+                budget: self.budget,
+            };
+            let ordinary = layouts::briefs(v, &p.text, &asked, base, &held, false)?;
+            let widened = layouts::briefs(v, &p.text, &asked, base, &held, true)?;
+            for (arm, answer) in [("shipped-brief", ordinary), ("ranged-brief", widened)] {
+                let (line, _) = score(script, p, arm, &answer);
+                let mut shown = String::new();
+                line.write(&mut shown);
+                eprintln!("scored {shown}");
+            }
+            (layouts::keep(held, &ids), layouts::keep(pairings, &ids))
+        } else {
+            (held, pairings)
         };
         let mut bridged = None;
         for arm in &mut self.arms {

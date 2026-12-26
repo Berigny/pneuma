@@ -5,3 +5,5 @@ The [earlier replay](../../epic-60-retention-and-abstention/findings/04-longitud
 Keep histories synthetic and preserve the original denominators. Count distinct facts separately. Questions and visible evidence may inform retrieval. Keys belong to scoring. A proposed route supplies no proof. No new shipped source, capture, storage or grade policy follows from a trial.
 
 Assess over 80% recall on independent histories, over 60% distinct rare recall, under 5% false responses, zero stale or prohibited disclosures and at least 70% context savings where measured. Report unmeasured comparisons. The separate adapter tests use local fixtures. They cannot establish equivalence across live providers.
+
+See the [review at the three pins](99-finalise.md) for the measured trade-offs and receiving tickets.

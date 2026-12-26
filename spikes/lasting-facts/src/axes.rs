@@ -1,5 +1,5 @@
-//! E59-T04. Build from what holds at a day and one log head. A change
-//! to the fold requires a fresh read. No layout decides what holds.
+//! Build from what holds at a day (E59-T04) or from undated checked facts
+//! (E59-T07), at one log head. No layout decides what holds.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
@@ -14,7 +14,7 @@ use pneuma_state::State;
 use pneuma_vault::Key;
 use sha2::Sha256;
 
-use crate::derived::{check, Fact, Proposer, Sources, PREDICATES};
+use crate::derived::{check, Accepted, Fact, Predicates, Proposer, Sources, PREDICATES};
 use crate::valid_time::{candidate, resolve, Claim, Failed, Known, Question, DATED};
 
 /// One whole number in big-endian order, in a domain separate from term ids.
@@ -39,12 +39,20 @@ pub struct Predicate(u16, u16);
 
 impl Predicate {
     pub fn of(name: &str) -> Option<Self> {
-        let revision = PREDICATES
-            .version
-            .strip_prefix("lasting-facts-predicates/")?
-            .parse()
-            .ok()?;
-        let entry = PREDICATES.entries.iter().position(|p| p.name == name)?;
+        Self::in_list(&PREDICATES, name)
+    }
+
+    /// Look up a name in a numbered predicate list. Both the revision
+    /// and the entry position must fit in a u16.
+    pub fn in_list(list: &Predicates, name: &str) -> Option<Self> {
+        let revision = list.version.strip_prefix("lasting-facts-predicates/")?;
+        if (revision.len() > 1 && revision.starts_with('0'))
+            || !revision.bytes().all(|digit| digit.is_ascii_digit())
+        {
+            return None;
+        }
+        let revision = revision.parse().ok()?;
+        let entry = list.entries.iter().position(|p| p.name == name)?;
         Some(Self(revision, entry.try_into().ok()?))
     }
 }
@@ -52,6 +60,8 @@ impl Predicate {
 #[derive(Debug)]
 pub enum Error {
     DifferentHead,
+    DifferentList,
+    InvalidCitation,
     Read(RecallError),
     Rules(Vec<String>),
     Resolve(Failed),
@@ -165,8 +175,8 @@ impl<'a> Snapshot<'a> {
     }
 }
 
-/// The common fact table, in claim-id order. The usize ids returned by
-/// every layout are offsets into this table, valid only with this read.
+/// The common fact table. The usize ids returned by every layout are
+/// offsets into this table, valid only with this read.
 pub struct Rows<'a> {
     rows: Vec<Row>,
     _state: &'a State,
@@ -216,7 +226,69 @@ pub struct Query {
     pub day: Option<RangeInclusive<u64>>,
 }
 
-impl Rows<'_> {
+impl<'a> Rows<'a> {
+    /// Project facts already returned by `derived::check` or
+    /// `derived::derive` against this fold, its vault and this list.
+    /// Keep one undated row per input, in input order. The stored head,
+    /// list version and citation metadata must agree with this read.
+    /// The caller supplies the checked facts; this reads no source bytes
+    /// and the resulting offsets carry no permission to use a fact.
+    pub fn from_checked(
+        state: &'a State,
+        key: &Key,
+        list: &Predicates,
+        facts: &[Accepted],
+    ) -> Result<Self, Error> {
+        let mut rows = Vec::with_capacity(facts.len());
+        for accepted in facts {
+            if accepted.read != state.head() {
+                return Err(Error::DifferentHead);
+            }
+            let fact = &accepted.fact;
+            if fact.predicates != list.version {
+                return Err(Error::DifferentList);
+            }
+            let predicate =
+                Predicate::in_list(list, &fact.predicate).ok_or(Error::UnknownPredicate)?;
+            if accepted.cited.is_empty() || accepted.cited.len() != fact.rests_on.len() {
+                return Err(Error::InvalidCitation);
+            }
+            let mut seen = BTreeSet::new();
+            let mut places = BTreeSet::new();
+            for (source, cited) in fact.rests_on.iter().zip(&accepted.cited) {
+                if source.record != cited.record || !seen.insert(&cited.record) {
+                    return Err(Error::InvalidCitation);
+                }
+                let view = state.record(&cited.record).ok_or(Error::InvalidCitation)?;
+                if view.seq != cited.seq
+                    || view.written != cited.written
+                    || view.graded.grade != cited.grade
+                    || view.erased
+                    || view.withdrawn
+                    || view.tainted
+                {
+                    return Err(Error::InvalidCitation);
+                }
+                if let Some(view) = &view.place {
+                    let place = Place::parse(&view.place).ok_or(Error::UnknownPlace)?;
+                    places.insert(Path::of_place(place));
+                }
+            }
+            let claim = Claim::of(accepted);
+            rows.push(Row {
+                id: claim.id(),
+                claim,
+                places: places.into_iter().collect(),
+                subject: Subject::of(key, &fact.subject),
+                predicate,
+            });
+        }
+        Ok(Self {
+            rows,
+            _state: state,
+        })
+    }
+
     pub fn all(&self) -> &[Row] {
         &self.rows
     }
@@ -253,6 +325,15 @@ fn between<'a, T: Ord>(axis: &'a [(T, usize)], bounds: &RangeInclusive<T>) -> &'
     let end = axis.partition_point(|(position, _)| position <= bounds.end());
     &axis[first..end]
 }
+
+// Logical field widths, independent of padding, allocation and word size.
+const PLACE_BYTES: usize = 2;
+const SUBJECT_BYTES: usize = 32;
+const PREDICATE_BYTES: usize = 4;
+const DAY_BYTES: usize = 8;
+const OFFSET_BYTES: usize = 8;
+const TUPLE_BYTES: usize =
+    PLACE_BYTES + SUBJECT_BYTES + PREDICATE_BYTES + 1 + DAY_BYTES + OFFSET_BYTES;
 
 pub struct Axes<'a> {
     rows: &'a Rows<'a>,
@@ -314,6 +395,14 @@ impl<'a> Axes<'a> {
             || (0..self.rows.all().len()).collect(),
             |set| set.into_iter().collect(),
         )
+    }
+
+    /// Logical bytes of posting positions and offsets, excluding the common table.
+    pub fn payload_bytes(&self) -> usize {
+        self.places.len() * (PLACE_BYTES + OFFSET_BYTES)
+            + self.subjects.len() * (SUBJECT_BYTES + OFFSET_BYTES)
+            + self.predicates.len() * (PREDICATE_BYTES + OFFSET_BYTES)
+            + self.days.len() * (DAY_BYTES + OFFSET_BYTES)
     }
 
     /// Canonical in-memory comparison bytes, never a vault format. Each
@@ -403,6 +492,11 @@ impl<'a> Columns<'a> {
         }
     }
 
+    /// Logical bytes of column entries, excluding the common table.
+    pub fn payload_bytes(&self) -> usize {
+        self.ids.len() * TUPLE_BYTES
+    }
+
     pub fn find(&self, q: &Query) -> Vec<usize> {
         let span = q.place.map_or(0..self.ids.len(), |at| {
             let b = at.bounds();
@@ -429,6 +523,11 @@ impl<'a> Tree<'a> {
             _rows: rows,
             entries: tuples(rows).collect(),
         }
+    }
+
+    /// Logical bytes of tree entries, excluding nodes and the common table.
+    pub fn payload_bytes(&self) -> usize {
+        self.entries.len() * TUPLE_BYTES
     }
 
     pub fn find(&self, q: &Query) -> Vec<usize> {

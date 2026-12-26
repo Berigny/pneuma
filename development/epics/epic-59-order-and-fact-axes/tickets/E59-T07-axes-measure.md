@@ -13,9 +13,25 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-59-07"
 says = "The eval runs with the index, the question step and the ranged working set each on and off, on Epic 47's seeds and on E59-T03's probes, beside the same facts in plain sorted columns and in one tree. The report gives every measure for each with bounds, including any loss, and each layout's size, build time and time to answer."
 artifacts = [
+  { path = ".github/workflows/ci.yml" },
+  { path = "spikes/lasting-facts/src/axes.rs" },
+  { path = "spikes/lasting-facts/tests/layouts.rs" },
+  { path = "spikes/assistant-eval/Cargo.toml" },
+  { path = "spikes/assistant-eval/src/harness/layouts.rs" },
+  { path = "spikes/assistant-eval/src/harness/trials.rs" },
+  { path = "spikes/assistant-eval/tests/dated_layouts.rs" },
+  { path = "spikes/assistant-eval/tests/layout_probes.rs" },
+  { path = "spikes/assistant-eval/layout_report.py" },
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/07-layout-method.md" },
+  { path = "development/epics/epic-59-order-and-fact-axes/findings/07-dated-layouts.md" },
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/README.md" },
   { path = "development/epics/epic-59-order-and-fact-axes/findings/07-axes-measure.md" }
+]
+checks = [
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --features layout-measure --test layout_probes", by = "local" },
+  { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test dated_layouts -- --ignored --nocapture", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/layout_report.py MEASURE PAIRED BASELINE", by = "local" }
 ]
 
 [[claim]]
@@ -60,4 +76,4 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 
 ## Result
 
-Record the revision, evidence, exceptions, unrun checks and conditions that would reverse the conclusion here at review.
+The [comparison and keep decision](../findings/07-axes-measure.md) separate source policy, selection and verified answers. The index added no hits over sorted columns. Keep the comparisons as experiments and withdraw the four-axis index from product consideration on these results. Reopen if a different, representative query mix demonstrates a net benefit against the same checks.

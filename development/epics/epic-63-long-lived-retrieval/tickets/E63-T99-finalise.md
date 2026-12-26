@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-63-99"
 says = "Verify the three comparisons at their own pins, challenge the review claim and report the measured trade-offs, exclusions and any remaining owner decisions."
 artifacts = [
+  { path = "development/epics/epic-63-long-lived-retrieval/tickets/E63-T03-safe-fallback.md" },
+  { path = "development/epics/epic-63-long-lived-retrieval/tickets/E63-T02-rare-sources.md" },
+  { path = "development/epics/epic-63-long-lived-retrieval/tickets/E63-T01-question-scope.md" },
+  { path = "development/tools/test_epic63_review.py" },
+  { path = "development/epics/epic-63-long-lived-retrieval/findings/SYNTHESIS.md" },
   { path = "development/epics/epic-63-long-lived-retrieval/claim-register.yaml" },
   { path = "development/epics/epic-63-long-lived-retrieval/epic-63.contract.yaml" },
   { path = "development/epics/epic-63-long-lived-retrieval/findings/99-finalise.md" }
@@ -43,4 +48,4 @@ python3 -I development/tools/plan_walk.py --strict development/epics/epic-63-lon
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [review](../findings/99-finalise.md) records the three pins, counterexamples, remaining costs and handoffs. The experiments do not settle a product policy.
