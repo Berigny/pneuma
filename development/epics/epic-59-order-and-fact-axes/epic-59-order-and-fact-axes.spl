@@ -127,19 +127,30 @@
   (and ready-stated-facts agent-engineer-available)
   assign-to-stated-facts-engineer)
 
+(given task-paired-sources)
+(meta task-paired-sources
+  (description "E59-T10 Pair a checked fact with the person's own words and the reply")
+  (acceptance "A fact about the person rests on the person's own witnessed prompt and the reply that confirms the same relationship and value. It takes the weaker grade of the two and ends when either record is withdrawn, erased or tainted. Only the person's own opening words from a closed list replace an earlier statement, a value the dated rules decide stands as they decide it, and two plain statements are never ranked. A record that supports no fact replaces nothing, and puts a topic in doubt when it gives another value. Report recall, false answers, stale and closed disclosures and cost beside E59-T09's widest reader at the same log cuts, the answers the pairing costs by cause, and what the doubt mark catches and what it marks wrongly."))
+(normally r-ready-paired-sources
+  (and task-paired-sources completed-stated-facts fact-sources-approved)
+  ready-paired-sources)
+(normally r-assign-paired-sources-engineer
+  (and ready-paired-sources agent-engineer-available)
+  assign-to-paired-sources-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E59-T99 Finalise and hand off")
   (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
 (normally r-ready-finalise
-  (and task-finalise completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts fact-axes-approved prototype-rerun-approved fact-sources-approved)
+  (and task-finalise completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts completed-paired-sources fact-axes-approved prototype-rerun-approved fact-sources-approved)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts completed-finalise contract-rules-hold review-evidence-recorded claim-59-01-cleared)
+  (and completed-axes-decision completed-order-on-eval completed-axes-probes completed-fact-axes completed-question-to-place completed-ranges-working-set completed-axes-measure completed-sources-decision completed-stated-facts completed-paired-sources completed-finalise contract-rules-hold review-evidence-recorded claim-59-01-cleared)
   epic-59-closure-ready)
 (normally r-claim-59-01-reviewed (and claim-59-01-reviewed) claim-59-01-cleared)
 (normally d-axes-change-an-answer (and axes-change-an-answer) (not claim-59-01-cleared))

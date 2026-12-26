@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use pneuma_assistant_eval::harness::{run_with_projection, Prototype, Settings, SETTING_BOUNDS};
 use pneuma_assistant_eval::{generate, generate_axes, sha256_hex, Params, BOUNDS};
 
-const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix|stated-facts] [--word-order] [--projection] [--out PATH | --golden]";
+const USAGE: &str = "usage: assistant-eval-harness [--axes-probes] [--seed N] [--periods N] [--turns N] [--noise PCT] [--taint PCT] [--probe-every N] [--top-k N] [--window TOKENS] [--trace] [--prototype NAME|matrix|stated-facts|paired-sources] [--word-order] [--projection] [--out PATH | --golden]";
 
 enum Out {
     Path(String),
@@ -63,10 +63,22 @@ fn parse(args: &[String]) -> Result<(Params, Settings, Out, Vec<Prototype>), Str
                         trials.push(arm);
                     }
                 }
+            } else if given == "paired-sources" {
+                // E59-T10's readers beside the widest of E59-T09's, at the
+                // same log cuts.
+                for arm in [Prototype::StatedReplace]
+                    .into_iter()
+                    .chain(Prototype::PAIRED)
+                {
+                    if !trials.contains(&arm) {
+                        trials.push(arm);
+                    }
+                }
             } else {
                 let trial = Prototype::ALL
                     .iter()
                     .chain(Prototype::STATED.iter())
+                    .chain(Prototype::PAIRED.iter())
                     .find(|p| p.name() == given)
                     .ok_or_else(|| format!("unknown prototype {given}"))?;
                 if !trials.contains(trial) {

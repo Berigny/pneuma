@@ -21,7 +21,7 @@ artifacts = [
 
 ## Summary
 
-**Role** reviewer. **Depends on** [E59-T01](E59-T01-axes-decision.md), [E59-T02](E59-T02-order-on-eval.md), [E59-T03](E59-T03-axes-probes.md), [E59-T04](E59-T04-fact-axes.md), [E59-T05](E59-T05-question-to-place.md), [E59-T06](E59-T06-ranges-working-set.md), [E59-T07](E59-T07-axes-measure.md), [E59-T08](E59-T08-sources-decision.md), [E59-T09](E59-T09-stated-facts.md).
+**Role** reviewer. **Depends on** [E59-T01](E59-T01-axes-decision.md), [E59-T02](E59-T02-order-on-eval.md), [E59-T03](E59-T03-axes-probes.md), [E59-T04](E59-T04-fact-axes.md), [E59-T05](E59-T05-question-to-place.md), [E59-T06](E59-T06-ranges-working-set.md), [E59-T07](E59-T07-axes-measure.md), [E59-T08](E59-T08-sources-decision.md), [E59-T09](E59-T09-stated-facts.md), [E59-T10](E59-T10-paired-sources.md).
 
 **Origin** Epic 59 contract and claim register. Read the [contract](../epic-59.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
 

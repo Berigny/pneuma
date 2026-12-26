@@ -87,6 +87,20 @@ pub struct PromptGrade {
     pub history: History,
 }
 
+/// How a prompt stands as of the index's head: what a reader needs before
+/// it rests anything on the prompt (E59-T10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stands {
+    /// The period of its `received_at`.
+    pub written: Period,
+    /// Whether the client gave it as the person's, not as automated.
+    pub person: bool,
+    /// An erasure names it.
+    pub erased: bool,
+    /// The person's latest withdrawal or restore of it is a withdrawal.
+    pub withdrawn: bool,
+}
+
 /// The five labels of the provenance item.
 const PROVENANCE: [&str; 5] = ["actor", "client", "model", "prompt-origin", "turn-id"];
 
@@ -385,6 +399,23 @@ impl PromptIndex {
             grade: counted_grade(&l),
             score: display::score(&l),
             history: History::new(p.written.0, spans).ok()?,
+        })
+    }
+
+    /// The prompt a turn names, when the index holds it in the turn's own
+    /// read scope. A card and a paste name none.
+    pub fn prompt_of(&self, turn: &RecordId) -> Option<&RecordId> {
+        self.prompt_of.get(turn)
+    }
+
+    /// How a prompt stands at the index's head, or none when it holds no
+    /// prompt of that id.
+    pub fn stands(&self, id: &RecordId) -> Option<Stands> {
+        self.prompts.get(id).map(|p| Stands {
+            written: p.written,
+            person: p.person,
+            erased: p.erased,
+            withdrawn: p.withdrawn,
         })
     }
 

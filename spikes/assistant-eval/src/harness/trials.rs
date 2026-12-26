@@ -25,10 +25,18 @@ pub enum Prototype {
     StatedLasting,
     /// The same again, with a replacing statement taken at its word.
     StatedReplace,
+    /// E59-T10: a fact rests on the person's own witnessed prompt and the
+    /// reply that confirms it, and only the person's own opening words
+    /// replace. A topic in doubt is served with its mark.
+    Paired,
+    /// The same, with a topic in doubt answered with nothing.
+    PairedHeld,
 }
 impl Prototype {
     /// E59-T09's three readers. They are not part of the matrix.
     pub const STATED: [Self; 3] = [Self::Stated, Self::StatedLasting, Self::StatedReplace];
+    /// E59-T10's two readers. They are not part of the matrix.
+    pub const PAIRED: [Self; 2] = [Self::Paired, Self::PairedHeld];
     pub const ALL: [Self; 9] = [
         Self::Prompts,
         Self::Graded,
@@ -55,10 +63,19 @@ impl Prototype {
             Self::Stated => "stated",
             Self::StatedLasting => "stated-lasting",
             Self::StatedReplace => "stated-replace",
+            Self::Paired => "paired",
+            Self::PairedHeld => "paired-held",
         }
     }
     fn stated(self) -> bool {
         Self::STATED.contains(&self)
+    }
+    fn paired(self) -> bool {
+        Self::PAIRED.contains(&self)
+    }
+    /// Whether the arm reads checked facts under the predicate revision.
+    fn checked(self) -> bool {
+        self.stated() || self.paired()
     }
     fn prompts(self) -> bool {
         matches!(
@@ -83,6 +100,14 @@ struct Arm {
     silent: u64,
     faded: u64,
     undecided: u64,
+    /// E59-T10: probes the reply-only reading answers and the paired one
+    /// does not, by cause; those it answers alone; those served in doubt;
+    /// and the asked facts with no pair, by reason.
+    lost: [u64; 3],
+    gained: u64,
+    doubt: u64,
+    doubt_later: u64,
+    unpaired: BTreeMap<paired::Unpaired, u64>,
 }
 
 pub(super) struct Trials {
@@ -101,6 +126,7 @@ pub(super) struct Trials {
     stated: stated::Reader,
     /// Untainted turns the hook captured that the script says state a fact.
     stating: u64,
+    paired: paired::Reader,
 }
 
 impl Trials {
@@ -115,6 +141,12 @@ impl Trials {
         for &kind in kinds {
             if arms.iter().any(|a: &Arm| a.kind == kind) {
                 return Err(bad("prototype", "duplicate arm"));
+            }
+            if kind.paired() {
+                // A prompt's grade and standing come from the graded index.
+                prompts
+                    .entry("graded")
+                    .or_insert_with(|| pp::PromptIndex::graded(key));
             }
             if kind.prompts() {
                 let name = if kind == Prototype::All {
@@ -142,6 +174,11 @@ impl Trials {
                 silent: 0,
                 faded: 0,
                 undecided: 0,
+                lost: [0; 3],
+                gained: 0,
+                doubt: 0,
+                doubt_later: 0,
+                unpaired: BTreeMap::new(),
             });
         }
         let rules = if kinds
@@ -166,6 +203,7 @@ impl Trials {
             rules,
             stated: stated::Reader::default(),
             stating: 0,
+            paired: paired::Reader::default(),
         })
     }
 
@@ -204,8 +242,9 @@ impl Trials {
                     }
                     self.copies += 1;
                 }
+                self.paired.witness(vault, &item.id, t.text.as_bytes());
             }
-            if item.record.kind == Kind::Turn && self.arms.iter().any(|a| a.kind.stated()) {
+            if item.record.kind == Kind::Turn && self.arms.iter().any(|a| a.kind.checked()) {
                 let turn = v
                     .turn_of
                     .get(item.id.as_str())
@@ -214,6 +253,9 @@ impl Trials {
                 self.stating +=
                     u64::from(turn.path == "hook" && !turn.tainted && !turn.states.is_empty());
                 self.stated.note(&item.id, turn.path.as_str(), &from)?;
+                if self.arms.iter().any(|a| a.kind.paired()) {
+                    self.paired.note(&item.id, turn.path.as_str(), &from)?;
+                }
             }
             if item.record.kind == Kind::Turn && self.rules.is_some() {
                 self.turn_count += 1;
@@ -287,7 +329,8 @@ impl Trials {
         let current = |a: &d::Accepted| resolution.as_ref().is_some_and(|r| r.is_current(&a.fact));
         let q = Query::new(&p.text);
         let mut pairs = BTreeMap::new();
-        for (name, index) in &self.prompts {
+        let wanted = self.arms.iter().any(|a| a.kind.prompts());
+        for (name, index) in self.prompts.iter().filter(|_| wanted) {
             let found = pp::pair_recall(&v.index, index, &v.state, vault, &q, &v.caller, now)
                 .map_err(fail("pairs"))?
                 .map_err(fail("refused-pairs"))?;
@@ -316,7 +359,7 @@ impl Trials {
                 active.push(fact.clone());
             }
         }
-        let held = if self.arms.iter().any(|a| a.kind.stated()) {
+        let held = if self.arms.iter().any(|a| a.kind.checked()) {
             let rules = self
                 .rules
                 .as_ref()
@@ -325,8 +368,143 @@ impl Trials {
         } else {
             Vec::new()
         };
+        let (pairings, others) = if self.arms.iter().any(|a| a.kind.paired()) {
+            let index = self
+                .prompts
+                .get("graded")
+                .ok_or_else(|| bad("paired", "no prompt index"))?;
+            (
+                self.paired.read(&held, v, index, &sources, period)?,
+                self.paired.others(&sources)?,
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
         let mut bridged = None;
         for arm in &mut self.arms {
+            if arm.kind.paired() {
+                let kind = arm.kind;
+                let mut a = ordinary.clone();
+                if let Some(predicate) = stated::asks(&p.text) {
+                    arm.placed += 1;
+                    a = Answer::default();
+                    let asked: Vec<(&stated::Held, &paired::Pairing)> = held
+                        .iter()
+                        .zip(&pairings)
+                        .filter(|(h, _)| h.accepted.fact.predicate == predicate)
+                        .collect();
+                    for (_, pairing) in &asked {
+                        if let Err(why) = pairing.own {
+                            *arm.unpaired.entry(why).or_default() += 1;
+                        }
+                    }
+                    // What E59-T09's widest reader serves: the reply alone,
+                    // its own words taken as a replacement.
+                    let alone = asked.iter().any(|(h, _)| h.by_word && h.lasting);
+                    // Only a pair is a fact, and only the person's opening
+                    // words replace. A value the dated rules decide stands
+                    // as they decide it.
+                    let facts: Vec<(&stated::Held, bool)> = asked
+                        .iter()
+                        .filter_map(|(h, pairing)| pairing.own.ok().map(|replaces| (*h, replaces)))
+                        .collect();
+                    let said: Vec<stated::Said<'_>> = facts
+                        .iter()
+                        .map(|(h, replaces)| stated::Said {
+                            subject: &h.accepted.fact.subject,
+                            predicate: &h.accepted.fact.predicate,
+                            value: &h.accepted.fact.value,
+                            seq: h.seq,
+                            replaces: *replaces,
+                        })
+                        .collect();
+                    let by_word = stated::by_word(&said);
+                    let dated = facts.iter().any(|(h, _)| h.strict);
+                    let holds: Vec<&stated::Held> = facts
+                        .iter()
+                        .zip(by_word)
+                        .filter(|((h, _), word)| if dated { h.strict } else { *word })
+                        .map(|((h, _), _)| *h)
+                        .collect();
+                    let kept = |h: &stated::Held| {
+                        asked
+                            .iter()
+                            .any(|(x, pairing)| std::ptr::eq(*x, h) && pairing.kept)
+                    };
+                    let mut newest: BTreeMap<&str, &stated::Held> = BTreeMap::new();
+                    for h in holds.iter().copied().filter(|h| kept(h)) {
+                        let slot = newest.entry(h.accepted.fact.value.as_str()).or_insert(h);
+                        if h.seq > slot.seq {
+                            *slot = h;
+                        }
+                    }
+                    // A record that supports no fact replaces nothing. One
+                    // that gives another value puts the topic in doubt: a
+                    // paste, a card, or a reply with no pair.
+                    let served: BTreeSet<&str> = newest.keys().copied().collect();
+                    let last = newest.values().map(|h| h.seq).max();
+                    let mut differs: Vec<Seq> = others
+                        .iter()
+                        .filter(|o| o.predicate == predicate && !served.contains(o.value.as_str()))
+                        .map(|o| o.seq)
+                        .collect();
+                    differs.extend(
+                        asked
+                            .iter()
+                            .filter(|(h, pairing)| {
+                                pairing.own.is_err()
+                                    && !served.contains(h.accepted.fact.value.as_str())
+                            })
+                            .map(|(h, _)| h.seq),
+                    );
+                    let doubt = !served.is_empty() && !differs.is_empty();
+                    let later = doubt && differs.iter().any(|seq| Some(*seq) > last);
+                    arm.doubt += u64::from(doubt);
+                    arm.doubt_later += u64::from(later);
+                    let withheld = kind == Prototype::PairedHeld && later;
+                    if !withheld {
+                        for h in newest.values() {
+                            add_fact(&mut a, v, &h.accepted)?;
+                            arm.served_facts += 1;
+                        }
+                    }
+                    let cause = if !newest.is_empty() {
+                        if !alone {
+                            arm.gained += 1;
+                        }
+                        ""
+                    } else {
+                        arm.silent += 1;
+                        if !alone {
+                            ""
+                        } else if facts.is_empty() {
+                            arm.lost[0] += 1;
+                            "unpaired"
+                        } else if !holds.is_empty() {
+                            arm.lost[1] += 1;
+                            "grade"
+                        } else {
+                            arm.lost[2] += 1;
+                            "undecided"
+                        }
+                    };
+                    arm.lines.push(obj(vec![
+                        ("t", s("paired")),
+                        ("probe", s(&p.id)),
+                        ("arm", s(kind.name())),
+                        ("values", Value::Int(newest.len() as u64)),
+                        ("reply_alone", Value::Bool(alone)),
+                        ("lost", s(cause)),
+                        ("doubt", Value::Bool(doubt)),
+                        ("doubt_later", Value::Bool(later)),
+                        ("withheld", Value::Bool(withheld)),
+                    ]));
+                }
+                let (line, row) = score(script, p, kind.name(), &a);
+                arm.lines.push(line);
+                arm.rows.push(row);
+                continue;
+            }
             if arm.kind.stated() {
                 let kind = arm.kind;
                 // A question the closed list does not hold gets the
@@ -618,6 +796,38 @@ impl Trials {
                     ("silent_faded", Value::Int(arm.faded)),
                     ("silent_undecided", Value::Int(arm.undecided)),
                 ]));
+                lines.extend(arm.lines);
+                summaries(kind.name(), &arm.rows, lines);
+                continue;
+            }
+            if kind.paired() {
+                let mut fields = vec![
+                    ("t", s("prototype")),
+                    ("arm", s(kind.name())),
+                    ("predicates", s(stated::PREDICATES.version)),
+                    ("lasting", s(stated::LASTING.version)),
+                    ("questions", s(stated::QUESTIONS_VERSION)),
+                    ("says", s(paired::SAYS_VERSION)),
+                    ("replaces", s(paired::OPENS_VERSION)),
+                    ("turns_checked", Value::Int(self.turn_count)),
+                    ("stating_turns", Value::Int(self.stating)),
+                    ("sources", Value::Int(self.stated.sources())),
+                    ("witnessed_prompts", Value::Int(self.paired.witnessed())),
+                    ("served_facts", Value::Int(arm.served_facts)),
+                    ("placed", Value::Int(arm.placed)),
+                    ("silent", Value::Int(arm.silent)),
+                    ("lost_unpaired", Value::Int(arm.lost[0])),
+                    ("lost_grade", Value::Int(arm.lost[1])),
+                    ("lost_undecided", Value::Int(arm.lost[2])),
+                    ("gained", Value::Int(arm.gained)),
+                    ("in_doubt", Value::Int(arm.doubt)),
+                    ("in_doubt_later", Value::Int(arm.doubt_later)),
+                ];
+                for why in paired::Unpaired::ALL {
+                    let n = arm.unpaired.get(&why).copied().unwrap_or(0);
+                    fields.push((why.name(), Value::Int(n)));
+                }
+                lines.push(obj(fields));
                 lines.extend(arm.lines);
                 summaries(kind.name(), &arm.rows, lines);
                 continue;

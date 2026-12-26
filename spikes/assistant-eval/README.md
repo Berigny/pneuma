@@ -180,6 +180,10 @@ Each selected reader appends a `prototype` line, its `result` lines, measures an
 
 `--prototype stated-facts` adds [E59-T09](../../development/epics/epic-59-order-and-fact-axes/findings/09-stated-facts.md)'s three readers, `stated`, `stated-lasting` and `stated-replace`. They are not part of the matrix. Each reads `lasting-facts-predicates/1`, which covers the scripted replies, and a closed list of the script's questions. A listed question gets checked facts or nothing, and any other gets the ordinary answer. Their `prototype` line names the three lists and counts the stating turns, the records that gave a fact, the listed probes, and the silent ones by cause. `stated_report.py DIR` totals four runs against the first run's cohorts.
 
+### Paired sources for checked facts
+
+`--prototype paired-sources` runs E59-T10's two readers beside E59-T09's widest at the same log cuts. A checked fact stands only when the prompt its reply names is the person's, is live, has a transcript copy and states the same relationship and value under `assistant-eval-says/0`. Only the person's opening words in `assistant-eval-replaces/0` replace. `paired` serves a topic another record disputes with its mark, and `paired-held` gives nothing when that record is the later one. Each placed probe has a `paired` line that says what the pairing cost and whether the value is in doubt. `paired_report.py DIR` totals four runs. The lists are fitted to the generator, as the lists above are.
+
 ### The two word keys
 
 Use `--word-order --trace` to append a read-only comparison at each original log cut. It rebuilds the full exact candidate set before the 20-hit limit, checks that the original tier and id ordering reproduces the vault's verified hits, then tries more matched terms and a lower document frequency before the id. An `order` line gives counts only. No common term is filtered and no abstention rule is changed. See the [four runs](../../development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md).

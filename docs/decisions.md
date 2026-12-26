@@ -4,6 +4,12 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-25
 
+### Measure the paired reading of checked facts
+
+On 2026-12-25 the owner asked for a ticket that measures the answers on [sources, replacement and doubt](#sources-replacement-and-lasting-for-checked-facts), and for its run. [E59-T10](../development/epics/epic-59-order-and-fact-axes/tickets/E59-T10-paired-sources.md) builds them as plain code in the assistant-eval spike. This grants a trial only. It changes no stored data, shipped rule, tool result or live recall.
+
+The [finding](../development/epics/epic-59-order-and-fact-axes/findings/10-paired-sources.md) leaves three questions with the owner: whether the doubt mark may read the order of capture, whether a doubted topic is marked or withheld, and whether a person's retraction or erasure should reach the prompt as well as the reply.
+
 ### Epic 48's handoff accepted for Gate C
 
 On 2026-12-25 the owner accepted [Epic 48's handoff](../development/epics/epic-48-compact-index/tickets/E48-T99-finalise.md#result) to [E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md), answering "Yes let's accept". The handoff is the compact exact index: its revision, its scale run and its memory figure.
