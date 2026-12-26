@@ -101,3 +101,9 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [37 · Capture-card relay](epic-37-capture-card-relay/README.md) | Accept E29-T99. Accept E35-T99 first if the relay is hosted. | Capture cards in claude.ai and ChatGPT reach the vault through the relay with their witness, and accounts arrive with it if it is hosted. |
 | [38 · Sync, sharing and remote MCP](epic-38-sync-sharing-and-remote-mcp/README.md) | Accept E35-T99 | Two machines sync a vault, claims made offline merge by the stated rule with no silent fork, and sharing and remote MCP meet the scope the owner records. |
 | [39 · Checkpoint signing and key rotation](epic-39-checkpoint-signing-and-key-rotation/README.md) | Accept E29-T99 | Checkpoints carry an external signature, and keys rotate with every earlier event still verifying. |
+
+## Independent spikes
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [61 · Web-inference adapter (isolated spike)](epic-61-web-llm-adapter/README.md) | None. | The spike builds in its own workspace, its mock-backed tests pass, and its protocol response shape and metadata are documented. |

@@ -1,0 +1,37 @@
+[package]
+name = "pneuma-web-inference-adapter"
+description = "E61-T01's spike: an isolated, modular web-inference adapter that exposes a local /v1/chat/completions endpoint, abstracts backends behind a Provider trait, runs deterministic checks and retries, and returns text with provenance metadata. A spike, outside the workspace (docs/spikes/web-inference-adapter.md)."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+
+# Its own workspace, so the repository's workspace neither builds it nor takes
+# its dependencies. The spike is isolated and fully modular.
+[workspace]
+
+[dependencies]
+async-trait = "0.1"
+axum = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net"] }
+tower = "0.5"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# The spike denies the same risky patterns as the workspace, but it is not part
+# of the workspace lint inheritance.
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"

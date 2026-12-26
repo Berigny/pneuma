@@ -1,0 +1,20 @@
+[
+  {
+    "model": "mock-model",
+    "prompt_contains": "hello",
+    "text": "Hello from the mock provider.",
+    "failures_before_ok": 0
+  },
+  {
+    "model": "mock-model",
+    "prompt_contains": "retry",
+    "text": "Recovered after transient failures.",
+    "failures_before_ok": 2
+  },
+  {
+    "model": "mock-model",
+    "prompt_contains": "banned",
+    "text": "This text contains the banned word placeholder.",
+    "failures_before_ok": 0
+  }
+]

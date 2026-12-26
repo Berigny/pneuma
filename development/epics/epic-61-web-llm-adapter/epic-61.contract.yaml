@@ -1,0 +1,30 @@
+contract_id: epic-61-web-llm-adapter
+version: 0.1.0
+epic: PNEUMA-EPIC-61
+name: "Web-inference adapter (isolated spike)"
+scope: "Build an isolated, modular spike in spikes/web-inference-adapter/ that exposes a local /v1/chat/completions endpoint, abstracts inference backends, runs deterministic checks and retries, and returns text with provenance metadata. It does not write to the Pneuma ledger."
+goals:
+  - "A self-contained spike in spikes/web-inference-adapter/ with its own workspace and lock file."
+  - "A local HTTP endpoint matching the chat-completions protocol shape, backed by a swappable Provider trait."
+  - "A mock provider for deterministic tests and a documented metadata schema."
+  - "No secrets, tokens or real conversations in the repository; synthetic fixtures only."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E61-T01 has no dependency."
+  - "E61-T02 requires E61-T01."
+  - "E61-T99 requires E61-T01 and E61-T02."
+rules:
+  RULE-61-01: "The spike is isolated in spikes/web-inference-adapter/ with its own workspace and lock file; it builds without the workspace and its default tests make no network call."
+  RULE-61-02: "A local HTTP server serves /v1/chat/completions and returns a response whose shape matches the protocol, with provenance metadata in a pneuma_meta field."
+  RULE-61-03: "A Provider trait abstracts the inference backend; a MockProvider passes deterministic checks and returns scripted responses for tests."
+  RULE-61-04: "Deterministic checks (required terms, banned terms, word cap, abstention wording, schema validity) run before any response is returned; failures trigger a bounded retry loop."
+  RULE-61-05: "The spike records no token, secret or real conversation; synthetic fixtures only."
+  RULE-61-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
+open_items:
+  - owner: "reviewer"
+    decision: "Block the handoff if the spike reaches the network in its default tests, writes to the Pneuma ledger, or stores a secret or real conversation."
+handoff: "None required. If pursued, the trait and metadata schema feed into the app or runtime epic the owner selects."

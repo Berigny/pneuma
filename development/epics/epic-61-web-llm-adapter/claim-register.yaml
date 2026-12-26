@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-61-01
+    epic: PNEUMA-EPIC-61
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "The spike reaches the network in its default tests, writes to the Pneuma ledger, or stores a secret or real conversation."
+        mitigating_ticket: E61-T99
+    spl_overturn_rule: d-adapter-reaches-network
+    tickets: [E61-T01, E61-T02, E61-T99]

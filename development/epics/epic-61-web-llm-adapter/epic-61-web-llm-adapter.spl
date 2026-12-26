@@ -1,0 +1,71 @@
+; PNEUMA-EPIC-61
+; Independent spike: a web-inference adapter with no ledger writes.
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-61-01-reviewed.
+; Assert adapter-reaches-network on a demonstrated failure. Record claim-61-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-61")
+  (title "Web-inference adapter (isolated spike)")
+  (description "Build an isolated, modular spike in spikes/web-inference-adapter/ that exposes a local /v1/chat/completions endpoint, abstracts inference backends, runs deterministic checks and retries, and returns text with provenance metadata. It does not write to the Pneuma ledger.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-26")
+  (updated "2026-12-26")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-61-web-llm-adapter/epic-61.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-61-01-reviewed agent-reviewer-available (not claim-61-01-reviewed))
+(normally r-pending-adapter-reaches-network agent-reviewer-available (not adapter-reaches-network))
+(normally r-pending-claim-61-01-remediation-verified agent-reviewer-available (not claim-61-01-remediation-verified))
+
+(given no-deps-adapter-spike)
+(given task-adapter-spike)
+(meta task-adapter-spike
+  (description "E61-T01 Scaffold the isolated adapter")
+  (acceptance "The spike builds in its own workspace, serves /v1/chat/completions, and passes mock-provider tests with deterministic checks and bounded retries. No workspace crate is modified."))
+(normally r-ready-adapter-spike
+  (and task-adapter-spike no-deps-adapter-spike)
+  ready-adapter-spike)
+(normally r-assign-adapter-spike-engineer
+  (and ready-adapter-spike agent-engineer-available)
+  assign-to-adapter-spike-engineer)
+
+(given task-browser-provider)
+(meta task-browser-provider
+  (description "E61-T02 Browser-automation provider")
+  (acceptance "A browser-automation Provider drives a synthetic local chat page, captures the streamed reply, and passes the same deterministic checks and hygiene as the mock provider. No real site or account is used."))
+(normally r-ready-browser-provider
+  (and task-browser-provider completed-adapter-spike)
+  ready-browser-provider)
+(normally r-assign-browser-provider-engineer
+  (and ready-browser-provider agent-engineer-available)
+  assign-to-browser-provider-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E61-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-adapter-spike completed-browser-provider)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-adapter-spike completed-browser-provider completed-finalise contract-rules-hold review-evidence-recorded claim-61-01-cleared)
+  epic-61-closure-ready)
+(normally r-claim-61-01-reviewed (and claim-61-01-reviewed) claim-61-01-cleared)
+(normally d-adapter-reaches-network (and adapter-reaches-network) (not claim-61-01-cleared))
+(meta d-adapter-reaches-network
+  (description "The spike reaches the network in its default tests, writes to the Pneuma ledger, or stores a secret or real conversation.")
+  (justification "The handoff must be reproducible at the reviewed revision."))
+(normally r-claim-61-01-remediated
+  (and claim-61-01-reviewed claim-61-01-remediation-verified)
+  claim-61-01-cleared)
+(prefer d-adapter-reaches-network r-claim-61-01-reviewed)
+(prefer r-claim-61-01-remediated d-adapter-reaches-network)
