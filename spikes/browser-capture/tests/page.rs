@@ -145,19 +145,21 @@ fn the_page_and_the_extension_name_no_site_and_call_nothing_that_connects() {
         ),
     ] {
         for file in files {
-            let mut source = text(&spike().join(folder).join(file));
+            // The manifest's own pattern and the background script's test
+            // of a sender are the only addresses, both a local file's. They
+            // are set aside first, so that no string left holds `//`.
+            let mut source = text(&spike().join(folder).join(file))
+                .replace(PAGE_PATTERN, "")
+                .replace("\"file:///\"", "");
             if file.ends_with(".js") {
                 // A script's comments say what it does not do; its code is
-                // what is read. No string here holds `//`.
+                // what is read.
                 source = source
                     .lines()
                     .map(|line| line.split("//").next().unwrap())
                     .collect::<Vec<_>>()
                     .join("\n");
             }
-            // The manifest's own pattern and the background script's test
-            // of a sender are the only addresses: a local file's.
-            let source = source.replace(PAGE_PATTERN, "").replace("\"file:///\"", "");
             for word in refused {
                 assert!(!source.contains(word), "{folder}/{file} holds {word}");
             }
