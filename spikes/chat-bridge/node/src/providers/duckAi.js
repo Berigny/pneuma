@@ -4,6 +4,30 @@
 import { chromium } from 'playwright';
 import { Provider } from '../provider.js';
 
+async function extractDuckReply(page) {
+  return page.evaluate(() => {
+    const all = Array.from(document.querySelectorAll('p, div, span'));
+    for (let i = all.length - 1; i >= 0; i--) {
+      const el = all[i];
+      const t = (el.textContent || '').trim();
+      if (t === 'Duck.ai said') {
+        const parent = el.parentElement;
+        if (parent) {
+          let next = parent.nextElementSibling;
+          while (next && next.innerText.trim().length < 2) {
+            next = next.nextElementSibling;
+          }
+          if (next) return next.innerText.trim();
+        }
+      }
+    }
+    const paras = Array.from(document.querySelectorAll('p'))
+      .map((p) => p.innerText.trim())
+      .filter((t) => t.length > 15 && !t.startsWith('Privacy') && !t.includes('Terms'));
+    return paras[paras.length - 1] || '';
+  });
+}
+
 export class DuckAiProvider extends Provider {
   constructor(options = {}) {
     super({ id: 'duck-ai', label: 'Duck.ai', kind: 'playwright' });
@@ -33,41 +57,37 @@ export class DuckAiProvider extends Provider {
       const page = await context.newPage();
       await page.goto(this.pageUrl, { waitUntil: 'domcontentloaded' });
 
-      const inputSel = this.selectors.input || 'textarea[name*="message"], textarea[placeholder*="Ask"], div[contenteditable="true"][data-placeholder]';
+      const continueBtn = page.locator('button:has-text("Continue")').first();
+      if (await continueBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await continueBtn.click();
+        await page.waitForTimeout(500);
+      }
+
+      const inputSel = this.selectors.input || 'textarea[placeholder*="Ask"], textarea[name*="message"], div[contenteditable="true"]';
       const inputEl = page.locator(inputSel).first();
       await inputEl.waitFor({ state: 'visible', timeout: this.timeoutMs });
       await inputEl.fill(promptText);
 
       const askSel = this.selectors.ask || 'button:has-text("Ask")';
-      await page.locator(askSel).first().click();
+      const askBtn = page.locator(askSel).first();
+      if (await askBtn.isEnabled({ timeout: 5000 }).catch(() => false)) {
+        await askBtn.click();
+      } else {
+        await page.keyboard.press('Enter');
+      }
 
-      // Wait for a new reply block. The page labels replies with "Duck.ai said"
-      // and the model name, followed by the reply paragraphs.
-      await page.waitForFunction(
-        () => {
-          const headings = Array.from(document.querySelectorAll('h3, h2, div, span'));
-          return headings.some((h) => h.textContent && h.textContent.trim() === 'Duck.ai said');
-        },
-        { timeout: this.timeoutMs }
-      );
-
-      // Give streaming a moment to settle.
-      await page.waitForTimeout(1500);
-
-      const text = await page.evaluate(() => {
-        const all = Array.from(document.querySelectorAll('p, div'));
-        const said = all.find((el) => el.textContent.trim() === 'Duck.ai said');
-        if (!said) return '';
-        // Find the next sibling container that holds the reply text.
-        let container = said.nextElementSibling;
-        while (container && container.textContent.trim() === '') {
-          container = container.nextElementSibling;
+      await page.waitForTimeout(4000);
+      let text = '';
+      for (let i = 0; i < 8; i++) {
+        text = await extractDuckReply(page);
+        if (text && text.length > 2) {
+          await page.waitForTimeout(1500);
+          const later = await extractDuckReply(page);
+          if (later === text) break;
+          text = later;
         }
-        if (container) return container.innerText || container.textContent || '';
-        // Fallback: return the last substantial paragraph on the page.
-        const paras = Array.from(document.querySelectorAll('p')).map((p) => p.innerText.trim()).filter((t) => t.length > 10);
-        return paras[paras.length - 1] || '';
-      });
+        await page.waitForTimeout(1000);
+      }
 
       if (!text || text.trim().length === 0) {
         throw new Error('no reply text extracted from Duck.ai');
