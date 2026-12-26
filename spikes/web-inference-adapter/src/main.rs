@@ -1,17 +1,12 @@
-//! Local HTTP server for the web-inference adapter spike.
-//!
-//! Usage:
-//!   cargo run --locked -- --fixture tests/fixtures/responses.json
-//!
-//! The server binds to 127.0.0.1 on an OS-assigned port unless `PORT` is set.
-//! It exposes `/v1/chat/completions` and `/health`.
+//! Serve the mock-backed adapter on loopback.
 
-use std::sync::Arc;
+use std::{fs, path::PathBuf, sync::Arc};
 
 use clap::Parser;
 use pneuma_web_inference_adapter::{
     checks::CheckConfig,
     mock::MockProvider,
+    retry::MAX_ATTEMPTS,
     server::{app, AppState},
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -19,9 +14,13 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 #[derive(Parser, Debug)]
 #[command(version, about)]
 struct Args {
-    /// Path to a JSON fixture of scripted mock responses.
+    /// JSON fixture of synthetic mock responses.
     #[arg(long)]
-    fixture: Option<String>,
+    fixture: Option<PathBuf>,
+
+    /// JSON configuration for deterministic checks.
+    #[arg(long)]
+    checks: Option<PathBuf>,
 
     /// Port to listen on. Defaults to an OS-assigned port.
     #[arg(long, env = "PORT")]
@@ -32,32 +31,31 @@ struct Args {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::registry()
         .with(
-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::filter::Targets::new()
+                .with_target("pneuma_web_inference_adapter", tracing::Level::INFO),
         )
         .with(tracing_subscriber::fmt::layer())
         .init();
 
     let args = Args::parse();
-
-    let provider: Arc<dyn pneuma_web_inference_adapter::Provider> = if let Some(path) = args.fixture
-    {
-        Arc::new(MockProvider::from_file(path)?)
-    } else {
-        Arc::new(MockProvider::from_responses(Vec::new()))
+    let provider = match args.fixture {
+        Some(path) => MockProvider::from_file(path)?,
+        None => MockProvider::from_responses(Vec::new()),
     };
-
-    let state = Arc::new(AppState {
-        provider,
-        check_config: CheckConfig::default(),
-        max_attempts: 3,
-    });
-
-    let app = app(state);
-    let port = args.port.unwrap_or(0);
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
-    let local_addr = listener.local_addr()?;
-    tracing::info!("listening on http://{}", local_addr);
-
-    axum::serve(listener, app).await?;
+    let check_config = match args.checks {
+        Some(path) => {
+            let bytes = fs::read(path).map_err(|_| "could not read check configuration")?;
+            serde_json::from_slice(&bytes).map_err(|_| "invalid check configuration")?
+        }
+        None => CheckConfig::default(),
+    };
+    let router = app(Arc::new(AppState {
+        provider: Arc::new(provider),
+        check_config,
+        max_attempts: MAX_ATTEMPTS,
+    }));
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", args.port.unwrap_or(0))).await?;
+    tracing::info!("listening on http://{}", listener.local_addr()?);
+    axum::serve(listener, router).await?;
     Ok(())
 }

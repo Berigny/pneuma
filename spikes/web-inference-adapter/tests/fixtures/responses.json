@@ -2,7 +2,7 @@
   {
     "model": "mock-model",
     "prompt_contains": "hello",
-    "text": "Hello from the mock provider.",
+    "text": "  Hello from the mock provider.\nRelated searches: discarded  ",
     "failures_before_ok": 0
   },
   {

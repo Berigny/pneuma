@@ -28,16 +28,21 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
 
 use pneuma_decide::skip_states;
 use pneuma_grade::{ticks, tier, Grade};
+use pneuma_lattice::Place;
 use pneuma_match::Form;
 use pneuma_profile::{Period, RecordId, Seq};
 use pneuma_recall::{ExactIndex, Hit, RecallError, Scope, TextSource, Verifier};
 use pneuma_state::State;
-use pneuma_vault::content_hash;
+use pneuma_vault::{content_hash, Key};
 
-use crate::derived::{check, derive, Accepted, Citation, Predicates, Proposer, Sources, Why};
+use crate::axes::{At, Path, Predicate, Query as AxisQuery, Subject};
+use crate::derived::{
+    check, derive, Accepted, Citation, Predicates, Proposer, Sources, Why, PREDICATES,
+};
 
 /// The id of a working set's text form, its first line.
 pub const SHAPE: &str = "working-set/0";
@@ -263,6 +268,263 @@ impl<'a> Reads<'a> {
     fn holds(&self, record: &RecordId, scope: &Scope) -> bool {
         self.index.doc(record).is_some_and(|d| d.scope == *scope)
     }
+}
+
+/// A candidate supplied at this log cut. Use the caller's existing policy
+/// to decide what holds, including dated claims, before building ranges.
+#[derive(Clone, Copy)]
+pub struct RangeFact<'a> {
+    pub accepted: &'a Accepted,
+    /// The claim's explicit first valid day, when it has one.
+    pub from: Option<u64>,
+    /// Whether the ordinary project list includes this row.
+    pub project: bool,
+}
+
+/// A proposal from an already placed question. A date limits start days
+/// in the caller's resolved claims. It does not resolve the question.
+#[derive(Clone, Copy)]
+pub enum QuestionRange<'a> {
+    /// E59-T05's axes over the original predicate list. A dated leg
+    /// can also include the undated claims that hold on its resolved day.
+    Axes {
+        range: &'a AxisQuery,
+        include_undated: bool,
+    },
+    /// An exact predicate from the active revision's closed question list.
+    Predicate(&'a str),
+}
+
+/// Work done by a lookup, apart from the assembler's evidence checks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RangeReads {
+    /// Closed intervals looked up.
+    pub searches: usize,
+    /// Position comparisons made by the two binary searches.
+    pub comparisons: usize,
+    /// Posting entries read from the resulting slices.
+    pub postings: usize,
+    /// Distinct candidate rows handed to the assembler.
+    pub rows: usize,
+}
+
+type Axis<T> = Vec<(T, usize)>;
+
+fn read_axis<T: Ord>(
+    axis: &[(T, usize)],
+    range: RangeInclusive<T>,
+    reads: &mut RangeReads,
+) -> BTreeSet<usize> {
+    reads.searches += 1;
+    if range.is_empty() {
+        return BTreeSet::new();
+    }
+    let start = axis.partition_point(|(at, _)| {
+        reads.comparisons += 1;
+        at < range.start()
+    });
+    let end = axis.partition_point(|(at, _)| {
+        reads.comparisons += 1;
+        at <= range.end()
+    });
+    let found = &axis[start..end];
+    reads.postings += found.len();
+    found.iter().map(|&(_, row)| row).collect()
+}
+
+fn place_bounds(at: At) -> RangeInclusive<u16> {
+    match at {
+        At::Exactly(path) => path.number()..=path.number(),
+        At::Under(path) => path.range(),
+    }
+}
+
+/// The range postings for one caller-prepared slice, keyed to one fold.
+/// Offsets identify rows, so duplicate ranges never introduce a second
+/// occurrence and repetitions in the original list reach the assembler.
+pub struct ProjectRanges<'a> {
+    rows: &'a [RangeFact<'a>],
+    state: &'a State,
+    list: &'static str,
+    scope: Scope,
+    project: Axis<u16>,
+    unplaced: Vec<usize>,
+    places: Axis<u16>,
+    subjects: Axis<Subject>,
+    predicates: Axis<Predicate>,
+    names: Axis<&'a str>,
+    days: Axis<u64>,
+    undated: Vec<usize>,
+}
+
+impl<'a> ProjectRanges<'a> {
+    /// Use the exact index and term key from the same vault as the fold.
+    /// The caller supplies one row per occurrence in its ordinary project
+    /// list, plus any additional, independently resolved question candidates.
+    pub fn new(
+        rows: &'a [RangeFact<'a>],
+        key: &Key,
+        scope: &Scope,
+        from: &Reads<'a>,
+    ) -> Result<Self, RecallError> {
+        if from.index.seq() != from.state.head() {
+            return Err(RecallError::NotInStep);
+        }
+        let mut out = Self {
+            rows,
+            state: from.state,
+            list: from.list.version,
+            scope: scope.clone(),
+            project: Vec::new(),
+            unplaced: Vec::new(),
+            places: Vec::new(),
+            subjects: Vec::new(),
+            predicates: Vec::new(),
+            names: Vec::new(),
+            days: Vec::new(),
+            undated: Vec::new(),
+        };
+        for (offset, row) in rows.iter().enumerate() {
+            let fact = &row.accepted.fact;
+            let places: BTreeSet<_> = fact
+                .rests_on
+                .iter()
+                .filter_map(|cite| from.state.record(&cite.record)?.place.as_ref())
+                .filter_map(|placed| Place::parse(&placed.place))
+                .map(|place| Path::of_place(place).number())
+                .collect();
+            if row.project {
+                if places.is_empty() {
+                    out.unplaced.push(offset);
+                }
+                out.project.extend(places.iter().map(|&p| (p, offset)));
+            }
+            // Keep the ordinary list's diagnostics. New question
+            // candidates always belong to the caller's scope.
+            if fact.predicates != out.list
+                || from.list.entry(&fact.predicate).is_none()
+                || fact.rests_on.is_empty()
+                || !fact
+                    .rests_on
+                    .iter()
+                    .all(|cite| from.holds(&cite.record, scope))
+            {
+                continue;
+            }
+            out.places.extend(places.into_iter().map(|p| (p, offset)));
+            out.subjects.push((Subject::of(key, &fact.subject), offset));
+            out.names.push((fact.predicate.as_str(), offset));
+            if out.list == PREDICATES.version {
+                if let Some(predicate) = Predicate::of(&fact.predicate) {
+                    out.predicates.push((predicate, offset));
+                }
+            }
+            if let Some(day) = row.from {
+                out.days.push((day, offset));
+            } else {
+                out.undated.push(offset);
+            }
+        }
+        out.project.sort_unstable();
+        out.places.sort_unstable();
+        out.subjects.sort_unstable();
+        out.predicates.sort_unstable();
+        out.names.sort_unstable();
+        out.days.sort_unstable();
+        Ok(out)
+    }
+
+    /// Project rows from one range per top-level block, plus ordinary
+    /// rows that have no place. Then add the union of question regions.
+    /// The results are in input order, ready for E52-T05's own ordering.
+    pub fn select(&self, questions: &[QuestionRange<'_>]) -> (Vec<&'a Accepted>, RangeReads) {
+        let mut reads = RangeReads::default();
+        let mut found: BTreeSet<_> = self.unplaced.iter().copied().collect();
+        reads.postings += self.unplaced.len();
+        for path in (1..=26).filter_map(|block| Path::new(block, 0, 0)) {
+            found.extend(read_axis(&self.project, path.range(), &mut reads));
+        }
+        for range in questions {
+            match range {
+                QuestionRange::Predicate(name) => {
+                    found.extend(read_axis(&self.names, *name..=*name, &mut reads));
+                }
+                QuestionRange::Axes {
+                    range,
+                    include_undated,
+                } if self.list == PREDICATES.version => {
+                    let mut hits: Option<BTreeSet<usize>> = None;
+                    let mut intersect = |ids: BTreeSet<usize>| match &mut hits {
+                        Some(hits) => hits.retain(|i| ids.contains(i)),
+                        None => hits = Some(ids),
+                    };
+                    if let Some(at) = range.place {
+                        intersect(read_axis(&self.places, place_bounds(at), &mut reads));
+                    }
+                    if let Some(subject) = &range.subject {
+                        intersect(read_axis(&self.subjects, subject.clone(), &mut reads));
+                    }
+                    if let Some(predicate) = &range.predicate {
+                        intersect(read_axis(&self.predicates, predicate.clone(), &mut reads));
+                    }
+                    if let Some(day) = &range.day {
+                        let mut days = read_axis(&self.days, day.clone(), &mut reads);
+                        if *include_undated {
+                            reads.postings += self.undated.len();
+                            days.extend(self.undated.iter().copied());
+                        }
+                        intersect(days);
+                    }
+                    if let Some(hits) = hits {
+                        found.extend(hits);
+                    } else {
+                        reads.postings += self.names.len();
+                        found.extend(self.names.iter().map(|&(_, row)| row));
+                    }
+                }
+                QuestionRange::Axes { .. } => {}
+            }
+        }
+        reads.rows = found.len();
+        (
+            found.into_iter().map(|i| self.rows[i].accepted).collect(),
+            reads,
+        )
+    }
+}
+
+/// The caller's original conflicts, lasting facts and hits, with project
+/// candidates supplied by ranges. The same checks and budget fill apply.
+pub struct RangedGiven<'a> {
+    pub conflicts: &'a [Conflict],
+    pub lasting: &'a [Accepted],
+    pub hits: &'a [Hit],
+    pub project: &'a ProjectRanges<'a>,
+    pub questions: &'a [QuestionRange<'a>],
+}
+
+pub fn assemble_ranges(
+    asked: &Asked,
+    shares: &Shares,
+    given: &RangedGiven<'_>,
+    from: &Reads<'_>,
+) -> Result<(WorkingSet, RangeReads), RecallError> {
+    if from.index.seq() != from.state.head()
+        || !std::ptr::eq(given.project.state, from.state)
+        || given.project.list != from.list.version
+        || given.project.scope != asked.scope
+    {
+        return Err(RecallError::NotInStep);
+    }
+    let (project, reads) = given.project.select(given.questions);
+    let lists = Given {
+        conflicts: given.conflicts,
+        lasting: given.lasting,
+        project: &[],
+        hits: given.hits,
+    };
+    let set = assemble_with_project(asked, shares, &lists, from, project)?;
+    Ok((set, reads))
 }
 
 /// What a placed item rests on, as the assembler checked it at the
@@ -684,6 +946,16 @@ pub fn assemble(
     given: &Given<'_>,
     from: &Reads<'_>,
 ) -> Result<WorkingSet, RecallError> {
+    assemble_with_project(asked, shares, given, from, given.project)
+}
+
+fn assemble_with_project<'a>(
+    asked: &Asked,
+    shares: &Shares,
+    given: &Given<'a>,
+    from: &Reads<'_>,
+    project: impl IntoIterator<Item = &'a Accepted>,
+) -> Result<WorkingSet, RecallError> {
     if from.index.seq() != from.state.head() {
         return Err(RecallError::NotInStep);
     }
@@ -747,13 +1019,16 @@ pub fn assemble(
     // Lasting facts, then the project's.
     let mut listed: BTreeSet<String> = BTreeSet::new();
     let mut said: BTreeSet<(String, String, String)> = BTreeSet::new();
-    for (class, list) in [
-        (Class::Lasting, given.lasting),
-        (Class::Project, given.project),
+    let keyed = |a: &'a Accepted| (a.fact.id(), a);
+    for (class, mut facts) in [
+        (
+            Class::Lasting,
+            given.lasting.iter().map(keyed).collect::<Vec<_>>(),
+        ),
+        (Class::Project, project.into_iter().map(keyed).collect()),
     ] {
         // Read by plain code, a fact stands as its sources do, so that
         // copy is taken before a model's proposal of the same fact.
-        let mut facts: Vec<(String, &Accepted)> = list.iter().map(|a| (a.fact.id(), a)).collect();
         facts.sort_by(|a, b| (&a.0, Reverse(a.1.by)).cmp(&(&b.0, Reverse(b.1.by))));
         let mut here = BTreeSet::new();
         let mut standing = Vec::new();

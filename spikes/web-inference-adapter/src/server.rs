@@ -1,116 +1,192 @@
-//! HTTP server and handler for the chat-completions endpoint.
+//! Router and chat-completions handler for the local adapter.
 
-use crate::api::{ChatRequest, ChatResponse, Choice, Message, PneumaMeta};
+use crate::api::{
+    ChatRequest, ChatResponse, Choice, Message, PneumaMeta, RefusalBody, RefusalResponse, Role,
+};
 use crate::checks::CheckConfig;
 use crate::provider::Provider;
-use crate::retry::{outcome_checks_api, run as retry_run};
+use crate::retry::{self, Failure};
 use axum::{
-    extract::State,
+    extract::{rejection::JsonRejection, State},
     http::StatusCode,
-    response::{IntoResponse, Json},
+    response::{IntoResponse, Response},
     routing::post,
-    Router,
+    Json, Router,
 };
-use serde_json::json;
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tokio::time::Instant;
 
-/// Shared application state.
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
 pub struct AppState {
     pub provider: Arc<dyn Provider>,
     pub check_config: CheckConfig,
     pub max_attempts: u32,
 }
 
-/// Build the axum router.
 pub fn app(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/v1/chat/completions", post(completions))
-        .route("/health", post(|| async { Json(json!({"status": "ok"})) }))
         .with_state(state)
 }
 
 async fn completions(
     State(state): State<Arc<AppState>>,
-    Json(req): Json<ChatRequest>,
-) -> impl IntoResponse {
-    let _start = std::time::Instant::now();
-    let base = std::time::Duration::from_millis(500);
-    let max_backoff = std::time::Duration::from_secs(8);
+    request: Result<Json<ChatRequest>, JsonRejection>,
+) -> Response {
+    let start = Instant::now();
+    let mut meta = PneumaMeta {
+        provider: state.provider.name().into(),
+        provider_kind: state.provider.kind().into(),
+        thread_mode: state.provider.thread_mode().into(),
+        model_requested: None,
+        model_reported: None,
+        attempt: 0,
+        strategy: "not-attempted",
+        deterministic_checks: Default::default(),
+        raw_response_hash: None,
+        cleaned_response_hash: None,
+        capture_method: None,
+        latency_ms: 0,
+    };
+    let Json(req) = match request {
+        Ok(req) => req,
+        Err(error) => {
+            return refuse(
+                error.status(),
+                "The request could not be read as a chat request.",
+                "invalid-request",
+                meta,
+                start,
+            );
+        }
+    };
+    if req.model.trim().is_empty() || req.messages.is_empty() {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "A model and at least one message are required.",
+            "invalid-request",
+            meta,
+            start,
+        );
+    }
+    if req.stream {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "Streaming is unavailable in this spike.",
+            "unsupported-stream",
+            meta,
+            start,
+        );
+    }
+    if req.temperature.is_some() || req.max_tokens.is_some() {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "Generation parameters are unavailable in this spike.",
+            "unsupported-parameter",
+            meta,
+            start,
+        );
+    }
 
-    match retry_run(
+    let outcome = retry::run(
         state.provider.as_ref(),
         &req,
         &state.check_config,
         state.max_attempts,
-        base,
-        max_backoff,
+        Duration::from_millis(500),
+        Duration::from_secs(8),
     )
-    .await
-    {
-        Ok(outcome) => {
-            let created = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            let meta = PneumaMeta {
-                provider: state.provider.name().into(),
-                provider_kind: state.provider.kind().into(),
-                thread_mode: state.provider.thread_mode().into(),
-                model_requested: req.model.clone(),
-                model_reported: None,
-                attempt: outcome.attempt,
-                strategy: outcome.strategy.as_str().into(),
-                deterministic_checks: outcome_checks_api(&outcome),
-                raw_response_hash: Some(outcome.raw_hash),
-                cleaned_response_hash: outcome.cleaned_hash,
-                capture_method: None,
-                latency_ms: outcome.latency_ms,
-                queue_wait_ms: 0,
-            };
-            let response = ChatResponse {
-                id: format!("chatcmpl-{}", uuid_placeholder()),
-                object: "chat.completion".into(),
-                created,
-                model: req.model,
-                choices: vec![Choice {
-                    index: 0,
-                    message: Message {
-                        role: "assistant".into(),
-                        content: outcome.text,
-                    },
-                    finish_reason: if outcome.all_passed {
-                        "stop".into()
-                    } else {
-                        "length".into()
-                    },
-                }],
-                pneuma_meta: meta,
-            };
-            (StatusCode::OK, Json(response)).into_response()
-        }
-        Err(e) => {
-            let body = json!({
-                "object": "chat.completion",
-                "choices": [],
-                "error": {
-                    "why": e.to_string(),
-                    "why_not": ["adapter-refused"],
+    .await;
+
+    meta.attempt = outcome.attempt;
+    meta.strategy = match outcome.attempt {
+        0 => "not-attempted",
+        1 => "single",
+        _ => "retry",
+    };
+    meta.deterministic_checks = outcome.checks;
+    let accepted = match outcome.result {
+        Ok(capture) => capture,
+        Err(failure) => {
+            let (why, code) = match failure {
+                Failure::NoAttempts => ("No attempts are configured.", "no-attempts-configured"),
+                Failure::ProviderRefused => {
+                    ("The provider refused the request.", "provider-refused")
                 }
-            });
-            (StatusCode::SERVICE_UNAVAILABLE, Json(body)).into_response()
+                Failure::ProviderUnavailable => (
+                    "The provider could not complete the request.",
+                    "provider-unavailable",
+                ),
+                Failure::ProviderTimeout => ("The provider timed out.", "provider-timeout"),
+                Failure::ChecksFailed => {
+                    ("The response failed deterministic checks.", "checks-failed")
+                }
+            };
+            return refuse(StatusCode::SERVICE_UNAVAILABLE, why, code, meta, start);
         }
-    }
+    };
+
+    let model = accepted
+        .model_reported
+        .clone()
+        .unwrap_or_else(|| req.model.clone());
+    meta.model_requested = Some(req.model);
+    meta.model_reported = accepted.model_reported;
+    meta.capture_method = accepted.capture_method;
+    meta.raw_response_hash = Some(accepted.raw_hash);
+    meta.cleaned_response_hash = Some(accepted.cleaned_hash);
+    meta.latency_ms = elapsed_ms(start);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let seq = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let id = format!("chatcmpl-{}-{}-{seq}", std::process::id(), now.as_nanos());
+
+    Json(ChatResponse {
+        id,
+        object: "chat.completion",
+        created: now.as_secs(),
+        model,
+        choices: vec![Choice {
+            index: 0,
+            message: Message {
+                role: Role::Assistant,
+                content: accepted.text,
+            },
+            finish_reason: "stop",
+        }],
+        pneuma_meta: meta,
+    })
+    .into_response()
 }
 
-fn uuid_placeholder() -> String {
-    // Spike placeholder: a stable, random-looking id is not needed for tests.
-    use std::hash::{DefaultHasher, Hash, Hasher};
-    let mut hasher = DefaultHasher::new();
-    std::time::SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos()
-        .hash(&mut hasher);
-    format!("{:016x}", hasher.finish())
+fn refuse(
+    status: StatusCode,
+    why: &'static str,
+    code: &'static str,
+    mut meta: PneumaMeta,
+    start: Instant,
+) -> Response {
+    meta.latency_ms = elapsed_ms(start);
+    (
+        status,
+        Json(RefusalResponse {
+            choices: Vec::new(),
+            error: RefusalBody {
+                why,
+                why_not: vec![code],
+            },
+            pneuma_meta: meta,
+        }),
+    )
+        .into_response()
+}
+
+fn elapsed_ms(start: Instant) -> u64 {
+    u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX)
 }

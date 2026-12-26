@@ -43,4 +43,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [independent reader](../findings/02-rare-sources.md) recovered 4, 5 and 6 of 12 distinct facts across the three ages. The retained-pair reader recovered 11. Availability of scripted observations bounds this comparison.

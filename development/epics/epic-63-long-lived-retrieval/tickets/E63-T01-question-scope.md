@@ -43,4 +43,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test subj
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [question trial](../findings/01-question-scope.md) recovered 14 of 16 answers after one clarification. Two phrasings remained outside its grammar. Counting inspected role notes brings context savings below target.

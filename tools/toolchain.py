@@ -220,7 +220,7 @@ def run_report(root, out, err):
 # Jobs that must take the pin, by workflow. Any other job that runs Rust
 # takes it too, unless it is one of OWN or STABLE.
 PINNED = {
-    CI: ("rust", "vectors", "no-network", "macos", "windows", "purity", "scan", "scale", "snapshot-recall"),
+    CI: ("rust", "vectors", "no-network", "macos", "windows", "purity", "scan", "scale", "snapshot-recall", "adapter"),
     MUTANTS: ("mutants", "hand-mutants"),
 }
 # Jobs in ci.yml with a toolchain of their own, which every Cargo command

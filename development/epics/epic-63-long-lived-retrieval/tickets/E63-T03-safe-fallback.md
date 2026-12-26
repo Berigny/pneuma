@@ -19,6 +19,7 @@ artifacts = [
   { path = "development/epics/epic-63-long-lived-retrieval/findings/03-safe-fallback.md" }
 ]
 checks = [
+  { command = "python3 -I spikes/assistant-eval/silence_report.py target/phase63", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test silence", by = "local" }
 ]
 ```
@@ -44,4 +45,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test sile
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [guard](../findings/03-safe-fallback.md) withheld all 28 false responses and six correct answers in the fresh tests. The separate historical comparison has no answerable out-of-list probes. Its local replay cannot establish that withholding preserves new questions.

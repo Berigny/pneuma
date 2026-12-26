@@ -332,7 +332,9 @@ A captured claim names a CI job; a passing job does not show which tests ran in 
 
 ### 12.1 Which jobs
 
-The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `windows`, `vectors`, `purity`, `no-network` and the on-demand `snapshot-recall` job (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
+The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `windows`, `vectors`, `purity`, `no-network`, `adapter` and the on-demand `snapshot-recall` job (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
+
+The `adapter` job checks the isolated spike at `spikes/web-inference-adapter` using the pinned toolchain and its own lock file. After fetching dependencies, it runs Clippy and the default tests offline. The tests use synthetic replies and an in-process router. No browser, account, remote provider or ledger is involved. The job retains `test-report-adapter`. The `vectors` report includes the working-set comparison and the subject, witness and silence tests. Timings and full local replays in the findings are separate measurements.
 
 ### 12.2 Keeping a command's output
 
