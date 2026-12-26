@@ -1,0 +1,193 @@
+// Chat server and model switcher API for the online inference chat bridge.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { completeWithRetry } from './provider.js';
+import { MockProvider } from './providers/mock.js';
+import { DuckAiProvider } from './providers/duckAi.js';
+import { GoogleSearchAiProvider } from './providers/googleSearchAi.js';
+import { CaptureClient } from './captureClient.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
+
+export function defaultProviders() {
+  return [
+    new MockProvider({ id: 'mock', label: 'Mock (offline)' }),
+    new DuckAiProvider({ headless: true }),
+    new GoogleSearchAiProvider({ headless: true }),
+  ];
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > 1_000_000) {
+        reject(new Error('request body too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function serveStatic(publicDir, urlPath, res) {
+  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+  const filePath = path.join(publicDir, safePath === '/' ? 'index.html' : safePath);
+  if (!filePath.startsWith(publicDir)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return true;
+  }
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    const ext = path.extname(filePath);
+    const type =
+      ext === '.html'
+        ? 'text/html; charset=utf-8'
+        : ext === '.js'
+          ? 'application/javascript; charset=utf-8'
+          : ext === '.css'
+            ? 'text/css; charset=utf-8'
+            : 'application/octet-stream';
+    res.writeHead(200, { 'content-type': type });
+    res.end(fs.readFileSync(filePath));
+    return true;
+  }
+  return false;
+}
+
+export function createServer({ providers, captureClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
+  const providerList = providers || defaultProviders();
+  const providerMap = new Map(providerList.map((p) => [p.id, p]));
+  const client = captureClient;
+  const sessions = new Map();
+
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    try {
+      if (req.method === 'GET' && url.pathname === '/api/providers') {
+        sendJson(
+          res,
+          200,
+          providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/chat') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const sessionId = String(body.session_id || body.sessionId || '').trim();
+        const model = String(body.model || 'mock').trim();
+        const prompt = String(body.prompt || '').trim();
+        if (!sessionId || !prompt) {
+          sendJson(res, 400, { error: 'session_id and prompt are required' });
+          return;
+        }
+
+        const provider = providerMap.get(model) || providerList[0];
+        const result = await completeWithRetry(provider, sessionId, { userPrompt: prompt, rules: body.rules }, checkOptions || {});
+
+        // Record both prompt and reply. Use a per-turn id.
+        const turnCount = (sessions.get(sessionId) || 0) + 1;
+        sessions.set(sessionId, turnCount);
+        const turnId = `turn-${turnCount}`;
+
+        let record = null;
+        if (client) {
+          record = await client.recordTurn({
+            sessionId,
+            turnId,
+            model: provider.id,
+            prompt,
+            reply: result.text,
+          });
+        }
+
+        sendJson(res, 200, {
+          reply: result.text,
+          provider: provider.id,
+          providerLabel: provider.label,
+          model,
+          attempt: result.attempt,
+          strategy: result.strategy,
+          record,
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/session/end') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const sessionId = String(body.session_id || body.sessionId || '').trim();
+        let end = null;
+        if (client && sessionId) {
+          end = await client.endSession(sessionId);
+        }
+        sessions.delete(sessionId);
+        sendJson(res, 200, { ended: true, result: end });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/') {
+        if (serveStatic(publicDir, '/', res)) return;
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        res.end('<!doctype html><title>Chat bridge</title><p>UI not yet installed.</p>');
+        return;
+      }
+
+      if (req.method === 'GET' && serveStatic(publicDir, url.pathname, res)) {
+        return;
+      }
+
+      res.writeHead(404);
+      res.end('Not found');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      sendJson(res, 500, { error: escapeHtml(msg) });
+    }
+  });
+}
+
+export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir } = {}) {
+  const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
+  const server = createServer({ providers: defaultProviders(), captureClient, publicDir });
+  return new Promise((resolve) => {
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 0);
+  const url = process.env.PNEUMA_BRIDGE_URL || '';
+  startServer({ port, captureBridgeUrl: url || null })
+    .then(({ url }) => {
+      console.error(`chat server listening at ${url}`);
+    })
+    .catch((err) => {
+      console.error('failed to start chat server:', err);
+      process.exitCode = 1;
+    });
+}
