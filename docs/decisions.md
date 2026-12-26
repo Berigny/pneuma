@@ -10,6 +10,28 @@ On 2026-12-25 the owner asked for a ticket that measures the answers on [sources
 
 The [finding](../development/epics/epic-59-order-and-fact-axes/findings/10-paired-sources.md) leaves three questions with the owner: whether the doubt mark may read the order of capture, whether a doubted topic is marked or withheld, and whether a person's retraction or erasure should reach the prompt as well as the reply.
 
+### Epic 48's handoff accepted for Gate C
+
+On 2026-12-25 the owner accepted [Epic 48's handoff](../development/epics/epic-48-compact-index/tickets/E48-T99-finalise.md#result) to [E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md), answering "Yes let's accept". The handoff is the compact exact index: its revision, its scale run and its memory figure.
+
+What the owner was shown, from the [review](../development/epics/epic-48-compact-index/findings/99-review.md), at 50,000 records on the Linux runner:
+
+| Measure | Limit | Result |
+|---|---:|---:|
+| Index memory | 300,000,000 bytes | 80,912,384 bytes |
+| Snapshot load, p95 | 2 s | 0.856649 s |
+| Peak memory added by a load | 256,000,000 bytes | 104,345,600 bytes |
+| Replies from the loaded snapshot and from a rebuilt index | equal | equal on all 200, with 1,622 hits and 78 abstentions |
+
+The figures are from the scale job of run [51460743861](https://github.com/Berigny/pneuma/actions/runs/51460743861) at `ed47ad1` and the comparison job of run [51483987420](https://github.com/Berigny/pneuma/actions/runs/51483987420) at `1f82426`. Both jobs passed. `crates/pneuma-recall`, `crates/pneuma-vault` and `crates/pneuma-synth` have no commit on main after `1f82426`. None of the review's blocking conditions applies: no reply differs, no older snapshot is read as valid, and no figure comes from a smaller run.
+
+Two things go with the acceptance and are E09-T03's to settle, not Epic 48's:
+
+- **Recall's margin is thin.** The passing run gave 44.474 ms p95 against 50 ms. Two later runs at `b6e3f58` gave 68.121 ms and 60.124 ms, with the full-size comparison in the same job. The comparison now runs in a job of its own.
+- **No Mac figure.** No macOS runner took the job on these runs, so every figure is from Linux.
+
+The acceptance says the evidence is enough for Gate C's rerun to go ahead. It does not say Gate C holds. `epic-48-handoff-accepted` is asserted in Epic 9's plan.
+
 ### Which sources can support a lasting fact
 
 The owner approved the twelve recommendations together on 2026-12-25. The sections below give the implementation limits of that approval. These are experiments. No prototype moves to the product in this decision. Keep the shipped rules, tool outputs and stored bytes unchanged.
@@ -219,7 +241,37 @@ Asked after [E20-T01](../development/epics/epic-20-mac-timings-and-idle/tickets/
 
 ### Gate C
 
-Foundation 7.2's gate C, recorded at F6.3 ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). **It does not hold.** Three measures are beyond 3 times their limits at 8,000 records: verification, the full recount and the capture wait. The 50,000-record vault could not be built inside the job. By foundation 7.2 and risk 5, wider work stops until the owner picks the amendment. This records the facts and the options. It is not an owner's decision.
+**Recheck of 2026-12-25: it holds at 50,000 records on the Linux runner.** Every measure of foundation 5.11 that F6.3 times is within its limit at every size. This is a check of the plan against a run. The owner's decisions that got here are the [layered fold](#owners-decision-gate-cs-amendment-a-layered-fold), the [snapshot load](#exact-index-snapshot-load-before-gate-c), the load-memory limit of 256,000,000 bytes and the acceptance of [Epic 48's handoff](#epic-48s-handoff-accepted-for-gate-c).
+
+**The run.** The `scale` job, started by hand as CI run [51784271680](https://github.com/Berigny/pneuma/actions/runs/51784271680) at commit `c855a64`. It ran on GitHub's `ubuntu-latest` runner, `linux` on `x86_64` with 4 CPUs, from release builds of the pinned toolchain, with seed 193 and the sizes 2,000, 4,000, 8,000, 16,000 and 50,000 records. The whole driver took 1,304 s. The artefact `timings` holds `timings.json`, sha256 `60bc762e897c5f4716bb0f8fd5b2caf616d428eb33c5d2d91fb81a6904b87f27`. No verdict in it is outside its limit.
+
+| Measure at 50,000 records | Limit | Result |
+|---|---:|---:|
+| `recall`, p95 over 200 queries | 50 ms | 41.309 ms |
+| `capture-wait`, p95 over 200 full 200-event idle batches | 250 ms | 185.797 ms |
+| `index` load from the snapshot, p95 | 2 s | 1.074527 s |
+| Peak memory a load adds | 256,000,000 bytes | 91,222,016 bytes |
+| `index` rebuild, p95 | 60 s | 1.929902 s |
+| `memory` of the indexes | 300,000,000 bytes | 95,457,280 bytes |
+| `verify` | 60 s | 8.155160 s |
+| `recount`, total | 60 s | 3.839110 s |
+| `erase`, p95 | 5 s | 2.814255 s |
+| `similarity`, p95, in each of two processes | 50 ms | 31.253 ms and 31.979 ms |
+| `write`, total | report only | 308.62 s |
+| `checkpoint`, p95 | report only | 35.632 ms |
+
+**What stays open.**
+
+- **Recall's margin.** Two runs of the scale job alone gave 44.474 ms at `ed47ad1` and 41.309 ms here, within 50 ms. Two runs at `b6e3f58`, with the full-size reply comparison in the same job, gave 68.121 ms and 60.124 ms and failed. That comparison now runs in a job of its own. The nightly job is the watch on this margin.
+- **The Mac.** These are Linux timings. No macOS runner took a job on these runs. The same binaries run on a Mac in E20-T02.
+- **The quote check** is F7.1's and is not timed here.
+
+**Defaults, as they stand now.**
+
+- **Question 11, index storage.** The default stands: in memory, rebuilt from the log, sealed to a snapshot. Gate C holds, so the SQLite file is not taken.
+- **Question 23, the 50,000-record run.** Unchanged: the `scale` job runs nightly and on demand, never on a push or pull request.
+
+**As first recorded, before the amendments.** Foundation 7.2's gate C, recorded at F6.3 ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). **It does not hold.** Three measures are beyond 3 times their limits at 8,000 records: verification, the full recount and the capture wait. The 50,000-record vault could not be built inside the job. By foundation 7.2 and risk 5, wider work stops until the owner picks the amendment. This records the facts and the options. It is not an owner's decision.
 
 **The run.** The `scale` job ([ci.md](contracts/ci.md), section 13), started by hand as CI run 49943964682 at commit `639e3e4`. It ran on GitHub's `ubuntu-latest` runner, `linux` on `x86_64` with 4 CPUs, from release builds of the pinned toolchain. It used seed 193 and the sizes 2,000, 4,000, 8,000, 16,000 and 50,000 records, inside the driver's deadline of 18,000 s. The artefact `timings` holds `timings.json`, sha256 `f607deb29756da20c4152a172a374100dd5c570f33054e3def6807749291e2ea`, and each measure's line. Every number below is read from that file ([synth.md](contracts/synth.md), section 10). The run step failed with exit 3, as foundation 4.5 asks of the job outside gate C's limits. The table and the artefact were kept.
 
