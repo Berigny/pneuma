@@ -13,11 +13,20 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-64-99"
 says = "Confirm the four pins, challenge the comparisons and give E15, E16 and E47 the measured trade-offs and remaining uncertainties."
 artifacts = [
+  { path = "spikes/assistant-eval/reuse_report.py" },
+  { path = "development/epics/epic-64-checked-retrieval/tickets/E64-T04-correction-scope.md" },
+  { path = "development/epics/epic-64-checked-retrieval/tickets/E64-T03-rare-retention.md" },
+  { path = "development/epics/epic-64-checked-retrieval/tickets/E64-T02-same-name.md" },
+  { path = "development/epics/epic-64-checked-retrieval/tickets/E64-T01-selective-layouts.md" },
+  { path = "development/tools/test_epic64_review.py" },
+  { path = "development/epics/epic-64-checked-retrieval/findings/SYNTHESIS.md" },
   { path = "development/epics/epic-64-checked-retrieval/claim-register.yaml" },
   { path = "development/epics/epic-64-checked-retrieval/epic-64.contract.yaml" },
   { path = "development/epics/epic-64-checked-retrieval/findings/99-finalise.md" }
 ]
 checks = [
+  { command = "python3 -I spikes/assistant-eval/reuse_report.py target/phase62 target/weighted64.txt", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_epic64_review.py -v", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-64-checked-retrieval/epic-64-checked-retrieval.spl", by = "local" }
 ]
 ```
@@ -43,4 +52,4 @@ python3 -I development/tools/plan_walk.py --strict development/epics/epic-64-che
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [review](../findings/99-finalise.md) covers the four pinned comparisons, the observed distribution of reads per unchanged head in the original histories, two corrected defects and the remaining risks after erasure. Keep all readers experimental.

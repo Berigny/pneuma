@@ -18,4 +18,4 @@ Measure safe retention, identity resolution, corrections and the conditions wher
 
 ## Review
 
-[Contract](epic-64.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+[Findings and decision](findings/99-finalise.md) · [Contract](epic-64.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
