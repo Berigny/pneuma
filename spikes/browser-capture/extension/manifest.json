@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "pneuma synthetic page capture (E50-T03 spike)",
+  "version": "0.0.1",
+  "description": "Reads the two copies of each scripted reply on the spike's own local test page and hands them to a local host. It matches no site.",
+  "permissions": ["nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["file:///*/spikes/browser-capture/page/chat.html"],
+      "js": ["tap.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["file:///*/spikes/browser-capture/page/chat.html"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

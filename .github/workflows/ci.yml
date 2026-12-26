@@ -196,6 +196,11 @@ jobs:
       # run as each client runs them (docs/contracts/ci.md, reading 60).
       - name: Local native message framing
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --test framing
+      # E50-T03: the page host on real pipes with a vault in a throwaway
+      # folder, and the synthetic chat page and the extension's scripts run
+      # in Node against it (spikes/browser-capture/README.md). No browser.
+      - name: The synthetic chat page, the extension and the page host
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --test host --test page
       - name: The trial setup's tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/mcp-thin/tests -p 'test_*.py' -v
       # E22-T04: the render probe, hostile records rendered in WKWebView,
@@ -589,9 +594,15 @@ jobs:
           # too.
           CARGO_NET_OFFLINE: "true"
         run: python3 -I tools/test_report.py run cargo test --workspace --locked --offline --release
-      - name: Native message framing on binary pipes without a network
+      # E50-T02: the framing tests. E50-T03, in the same step: the page host
+      # on real pipes with a vault in a throwaway folder, and the synthetic
+      # chat page and the extension's scripts run in Node against it, so no
+      # part of the capture reaches a network. The spike's lock file holds
+      # only what the fetch step above brought
+      # (spikes/browser-capture/README.md). No browser runs.
+      - name: Native message framing, the page host and the synthetic chat page without a network
         shell: bash tools/offline.sh enter {0}
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --offline --release --test framing
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --offline --release --test framing --test host --test page
       # The job's test report, written in the namespace and kept as a run
       # artifact, the one step after the tests outside it (docs/contracts/ci.md,
       # sections 3.1 and 12).
