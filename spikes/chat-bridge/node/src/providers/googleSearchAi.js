@@ -32,25 +32,30 @@ export class GoogleSearchAiProvider extends Provider {
       const page = await context.newPage();
       await page.goto('https://www.google.com/', { waitUntil: 'domcontentloaded' });
 
-      // Type the query into the search box and submit.
       const searchBox = page.locator('textarea[name="q"], input[name="q"]').first();
       await searchBox.waitFor({ state: 'visible', timeout: this.timeoutMs });
       await searchBox.fill(promptText);
       await page.keyboard.press('Enter');
 
-      // Wait for search results or an AI block.
       await page.waitForLoadState('domcontentloaded');
       await page.waitForTimeout(2500);
 
+      const pageInfo = await page.evaluate(() => ({
+        url: location.href,
+        text: document.body ? document.body.innerText.slice(0, 2000) : '',
+      }));
+
+      if (pageInfo.url.includes('/sorry/') || /unusual traffic|automated requests/i.test(pageInfo.text)) {
+        throw new Error('Google blocked the request with a CAPTCHA / unusual traffic page');
+      }
+
       const text = await page.evaluate(() => {
-        // Try to find an AI Overview or AI Mode block by its heading text.
         const candidates = Array.from(document.querySelectorAll('div, section, main'));
         const headingTexts = ['AI Overview', 'AI overview', 'AI Mode', 'AI mode'];
         for (const c of candidates) {
           const h = c.querySelector('h1, h2, h3, span');
           if (h && headingTexts.includes(h.textContent.trim())) {
             const body = c.innerText || c.textContent || '';
-            // Strip the heading itself.
             return body.replace(h.textContent.trim(), '').trim();
           }
         }
