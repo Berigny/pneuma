@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "playwright": "^1.57.0"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
   }
 }

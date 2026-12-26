@@ -47,6 +47,8 @@ says = "A custom chat UI lets the person type a prompt, choose a provider and se
 artifacts = [{ path = "spikes/chat-bridge/public/index.html" },
              { path = "spikes/chat-bridge/public/app.js" },
              { path = "spikes/chat-bridge/public/styles.css" },
+             { path = "spikes/chat-bridge/node/package.json" },
+             { path = "spikes/chat-bridge/node/package-lock.json" },
              { path = "spikes/chat-bridge/node/test/ui.test.js" }]
 checks = [{ command = "cd spikes/chat-bridge/node && npm test", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }]
 captured = []
