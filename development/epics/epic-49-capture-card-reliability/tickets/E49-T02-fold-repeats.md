@@ -16,10 +16,13 @@ artifacts = [
   { path = "spikes/clients/card/README.md" },
   { path = "spikes/clients/card/probe.py" },
   { path = "spikes/clients/card/compare.py" },
-  { path = "spikes/clients/card/test_card.py" }
+  { path = "spikes/clients/card/test_card.py" },
+  { path = "spikes/clients/card/recorded/20261226/SHA256SUMS" }
 ]
 checks = [
-  { command = "python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py'", by = "local" }
+  { command = "python3 -B -m unittest discover -s spikes/clients/card -p 'test_*.py'", by = "local" },
+  { command = "python3 spikes/clients/card/drive.py --claude ~/.local/bin/claude --out DIR --work DIR", by = "local" },
+  { command = "python3 -B spikes/clients/card/compare.py --cards spikes/clients/card/recorded/20261226/cards", by = "local" }
 ]
 ```
 
@@ -51,3 +54,7 @@ Use [the ticket procedure](../../../INITIATION.md). Confirm readiness before imp
 ## Result
 
 The probes fold exact normalised repeats inside one bound turn across processes. The published categories reconstruct 57/60 pre-call successes. The original driver logs were unavailable, so their replay remains unmeasured and this ticket stays open.
+
+**A recorded run to replay (2026-12-26).** E19-T04's logs were removed as its procedure asks, so they cannot be replayed. The same sixty scripted turns were run again in headless Claude Code 2.1.357 on the owner's Mac with `drive.py`, and the probe's and the driver's files are kept under [`recorded/20261226/`](../../../../spikes/clients/card/recorded/20261226/SHA256SUMS): names, counts, times and hashes, no text. A replay through `compare.py` gives 60 of 60 single writes before the fold and 60 of 60 after it, with no repeat to fold; the rate is 100.0% with a one-sided 95% lower bound of 95.1%. Four tests replay the run, check each file against the list, check that no value is prose, and fold a repeat made from the run's own first turn.
+
+The run shows the fold leaves a clean run alone. It does not show the fold lifting a live rate, because this client repeated no call: 52 to 57 of 60 stays a reconstruction of E19-T04's counts. Every turn had text after the call, so this is the pre-call comparison and not the final visible reply, which is E49-T04's. The host supplied no turn key, so the probe's own fold ran only in the unit tests. Not closed here: the box stays unticked and the record unpinned until a CI run passes with the macOS job, which runs these tests.

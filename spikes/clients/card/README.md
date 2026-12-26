@@ -132,3 +132,38 @@ counts (52 singles, five identical repeats, one turn with different text,
 two missing pre-call answers) the count rises from 52 to 57 of 60. The
 raw logs were unavailable. This is neither a replay of those logs nor a
 measurement of completed visible replies.
+
+## The recorded run of 2026-12-26
+
+E19-T04's own logs were removed as its procedure asks, so E49-T02 could
+not replay them. `recorded/20261226/` keeps a fresh run of the same sixty
+scripted turns in headless Claude Code 2.1.357, made with `drive.py` on the
+owner's Mac: the probe's ten logs under `cards/` and the driver's ten turn
+files under `answers/`, as they were written. They hold names, counts,
+times and hashes and no text. `SHA256SUMS` lists each file.
+
+```sh
+python3 -B spikes/clients/card/compare.py --cards spikes/clients/card/recorded/20261226/cards
+```
+
+| Measure | Result |
+|---|---:|
+| Turns run | 60 |
+| One write, before the fold | 60 |
+| One write, after the fold | 60 |
+| Repeats folded | 0 |
+| Rate | 100.0%, one-sided 95% lower bound 95.1% |
+| Turns with text after the call | 60 |
+
+No turn held a repeat, so the fold joined nothing and the folded rate is
+the unfolded one. The run shows that the fold leaves a clean run alone. It
+does not show the fold lifting a live rate: the 52 to 57 of 60 above is
+still a reconstruction of E19-T04's published counts on an earlier
+client. The tests replay this run, check each file against the list, check
+that no value is prose, and fold a repeat made from the run's own first
+turn.
+
+This is the pre-call comparison only. Every turn had text after the call,
+so the reply the person finally saw is not what this rate compares; that
+is E49-T04's measure. The host supplied no turn key, so the probe's own
+fold never ran here: `compare.py` folds by the driver's turn.
