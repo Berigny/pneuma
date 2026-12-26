@@ -1,0 +1,80 @@
+; PNEUMA-EPIC-62
+(meta plan
+  (id "PNEUMA-EPIC-62")
+  (title "Long-lived retrieval")
+  (description "Test whether a reader can identify a subject, retain a rare assertion and withhold a doubtful answer across synthetic histories.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-26")
+  (updated "2026-12-26")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-62-long-lived-retrieval/epic-62.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-62-01-reviewed agent-reviewer-available (not claim-62-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-62-01-remediation-verified agent-reviewer-available (not claim-62-01-remediation-verified))
+
+(given no-deps-question-scope)
+(given task-question-scope)
+(meta task-question-scope
+  (description "E62-T01 Identify a subject and ask for missing scope")
+  (acceptance "Compare the original wording with independently phrased questions and explicit clarifications in both frames. Count correct, unresolved and wrong identities, false responses, losses and context. No supplied task identity or answer key may guide selection."))
+(normally r-ready-question-scope
+  (and task-question-scope no-deps-question-scope)
+  ready-question-scope)
+(normally r-assign-question-scope-engineer
+  (and ready-question-scope agent-engineer-available)
+  assign-to-question-scope-engineer)
+
+(given no-deps-rare-sources)
+(given task-rare-sources)
+(meta task-rare-sources
+  (description "E62-T02 Measure survival of independently supported rare facts")
+  (acceptance "Compare rare single mentions with and without independent support at 23, 92 and 456 periods. Count distinct facts and repeated questions separately. Measure gains, losses and withheld answers. Neither half of a withdrawn or erased pair can support a fact."))
+(normally r-ready-rare-sources
+  (and task-rare-sources no-deps-rare-sources)
+  ready-rare-sources)
+(normally r-assign-rare-sources-engineer
+  (and ready-rare-sources agent-engineer-available)
+  assign-to-rare-sources-engineer)
+
+(given no-deps-safe-fallback)
+(given task-safe-fallback)
+(meta task-safe-fallback
+  (description "E62-T03 Withhold unsupported answers outside the question list")
+  (acceptance "Compare ordinary fallback and withholding on the four paired histories and on new questions. Report false responses, prevented exposures, correct answers lost, stale and tainted results. Include late imports and ambiguous identities. Never treat a contradiction as proof of a replacement."))
+(normally r-ready-safe-fallback
+  (and task-safe-fallback no-deps-safe-fallback)
+  ready-safe-fallback)
+(normally r-assign-safe-fallback-engineer
+  (and ready-safe-fallback agent-engineer-available)
+  assign-to-safe-fallback-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E62-T99 Review the retrieval trials")
+  (acceptance "Verify the three comparisons at their own pins, challenge the review claim and report the measured trade-offs, exclusions and any remaining owner decisions."))
+(normally r-ready-finalise
+  (and task-finalise completed-question-scope completed-rare-sources completed-safe-fallback)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-question-scope completed-rare-sources completed-safe-fallback completed-finalise contract-rules-hold review-evidence-recorded claim-62-01-cleared)
+  epic-62-closure-ready)
+(normally r-review (and claim-62-01-reviewed) claim-62-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-62-01-cleared))
+(meta d-comparison-invalid
+  (description "A routing decision reads an answer key or a future turn, a blocked source supplies a fact, a repeated question counts as a new fact, or withholding hides a lost target.")
+  (justification "The comparison needs a reproducible denominator and an independent decision."))
+(normally r-retest
+  (and claim-62-01-reviewed claim-62-01-remediation-verified)
+  claim-62-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

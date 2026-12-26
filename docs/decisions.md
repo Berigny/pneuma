@@ -1024,3 +1024,7 @@ On 2026-12-25 the owner authorised [E60-T06](../development/epics/epic-60-retent
 ### Question wording, selective traversal and long histories
 
 On 2026-12-25 the owner requested a synthetic comparison of identification from the question alone, filtering before the context budget and longitudinal replay including all 200 original rare misses. Keep the [Epic 60](../development/epics/epic-60-retention-and-abstention/README.md) experiments isolated. Preserve the original controls, count losses as well as gains and require an eligible witness before answering. No change to the product, its rules or stored data.
+
+### Five parallel experiments
+
+On 2026-12-26 the owner authorised the ranged working set, question scope and clarification, independently witnessed rare facts, safe fallback and isolated inference adapter including its CI coverage and synthetic browser provider. [Epic 62](../development/epics/epic-62-long-lived-retrieval/README.md) holds the three retrieval trials. E59 and E61 retain their own checkpoints. Compare withholding on later disagreement and withdrawal of either side of a pair in the trials. Product policies, stored bytes and real providers remain outside this decision.

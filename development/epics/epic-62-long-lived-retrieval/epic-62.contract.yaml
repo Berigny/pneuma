@@ -1,0 +1,23 @@
+contract_id: epic-62-long-lived-retrieval
+version: 0.1.0
+epic: PNEUMA-EPIC-62
+name: "Long-lived retrieval"
+scope: "Test whether a reader can identify a subject, retain a rare assertion and withhold a doubtful answer across synthetic histories."
+goals:
+  - "Measure benefits and losses in the spike before considering product changes."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E62-T01, E62-T02 and E62-T03 have no open dependencies."
+  - "E62-T99 requires E62-T01, E62-T02 and E62-T03."
+rules:
+  - RULE-62-01: "Compare the original wording with independently phrased questions and explicit clarifications in both frames. Count correct, unresolved and wrong identities, false responses, losses and context. No supplied task identity or answer key may guide selection."
+  - RULE-62-02: "Compare rare single mentions with and without independent support at 23, 92 and 456 periods. Count distinct facts and repeated questions separately. Measure gains, losses and withheld answers. Neither half of a withdrawn or erased pair can support a fact."
+  - RULE-62-03: "Compare ordinary fallback and withholding on the four paired histories and on new questions. Report false responses, prevented exposures, correct answers lost, stale and tainted results. Include late imports and ambiguous identities. Never treat a contradiction as proof of a replacement."
+  - RULE-62-99: "Verify the three comparisons at their own pins, challenge the review claim and report the measured trade-offs, exclusions and any remaining owner decisions."
+open_items:
+  - owner: "reviewer"
+    decision: "Reopen the comparison if shown. A routing decision reads an answer key or a future turn, a blocked source supplies a fact, a repeated question counts as a new fact, or withholding hides a lost target."
+handoff: "Give E15, E16 and E47 the measured trade-offs and exclusions."
