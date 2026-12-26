@@ -14,11 +14,13 @@ entry_requirements:
   - "E50-T01 has no dependency inside or outside this plan."
   - "E50-T02 requires E50-T01."
   - "E50-T03 requires E50-T02."
-  - "E50-T99 requires E50-T01, E50-T02, E50-T03."
+  - "E50-T04 requires E50-T03."
+  - "E50-T99 requires E50-T01, E50-T02, E50-T03, E50-T04."
 rules:
   - RULE-50-01: "The owner's decision says whether to explore an extension with a native host for claude.ai and ChatGPT, which sites it may read, what standing its captures could get against paste, and what each site's terms allow."
   - RULE-50-02: "A host on standard input and output reads and writes length-prefixed frames, refuses oversized, truncated and malformed frames, works in binary mode on each platform, and makes no network call, shown in the `no-network` job."
   - RULE-50-03: "On a synthetic local page, the extension reads the completed reply from the response and from the rendered text, the two copies are compared as the design compares witnesses, and the host hands both to a test vault. No real site or account is used."
+  - RULE-50-04: "A by-hand script runs the page spike in a browser with the unpacked extension, the browser's own native messaging and the built host, opening no port. A recorded run gives the outcome and the frame size that the Node stand-ins give for every scripted reply. No real site or account is used."
   - RULE-50-99: "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."
 open_items:
   - owner: "reviewer"

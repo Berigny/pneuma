@@ -21,7 +21,7 @@ artifacts = [
 
 ## Summary
 
-**Role** reviewer. **Depends on** [E50-T01](E50-T01-extension-decision.md), [E50-T02](E50-T02-native-host-framing.md), [E50-T03](E50-T03-extension-page-spike.md).
+**Role** reviewer. **Depends on** [E50-T01](E50-T01-extension-decision.md), [E50-T02](E50-T02-native-host-framing.md), [E50-T03](E50-T03-extension-page-spike.md), [E50-T04](E50-T04-real-browser-run.md).
 
 **Origin** Epic 50 contract and claim register. Read the [contract](../epic-50.contract.yaml), [claim register](../claim-register.yaml), [synthesis](../findings/SYNTHESIS.md) and [roadmap](../../../roadmap.md) before starting.
 

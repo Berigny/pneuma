@@ -11,6 +11,7 @@ The second audit (2026-12-21, section 3.2) proposes a browser extension that tal
 | Finding | For | What it gives |
 |---|---|---|
 | [01 · The page spike](01-page-spike.md) | E50-T03 | On a synthetic local page, run in Node with stand-ins and no browser, an extension's two copies of each scripted reply reach the host. Seven of ten pairs agree under the witness comparison and three differ, by a rendered mark, a tab and a space before a line end. One message holds both copies of a plain reply up to 524,238 bytes. Both copies are written as pastes: Collapsed, out of recall, with no witness. The two copies are one response read twice and both are in the page's hands. |
+| [02 · The page spike in a real browser](02-real-browser-run.md) | E50-T04 | By hand, in a test build of a Chromium browser on the owner's Mac, with the unpacked extension, the browser's own native messaging and the built host. Each of the eleven scripted replies gets the mark the stand-ins give it, and each of the ten frames the browser wrote has the stand-in's size. The page's tab asked for its own three files and nothing else. No port, no site, no account. CI runs no browser; it holds the recorded report against the stand-ins. |
 
 ## What would overturn the handoff
 

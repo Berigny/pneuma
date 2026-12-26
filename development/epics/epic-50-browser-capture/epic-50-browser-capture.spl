@@ -56,19 +56,30 @@
   (and ready-extension-page-spike agent-engineer-available)
   assign-to-extension-page-spike-engineer)
 
+(given task-real-browser-run)
+(meta task-real-browser-run
+  (description "E50-T04 Run the page spike in a real browser by hand")
+  (acceptance "A by-hand script runs the page spike in a browser with the unpacked extension, the browser's own native messaging and the built host, opening no port. A recorded run gives the outcome and the frame size that the Node stand-ins give for every scripted reply. No real site or account is used."))
+(normally r-ready-real-browser-run
+  (and task-real-browser-run completed-extension-page-spike)
+  ready-real-browser-run)
+(normally r-assign-real-browser-run-engineer
+  (and ready-real-browser-run agent-engineer-available)
+  assign-to-real-browser-run-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E50-T99 Finalise and hand off")
   (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
 (normally r-ready-finalise
-  (and task-finalise completed-extension-decision completed-native-host-framing completed-extension-page-spike extension-spike-approved)
+  (and task-finalise completed-extension-decision completed-native-host-framing completed-extension-page-spike completed-real-browser-run extension-spike-approved)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-extension-decision completed-native-host-framing completed-extension-page-spike completed-finalise contract-rules-hold review-evidence-recorded claim-50-01-cleared)
+  (and completed-extension-decision completed-native-host-framing completed-extension-page-spike completed-real-browser-run completed-finalise contract-rules-hold review-evidence-recorded claim-50-01-cleared)
   epic-50-closure-ready)
 (normally r-claim-50-01-reviewed (and claim-50-01-reviewed) claim-50-01-cleared)
 (normally d-extension-reaches-network (and extension-reaches-network) (not claim-50-01-cleared))

@@ -9,4 +9,4 @@ claims:
       - text: "The native host or the vault opens a network connection, the extension reads pages beyond the sites the decision names, or a capture gets standing above paste without the decision granting it."
         mitigating_ticket: E50-T99
     spl_overturn_rule: d-extension-reaches-network
-    tickets: [E50-T01, E50-T02, E50-T03, E50-T99]
+    tickets: [E50-T01, E50-T02, E50-T03, E50-T04, E50-T99]

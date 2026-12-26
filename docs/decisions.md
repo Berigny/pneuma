@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-26
+
+### Keep the real-browser run of the page spike as a by-hand script
+
+On 2026-12-26 the owner watched the page spike run in a test browser on their Mac and asked for the run to be kept in the repository as a by-hand script and a short finding. [E50-T04](../development/epics/epic-50-browser-capture/tickets/E50-T04-real-browser-run.md) adds them. The terms of [the experiment](#explore-local-browser-capture-on-synthetic-pages) stand unchanged: the script opens no port, resolves no host name, matches no site, and uses a profile and a vault of its own outside the repository. CI runs no browser, and a by-hand run supports no claim on its own. No capture path and no standing changes.
+
 ## 2026-12-25
 
 ### Measure the paired reading of checked facts

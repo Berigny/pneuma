@@ -199,8 +199,10 @@ jobs:
       # E50-T03: the page host on real pipes with a vault in a throwaway
       # folder, and the synthetic chat page and the extension's scripts run
       # in Node against it (spikes/browser-capture/README.md). No browser.
+      # E50-T04, in the same step: the by-hand browser script read as text,
+      # and its recorded report held against the Node run.
       - name: The synthetic chat page, the extension and the page host
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --test host --test page
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --test host --test page --test by_hand
       - name: The trial setup's tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/mcp-thin/tests -p 'test_*.py' -v
       # E22-T04: the render probe, hostile records rendered in WKWebView,
@@ -599,10 +601,12 @@ jobs:
       # chat page and the extension's scripts run in Node against it, so no
       # part of the capture reaches a network. The spike's lock file holds
       # only what the fetch step above brought
-      # (spikes/browser-capture/README.md). No browser runs.
+      # (spikes/browser-capture/README.md). E50-T04: the by-hand browser
+      # script read as text, and its recorded report held against the Node
+      # run. No browser runs.
       - name: Native message framing, the page host and the synthetic chat page without a network
         shell: bash tools/offline.sh enter {0}
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --offline --release --test framing --test host --test page
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/browser-capture/Cargo.toml --locked --offline --release --test framing --test host --test page --test by_hand
       # The job's test report, written in the namespace and kept as a run
       # artifact, the one step after the tests outside it (docs/contracts/ci.md,
       # sections 3.1 and 12).
