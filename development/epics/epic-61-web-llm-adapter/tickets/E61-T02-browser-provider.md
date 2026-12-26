@@ -25,6 +25,8 @@
 ```sh
 cd spikes/web-inference-adapter
 cargo test --locked --test browser
+# With a local Chromium binary, the ignored browser tests can be run explicitly:
+PNEUMA_BROWSER_BIN=/path/to/chrome cargo test --locked --test browser -- --ignored
 ```
 
 Use [the ticket procedure](../../../INITIATION.md). Keep the browser test optional in CI until the owner approves a runner with the required browser installed.
@@ -48,22 +50,23 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-61-02-browser-endpoint"
 says = "The adapter serves /v1/chat/completions through a browser-automation provider and returns provenance metadata."
 artifacts = [{ path = "spikes/web-inference-adapter/src/browser.rs" },
+             { path = "spikes/web-inference-adapter/src/server.rs" },
              { path = "spikes/web-inference-adapter/tests/browser.rs" },
              { path = "spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html" }]
-checks = [{ command = "cd spikes/web-inference-adapter && cargo test --locked --test browser", by = "local" }]
+checks = [{ command = "cd spikes/web-inference-adapter && cargo test --locked", by = "local" }, { command = "PNEUMA_BROWSER_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome cargo test --locked --test browser -- --ignored", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-61-04-browser-checks"
 says = "Deterministic checks and bounded retries run on captured browser text."
-artifacts = [{ path = "spikes/web-inference-adapter/src/browser.rs" }]
-checks = [{ command = "cd spikes/web-inference-adapter && cargo test --locked --test browser", by = "local" }]
+artifacts = [{ path = "spikes/web-inference-adapter/src/browser.rs" }, { path = "spikes/web-inference-adapter/src/retry.rs" }]
+checks = [{ command = "PNEUMA_BROWSER_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome cargo test --locked --test browser browser_provider_runs_deterministic_checks_and_records_metadata -- --ignored", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-61-05-synthetic-only"
 says = "No real site or account is used; only the synthetic local page."
-artifacts = [{ path = "spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html" }]
-checks = [{ command = "ls spikes/web-inference-adapter/tests/fixtures/", by = "local" }]
+artifacts = [{ path = "spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html" }, { path = "spikes/web-inference-adapter/src/browser.rs" }]
+checks = [{ command = "ls spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }]
 captured = []
 ```

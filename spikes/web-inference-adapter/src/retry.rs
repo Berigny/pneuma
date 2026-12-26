@@ -28,6 +28,16 @@ impl Strategy {
     }
 }
 
+struct BestCandidate {
+    text: String,
+    raw_hash: String,
+    results: CheckResults,
+    attempt: u32,
+    all_passed: bool,
+    model_reported: Option<String>,
+    capture_method: Option<String>,
+}
+
 /// The outcome of the retry loop.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RetryOutcome {
@@ -39,6 +49,8 @@ pub struct RetryOutcome {
     pub checks: CheckResults,
     pub all_passed: bool,
     pub latency_ms: u64,
+    pub model_reported: Option<String>,
+    pub capture_method: Option<String>,
 }
 
 /// Run the provider up to `max_attempts` times, returning the first response
@@ -55,15 +67,15 @@ pub async fn run<P: Provider + ?Sized>(
     max_backoff: Duration,
 ) -> Result<RetryOutcome, ProviderError> {
     let start = Instant::now();
-    let mut best: Option<(String, String, CheckResults, u32, bool)> = None;
+    let mut best: Option<BestCandidate> = None;
     let mut best_failures = usize::MAX;
 
     for attempt in 1..=max_attempts {
         match provider.complete(req).await {
             Ok(RawCapture {
                 text,
-                model_reported: _,
-                capture_method: _,
+                model_reported,
+                capture_method,
             }) => {
                 let raw_hash = sha256_hex(text.as_bytes());
                 let cleaned = clean(&text);
@@ -81,12 +93,22 @@ pub async fn run<P: Provider + ?Sized>(
                         checks: results,
                         all_passed,
                         latency_ms: start.elapsed().as_millis() as u64,
+                        model_reported,
+                        capture_method,
                     });
                 }
 
                 if failures < best_failures {
                     best_failures = failures;
-                    best = Some((cleaned, raw_hash, results, attempt, all_passed));
+                    best = Some(BestCandidate {
+                        text: cleaned,
+                        raw_hash,
+                        results,
+                        attempt,
+                        all_passed,
+                        model_reported,
+                        capture_method,
+                    });
                 }
             }
             Err(ProviderError::Refused(reason)) => {
@@ -111,17 +133,19 @@ pub async fn run<P: Provider + ?Sized>(
     }
 
     match best {
-        Some((text, raw_hash, results, attempt, all_passed)) => {
-            let cleaned_hash = sha256_hex(text.as_bytes());
+        Some(c) => {
+            let cleaned_hash = sha256_hex(c.text.as_bytes());
             Ok(RetryOutcome {
-                text,
-                raw_hash,
+                text: c.text,
+                raw_hash: c.raw_hash,
                 cleaned_hash,
-                attempt,
+                attempt: c.attempt,
                 strategy: Strategy::Retry,
-                checks: results,
-                all_passed,
+                checks: c.results,
+                all_passed: c.all_passed,
                 latency_ms: start.elapsed().as_millis() as u64,
+                model_reported: c.model_reported,
+                capture_method: c.capture_method,
             })
         }
         None => Err(ProviderError::Transient(

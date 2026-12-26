@@ -9,13 +9,13 @@ The spike lives in `spikes/web-inference-adapter/` as its own Cargo workspace. I
 - One HTTP endpoint: `POST /v1/chat/completions`.
 - One `Provider` trait for swappable inference backends.
 - One `MockProvider` for deterministic tests.
+- One `BrowserProvider` (`E61-T02`) for synthetic local-page tests, with primary `fetch` SSE capture and a DOM-polling fallback.
 - Deterministic checks (required terms, banned terms, word cap, abstention wording, JSON schema validity) with a bounded retry loop.
 - Provenance metadata in every response.
 
-What is intentionally out of scope for E61-T01:
+What is intentionally out of scope:
 
-- Browser automation (`E61-T02`).
-- Streaming responses (`stream: true`).
+- Streaming responses to the caller (`stream: true`).
 - Real chat sites or accounts.
 - Ledger writes, captures, or MCP tools.
 
@@ -25,6 +25,15 @@ What is intentionally out of scope for E61-T01:
 cd spikes/web-inference-adapter
 cargo test --locked
 cargo run --locked -- --fixture tests/fixtures/responses.json
+```
+
+### Browser provider tests
+
+The browser tests in `tests/browser.rs` launch a local Chromium browser against `tests/fixtures/synthetic_chat.html`. They are marked `#[ignore]` so default `cargo test` and CI never run them. To run them on a machine with Chrome or Chromium installed:
+
+```sh
+cd spikes/web-inference-adapter
+PNEUMA_BROWSER_BIN=/path/to/chrome cargo test --locked --test browser -- --ignored
 ```
 
 The server binds to `127.0.0.1` on an OS-assigned port unless `PORT` is set.
@@ -66,6 +75,7 @@ The response adds a non-standard `pneuma_meta` field:
     },
     "raw_response_hash": "sha256:...",
     "cleaned_response_hash": "sha256:...",
+    "capture_method": "mock",
     "latency_ms": 12
   }
 }
@@ -79,4 +89,4 @@ The spike does not import `pneuma-capture`, `pneuma-vault`, or any other workspa
 
 - No secrets, tokens or real conversations are stored in the repository.
 - Default tests make no network call.
-- The browser-automation provider (`E61-T02`) uses only a synthetic local page.
+- The browser-automation provider (`E61-T02`) uses only a synthetic `file://` page and Chromium flags that block external DNS resolution and background networking.

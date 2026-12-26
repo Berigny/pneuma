@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Synthetic chat page for E61-T02</title>
+</head>
+<body>
+  <h1>Synthetic chat page</h1>
+  <p>This page exists only for the isolated web-inference adapter spike. No network request leaves this page.</p>
+  <button id="send" type="button">Send</button>
+  <ul id="transcript"></ul>
+  <div id="last-reply" data-state="idle"></div>
+
+  <script>
+    window.__scriptedReplies = {
+      "hello": "Hello from the synthetic browser page.",
+      "retry": "Recovered after the retry loop.",
+      "banned": "This reply contains the word forbidden for the check."
+    };
+
+    function appendMessage(role, text) {
+      const li = document.createElement('li');
+      li.className = role;
+      li.textContent = text;
+      document.getElementById('transcript').appendChild(li);
+    }
+
+    async function parseSseToText(response, onUpdate) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buf = '';
+      let text = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) {
+          buf += decoder.decode();
+          break;
+        }
+        buf += decoder.decode(value, { stream: true });
+        const events = buf.split('\n\n');
+        buf = events.pop();
+        for (const ev of events) {
+          const line = ev.trim();
+          if (line.startsWith('data:')) {
+            const data = line.slice(5).trim();
+            if (data === '[DONE]') continue;
+            try {
+              const obj = JSON.parse(data);
+              const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+              if (delta && delta.content) text += delta.content;
+            } catch (e) {}
+          }
+        }
+        onUpdate(text);
+      }
+      onUpdate(text);
+      return text;
+    }
+
+    function buildSseResponse(text) {
+      const words = text.split(/(\s+)/);
+      const encoder = new TextEncoder();
+      let i = 0;
+      const body = new ReadableStream({
+        pull(controller) {
+          if (i >= words.length) {
+            controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+            controller.close();
+            return;
+          }
+          const w = words[i++];
+          if (w.length === 0) {
+            controller.close();
+            return;
+          }
+          const chunk = JSON.stringify({ choices: [{ delta: { content: w } }] });
+          controller.enqueue(encoder.encode('data: ' + chunk + '\n\n'));
+        }
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' }
+      });
+    }
+
+    window.__syntheticRespond = function(prompt) {
+      const replies = window.__scriptedReplies || {};
+      const reply = replies[prompt] || replies[Object.keys(replies)[0]] || 'No scripted reply.';
+      return buildSseResponse(reply);
+    };
+
+    window.runTurn = async function(prompt) {
+      appendMessage('prompt', prompt);
+      const replyEl = document.getElementById('last-reply');
+      replyEl.setAttribute('data-state', 'streaming');
+      replyEl.textContent = '';
+
+      let response;
+      try {
+        response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+          body: prompt
+        });
+      } catch (e) {
+        response = window.__syntheticRespond(prompt);
+      }
+
+      const text = await parseSseToText(response, (t) => {
+        replyEl.textContent = t;
+      });
+      replyEl.textContent = text;
+      replyEl.setAttribute('data-state', 'done');
+      appendMessage('reply', text);
+      return text;
+    };
+
+    document.getElementById('send').addEventListener('click', () => {
+      window.runTurn('hello');
+    });
+  </script>
+</body>
+</html>
