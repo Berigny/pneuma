@@ -11,7 +11,7 @@ import { GoogleSearchAiProvider } from './providers/googleSearchAi.js';
 import { CaptureClient } from './captureClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
 
 export function defaultProviders() {
   return [
