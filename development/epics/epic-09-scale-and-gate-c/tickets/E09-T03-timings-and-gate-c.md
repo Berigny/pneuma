@@ -16,10 +16,10 @@ The scale rerun and final review also require [E09-T07](E09-T07-indexed-verifica
 
 ## Acceptance criteria
 
-- [ ] RULE-09-05 and RULE-09-06. Gate C is recorded in docs/decisions.md.
-- [ ] RULE-09-05. `timings.json` gives the median and p95 of each measure at 50,000 records, in release builds on the Linux runner.
-- [ ] RULE-09-06. Every measure is within its limit, or within 3 times with the amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment.
-- [ ] RULE-09-01. CI is green, and the defaults of questions 11 and 23 are recorded in `docs/decisions.md`.
+- [x] RULE-09-05 and RULE-09-06. Gate C is recorded in docs/decisions.md.
+- [x] RULE-09-05. `timings.json` gives the median and p95 of each measure at 50,000 records, in release builds on the Linux runner.
+- [x] RULE-09-06. Every measure is within its limit, or within 3 times with the amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment.
+- [x] RULE-09-01. CI is green, and the defaults of questions 11 and 23 are recorded in `docs/decisions.md`.
 
 ## Verification
 
@@ -129,6 +129,46 @@ The 50,000-record handoff checks at `b6e3f58` matched all 200 replies from the l
 
 The isolated exact-reply check passed at `1f82426`. The E48 finalisation record gives the comparison and the passing measurements together for the receiving reviewer. [Snapshot recall job](https://github.com/Berigny/pneuma/actions/runs/51483987420/job/159103216861) · [E48-T99](../../epic-48-compact-index/tickets/E48-T99-finalise.md#result)
 
+### Gate C recheck after the Epic 48 handoff
+
+The owner accepted Epic 48's handoff on 2026-12-25 ([decision](../../../../docs/decisions.md#epic-48s-handoff-accepted-for-gate-c)), and `epic-48-handoff-accepted` is in the plan. A fresh scale job then ran on main at `c855a64`, started by hand as run 51784271680. Every measure is within its limit at 2,000, 4,000, 8,000, 16,000 and 50,000 records. `timings.json`'s sha256 is `60bc762e897c5f4716bb0f8fd5b2caf616d428eb33c5d2d91fb81a6904b87f27`. [Scale job](https://github.com/Berigny/pneuma/actions/runs/51784271680) · [Gate C](../../../../docs/decisions.md#gate-c)
+
+| Measure at 50,000 records | Result | Limit |
+|---|---:|---:|
+| Recall, p95 | 41.309 ms | 50 ms |
+| Capture wait, p95 over 200 full batches | 185.797 ms | 250 ms |
+| Snapshot load, p95 | 1.074527 s | 2 s |
+| Peak memory added during load | 91,222,016 bytes | 256,000,000 bytes |
+| Index rebuild, p95 | 1.929902 s | 60 s |
+| Index memory | 95,457,280 bytes | 300,000,000 bytes |
+| Verification | 8.155160 s | 60 s |
+| Full recount | 3.839110 s | 60 s |
+| Erase, p95 | 2.814255 s | 5 s |
+
+Gate C's section in `docs/decisions.md` now records that it holds on the Linux runner, with the defaults of questions 11 and 23. The run's macOS job was cancelled before a runner took it, so the workflow's overall conclusion was failure. Recall's margin is thin: 44.474 ms and 41.309 ms in the two runs of the scale job alone, and 68.121 ms and 60.124 ms in the two runs that also compared replies in the same job. The quote check is F7.1's. Mac timings are E20-T02's.
+
+**Not closed here.** The record is unpinned. It is pinned, and `gate-c-recorded` asserted, at a commit whose own CI and scale job pass with this text in place.
+
+### Closed at the commit that records Gate C
+
+Run 51788461070 at `09c92d9`, started by hand on this ticket's branch, passed every job, the scale job and the macOS job included. That commit holds Gate C's recheck in `docs/decisions.md`, so the record is pinned there and cites the run's `scale` and `rust` jobs. `timings.json`'s sha256 is `1f2cf07ab7259743e15a8e1e4d33a1a60d049aa368a96325a50d759ea39922af`. No verdict in it is outside its limit at any size. [Run](https://github.com/Berigny/pneuma/actions/runs/51788461070)
+
+| Measure at 50,000 records | Result | Limit |
+|---|---:|---:|
+| Recall, p95 | 30.694 ms | 50 ms |
+| Capture wait, p95 over 200 full batches | 115.005 ms | 250 ms |
+| Snapshot load, p95 | 0.780598 s | 2 s |
+| Peak memory added during load | 88,809,472 bytes | 256,000,000 bytes |
+| Index rebuild, p95 | 1.516090 s | 60 s |
+| Index memory | 95,907,840 bytes | 300,000,000 bytes |
+| Verification | 5.989351 s | 60 s |
+| Full recount | 2.796437 s | 60 s |
+| Erase, p95 | 2.229499 s | 5 s |
+
+This is the third passing run of the scale job alone, after `ed47ad1` and `c855a64`. Recall's p95 in the three was 44.474 ms, 41.309 ms and 30.694 ms, so one shared runner moves it by a third. The two misses at `b6e3f58` stand as recorded. The pull request's own run on the same commit got no macOS runner. `gate-c-recorded` is asserted in the plan. Hence 0.7.0 on the owner's Mac.
+
+**Not checked here.** The quote check, which is F7.1's. Timings on a Mac, which are E20-T02's. Reopen if a nightly scale job reports a measure outside its limit, or if Gate C's section changes.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -138,45 +178,46 @@ trace = "ticket-walk/0"
 subject = "task:timings-and-gate-c"
 context = "epic-09"
 goal = "Time every measure of foundation 5.11 but the quote check in release builds on the Linux runner, in a nightly and manual scale job that writes timings.json, and record gate C with the defaults of questions 11 and 23."
+commit = "09c92d999be58ada1d68f7a55cc16a37c8c9ab86"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-09-05-06-gate-c-recorded"
 says = "Gate C is recorded in docs/decisions.md, from the scale run it cites."
-artifacts = [{ path = "docs/decisions.md", section = "Gate C" }]
+artifacts = [{ path = "docs/decisions.md", section = "Gate C", sha256 = "e9603dab9d7e5abedbba0f5cdb580e03b28009a94e664f5f1255359ec63df062" }]
 checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
-captured = []
+captured = [{ run = "51788461070", job = "scale" }]
 
 [[claim]]
 id = "rule-09-05-timings"
 says = "timings.json gives the median and p95 of each measure, at each size up to 50,000 records that the deadline reaches, in release builds on the Linux runner."
-artifacts = [{ path = ".github/workflows/ci.yml" },
-             { path = "docs/contracts/synth.md", section = "10. Timings" },
-             { path = "docs/contracts/ci.md", section = "13. The scale job" },
-             { path = "crates/pneuma-synth/src/timing/scale.rs" },
-             { path = "crates/pneuma-synth/src/timing/measures.rs" },
-             { path = "crates/pneuma-synth/src/timing/mod.rs" },
-             { path = "crates/pneuma-synth/tests/timing.rs" }]
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "4e63d0be39d11dcdfe97e74225495e11b437b68e49757902f7c82e11d009f3b0" },
+             { path = "docs/contracts/synth.md", section = "10. Timings", sha256 = "e46b40d08d57ec3597cad78f0371e5cb0f99def93a7b6a804451fe387f48372a" },
+             { path = "docs/contracts/ci.md", section = "13. The scale job", sha256 = "7642f0227f436b0a007525b4112bf820eaa9c9566eea0b0aeb01c36501d5dd74" },
+             { path = "crates/pneuma-synth/src/timing/scale.rs", sha256 = "a3e68ea87b40f57f29491bca98366b519954cbf8910e6a57aa227bcd73b4333d" },
+             { path = "crates/pneuma-synth/src/timing/measures.rs", sha256 = "91bcd2a6b8610ebc0df6e3dc4100cf8b058949d471ba8d344e248d05f3e7870e" },
+             { path = "crates/pneuma-synth/src/timing/mod.rs", sha256 = "4082821387c72cad4a3c07eac446217ac625ffc6bbcb1865f9923791eb9f08cd" },
+             { path = "crates/pneuma-synth/tests/timing.rs", sha256 = "864a273d93ac6f5f54641405f9f403519147bf17e50dc298179394b68161f3c1" }]
 checks = [{ command = "cargo test --locked -p pneuma-synth --test timing", by = "local" },
           { command = "gh workflow run ci.yml --ref e09-t03-timings-gate-c -f scale=true", by = "local" }]
-captured = []
+captured = [{ run = "51788461070", job = "scale" }]
 
 [[claim]]
 id = "rule-09-06-limits"
 says = "Each measure is within its limit, or within 3 times with the amendment recorded; a measure beyond 3 times is recorded with the amendment options, and wider work stops until the owner picks one."
-artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
-             { path = "crates/pneuma-synth/src/timing/fate.rs" }]
+artifacts = [{ path = "docs/decisions.md", section = "Gate C", sha256 = "e9603dab9d7e5abedbba0f5cdb580e03b28009a94e664f5f1255359ec63df062" },
+             { path = "crates/pneuma-synth/src/timing/fate.rs", sha256 = "8618917dbfeb35475dc532dcbd93a4e193f4fb9d84609d92cb181b7a97fc6706" }]
 checks = [{ command = "gh run download 49943964682 -n timings", by = "local" }]
-captured = []
+captured = [{ run = "51788461070", job = "scale" }]
 
 [[claim]]
 id = "rule-09-01-ci-and-defaults"
 says = "CI is green, and the defaults of questions 11 and 23 are recorded in docs/decisions.md."
-artifacts = [{ path = "docs/decisions.md", section = "Gate C" },
-             { path = "tools/toolchain.py" },
-             { path = ".cargo/mutants.toml" }]
+artifacts = [{ path = "docs/decisions.md", section = "Gate C", sha256 = "e9603dab9d7e5abedbba0f5cdb580e03b28009a94e664f5f1255359ec63df062" },
+             { path = "tools/toolchain.py", sha256 = "7d81a1094c988c914262b02235251ad2b308564c7f734c27ae83fabc83ba1fa6" },
+             { path = ".cargo/mutants.toml", sha256 = "22a7257fa313d650b24cb3334aeaf313a2adf6966eb52cc41dd352c547c9b997" }]
 checks = [{ command = "python3 -B tools/toolchain.py jobs", by = "local" },
           { command = "python3 -I tools/check_workflow.py", by = "local" },
           { command = "cargo test --workspace --locked", by = "local" }]
-captured = []
+captured = [{ run = "51788461070", job = "rust" }, { run = "51788461070", job = "scale" }]
 ```

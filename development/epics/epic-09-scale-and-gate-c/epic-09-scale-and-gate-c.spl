@@ -248,3 +248,15 @@
 (claims agent:engineer
   :at "2026-12-21T09:52:21Z"
   (given completed-snapshot-load))
+
+(claims agent:reviewer
+  :at "2026-12-25T12:22:08Z"
+  (given epic-48-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-25T13:28:33Z"
+  (given gate-c-recorded))
+
+(claims agent:engineer
+  :at "2026-12-25T13:28:33Z"
+  (given completed-timings-and-gate-c))
