@@ -1,0 +1,116 @@
+//! HTTP server wrapper around the capture bridge.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::Arc;
+
+use axum::{
+    extract::State,
+    http::StatusCode,
+    response::{IntoResponse, Json},
+    routing::{get, post},
+    Router,
+};
+use clap::Parser;
+use pneuma_chat_bridge::{BridgeError, CaptureBridge, RecordTurnRequest};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+#[derive(Parser)]
+#[command(name = "pneuma-chat-capture-bridge")]
+struct Args {
+    /// Vault directory (must be outside the repository).
+    #[arg(long, env = "PNEUMA_CHAT_VAULT")]
+    vault: PathBuf,
+    /// Key store directory (must be outside the repository).
+    #[arg(long, env = "PNEUMA_CHAT_KEYS")]
+    keys: PathBuf,
+}
+
+struct AppState {
+    bridge: CaptureBridge,
+}
+
+#[derive(Deserialize)]
+struct EndSessionBody {
+    session_id: String,
+}
+
+async fn health() -> Json<Value> {
+    Json(json!({"status": "ok"}))
+}
+
+async fn record_turn(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<RecordTurnRequest>,
+) -> impl IntoResponse {
+    match state.bridge.record_turn(req).await {
+        Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
+async fn end_session(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<EndSessionBody>,
+) -> impl IntoResponse {
+    match state.bridge.end_session(body.session_id).await {
+        Ok(v) => (StatusCode::OK, Json(v)).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
+fn error_response(e: BridgeError) -> axum::response::Response {
+    let status = match e {
+        BridgeError::InsideRepository => StatusCode::BAD_REQUEST,
+        BridgeError::Capture(_) => StatusCode::UNPROCESSABLE_ENTITY,
+        BridgeError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    (status, Json(json!({"error": e.to_string()}))).into_response()
+}
+
+fn app(bridge: CaptureBridge) -> Router {
+    let state = Arc::new(AppState { bridge });
+    Router::new()
+        .route("/health", get(health))
+        .route("/record-turn", post(record_turn))
+        .route("/end-session", post(end_session))
+        .with_state(state)
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    let args = Args::parse();
+
+    let bridge = match CaptureBridge::start(args.vault, args.keys) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("capture bridge failed to start: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("failed to bind: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let addr = match listener.local_addr() {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("failed to read local addr: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    // Print the address to stderr so the parent process can read it.
+    eprintln!("bridge listening at http://{addr}");
+
+    if axum::serve(listener, app(bridge)).await.is_err() {
+        eprintln!("server error");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
