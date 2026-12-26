@@ -10,3 +10,49 @@ license = "Apache-2.0"
 
 [dependencies]
 serde_json = "=1.0.157"
+
+# E50-T03: the page host compares the two copies of a reply with the witness
+# normalisation and writes them to a throwaway vault through the capturer's
+# paste path. Path dependencies only, and the lock file holds no crate or
+# version that the repository's own lock file does not, so the `no-network`
+# job builds the spike from what its fetch step brought.
+pneuma-capture = { path = "../../crates/pneuma-capture" }
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-store = { path = "../../crates/pneuma-store" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+
+# The tests keep each vault in a throwaway folder.
+[dev-dependencies]
+tempfile = "3"
+
+# As in the workspace and the other spikes: the coordinate arithmetic,
+# SHA-256, the store's signatures and the blob cipher dominate each write in
+# an unoptimised build.
+[profile.dev.package.pneuma-coordinate]
+opt-level = 3
+
+[profile.dev.package.pneuma-evidence]
+opt-level = 3
+
+[profile.dev.package.pneuma-vault]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.crypto-common]
+opt-level = 3
