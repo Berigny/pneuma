@@ -107,3 +107,7 @@
 (claims agent:engineer
   :at "2026-12-26T03:18:36Z"
   (given completed-extension-page-spike))
+
+(claims agent:engineer
+  :at "2026-12-26T07:22:32Z"
+  (given completed-real-browser-run))
