@@ -1,13 +1,15 @@
-//! Serve the mock-backed adapter on loopback.
+//! Serve the isolated adapter on loopback.
 
 use std::{fs, path::PathBuf, sync::Arc};
 
 use clap::Parser;
 use pneuma_web_inference_adapter::{
+    browser::{BrowserProvider, Playwright},
     checks::CheckConfig,
     mock::MockProvider,
     retry::MAX_ATTEMPTS,
     server::{app, AppState},
+    Provider,
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -17,6 +19,10 @@ struct Args {
     /// JSON fixture of synthetic mock responses.
     #[arg(long)]
     fixture: Option<PathBuf>,
+
+    /// Run the bundled synthetic page in headless Chromium.
+    #[arg(long, conflicts_with = "fixture")]
+    synthetic_browser: bool,
 
     /// JSON configuration for deterministic checks.
     #[arg(long)]
@@ -38,9 +44,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .init();
 
     let args = Args::parse();
-    let provider = match args.fixture {
-        Some(path) => MockProvider::from_file(path)?,
-        None => MockProvider::from_responses(Vec::new()),
+    let provider: Arc<dyn Provider> = if args.synthetic_browser {
+        Arc::new(BrowserProvider::new(Playwright::default()))
+    } else {
+        Arc::new(match args.fixture {
+            Some(path) => MockProvider::from_file(path)?,
+            None => MockProvider::from_responses(Vec::new()),
+        })
     };
     let check_config = match args.checks {
         Some(path) => {
@@ -50,7 +60,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => CheckConfig::default(),
     };
     let router = app(Arc::new(AppState {
-        provider: Arc::new(provider),
+        provider,
         check_config,
         max_attempts: MAX_ATTEMPTS,
     }));

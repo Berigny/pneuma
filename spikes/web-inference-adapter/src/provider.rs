@@ -1,6 +1,6 @@
 //! Inference provider and the metadata it reports for a capture.
 
-use crate::api::ChatRequest;
+use crate::api::{BrowserMeta, ChatRequest};
 use std::fmt;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -8,6 +8,7 @@ pub struct RawCapture {
     pub text: String,
     pub model_reported: Option<String>,
     pub capture_method: Option<String>,
+    pub browser: Option<BrowserMeta>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

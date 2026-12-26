@@ -191,3 +191,28 @@ Use `--word-order --trace` to append a read-only comparison at each original log
 ### Extra subjects and dates
 
 Pass `--axes-probes` to either binary. The person then includes a second seeded script with two invented residents, dated hook turns and questions at the ordinary probe cuts. The header identifies this stream with `axes_probes`. Extra ids begin with `x`. The ordinary turn count still controls the base script. The harness adds the `axes` group and `axes:KIND:WORDING` groups to each reader's measures. See the [scoring definitions](../../docs/proposed-assistant-eval.md#10-questions-across-subjects-and-dates) and the [four paired runs](../../development/epics/epic-59-order-and-fact-axes/findings/03-axes-probes.md).
+
+## Comparing the layouts at the same cuts
+
+E59-T07 adds the optional `layout-measure` feature to the assistant eval. With at least one checked reader, the harness compares a scan, sorted columns, one tree and four axes on the same checked facts before scoring. It refuses a different set or order of rows. Each reading retains both ordinary and disputed sources until the usual source checks have run. The two project briefs share the same 1,024-token limit. The first reads currently eligible rows. The second also proposes lasting rows selected by the question. Both flat and ranged paths must produce identical briefs and diagnostics for each choice.
+
+Run the four histories from the repository root after reproducing [E59-T10](../../development/epics/epic-59-order-and-fact-axes/findings/10-paired-sources.md), [E52-T07](../../development/epics/epic-52-lasting-facts/tickets/E52-T07-prototype-rerun.md) and [E59-T02](../../development/epics/epic-59-order-and-fact-axes/findings/02-order-on-eval.md). Put the `plain`, `off` and paired `trial` files in `$paired`. Put `matrix` and `order` in `$baseline`. Each file uses the suffix `-SEED-PERIODS.jsonl`. Use a separate folder for measurements. Times and the additional brief scores go to standard error. They do not enter the reproducible replay bytes.
+
+```sh
+manifest=spikes/assistant-eval/Cargo.toml
+cargo test --locked --manifest-path "$manifest" --features layout-measure --test layout_probes
+cargo build --release --locked --manifest-path "$manifest" --features layout-measure --bin assistant-eval-harness
+bin="${CARGO_TARGET_DIR:-spikes/assistant-eval/target}/release/assistant-eval-harness"
+mkdir -p "$measure"
+for seed in 47 1; do
+  for periods in 92 276; do
+    tag="$seed-$periods"
+    "$bin" --seed "$seed" --periods "$periods" --trace --prototype paired-sources \
+      --word-order --prototype brief --prototype all-six --out "$measure/measure-$tag.jsonl" \
+      2>"$measure/cost-$tag.txt" || exit 1
+  done
+done
+python3 -I spikes/assistant-eval/layout_report.py "$measure" "$paired" "$baseline"
+```
+
+The report checks the first-run digests, the paired run prefix, person bytes and each overlapping answer from the prototype and word-order archives. It also requires an actual contribution from question-only rows. The [dated comparison](../../development/epics/epic-59-order-and-fact-axes/findings/07-dated-layouts.md) has separate commands and a separate denominator.

@@ -13,11 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-61-02-browser-endpoint"
 says = "The adapter serves /v1/chat/completions through a browser-automation provider and returns provenance metadata."
 artifacts = [
+  { path = "spikes/web-inference-adapter/src/api.rs" },
+  { path = "spikes/web-inference-adapter/src/server.rs" },
+  { path = "spikes/web-inference-adapter/src/main.rs" },
+  { path = "docs/spikes/web-inference-adapter.md" },
+  { path = "spikes/web-inference-adapter/README.md" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/web-inference-adapter/src/browser.rs" },
   { path = "spikes/web-inference-adapter/tests/browser.rs" },
   { path = "spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html" }
 ]
 checks = [
+  { command = "cd spikes/web-inference-adapter && cargo test --locked --offline -- --ignored --nocapture --test-threads=1", by = "local" },
   { command = "cd spikes/web-inference-adapter && cargo test --locked --test browser", by = "local" }
 ]
 
@@ -25,6 +32,12 @@ checks = [
 id = "rule-61-03-browser-provider"
 says = "A browser-automation provider implements the Provider trait."
 artifacts = [
+  { path = "spikes/web-inference-adapter/src/lib.rs" },
+  { path = "spikes/web-inference-adapter/src/mock.rs" },
+  { path = "spikes/web-inference-adapter/browser/driver.cjs" },
+  { path = "spikes/web-inference-adapter/examples/browser_demo.rs" },
+  { path = "spikes/web-inference-adapter/package.json" },
+  { path = "spikes/web-inference-adapter/package-lock.json" },
   { path = "spikes/web-inference-adapter/src/browser.rs" },
   { path = "spikes/web-inference-adapter/src/provider.rs" }
 ]
@@ -36,6 +49,9 @@ checks = [
 id = "rule-61-04-browser-checks"
 says = "Deterministic checks and bounded retries run on captured browser text."
 artifacts = [
+  { path = "spikes/web-inference-adapter/src/retry.rs" },
+  { path = "spikes/web-inference-adapter/tests/adapter.rs" },
+  { path = "spikes/web-inference-adapter/tests/browser.rs" },
   { path = "spikes/web-inference-adapter/src/browser.rs" }
 ]
 checks = [
@@ -46,6 +62,13 @@ checks = [
 id = "rule-61-05-synthetic-only"
 says = "No real site or account is used; only the synthetic local page."
 artifacts = [
+  { path = "spikes/web-inference-adapter/browser/supervisor.ps1" },
+  { path = "spikes/web-inference-adapter/browser/supervisor.sh" },
+  { path = "spikes/web-inference-adapter/src/browser/supervisor.rs" },
+  { path = "spikes/web-inference-adapter/src/browser/tests.rs" },
+  { path = "spikes/web-inference-adapter/tests/fixtures/stalled_browser_worker.cjs" },
+  { path = "spikes/web-inference-adapter/browser/driver.cjs" },
+  { path = "spikes/web-inference-adapter/tests/browser.rs" },
   { path = "spikes/web-inference-adapter/tests/fixtures/synthetic_chat.html" }
 ]
 checks = [
@@ -84,4 +107,6 @@ Use [the ticket procedure](../../../INITIATION.md). Keep the browser test option
 
 ## Result
 
-Not started.
+The integration of [PR 98](https://github.com/Berigny/pneuma/pull/98) keeps the local chat page, completion marker and explicit visible demo. It uses a locked offline browser driver with bounded DOM reads and retains T01's endpoint, validation, refusals, hashes, checks and retries. No arbitrary host or profile is accepted.
+
+On Windows, a local opt-in run with Chromium 159.0.8154.6 captured the accepted second attempt in 5,083 ms and refused the unfinished reply in 4,083 ms. After a forced stall, the third test verified that the worker, Chromium and the private profile were gone in 8,673 ms. These observations describe three scripted cases on one machine. The Linux process group, visible demo and network isolation at the operating system level remain unverified. The default CI job checks the provider with a scripted driver. It cannot establish browser availability, live inference quality or cross-platform timings. See [the synthetic provider instructions](../../../../docs/spikes/web-inference-adapter.md#synthetic-browser-provider).

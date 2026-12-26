@@ -13,6 +13,10 @@ license = "Apache-2.0"
 # share are at the workspace's versions.
 [workspace]
 
+[features]
+# Collect E59-T07's local costs separately from the reproducible run.
+layout-measure = []
+
 # The generator needs nothing. The harness (src/harness.rs) drives the
 # vault through the workspace's own crates, by path, as the thin MCP spike
 # does: capture, the fold, the exact index, recall, the idle pass's due

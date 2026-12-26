@@ -206,3 +206,7 @@
 (claims agent:engineer
   :at "2026-12-26T01:48:56Z"
   (given completed-paired-sources))
+
+(claims agent:engineer
+  :at "2026-12-26T08:50:27Z"
+  (given completed-ranges-working-set))

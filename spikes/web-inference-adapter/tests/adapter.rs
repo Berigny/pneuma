@@ -63,6 +63,7 @@ fn assert_refusal(body: &Value, code: &str) {
         "raw_response_hash",
         "cleaned_response_hash",
         "capture_method",
+        "browser",
         "model_requested",
         "model_reported",
     ] {
@@ -112,6 +113,7 @@ impl Provider for Script {
                 text: (*text).into(),
                 model_reported: Some("fixture-reported-model".into()),
                 capture_method: Some(format!("fixture-attempt-{attempt}")),
+                browser: None,
             }),
             Step::Transient => Err(ProviderError::Transient("private fixture transient".into())),
             Step::Refused => Err(ProviderError::Refused("private fixture refusal".into())),
@@ -155,6 +157,7 @@ async fn fixture_completion_has_exact_provenance() -> TestResult {
     assert_eq!(meta["model_requested"], "mock-model");
     assert_eq!(meta["model_reported"], "mock-model");
     assert_eq!(meta["capture_method"], "mock");
+    assert!(meta.get("browser").is_none());
     assert_eq!(meta["attempt"], 1);
     assert_eq!(meta["strategy"], "single");
     assert_eq!(

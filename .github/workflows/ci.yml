@@ -414,7 +414,7 @@ jobs:
       - name: The paraphrase bridge's tests
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test bridge
       - name: Compare four fact axes with a plain filter
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes --test regions
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test axes --test regions --test layouts
       - name: Questions widen retrieval on the four axes
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/lasting-facts/Cargo.toml --locked --test place_question
       - name: Question ranges on the scripted histories
@@ -440,7 +440,9 @@ jobs:
       - name: Identify subjects, check independent sources and withhold unsupported answers
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence
       - name: Compare fact axes on the synthetic histories
-        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes --test dated_layouts
+      - name: Compare layout offsets and both brief readers on a frozen synthetic cut
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --features layout-measure --test layout_probes
       # E57-T02: a fingerprint of term ids, a spike that is wired into
       # nothing. Its tests check its own vectors, that the tree rule fails
       # for it, that nothing depends on it, and that figures.txt is a fresh

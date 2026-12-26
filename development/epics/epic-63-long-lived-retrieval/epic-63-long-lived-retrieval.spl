@@ -78,3 +78,15 @@
   claim-63-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-26T08:50:27Z"
+  (given completed-question-scope))
+
+(claims agent:engineer
+  :at "2026-12-26T08:50:27Z"
+  (given completed-rare-sources))
+
+(claims agent:engineer
+  :at "2026-12-26T08:50:27Z"
+  (given completed-safe-fallback))

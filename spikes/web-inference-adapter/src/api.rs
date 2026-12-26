@@ -46,6 +46,14 @@ pub struct CheckResult {
 
 pub type CheckResults = BTreeMap<&'static str, CheckResult>;
 
+/// Browser details reported by the disposable capture.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct BrowserMeta {
+    pub engine: &'static str,
+    pub version: String,
+    pub headless: bool,
+}
+
 /// Provenance and checks reported by the adapter.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct PneumaMeta {
@@ -65,6 +73,8 @@ pub struct PneumaMeta {
     pub cleaned_response_hash: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub capture_method: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub browser: Option<BrowserMeta>,
     pub latency_ms: u64,
 }
 
