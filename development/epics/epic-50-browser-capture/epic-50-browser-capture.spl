@@ -92,3 +92,7 @@
 (claims agent:engineer
   :at "2026-12-25T01:36:59Z"
   (given completed-native-host-framing))
+
+(claims agent:engineer
+  :at "2026-12-26T03:18:36Z"
+  (given completed-extension-page-spike))

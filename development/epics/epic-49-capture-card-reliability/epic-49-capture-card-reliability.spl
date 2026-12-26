@@ -103,3 +103,7 @@
 (claims agent:engineer
   :at "2026-12-25T01:36:58Z"
   (given completed-post-turn-check))
+
+(claims agent:engineer
+  :at "2026-12-26T03:18:36Z"
+  (given completed-fold-repeats))
