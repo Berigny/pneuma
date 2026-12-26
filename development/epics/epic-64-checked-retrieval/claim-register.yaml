@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-64-01
+    epic: PNEUMA-EPIC-64
+    kind: default
+    text: "The trials account for losses and safety at the reviewed revisions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A reader uses a key or a future turn, admits a blocked or ambiguous source, hides losses or compares different workloads."
+        mitigating_ticket: E64-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E64-T01, E64-T02, E64-T03, E64-T04, E64-T99]

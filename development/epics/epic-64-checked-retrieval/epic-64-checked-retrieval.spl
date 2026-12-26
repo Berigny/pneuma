@@ -1,0 +1,92 @@
+; PNEUMA-EPIC-64
+(meta plan
+  (id "PNEUMA-EPIC-64")
+  (title "Checked retrieval across long histories")
+  (description "Measure safe retention, identity resolution, corrections and the conditions where selective layouts can save work.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-27")
+  (updated "2026-12-27")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-64-checked-retrieval/epic-64.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-64-01-reviewed agent-reviewer-available (not claim-64-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-64-01-remediation-verified agent-reviewer-available (not claim-64-01-remediation-verified))
+
+(given no-deps-selective-layouts)
+(given task-selective-layouts)
+(meta task-selective-layouts
+  (description "E64-T01 Find where a four-axis lookup pays for itself")
+  (acceptance "Compare the original axes, a smallest-slice reader, sorted columns and a scan over identical rows. Report lookup, build, payload and amortised costs across sizes, question mixes and reuse counts. Preserve ordered parity, including unions and missing positions."))
+(normally r-ready-selective-layouts
+  (and task-selective-layouts no-deps-selective-layouts)
+  ready-selective-layouts)
+(normally r-assign-selective-layouts-engineer
+  (and ready-selective-layouts agent-engineer-available)
+  assign-to-selective-layouts-engineer)
+
+(given no-deps-same-name)
+(given task-same-name)
+(meta task-same-name
+  (description "E64-T02 Resolve a subject when full names coincide")
+  (acceptance "Keep same-name people separate on the strength of checked source evidence. Compare paraphrasing alone, extra scope and at most one neutral clarification. Report unresolved and wrong identities, disclosures, losses and inspection costs in both frames."))
+(normally r-ready-same-name
+  (and task-same-name no-deps-same-name)
+  ready-same-name)
+(normally r-assign-same-name-engineer
+  (and ready-same-name agent-engineer-available)
+  assign-to-same-name-engineer)
+
+(given no-deps-rare-retention)
+(given task-rare-retention)
+(meta task-rare-retention
+  (description "E64-T03 Keep old witnessed facts with explicit limits on support")
+  (acceptance "Compare ordinary recall, retained pairs, independent agreement and bounded single-source use on the same old targets. Report gains and losses by distinct fact and probe at 23, 92 and 456 periods, including unsafe answers and the reason for withholding."))
+(normally r-ready-rare-retention
+  (and task-rare-retention no-deps-rare-retention)
+  ready-rare-retention)
+(normally r-assign-rare-retention-engineer
+  (and ready-rare-retention agent-engineer-available)
+  assign-to-rare-retention-engineer)
+
+(given no-deps-correction-scope)
+(given task-correction-scope)
+(meta task-correction-scope
+  (description "E64-T04 Separate a supported correction from a disagreement")
+  (acceptance "Compare withholding every disagreement against accepting only a verified replacement of a specific current assertion. Preserve earlier cuts and report recovered answers, stale and wrong values, unresolved cases and false responses on new controls."))
+(normally r-ready-correction-scope
+  (and task-correction-scope no-deps-correction-scope)
+  ready-correction-scope)
+(normally r-assign-correction-scope-engineer
+  (and ready-correction-scope agent-engineer-available)
+  assign-to-correction-scope-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E64-T99 Review the four retrieval comparisons")
+  (acceptance "Confirm the four pins, challenge the comparisons and give E15, E16 and E47 the measured trade-offs and remaining uncertainties."))
+(normally r-ready-finalise
+  (and task-finalise completed-selective-layouts completed-same-name completed-rare-retention completed-correction-scope)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-selective-layouts completed-same-name completed-rare-retention completed-correction-scope completed-finalise contract-rules-hold review-evidence-recorded claim-64-01-cleared)
+  epic-64-closure-ready)
+(normally r-review (and claim-64-01-reviewed) claim-64-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-64-01-cleared))
+(meta d-comparison-invalid
+  (description "A reader uses a key or a future turn, admits a blocked or ambiguous source, hides losses or compares different workloads.")
+  (justification "The comparison needs a reproducible denominator and an independent decision."))
+(normally r-retest
+  (and claim-64-01-reviewed claim-64-01-remediation-verified)
+  claim-64-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)
