@@ -1,22 +1,22 @@
-# E62-T03 · Withhold unsupported answers outside the question list
+# E63-T03 · Withhold unsupported answers outside the question list
 
 ## Record
 
 ```record
 trace = "ticket-walk/0"
 subject = "task:safe-fallback"
-context = "epic-62"
+context = "epic-63"
 goal = "Owner follow-up to E60 and E59-T10. Withhold unsupported answers outside the question list."
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-62-03"
+id = "rule-63-03"
 says = "Compare ordinary fallback and withholding on the four paired histories and on new questions. Report false responses, prevented exposures, correct answers lost, stale and tainted results. Include late imports and ambiguous identities. Never treat a contradiction as proof of a replacement."
 artifacts = [
   { path = "spikes/assistant-eval/tests/silence.rs" },
   { path = ".github/workflows/ci.yml" },
   { path = "spikes/assistant-eval/silence_report.py" },
-  { path = "development/epics/epic-62-long-lived-retrieval/findings/03-safe-fallback.md" }
+  { path = "development/epics/epic-63-long-lived-retrieval/findings/03-safe-fallback.md" }
 ]
 checks = [
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test silence", by = "local" }
@@ -25,7 +25,7 @@ checks = [
 
 ## Summary
 
-**Role** engineer. **Depends on** None. See the [scope and limits](../findings/SYNTHESIS.md), [contract](../epic-62.contract.yaml) and [claim register](../claim-register.yaml).
+**Role** engineer. **Depends on** None. See the [scope and limits](../findings/SYNTHESIS.md), [contract](../epic-63.contract.yaml) and [claim register](../claim-register.yaml).
 
 ## Tasks
 
@@ -33,12 +33,12 @@ Keep the original 364 silence controls and 1,046 positive requests visible. Use 
 
 ## Acceptance criteria
 
-- [ ] RULE-62-03. Compare ordinary fallback and withholding on the four paired histories and on new questions. Report false responses, prevented exposures, correct answers lost, stale and tainted results. Include late imports and ambiguous identities. Never treat a contradiction as proof of a replacement.
+- [ ] RULE-63-03. Compare ordinary fallback and withholding on the four paired histories and on new questions. Report false responses, prevented exposures, correct answers lost, stale and tainted results. Include late imports and ambiguous identities. Never treat a contradiction as proof of a replacement.
 
 ## Verification
 
 ```sh
-hence query explain ready-safe-fallback development/epics/epic-62-long-lived-retrieval/epic-62-long-lived-retrieval.spl
+hence query explain ready-safe-fallback development/epics/epic-63-long-lived-retrieval/epic-63-long-lived-retrieval.spl
 cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test silence
 ```
 

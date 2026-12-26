@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-62-01
+    epic: PNEUMA-EPIC-62
+    kind: default
+    text: "Every check this epic hands on is reproducible at the reviewed revision and the receiving reviewer can identify exclusions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "The bridge writes a vault inside the repository, stores a secret in clear, or commits real conversations to git."
+        mitigating_ticket: E62-T99
+    spl_overturn_rule: d-chat-bridge-writes-inside-repo
+    tickets: [E62-T01, E62-T02, E62-T03, E62-T04, E62-T99]

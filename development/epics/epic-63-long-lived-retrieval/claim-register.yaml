@@ -1,12 +1,12 @@
 claims:
-  - id: CLAIM-62-01
-    epic: PNEUMA-EPIC-62
+  - id: CLAIM-63-01
+    epic: PNEUMA-EPIC-63
     kind: default
     text: "The trials account for losses and safety at the reviewed revisions."
     evidence_refs:
       - findings/SYNTHESIS.md
     overturn_conditions:
       - text: "A routing decision reads an answer key or a future turn, a blocked source supplies a fact, a repeated question counts as a new fact, or withholding hides a lost target."
-        mitigating_ticket: E62-T99
+        mitigating_ticket: E63-T99
     spl_overturn_rule: d-comparison-invalid
-    tickets: [E62-T01, E62-T02, E62-T03, E62-T99]
+    tickets: [E63-T01, E63-T02, E63-T03, E63-T99]

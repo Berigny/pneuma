@@ -1,0 +1,93 @@
+; PNEUMA-EPIC-62
+; Online inference chat bridge with ledger capture.
+; Review each handoff at the pinned Result. Record no completion before evidence.
+; The reviewer records contract-rules-hold, review-evidence-recorded and claim-62-01-reviewed.
+; Assert chat-bridge-writes-inside-repo on a demonstrated failure. Record claim-62-01-remediation-verified only after retest.
+(meta plan
+  (id "PNEUMA-EPIC-62")
+  (title "Online inference chat bridge")
+  (description "Build a standalone local chat application with a custom UI and model switcher. Prompts go to online inference engines via Playwright; replies return to the UI and both prompt and reply are recorded in a Pneuma vault through pneuma-capture.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-26")
+  (updated "2026-12-26")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-62-chat-bridge/epic-62.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-62-01-reviewed agent-reviewer-available (not claim-62-01-reviewed))
+(normally r-pending-chat-bridge-writes-inside-repo agent-reviewer-available (not chat-bridge-writes-inside-repo))
+(normally r-pending-claim-62-01-remediation-verified agent-reviewer-available (not claim-62-01-remediation-verified))
+
+(given no-deps-capture-bridge)
+(given task-capture-bridge)
+(meta task-capture-bridge
+  (description "E62-T01 Rust capture bridge")
+  (acceptance "A Rust bridge opens a throwaway vault outside the repository and writes prompt and reply as linked hook events through pneuma-capture, returning record ids and grades."))
+(normally r-ready-capture-bridge
+  (and task-capture-bridge no-deps-capture-bridge)
+  ready-capture-bridge)
+(normally r-assign-capture-bridge-engineer
+  (and ready-capture-bridge agent-engineer-available)
+  assign-to-capture-bridge-engineer)
+
+(given task-providers)
+(meta task-providers
+  (description "E62-T02 Playwright provider abstraction")
+  (acceptance "A Provider interface abstracts online inference backends; Playwright drives Duck.ai and Google Search AI, and MockProvider passes deterministic tests without network."))
+(normally r-ready-providers
+  (and task-providers completed-capture-bridge)
+  ready-providers)
+(normally r-assign-providers-engineer
+  (and ready-providers agent-engineer-available)
+  assign-to-providers-engineer)
+
+(given task-server)
+(meta task-server
+  (description "E62-T03 Chat server and model switcher")
+  (acceptance "An HTTP server routes chat prompts to the selected provider, returns replies to the UI and records both prompt and reply through the capture bridge."))
+(normally r-ready-server
+  (and task-server completed-providers)
+  ready-server)
+(normally r-assign-server-engineer
+  (and ready-server agent-engineer-available)
+  assign-to-server-engineer)
+
+(given task-ui)
+(meta task-ui
+  (description "E62-T04 Custom chat UI")
+  (acceptance "A web chat UI provides a prompt box, message history and a model switcher, and displays replies from the chat server."))
+(normally r-ready-ui
+  (and task-ui completed-server)
+  ready-ui)
+(normally r-assign-ui-engineer
+  (and ready-ui agent-engineer-available)
+  assign-to-ui-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E62-T99 Finalise and hand off")
+  (acceptance "The review accounts for every rule, pin, dependency and overturn condition. The receiving reviewer can reproduce the conclusions and identify any exclusions."))
+(normally r-ready-finalise
+  (and task-finalise completed-capture-bridge completed-providers completed-server completed-ui)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-capture-bridge completed-providers completed-server completed-ui completed-finalise contract-rules-hold review-evidence-recorded claim-62-01-cleared)
+  epic-62-closure-ready)
+(normally r-claim-62-01-reviewed (and claim-62-01-reviewed) claim-62-01-cleared)
+(normally d-chat-bridge-writes-inside-repo (and chat-bridge-writes-inside-repo) (not claim-62-01-cleared))
+(meta d-chat-bridge-writes-inside-repo
+  (description "The bridge writes a vault inside the repository, stores a secret in clear, or commits real conversations to git.")
+  (justification "The handoff must be reproducible at the reviewed revision and hold no real conversation."))
+(normally r-claim-62-01-remediated
+  (and claim-62-01-reviewed claim-62-01-remediation-verified)
+  claim-62-01-cleared)
+(prefer d-chat-bridge-writes-inside-repo r-claim-62-01-reviewed)
+(prefer r-claim-62-01-remediated d-chat-bridge-writes-inside-repo)
