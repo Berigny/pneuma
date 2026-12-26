@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The page asks nothing of any network, and a browser holds it to that:
+     no connection, image, frame, object or form target is allowed. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Synthetic chat page (E50-T03)</title>
+<style>
+  body { font-family: sans-serif; max-width: 44rem; margin: 2rem auto; }
+  ol { list-style: none; padding: 0; }
+  li { margin: 0.5rem 0; padding: 0.5rem; border: 1px solid #999; max-height: 12rem; overflow: auto; }
+  li.prompt { background: #eee; }
+  li.reply[data-state="streaming"] { border-style: dashed; }
+  li.reply[data-capture]::after { content: "capture: " attr(data-capture); display: block; font-size: 0.8rem; color: #555; }
+  div.line { min-height: 1em; }
+</style>
+</head>
+<body>
+<h1>Synthetic chat page</h1>
+<p>Every reply here is scripted and made up. The page builds each response itself and reads it as a stream. It asks nothing of any network.</p>
+<button id="send" type="button">Send the next scripted prompt</button>
+<ol id="transcript" data-chat="scripted-chat-1"></ol>
+<script src="replies.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

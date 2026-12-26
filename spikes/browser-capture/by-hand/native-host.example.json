@@ -1,0 +1,7 @@
+{
+  "name": "pneuma_page_capture_spike",
+  "description": "E50-T03: the page host of the synthetic chat page spike. An example to fill in by hand; nothing installs it.",
+  "path": "/ABSOLUTE/PATH/TO/spikes/browser-capture/by-hand/page-host.sh",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://THE-ID-THE-BROWSER-GAVE-THE-UNPACKED-EXTENSION/"]
+}
