@@ -202,3 +202,7 @@
 (claims agent:engineer
   :at "2026-12-25T12:47:56Z"
   (given completed-stated-facts))
+
+(claims agent:engineer
+  :at "2026-12-26T01:48:56Z"
+  (given completed-paired-sources))
