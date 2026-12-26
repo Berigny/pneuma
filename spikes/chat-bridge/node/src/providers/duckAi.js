@@ -31,8 +31,12 @@ function isUiNoise(text) {
 
 async function extractDuckReply(page, promptText) {
   return page.evaluate(
-    ({ promptText, isUiNoiseSrc }) => {
-      const isNoise = new Function('text', `return (${isUiNoiseSrc})(text);`);
+    ({ promptText, noiseList }) => {
+      function isNoise(text) {
+        const t = (text || '').trim();
+        if (!t || t.length < 15) return true;
+        return noiseList.some((n) => t === n || t.startsWith(n));
+      }
       const promptPrefix = promptText.slice(0, 40);
 
       // Strategy 1: find "Duck.ai said" heading and return the next non-model paragraph.
@@ -64,7 +68,7 @@ async function extractDuckReply(page, promptText) {
         .filter((t) => !isNoise(t) && !t.startsWith(promptPrefix) && !t.includes('\n\n'));
       return candidates[candidates.length - 1] || '';
     },
-    { promptText, isUiNoiseSrc: isUiNoise.toString() }
+    { promptText, noiseList: UI_NOISE }
   );
 }
 
