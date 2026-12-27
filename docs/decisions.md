@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-27
+
+### Local HTTP API
+
+On 2026-12-27 the owner asked for an API version of pneuma and chose a local one first: HTTP on the loopback address, behind a secret drawn at each launch, as a spike outside the workspace ([note](spikes/http-api.md)). It is an exception, for a trial, to the first build's rule of no listener (design section 1). The owner also chose to reuse ideas from DSS by rewriting them, and to copy none of its code into this repository. A hosted API and accounts are not decided by this.
+
 ## 2026-12-26
 
 ### Keep the real-browser run of the page spike as a by-hand script
