@@ -208,7 +208,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
           attempt: result.attempt,
           strategy: result.strategy,
           record,
-          contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score })),
+          contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score, text: (r.text || '').slice(0, 400) })),
         });
         return;
       }

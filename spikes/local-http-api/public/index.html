@@ -31,12 +31,10 @@
           </div>
         </form>
       </section>
-
       <nav class="nav-section">
         <div class="nav-label">VAULT</div>
         <button class="nav-item" id="new-chat-btn" type="button">✎ New chat</button>
         <button class="nav-item" id="end-session-btn" type="button">⏻ End session</button>
-        <div class="nav-item muted" title="Local throwaway vault">⬡ Local vault</div>
       </nav>
       <nav class="nav-section models-nav">
         <div class="nav-label">MODELS</div>
@@ -46,24 +44,17 @@
 
     <main class="main-area">
       <header class="main-header">
-        <h1 id="current-model-title">Pneumeral chat</h1>
-        <span id="capture-status" class="capture-badge">Capture ready</span>
+        <h1 id="current-model-title">Pneumeral</h1>
+        <span id="capture-status" class="capture-badge">Ready</span>
       </header>
 
-      <div id="messages" class="messages" aria-live="polite"></div>
-
-      <form id="prompt-form" class="composer">
-        <textarea id="prompt-input" rows="2" placeholder="Ask anything..." aria-label="Prompt" required></textarea>
-        <div class="composer-bar">
-          <span class="hint">⌘ + Enter to send</span>
-          <button id="send-button" type="submit">Send</button>
-        </div>
-      </form>
+      <div id="stage" class="stage" aria-live="polite"></div>
     </main>
 
     <aside class="sidebar-right">
-      <div class="right-label">LEDGER RECORDS</div>
-      <div id="record-cards" class="record-cards"></div>
+      <div id="right-label" class="right-label">CONVERSATION HISTORY</div>
+      <div id="source-cards" class="record-cards"></div>
+      <div id="history-cards" class="history-cards"></div>
       <div id="session-summary" class="session-summary"></div>
     </aside>
   </div>
