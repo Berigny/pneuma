@@ -1032,3 +1032,7 @@ On 2026-12-26 the owner authorised the ranged working set, question scope and cl
 ### Checked retrieval across long histories
 
 On 2026-12-27 the owner asked to try safer retention of rare facts, resolution of ambiguous subjects and separation of supported corrections from disagreement. [Epic 64](../development/epics/epic-64-checked-retrieval/README.md) also tests when four axes could earn their extra space and work. These are synthetic comparisons. The E59 decision to keep the plain reference stands unless the new comparison supports reconsideration. Product admission, rule changes and stored formats remain outside the trials.
+
+### Retrieval as evidence changes
+
+On 2026-12-27 the owner requested the four experiments proposed after [Epic 64](../development/epics/epic-64-checked-retrieval/findings/99-finalise.md). [Epic 65](../development/epics/epic-65-retrieval-continuity/README.md) tests incremental lookups across changes, neutral reconfirmation, resistance to revival after erasure and broader natural questions. The trial uses synthetic histories. Production behaviour, validity rules, source grades, stored formats and erasure guarantees remain unchanged.

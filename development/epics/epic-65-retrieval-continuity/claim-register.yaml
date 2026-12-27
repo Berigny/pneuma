@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-65-01
+    epic: PNEUMA-EPIC-65
+    kind: default
+    text: "The trials account for losses and safety at the reviewed revisions."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A reader uses a scoring key or future turn, retains erased evidence, admits a blocked source, hides collateral losses or evades the cost of invalidation."
+        mitigating_ticket: E65-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E65-T01, E65-T02, E65-T03, E65-T04, E65-T99]
