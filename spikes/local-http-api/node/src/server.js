@@ -12,6 +12,7 @@ import { OllamaProvider } from './providers/ollama.js';
 import { OpenAiApiProvider } from './providers/openaiApi.js';
 import { ClaudeApiProvider } from './providers/claudeApi.js';
 import { CaptureClient } from './captureClient.js';
+import { RecallClient } from './recallClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -81,11 +82,13 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
+export function createServer({ providers, captureClient, recallClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
+  const recall = recallClient;
   const sessions = new Map();
+  const histories = new Map();
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
@@ -111,13 +114,49 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
         }
 
         const provider = providerMap.get(model) || providerList[0];
+
+        // Build prior conversation summary from session history.
+        const history = histories.get(sessionId) || [];
+        const recent = history.slice(-12);
+        const priorSummary = [];
+        if (body.priorSummary) {
+          priorSummary.push(...(Array.isArray(body.priorSummary) ? body.priorSummary : [body.priorSummary]));
+        }
+        for (let i = 0; i < recent.length; i++) {
+          const turn = recent[i];
+          if (turn.role === 'user') {
+            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}`);
+          } else {
+            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}`);
+          }
+        }
+
+        // Recall matching records from the vault.
+        let recalled = [];
+        if (recall) {
+          try {
+            const r = await recall.recall(prompt, 6);
+            recalled = r.records || [];
+          } catch (_err) {
+            recalled = [];
+          }
+        }
+        const authoritativeRecord = [];
+        if (body.authoritativeRecord) {
+          authoritativeRecord.push(...(Array.isArray(body.authoritativeRecord) ? body.authoritativeRecord : [body.authoritativeRecord]));
+        }
+        for (const rec of recalled) {
+          const label = rec.grade ? `${rec.kind} ${rec.id.slice(0, 14)}… (${rec.grade}, score ${rec.score || '0'})` : `${rec.kind} ${rec.id.slice(0, 14)}…`;
+          authoritativeRecord.push(`${label}: ${rec.text}`);
+        }
+
         const promptState = {
           userPrompt: prompt,
           identity: body.identity,
           posture: body.posture,
           rules: body.rules,
-          priorSummary: body.priorSummary,
-          authoritativeRecord: body.authoritativeRecord,
+          priorSummary,
+          authoritativeRecord,
         };
         const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
 
@@ -137,6 +176,11 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
           });
         }
 
+        // Update session history for context continuity.
+        const hist = histories.get(sessionId) || [];
+        hist.push({ role: 'user', text: prompt }, { role: 'assistant', text: result.text });
+        histories.set(sessionId, hist.slice(-40));
+
         sendJson(res, 200, {
           reply: result.text,
           provider: provider.id,
@@ -145,6 +189,7 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
           attempt: result.attempt,
           strategy: result.strategy,
           record,
+          contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score })),
         });
         return;
       }
@@ -158,6 +203,7 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
           end = await client.endSession(sessionId);
         }
         sessions.delete(sessionId);
+        histories.delete(sessionId);
         sendJson(res, 200, { ended: true, result: end });
         return;
       }
@@ -184,7 +230,8 @@ export function createServer({ providers, captureClient, publicDir = DEFAULT_PUB
 
 export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null } = {}) {
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
-  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, publicDir });
+  const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
+  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, publicDir });
   return new Promise((resolve) => {
     server.listen(port, '127.0.0.1', () => {
       const addr = server.address();

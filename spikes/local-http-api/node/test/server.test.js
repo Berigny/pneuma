@@ -89,12 +89,23 @@ test('lists providers for the model switcher with kind metadata', async () => {
   server.close();
 });
 
-test('routes prompt to selected provider and records prompt and reply', async () => {
+test('routes prompt to selected provider and records prompt and reply with recall context', async () => {
   const bridge = await mockCaptureBridge();
   const mock = new MockProvider({
     responses: [{ promptContains: 'brake', text: 'Pads are 1.4 mm. Regards, Priya' }],
   });
-  const server = createServer({ providers: [mock], captureClient: new CaptureClient(bridge.url) });
+  let seenPrompt = '';
+  const origComplete = mock.complete.bind(mock);
+  mock.complete = async (sid, input) => {
+    seenPrompt = input.userPrompt || '';
+    return origComplete(sid, input);
+  };
+  const recallClient = {
+    recall: async (query) => ({
+      records: [{ id: 'sha256:recall1', kind: 'turn', text: 'Earlier brake inspection note.', grade: 'thin', score: '60' }],
+    }),
+  };
+  const server = createServer({ providers: [mock], captureClient: new CaptureClient(bridge.url), recallClient });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -104,6 +115,7 @@ test('routes prompt to selected provider and records prompt and reply', async ()
   assert.equal(bridge.calls.length, 1);
   assert.ok(bridge.calls[0].prompt.length > 0);
   assert.ok(bridge.calls[0].reply.length > 0);
+  assert.ok(Array.isArray(res.json.contextUsed));
 
   server.close();
   bridge.server.close();

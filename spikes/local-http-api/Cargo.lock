@@ -731,6 +731,8 @@ dependencies = [
  "clap",
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-match",
+ "pneuma-place",
  "pneuma-profile",
  "pneuma-state",
  "pneuma-store",

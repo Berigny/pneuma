@@ -13,6 +13,8 @@ axum = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
 pneuma-capture = { path = "../../crates/pneuma-capture" }
 pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-place = { path = "../../crates/pneuma-place" }
 pneuma-profile = { path = "../../crates/pneuma-profile" }
 pneuma-state = { path = "../../crates/pneuma-state" }
 pneuma-store = { path = "../../crates/pneuma-store" }

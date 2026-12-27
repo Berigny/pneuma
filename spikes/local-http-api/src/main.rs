@@ -12,7 +12,7 @@ use axum::{
     Router,
 };
 use clap::Parser;
-use pneuma_local_http_api::{BridgeError, CaptureBridge, RecordTurnRequest};
+use pneuma_local_http_api::{BridgeError, CaptureBridge, RecallRequest, RecordTurnRequest};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -50,6 +50,16 @@ async fn record_turn(
     }
 }
 
+async fn recall(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<RecallRequest>,
+) -> impl IntoResponse {
+    match state.bridge.recall(req).await {
+        Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn end_session(
     State(state): State<Arc<AppState>>,
     Json(body): Json<EndSessionBody>,
@@ -74,6 +84,7 @@ fn app(bridge: CaptureBridge) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/record-turn", post(record_turn))
+        .route("/recall", post(recall))
         .route("/end-session", post(end_session))
         .with_state(state)
 }

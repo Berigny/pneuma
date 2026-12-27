@@ -12,9 +12,11 @@ use std::sync::mpsc as std_mpsc;
 use std::thread;
 
 use pneuma_capture::{
-    CaptureError, Capturer, Client, HookEvent, Label, Origin, Prior, SessionRef, Settings, Turn,
+    decode_body, CaptureError, Capturer, Client, HookEvent, Label, Origin, Prior, SessionRef,
+    Settings, Turn,
 };
-use pneuma_profile::{FactLog, Kind, RecordId, Seq, Timestamp};
+use pneuma_place::PartKind;
+use pneuma_profile::{Content, FactLog, Kind, RecordId, Seq, Timestamp};
 use pneuma_store::{Clock, SqliteLog, SystemClock};
 use pneuma_vault::{
     Entropy, FileKeyStore, Key, NoFaults, OsEntropy, RecoverySecret, Seams, SyncDurable, Vault,
@@ -90,6 +92,35 @@ pub struct RecordTurnResponse {
     pub reply_grade: Option<Value>,
 }
 
+/// A request to recall records matching a query from the vault.
+#[derive(Clone, Debug, Deserialize)]
+pub struct RecallRequest {
+    pub query: String,
+    #[serde(default = "default_recall_limit")]
+    pub limit: usize,
+}
+
+fn default_recall_limit() -> usize {
+    6
+}
+
+/// One recalled record.
+#[derive(Clone, Debug, Serialize)]
+pub struct RecalledRecord {
+    pub id: String,
+    pub kind: String,
+    pub text: String,
+    pub grade: Option<String>,
+    pub score: Option<String>,
+}
+
+/// Result of a recall.
+#[derive(Clone, Debug, Serialize)]
+pub struct RecallResponse {
+    pub query: String,
+    pub records: Vec<RecalledRecord>,
+}
+
 /// Commands sent to the actor thread.
 enum BridgeCommand {
     RecordTurn {
@@ -99,6 +130,10 @@ enum BridgeCommand {
     EndSession {
         session_id: String,
         reply: std_mpsc::Sender<Result<Value, BridgeError>>,
+    },
+    Recall {
+        req: RecallRequest,
+        reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
     },
     Shutdown {
         reply: std_mpsc::Sender<Result<(), BridgeError>>,
@@ -153,6 +188,18 @@ impl CaptureBridge {
                 session_id,
                 reply: tx,
             })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    /// Recall records from the vault whose text matches the query.
+    pub async fn recall(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Recall { req, reply: tx })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || rx.recv())
             .await
@@ -228,6 +275,10 @@ fn run_actor(
             }
             BridgeCommand::EndSession { session_id, reply } => {
                 let res = end_session_inner(&mut capturer, &session_id);
+                let _ = reply.send(res);
+            }
+            BridgeCommand::Recall { req, reply } => {
+                let res = recall_inner(&mut capturer, req);
                 let _ = reply.send(res);
             }
             BridgeCommand::Shutdown { reply } => {
@@ -348,6 +399,82 @@ fn record_turn_inner(
         reply_id: reply_id.map(|id| id.as_str().to_string()),
         reply_grade,
     })
+}
+
+fn recall_inner(
+    capturer: &mut Capturer<'_, SqliteLog>,
+    req: RecallRequest,
+) -> Result<RecallResponse, BridgeError> {
+    let query_terms: Vec<String> = req
+        .query
+        .split_whitespace()
+        .filter(|w| w.len() > 2)
+        .map(|w| w.to_lowercase())
+        .collect();
+
+    let mut scored: Vec<(i32, RecalledRecord)> = Vec::new();
+    let items = capturer.vault().facts().items();
+    for item in items.iter().rev() {
+        if item.record.kind != Kind::Turn && item.record.kind != Kind::Prompt {
+            continue;
+        }
+        if !matches!(item.record.content, Content::Blob { .. }) {
+            continue;
+        }
+        let text = match open_record_text(capturer.vault(), &item.id) {
+            Some(t) => t,
+            None => continue,
+        };
+        if text.is_empty() {
+            continue;
+        }
+        let lower = text.to_lowercase();
+        let mut hits = 0i32;
+        for term in &query_terms {
+            if lower.contains(term) {
+                hits += 1;
+            }
+        }
+        if !query_terms.is_empty() && hits == 0 {
+            continue;
+        }
+        let view = capturer.view(&item.id);
+        let rec = RecalledRecord {
+            id: item.id.as_str().to_string(),
+            kind: match item.record.kind {
+                Kind::Prompt => "prompt".into(),
+                Kind::Turn => "turn".into(),
+                _ => format!("{:?}", item.record.kind),
+            },
+            text: text.chars().take(1500).collect(),
+            grade: view.map(|v| v.graded.grade.name().to_string()),
+            score: view.map(|v| v.score.to_string()),
+        };
+        // Recency tie-break via sequence position; we iterate in reverse so later items come first.
+        scored.push((hits, rec));
+        if scored.len() >= req.limit * 3 {
+            break;
+        }
+    }
+
+    scored.sort_by_key(|a| std::cmp::Reverse(a.0));
+    let records: Vec<RecalledRecord> = scored.into_iter().take(req.limit).map(|(_, r)| r).collect();
+    Ok(RecallResponse {
+        query: req.query,
+        records,
+    })
+}
+
+fn open_record_text(vault: &Vault<SqliteLog>, id: &RecordId) -> Option<String> {
+    let (_state, plain) = vault.open_blob(id).ok()?;
+    let bytes = plain?;
+    let parts = decode_body(&bytes).ok()?;
+    let texts: Vec<String> = parts
+        .into_iter()
+        .filter(|p| p.kind == PartKind::Text)
+        .filter_map(|p| String::from_utf8(p.bytes).ok())
+        .collect();
+    Some(texts.join("\n").trim().to_string())
 }
 
 fn end_session_inner(

@@ -127,7 +127,7 @@
       return div;
     }
 
-    function animateReply(fullText, providerLabel, gradeInfo) {
+    function animateReply(fullText, providerLabel, gradeInfo, contextUsed) {
       const div = document.createElement('div');
       div.className = 'message assistant';
       const textSpan = document.createElement('span');
@@ -146,8 +146,18 @@
         } else {
           const meta = document.createElement('div');
           meta.className = 'message-meta';
-          meta.textContent = providerLabel + (gradeInfo ? ' · ' + gradeInfo : '');
+          let text = providerLabel + (gradeInfo ? ' · ' + gradeInfo : '');
+          if (contextUsed && contextUsed.length) {
+            text += ' · ' + contextUsed.length + ' ledger source' + (contextUsed.length === 1 ? '' : 's');
+          }
+          meta.textContent = text;
           div.appendChild(meta);
+          if (contextUsed && contextUsed.length) {
+            const src = document.createElement('div');
+            src.style.cssText = 'margin-top:6px;font-size:11px;color:#656d76;';
+            src.textContent = 'Sources: ' + contextUsed.map(function (s) { return s.kind + ' ' + s.id.slice(0, 12) + '…'; }).join(', ');
+            div.appendChild(src);
+          }
         }
       }
       tick();
@@ -198,7 +208,7 @@
         turnCounter += 1;
         updateSessionSummary();
         const gradeInfo = data.record && data.record.reply_grade ? 'grade: ' + data.record.reply_grade.grade : '';
-        animateReply(data.reply || '(empty reply)', data.providerLabel || data.provider, gradeInfo);
+        animateReply(data.reply || '(empty reply)', data.providerLabel || data.provider, gradeInfo, data.contextUsed);
         addRecordCard(data, prompt, data.reply || '');
         statusBadge.textContent = data.record ? 'recorded to ledger' : 'reply received';
         statusBadge.className = 'capture-badge done';
