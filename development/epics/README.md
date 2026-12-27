@@ -109,3 +109,7 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [61 · Web-inference adapter (isolated spike)](epic-61-web-llm-adapter/README.md) | None. | The spike builds in its own workspace, its mock-backed tests pass, and its protocol response shape and metadata are documented. |
 | [62 · Online inference chat bridge](epic-62-chat-bridge/README.md) | Owner agreement to scope. | A custom chat UI routes prompts to Playwright-driven online inference providers, returns replies and writes both prompt and reply to a throwaway vault. |
 | [63 · Long-lived retrieval](epic-63-long-lived-retrieval/README.md) | Independent synthetic trials. | Measure identity, single mentions and silence separately with all losses visible. |
+| [64 · Checked retrieval across long histories](epic-64-checked-retrieval/README.md) | E59-T07 and E63 comparisons. | Measure supported rare recall, same-name collisions, replacements and the cost of selective lookups. |
+| [65 · Retrieval as evidence changes](epic-65-retrieval-continuity/README.md) | E64 findings. | Test incremental indexing, reconfirmation, continuity after erasure and naturally worded questions. |
+| [66 · Turn by turn chat](epic-66-turn-recall/README.md) | E65 findings. | Measure selected prior statements in a bounded chat trial. |
+| [67 · Independent recall and continuity](epic-67-blind-recall/README.md) | E59 through E66 findings. | Test discovery, checks, continuity, costs and silence on independent synthetic histories. |

@@ -1,0 +1,24 @@
+contract_id: epic-64-checked-retrieval
+version: 0.1.0
+epic: PNEUMA-EPIC-64
+name: "Checked retrieval across long histories"
+scope: "Measure safe retention, identity resolution, corrections and the conditions where selective layouts can save work."
+goals:
+  - "Measure benefits and losses in the spike before considering product changes."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E64-T01, E64-T02, E64-T03 and E64-T04 have no open dependencies."
+  - "E64-T99 requires E64-T01, E64-T02, E64-T03 and E64-T04."
+rules:
+  - RULE-64-01: "Compare the original axes, a smallest-slice reader, sorted columns and a scan over identical rows. Report lookup, build, payload and amortised costs across sizes, question mixes and reuse counts. Preserve ordered parity, including unions and missing positions."
+  - RULE-64-02: "Keep same-name people separate on the strength of checked source evidence. Compare paraphrasing alone, extra scope and at most one neutral clarification. Report unresolved and wrong identities, disclosures, losses and inspection costs in both frames."
+  - RULE-64-03: "Compare ordinary recall, retained pairs, independent agreement and bounded single-source use on the same old targets. Report gains and losses by distinct fact and probe at 23, 92 and 456 periods, including unsafe answers and the reason for withholding."
+  - RULE-64-04: "Compare withholding every disagreement against accepting only a verified replacement of a specific current assertion. Preserve earlier cuts and report recovered answers, stale and wrong values, unresolved cases and false responses on new controls."
+  - RULE-64-99: "Confirm the four pins, challenge the comparisons and give E15, E16 and E47 the measured trade-offs and remaining uncertainties."
+open_items:
+  - owner: "reviewer"
+    decision: "Reopen the comparison if shown. A reader uses a key or a future turn, admits a blocked or ambiguous source, hides losses or compares different workloads."
+handoff: "Give E15, E16 and E47 the measured trade-offs and exclusions."

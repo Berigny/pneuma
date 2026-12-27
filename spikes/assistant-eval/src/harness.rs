@@ -60,6 +60,7 @@ use pneuma_vault::{
 
 use crate::{sha256_hex, Params, Person, Value, PERIOD};
 
+pub mod chat;
 mod order;
 mod paired;
 mod projection;

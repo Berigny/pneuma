@@ -260,3 +260,7 @@
 (claims agent:engineer
   :at "2026-12-25T13:28:33Z"
   (given completed-timings-and-gate-c))
+
+(claims agent:reviewer
+  :at "2026-12-27T08:42:07Z"
+  (given scale-limit-unproven))

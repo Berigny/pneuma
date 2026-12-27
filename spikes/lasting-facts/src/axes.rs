@@ -397,6 +397,69 @@ impl<'a> Axes<'a> {
         )
     }
 
+    /// Use the shortest requested posting slice as candidates. Check the
+    /// other bounds on each candidate row, then return ordered offsets.
+    pub fn find_smallest(&self, q: &Query) -> Vec<usize> {
+        enum Slice<'a> {
+            Place(&'a [(u16, usize)]),
+            Subject(&'a [(Subject, usize)]),
+            Predicate(&'a [(Predicate, usize)]),
+            Day(&'a [(u64, usize)]),
+        }
+
+        let places = q.place.map(|at| between(&self.places, &at.bounds()));
+        let subjects = q.subject.as_ref().map(|b| between(&self.subjects, b));
+        let predicates = q.predicate.as_ref().map(|b| between(&self.predicates, b));
+        let days = q.day.as_ref().map(|b| between(&self.days, b));
+        let slices = [
+            places.map(|s| (s.len(), Slice::Place(s))),
+            subjects.map(|s| (s.len(), Slice::Subject(s))),
+            predicates.map(|s| (s.len(), Slice::Predicate(s))),
+            days.map(|s| (s.len(), Slice::Day(s))),
+        ];
+        let Some((_, seed)) = slices.into_iter().flatten().min_by_key(|(len, _)| *len) else {
+            return (0..self.rows.all().len()).collect();
+        };
+
+        let mut remaining = q.clone();
+        match seed {
+            Slice::Place(_) => remaining.place = None,
+            Slice::Subject(_) => remaining.subject = None,
+            Slice::Predicate(_) => remaining.predicate = None,
+            Slice::Day(_) => remaining.day = None,
+        }
+        let place = remaining.place.map(At::bounds);
+        let keeps = |id: usize| {
+            let row = &self.rows.all()[id];
+            matches(&remaining, row.subject, row.predicate, row.claim.from)
+                && place
+                    .as_ref()
+                    .is_none_or(|b| row.places.iter().any(|p| b.contains(&p.number())))
+        };
+        fn kept<T>(slice: &[(T, usize)], mut keeps: impl FnMut(usize) -> bool) -> Vec<usize> {
+            slice
+                .iter()
+                .filter_map(|&(_, id)| keeps(id).then_some(id))
+                .collect()
+        }
+        unique(match seed {
+            Slice::Place(s) => kept(s, keeps),
+            Slice::Subject(s) => kept(s, keeps),
+            Slice::Predicate(s) => kept(s, keeps),
+            Slice::Day(s) => kept(s, keeps),
+        })
+    }
+
+    /// Intersect each region separately, then take their ordered union.
+    pub fn find_any_smallest(&self, regions: &[Query]) -> Vec<usize> {
+        regions
+            .iter()
+            .flat_map(|q| self.find_smallest(q))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
     /// Logical bytes of posting positions and offsets, excluding the common table.
     pub fn payload_bytes(&self) -> usize {
         self.places.len() * (PLACE_BYTES + OFFSET_BYTES)

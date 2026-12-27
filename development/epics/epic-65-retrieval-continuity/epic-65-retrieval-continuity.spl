@@ -1,0 +1,124 @@
+; PNEUMA-EPIC-65
+(meta plan
+  (id "PNEUMA-EPIC-65")
+  (title "Retrieval as evidence changes")
+  (description "Test the cost of maintaining indexes, neutral reconfirmation, safe answers after erasure and natural questions across domains.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-27")
+  (updated "2026-12-27")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-65-retrieval-continuity/epic-65.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-65-01-reviewed agent-reviewer-available (not claim-65-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-65-01-remediation-verified agent-reviewer-available (not claim-65-01-remediation-verified))
+
+(given no-deps-incremental)
+(given task-incremental)
+(meta task-incremental
+  (description "E65-T01 Refresh lookup indexes as evidence changes")
+  (acceptance "Compare a scan, full rebuild and incremental selection across real log changes. Require identical ordered evidence after fresh source checks. Report invalidation, rebuilds, extra space and timed costs under the measured reuse distribution."))
+(normally r-ready-incremental
+  (and task-incremental no-deps-incremental)
+  ready-incremental)
+(normally r-assign-incremental-engineer
+  (and ready-incremental agent-engineer-available)
+  assign-to-incremental-engineer)
+
+(given no-deps-natural)
+(given task-natural)
+(meta task-natural
+  (description "E65-T02 Resolve naturally phrased questions across domains")
+  (acceptance "Measure words alone and at most one neutral clarification across both frames and new domains. Report wrong identities, lost and recovered answers, unresolved cases, disclosures and context costs on a separate held-out panel."))
+(normally r-ready-natural
+  (and task-natural no-deps-natural)
+  ready-natural)
+(normally r-assign-natural-engineer
+  (and ready-natural agent-engineer-available)
+  assign-to-natural-engineer)
+
+(given no-deps-reconfirm)
+(given task-reconfirm)
+(meta task-reconfirm
+  (description "E65-T03 Ask once for fresh support without disclosing the old value")
+  (acceptance "Compare unattended recall with one optional neutral request on old and new targets. Distinguish restatements, changed answers, refusals and blocked evidence. Measure assistance cost, safety and delayed replay at source cuts."))
+(normally r-ready-reconfirm
+  (and task-reconfirm no-deps-reconfirm)
+  ready-reconfirm)
+(normally r-assign-reconfirm-engineer
+  (and ready-reconfirm agent-engineer-available)
+  assign-to-reconfirm-engineer)
+
+(given no-deps-continuity)
+(given task-continuity)
+(meta task-continuity
+  (description "E65-T04 Keep erased corrections from restoring a stale current answer")
+  (acceptance "Compare the earlier guard with a conservative reader under loss of part or all of a correction. Verify historical cuts, current silence, positive recovery and collateral losses on matched unrelated changes, including replay."))
+(normally r-ready-continuity
+  (and task-continuity no-deps-continuity)
+  ready-continuity)
+(normally r-assign-continuity-engineer
+  (and ready-continuity agent-engineer-available)
+  assign-to-continuity-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E65-T99 Review the evidence for continuous retrieval")
+  (acceptance "Verify the four experiment pins, challenge the comparisons and report safe next steps and their costs for E15, E16 and E47."))
+(normally r-ready-finalise
+  (and task-finalise completed-incremental completed-natural completed-reconfirm completed-continuity)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-incremental completed-natural completed-reconfirm completed-continuity completed-finalise contract-rules-hold review-evidence-recorded claim-65-01-cleared)
+  epic-65-closure-ready)
+(normally r-review (and claim-65-01-reviewed) claim-65-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-65-01-cleared))
+(meta d-comparison-invalid
+  (description "A reader uses a scoring key or future turn, retains erased evidence, admits a blocked source, hides collateral losses or evades the cost of invalidation.")
+  (justification "The comparison needs a reproducible denominator and an independent decision."))
+(normally r-retest
+  (and claim-65-01-reviewed claim-65-01-remediation-verified)
+  claim-65-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-incremental))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-natural))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-reconfirm))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:27Z"
+  (given completed-continuity))
+
+(claims agent:reviewer
+  :at "2026-12-27T02:33:04Z"
+  (given claim-65-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T02:33:05Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T02:33:05Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T02:33:05Z"
+  (given completed-finalise))

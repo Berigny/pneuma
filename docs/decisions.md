@@ -2,6 +2,19 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-27
+
+### Independent recall and continuity
+
+The owner approved the [audit follow-up](recall-audits.md), its recommendations and the [Epic 67 experiments](../development/epics/epic-67-blind-recall/README.md). This permits synthetic experiments only. Keep all shipped rules, record bytes, default tools and standing unchanged.
+
+- **Doubt and time.** A later incompatible report about the same subject and relationship in scope may raise doubt. Capture order never selects a winner. Withhold disputed current values. Allow at most one neutral invitation for missing evidence without naming a candidate. Respect a refusal. Offer separately requested dated attribution only on still valid sources.
+- **Forgetting.** Forgetting an exchange reaches the prompt, reply and derived material. Losing either side ends the pair. A request for one record leaves independently permitted records alone. For the new trial version `current-authority/1`, losing a correction cannot automatically revive an earlier answer. Require fresh witnessed current authority or explicit reinstatement. Preserve earlier trial readings. Never infer or retain the content of erased records.
+- **Source checks.** Compare raw turns with disposable checked views, using time, witness, identity and doubt as separate required checks. Keep the two subject passes and their constraints intact. Words and local similarity can only propose. Do not retain verification across reads. Leave stored formats, key handling, checkpoint signatures and erasure machinery in place. Test invalidation of new views, including changes and restored inputs.
+- **Evaluation.** Use the [frozen protocol](../spikes/blind-recall/README.md) with two independent synthetic authors. Count rare facts once. Separate user assistance and unaided answers. Compare plain notes, recent context and the vault. If plain search is within three percentage points on both positive sets at comparable safety and cost, defer extra storage. Investigate support among the first twenty candidates below 88 percent overall or 75 percent for rare facts. Consider a new index only if filtering takes at least 10 percent of recall time and a matched test at 50,000 to 100,000 or more assertions gives equal evidence and at least 10 percent lower recall time or 25 percent less space without material regressions.
+- **Existing tickets.** For E13 question 9 count siblings once in the replying session's default read scope at the batch read position. For E15 questions 16 and 27 use a bounded untainted brief with a use event and text-free history of grade, place and link changes with the changing event, ids, codes and reasons. For E20 start measurements at fifteen idle minutes and a daily time chosen by the person. Measure caps and durable writes before changing defaults. E21 may use separately approved synthetic calibration text outside the repository. Keep it separate from the sealed set. Select an actual corpus and human labeller before marking it approved. Compare local proposals on the Mac and retain 12 words, the three-other-record skip and 0.01 step for calibration on at least 300 labelled pairs. No model is chosen for shipment here.
+- **Gate C.** Keep the 50 ms limit and the full 200-event comparison. [The nightly run](https://github.com/Berigny/pneuma/actions/runs/51922841396/job/160533955022) at `ee518f72` measured recall p95 of 85.429 ms at 50,000 records. Reopen the measurement under E09-T03 and require the reviewer to check the new run. Epic 48's accepted handoff stands.
+
 ## 2026-12-26
 
 ### Keep the real-browser run of the page spike as a by-hand script
@@ -1028,3 +1041,15 @@ On 2026-12-25 the owner requested a synthetic comparison of identification from 
 ### Five parallel experiments
 
 On 2026-12-26 the owner authorised the ranged working set, question scope and clarification, independently witnessed rare facts, safe fallback and isolated inference adapter including its CI coverage and synthetic browser provider. [Epic 63](../development/epics/epic-63-long-lived-retrieval/README.md) holds the three retrieval trials. E59 and E61 retain their own checkpoints. Compare withholding on later disagreement and withdrawal of either side of a pair in the trials. Product policies, stored bytes and real providers remain outside this decision.
+
+### Checked retrieval across long histories
+
+On 2026-12-27 the owner asked to try safer retention of rare facts, resolution of ambiguous subjects and separation of supported corrections from disagreement. [Epic 64](../development/epics/epic-64-checked-retrieval/README.md) also tests when four axes could earn their extra space and work. These are synthetic comparisons. The E59 decision to keep the plain reference stands unless the new comparison supports reconsideration. Product admission, rule changes and stored formats remain outside the trials.
+
+### Retrieval as evidence changes
+
+On 2026-12-27 the owner requested the four experiments proposed after [Epic 64](../development/epics/epic-64-checked-retrieval/findings/99-finalise.md). [Epic 65](../development/epics/epic-65-retrieval-continuity/README.md) tests incremental lookups across changes, neutral reconfirmation, resistance to revival after erasure and broader natural questions. The trial uses synthetic histories. Production behaviour, validity rules, source grades, stored formats and erasure guarantees remain unchanged.
+
+### Turn by turn chat
+
+On 2026-12-27 the owner requested a chat experiment using a provider API and prior relevant records from Pneuma. [Epic 66](../development/epics/epic-66-turn-recall/README.md) limits the trial to a fixed synthetic script. Provider use is manual, with no key or external call in ordinary CI. It changes no shipped rule, tool, stored format or account policy.

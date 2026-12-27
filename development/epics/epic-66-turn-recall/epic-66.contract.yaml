@@ -1,0 +1,21 @@
+contract_id: epic-66-turn-recall
+version: 0.1.0
+epic: PNEUMA-EPIC-66
+name: "Turn by turn chat"
+scope: "Measure verification reuse within each immutable chat read. Keep the chat UI, provider and vault separate."
+goals:
+  - "Measure benefits and losses in the spike before considering product changes."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E66-T01 has no open dependencies."
+  - "E66-T99 requires E66-T01."
+rules:
+  - RULE-66-01: "Compare normal recall with verification once per source per immutable read. Require equal decisions and citations. Count vault checks and measure complete chat turns, separating API time. Exercise missing and conflicting evidence."
+  - RULE-66-99: "Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use."
+open_items:
+  - owner: "reviewer"
+    decision: "Reopen the comparison if shown. The trial reuses a check across reads, hides a changed answer, leaks a secret, admits a future or unverified source or promotes generated text to evidence."
+handoff: "Give E15, E16 and E47 the measured trade-offs and exclusions."
