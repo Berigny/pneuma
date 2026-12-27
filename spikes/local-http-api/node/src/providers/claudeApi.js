@@ -6,7 +6,7 @@ export class ClaudeApiProvider extends Provider {
   constructor(options = {}) {
     super({ id: options.id || 'claude-api', label: options.label || 'Claude API', kind: 'api' });
     this.apiKey = options.apiKey || process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || '';
-    this.model = options.model || process.env.CLAUDE_MODEL || 'claude-sonnet-4-20250514';
+    this.model = options.model || process.env.ANTHROPIC_MODEL || 'model-not-set';
     this.baseUrl = (options.baseUrl || 'https://api.anthropic.com').replace(/\/$/, '');
     this.maxTokens = options.maxTokens || 2048;
   }
