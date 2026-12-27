@@ -12,8 +12,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-04"
 says = "Rank natural questions lexically and with a separate local vector proposal channel. Measure top twenty support, ambiguity, failures and cost on authored controls. Never promote similarity to evidence."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/04-proposals.md" },
+  { path = "spikes/blind-recall/proposals.py" },
+  { path = "spikes/blind-recall/test_proposals.py" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p test_*.py -v", by = "local" }
+]
 captured = []
 ```
 
@@ -38,4 +45,4 @@ python3 -I -m unittest discover -s spikes/blind-recall -p 'test_*.py'
 
 ## Result
 
-No measurements recorded yet.
+Local checks and exclusions are in [the comparison](../findings/04-proposals.md). Named CI captures at the checked revision are still required.

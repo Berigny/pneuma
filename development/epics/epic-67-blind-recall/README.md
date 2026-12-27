@@ -19,3 +19,7 @@ Compare independent synthetic histories, source checks, safe continuity and turn
 | [E67-T99 · Review the blind comparison and continuity evidence](tickets/E67-T99-finalise.md) | reviewer | E67-T01, E67-T02, E67-T03, E67-T04, E67-T05, E67-T06, E67-T07, E67-T08 |
 
 [Contract](epic-67.contract.yaml) · [Claim register](claim-register.yaml) · [Findings](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+
+## Measurements
+
+See the [development replay](findings/07-replay.md), [window and notes](findings/01-baselines.md), [verification at one cut](findings/02-turns.md), [loss of a correction](findings/03-authority.md), [natural questions](findings/04-proposals.md), [short answers](findings/05-support.md) and [scoring rules](findings/06-score.md).

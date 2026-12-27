@@ -439,6 +439,10 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test paired
       - name: Identify subjects, check independent sources and withhold unsupported answers
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence --test same_name --test rare_retention --test correction_scope
+      - name: Check source authority and the independent recall protocol
+        run: |
+          python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test authority
+          python3 -I tools/test_report.py run python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_*.py' -v
       - name: Compare fact axes on the synthetic histories
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test fact_axes --test dated_layouts
       - name: Compare layout offsets and both brief readers on a frozen synthetic cut

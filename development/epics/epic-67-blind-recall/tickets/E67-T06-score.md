@@ -12,8 +12,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-06"
 says = "Reject missing or duplicate decisions. Separate retrieval, support, false answers, blocked exposures, style and context costs. Check denominators and one-sided bounds with named cases."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/06-score.md" },
+  { path = "spikes/blind-recall/score.py" },
+  { path = "spikes/blind-recall/test_score.py" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p test_*.py -v", by = "local" }
+]
 captured = []
 ```
 
@@ -33,9 +40,9 @@ Implement score.py and test_score.py in spikes/blind-recall. Consume predictions
 
 ```sh
 hence query explain ready-score development/epics/epic-67-blind-recall/epic-67-blind-recall.spl
-python3 -I -m unittest discover -s spikes/blind-recall -p 'test_*.py'
+python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_score.py' -v
 ```
 
 ## Result
 
-No measurements recorded yet.
+See the [scorer interface and local verification method](../findings/06-score.md). Record the integrated comparison and its evidence here when available.

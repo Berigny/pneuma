@@ -12,8 +12,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-01"
 says = "Give the window and Markdown BM25 the same live history, edit rights and return cap. Test deterministic ranking, empty and Unicode text, chronological overlap, forgotten turns and actual token costs."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/01-baselines.md" },
+  { path = "spikes/blind-recall/baselines.py" },
+  { path = "spikes/blind-recall/test_baselines.py" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p test_*.py -v", by = "local" }
+]
 captured = []
 ```
 
@@ -38,4 +45,4 @@ python3 -I -m unittest discover -s spikes/blind-recall -p 'test_*.py'
 
 ## Result
 
-No measurements recorded yet.
+Local results on the authored long and short fixtures are in [Finding 01](../findings/01-baselines.md), including the common token caps, the first twenty candidates and the separate historical estimate.

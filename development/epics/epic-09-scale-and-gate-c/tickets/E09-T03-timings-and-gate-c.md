@@ -169,6 +169,10 @@ This is the third passing run of the scale job alone, after `ed47ad1` and `c855a
 
 **Not checked here.** The quote check, which is F7.1's. Timings on a Mac, which are E20-T02's. Reopen if a nightly scale job reports a measure outside its limit, or if Gate C's section changes.
 
+### Subsequent nightly miss
+
+The [new observation](../findings/10-recall-recheck.md) reopens the measurement. The original passing pin remains unchanged. Check the next full run before the receiving reviewer clears the scale condition.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.

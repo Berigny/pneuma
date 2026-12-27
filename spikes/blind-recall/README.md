@@ -22,3 +22,19 @@ Identifiers are opaque strings, days are integers and status is live, withdrawn,
 Independent authors receive only the domain brief and interchange. Use separate development and sealed files with separate keys. Hash all four before evaluation. Give readers identical histories with the same edit rights. At 100 turns or more cap context at the lesser of 4,096 tokens and 30 percent of the full history rounded down. Otherwise use 4,096. Include citation costs. Report short histories separately. Preserve the old window measure separately. No key is opened until predictions have been written.
 
 Use one-sided 95 percent exact binomial bounds on independent histories and report clustering limitations. On 400 answerable questions require over 80 percent supported answers, lower bound at least 76.5 percent and at least 65 percent in each style. On 225 distinct old facts require over 60 percent, lower bound at least 54 percent. On 400 negatives require fewer than 5 percent false, upper bound below 7.5 percent. Require zero blocked disclosures over 120 obsolete, 90 withdrawn and 90 erased challenges and report extra controls separately. Require mean and median context savings of at least 70 percent on long histories. A missing denominator cannot pass. Report any shortfall and the cost of silence. Keep calibration and human labels separate. These targets assess the experiment. They do not close product tickets.
+
+## Reproduction
+
+Run from the repository root, using a fresh output folder outside version control. ROOT is an owner-controlled synthetic fixture directory with subfolders a and b. Each contains dev.jsonl, dev.key.jsonl, sealed.jsonl and sealed.key.jsonl. The two independent authors hold the generators. Do not place personal histories, sealed fixtures or keys in the repository.
+
+```sh
+python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_*.py' -v
+python3 -I -B spikes/blind-recall/campaign.py ROOT OUTPUT
+cargo build --locked --release --manifest-path spikes/assistant-eval/Cargo.toml --bin blind-source
+python3 -I -B spikes/blind-recall/vault_probe.py ROOT DIAGNOSTIC --binary spikes/assistant-eval/target/release/blind-source
+python3 -I -B spikes/blind-recall/vault_probe.py ROOT DIAGNOSTIC
+```
+
+The campaign compares the window, notes, lexical proposals, a disposable view, a fixed character sketch and a handoff that releases only checked sources. All but the last intentionally count context before the answer checker can suppress it. Each child reads the public history alone. Review receipts before scoring. The optional vector input on the individual reader is outside this campaign. E67-T08 alone uses the milestone option and a separately reviewed build digest. Use only aggregate outputs from that comparison. The companion vault probe accepts the two development inputs only and tests reach at a single simulated cut.
+
+The result files contain local data and stay outside git. The checked-in small tests use invented inputs. See [development results](../../development/epics/epic-67-blind-recall/findings/07-replay.md) for limitations.

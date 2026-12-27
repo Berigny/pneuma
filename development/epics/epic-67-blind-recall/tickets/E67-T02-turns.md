@@ -12,8 +12,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-02"
 says = "Compare combined, separate and shared reads over longer synthetic chats, counting actual checks, identifiers, errors and returned evidence. Separate retrieval cost from response time. Test a change between reads."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/02-turns.md" },
+  { path = "spikes/assistant-eval/src/harness/chat.rs" },
+  { path = "spikes/assistant-eval/src/harness/chat/turns.rs" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "cargo test --release --locked --offline --manifest-path spikes/assistant-eval/Cargo.toml --lib --test authority", by = "local" }
+]
 captured = []
 ```
 
@@ -34,8 +41,9 @@ Use the existing turn comparison in spikes/assistant-eval. Add isolated Rust tes
 ```sh
 hence query explain ready-turns development/epics/epic-67-blind-recall/epic-67-blind-recall.spl
 cargo test --release --locked --manifest-path spikes/assistant-eval/Cargo.toml
+cargo test --release --offline --locked --manifest-path spikes/assistant-eval/Cargo.toml --lib harness::chat -- --nocapture --test-threads=1
 ```
 
 ## Result
 
-No measurements recorded yet.
+The local comparison and release checks are described in the [turn verification finding](../findings/02-turns.md).

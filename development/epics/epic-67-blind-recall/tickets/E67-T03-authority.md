@@ -12,8 +12,14 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-03"
 says = "Compare live and replayed authority after either side or a whole exchange is lost. Check direct reinstatement, an unrelated live answer, denied uses and dated reports. Disclose every collateral loss."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/03-authority.md" },
+  { path = "spikes/assistant-eval/tests/authority.rs" },
+  { path = ".github/workflows/ci.yml" }
+]
+checks = [
+  { command = "cargo test --release --locked --offline --manifest-path spikes/assistant-eval/Cargo.toml --lib --test authority", by = "local" }
+]
 captured = []
 ```
 
@@ -38,4 +44,4 @@ cargo test --release --locked --manifest-path spikes/assistant-eval/Cargo.toml
 
 ## Result
 
-No measurements recorded yet.
+Local checks and exclusions are in [the comparison](../findings/03-authority.md). Named CI captures at the checked revision are still required.
