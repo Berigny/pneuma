@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-66-01
+    epic: PNEUMA-EPIC-66
+    kind: default
+    text: "The chat comparison separates recall from the provider response."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A trial leaks a secret, admits a future or unverified source, treats generated text as a statement from the person or conceals an incorrect answer."
+        mitigating_ticket: E66-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E66-T01, E66-T99]
