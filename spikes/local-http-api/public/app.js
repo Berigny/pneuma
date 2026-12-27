@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  const PALETTE = ['#7c3aed', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+  // Pastel left-border colours matching the zetl linked-page cards.
+  const CARD_COLOURS = ['#f472b6', '#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#38bdf8'];
 
   function escapeHtml(text) {
     return String(text)
@@ -19,14 +20,69 @@
 
   function formatTime(ts) {
     try {
-      const d = new Date(ts);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch (_e) {
       return '';
     }
   }
 
+  // Find non-overlapping spans in the reply that match a source's text.
+  function findConnectionRanges(reply, sources) {
+    const lowerReply = reply.toLowerCase();
+    const ranges = [];
+    sources.forEach(function (s, idx) {
+      const src = s.text || '';
+      const words = src.split(/\s+/).filter(function (w) { return w.length >= 4; });
+      let found = null;
+      const maxN = Math.min(6, words.length);
+      for (let n = maxN; n >= 2 && !found; n--) {
+        for (let i = 0; i <= words.length - n; i++) {
+          const phrase = words.slice(i, i + n).join(' ');
+          const pos = lowerReply.indexOf(phrase.toLowerCase());
+          if (pos >= 0) {
+            found = { start: pos, end: pos + phrase.length };
+            break;
+          }
+        }
+      }
+      if (!found) {
+        const kw = words.find(function (w) { return w.length > 5 && lowerReply.indexOf(w.toLowerCase()) >= 0; });
+        if (kw) {
+          const pos = lowerReply.indexOf(kw.toLowerCase());
+          found = { start: pos, end: pos + kw.length };
+        }
+      }
+      if (found) ranges.push({ start: found.start, end: found.end, idx: idx });
+    });
+
+    ranges.sort(function (a, b) {
+      return a.start - b.start || (b.end - b.start) - (a.end - a.start);
+    });
+    const kept = [];
+    ranges.forEach(function (r) {
+      const overlaps = kept.some(function (k) { return r.start < k.end && r.end > k.start; });
+      if (!overlaps) kept.push(r);
+    });
+    kept.sort(function (a, b) { return a.start - b.start; });
+    return kept;
+  }
+
+  function renderReplyWithUnderlines(reply, sources) {
+    const ranges = findConnectionRanges(reply, sources);
+    let html = '';
+    let pos = 0;
+    ranges.forEach(function (r) {
+      html += escapeHtml(reply.slice(pos, r.start));
+      html += '<span class="conn-underline" data-source-index="' + r.idx + '">' + escapeHtml(reply.slice(r.start, r.end)) + '</span>';
+      pos = r.end;
+    });
+    html += escapeHtml(reply.slice(pos));
+    return html;
+  }
+
   function init() {
+    const appShell = document.getElementById('app-shell');
+    const toggleLeft = document.getElementById('toggle-left');
     const filterInput = document.getElementById('model-filter');
     const groupsEl = document.getElementById('model-groups');
     const stage = document.getElementById('stage');
@@ -38,6 +94,7 @@
     const sessionSummary = document.getElementById('session-summary');
     const newChatBtn = document.getElementById('new-chat-btn');
     const endSessionBtn = document.getElementById('end-session-btn');
+    const connSvg = document.getElementById('conn-svg');
     const toast = document.getElementById('toast');
 
     const identityNameEl = document.getElementById('identity-name');
@@ -53,17 +110,37 @@
     let providers = [];
     let selectedModel = 'mock';
     let sessionId = uuid();
-    let turnCounter = 0;
     let mode = 'input';
     let history = [];
     let currentTurn = null;
-    let selectedSourceId = null;
+    let openSourceIndex = -1;
+    let hideTimer = null;
 
     function showToast(msg) {
       toast.textContent = msg;
       toast.classList.add('show');
       setTimeout(function () { toast.classList.remove('show'); }, 2400);
     }
+
+    function clearLine() {
+      connSvg.innerHTML = '';
+    }
+
+    function drawLine(fromRect, toRect) {
+      if (!fromRect || !toRect) return;
+      const x1 = fromRect.right;
+      const y1 = fromRect.top + fromRect.height / 2;
+      const x2 = toRect.left;
+      const y2 = toRect.top + 28;
+      const dx = Math.max(60, (x2 - x1) * 0.55);
+      const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      connSvg.innerHTML = `<path d="${d}" fill="none" stroke="#9ca3af" stroke-width="2.2"/>`;
+    }
+
+    toggleLeft.addEventListener('click', function (e) {
+      e.stopPropagation();
+      appShell.classList.toggle('left-collapsed');
+    });
 
     function updateSessionSummary() {
       sessionSummary.innerHTML = '<div><strong>Session</strong></div><div style="margin-top:4px;word-break:break-all;font-size:11px">' + escapeHtml(sessionId) + '</div><div style="margin-top:4px">Entries: ' + history.length + '</div>';
@@ -82,14 +159,12 @@
       } catch (_err) {}
     }
 
-    editIdentityBtn.addEventListener('click', async function () {
-      try {
-        const res = await fetch('/api/identity');
-        const id = await res.json();
+    editIdentityBtn.addEventListener('click', function () {
+      fetch('/api/identity').then(function (r) { return r.json(); }).then(function (id) {
         idNameInput.value = id.name || '';
         idPurposeInput.value = id.purpose || '';
         idPersonalityInput.value = id.personality || '';
-      } catch (_err) {}
+      }).catch(function () {});
       identityForm.style.display = identityForm.style.display === 'none' ? 'block' : 'none';
     });
 
@@ -144,7 +219,7 @@
           btn.setAttribute('data-model', p.id);
           btn.addEventListener('click', function () {
             selectedModel = p.id;
-            titleEl.textContent = p.label;
+            titleEl.textContent = 'Pneumeral · ' + p.label;
             renderModels();
           });
           groupsEl.appendChild(btn);
@@ -158,8 +233,9 @@
         providers = await res.json();
         if (!providers.find(function (p) { return p.id === selectedModel; }) && providers.length) {
           selectedModel = providers[0].id;
-          titleEl.textContent = providers[0].label;
         }
+        const p = providers.find(function (x) { return x.id === selectedModel; });
+        titleEl.textContent = 'Pneumeral · ' + (p ? p.label : '');
         renderModels();
       } catch (err) {
         groupsEl.innerHTML = '<div class="nav-item muted">Failed to load models</div>';
@@ -168,18 +244,17 @@
 
     function renderHistory() {
       historyCards.innerHTML = '';
-      // Chronological (date) order, oldest first.
       const sorted = history.slice().sort(function (a, b) { return a.ts - b.ts; });
       sorted.forEach(function (item, idx) {
         const card = document.createElement('div');
-        card.className = 'record-card' + (currentTurn && currentTurn.id === item.id ? ' selected' : '');
-        card.style.borderLeftColor = PALETTE[idx % PALETTE.length];
+        card.className = 'record-card' + (currentTurn && currentTurn.id === item.id ? ' open' : '');
+        card.style.borderLeftColor = CARD_COLOURS[idx % CARD_COLOURS.length];
         card.setAttribute('data-history-id', item.id);
-        const snippet = (item.reply || '').replace(/\s+/g, ' ').slice(0, 90);
+        const snippet = (item.reply || '').replace(/\s+/g, ' ').slice(0, 110);
         card.innerHTML =
           '<div class="rc-title">' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + '</div>' +
-          '<div class="rc-skim">' + escapeHtml(snippet) + (item.reply && item.reply.length > 90 ? '…' : '') + '</div>' +
-          (item.grade ? '<div class="rc-id">grade ' + escapeHtml(item.grade) + '</div>' : '');
+          '<div class="rc-skim">' + escapeHtml(snippet) + (item.reply && item.reply.length > 110 ? '…' : '') + '</div>' +
+          (currentTurn && currentTurn.id === item.id && item.grade ? '<div class="rc-id">grade ' + escapeHtml(item.grade) + '</div>' : '');
         card.addEventListener('click', function (e) {
           e.stopPropagation();
           displayTurn(item.id);
@@ -191,61 +266,70 @@
     function renderSourceCards(sources) {
       sourceCards.innerHTML = '';
       if (!sources || !sources.length) {
-        rightLabel.textContent = 'CONVERSATION HISTORY';
+        sourceCards.style.display = 'none';
         return;
       }
-      rightLabel.textContent = 'SOURCES & HISTORY';
-      sources.forEach(function (s, i) {
+      sourceCards.style.display = 'flex';
+      sources.forEach(function (s, idx) {
+        const open = idx === openSourceIndex;
         const card = document.createElement('div');
-        card.className = 'record-card' + (selectedSourceId === s.id ? ' selected' : '');
-        card.id = 'source-card-' + i;
-        card.style.borderLeftColor = PALETTE[i % PALETTE.length];
-        let html = '<div class="rc-title">' + escapeHtml(s.kind) + ' · ' + escapeHtml(s.grade || '') + '</div>';
-        html += '<div class="rc-id">' + escapeHtml(s.id) + '</div>';
-        if (s.text) {
-          html += '<div class="rc-quote">' + escapeHtml(s.text.slice(0, 240)) + (s.text.length > 240 ? '…' : '') + '</div>';
+        card.className = 'record-card' + (open ? ' open' : '');
+        card.style.borderLeftColor = CARD_COLOURS[idx % CARD_COLOURS.length];
+        card.setAttribute('data-source-card', String(idx));
+        let html = '<div class="rc-title">' + escapeHtml(s.kind) + (s.grade ? ' · ' + escapeHtml(s.grade) : '') + '</div>';
+        if (open) {
+          html += '<div class="rc-quote">' + escapeHtml(s.text || '') + '</div>';
+          html += '<div class="rc-id">' + escapeHtml(s.id) + '</div>';
         }
         card.innerHTML = html;
+        card.addEventListener('mouseenter', function (e) {
+          e.stopPropagation();
+          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        });
         card.addEventListener('click', function (e) {
           e.stopPropagation();
-          selectedSourceId = s.id;
+          openSourceIndex = idx;
           renderSourceCards(sources);
-          highlightSourceCard(i);
+          redrawActiveLine();
         });
         sourceCards.appendChild(card);
       });
     }
 
-    function highlightSourceCard(index) {
-      const cards = sourceCards.querySelectorAll('.record-card');
-      cards.forEach(function (c) { c.classList.remove('selected'); });
-      if (cards[index]) {
-        cards[index].classList.add('selected');
-        cards[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    function redrawActiveLine() {
+      clearLine();
+      if (openSourceIndex < 0 || mode !== 'display') return;
+      const span = stage.querySelector('.conn-underline[data-source-index="' + openSourceIndex + '"]');
+      const card = sourceCards.querySelector('[data-source-card="' + openSourceIndex + '"]');
+      if (!span || !card) return;
+      drawLine(span.getBoundingClientRect(), card.getBoundingClientRect());
     }
 
-    function findHistoryIndexBySourceId(sourceId) {
-      for (let i = 0; i < history.length; i++) {
-        const h = history[i];
-        if (h.replyId === sourceId || h.promptId === sourceId) return i;
+    function openSource(idx, spanEl) {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      openSourceIndex = idx;
+      const sources = currentTurn ? (currentTurn.contextUsed || []) : [];
+      renderSourceCards(sources);
+      if (spanEl) {
+        drawLine(spanEl.getBoundingClientRect(), sourceCards.querySelector('[data-source-card="' + idx + '"]').getBoundingClientRect());
       }
-      return -1;
     }
 
     function renderInputMode() {
       mode = 'input';
       currentTurn = null;
-      selectedSourceId = null;
+      openSourceIndex = -1;
+      clearLine();
       sourceCards.innerHTML = '';
-      rightLabel.textContent = 'CONVERSATION HISTORY';
+      sourceCards.style.display = 'none';
+      rightLabel.textContent = 'LINKED RECORDS · HISTORY';
       statusBadge.className = 'capture-badge';
       statusBadge.textContent = 'Ready';
       stage.className = 'stage input-mode';
       stage.innerHTML =
-        '<form id="input-form" class="input-box">' +
-        '<textarea id="stage-input" placeholder="Ask anything..." rows="4" aria-label="Prompt"></textarea>' +
-        '<div class="input-footer"><span class="hint">Click away to clear · ⌘ + Enter to send</span>' +
+        '<form id="input-form" class="editorial-input">' +
+        '<textarea id="stage-input" placeholder="Write a prompt…" rows="4" aria-label="Prompt"></textarea>' +
+        '<div class="input-actions"><span class="hint">⌘ + Enter to send</span>' +
         '<button id="stage-send" class="up-arrow-btn" type="submit" title="Send">↑</button></div></form>';
 
       const form = document.getElementById('input-form');
@@ -263,9 +347,7 @@
           form.dispatchEvent(new Event('submit', { cancelable: true }));
         }
       });
-      stage.onclick = function () {
-        inputEl.focus();
-      };
+      stage.onclick = function () { inputEl.focus(); };
       inputEl.focus();
       renderHistory();
       updateSessionSummary();
@@ -280,68 +362,40 @@
     function renderDisplay(item) {
       mode = 'display';
       currentTurn = item;
-      selectedSourceId = null;
+      openSourceIndex = -1;
+      clearLine();
       const sources = item.contextUsed || [];
-      // Also include a fallback reference card for sources we can match.
       renderSourceCards(sources);
       renderHistory();
 
       statusBadge.className = 'capture-badge done';
-      const gradeText = item.grade ? 'grade: ' + item.grade : 'recorded';
-      statusBadge.textContent = gradeText;
-
+      statusBadge.textContent = item.grade ? 'grade ' + item.grade : 'recorded';
       stage.className = 'stage display-mode';
-      const promptDiv = '<div class="display-prompt">' + escapeHtml(item.prompt) + '</div>';
-      const replyDiv = '<div class="display-reply" id="display-reply"></div>';
-
-      // Build sources line with underlined links.
-      let linksHtml = '';
-      if (sources.length) {
-        linksHtml = '<div class="sources-line">Connections: ' +
-          sources.map(function (s, idx) {
-            return '<button type="button" class="connection-link" data-source-index="' + idx + '">' + escapeHtml(s.kind + ' ' + (idx + 1)) + '</button>';
-          }).join(' · ') +
-          '</div>';
-      }
-
       stage.innerHTML =
-        '<div class="display-card">' +
-        '<div class="display-meta">' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + ' · ' + escapeHtml(gradeText) + '</div>' +
-        promptDiv + replyDiv + linksHtml +
-        '<div class="clear-note">Click the reply or background to clear and return to history.</div>' +
+        '<div class="editorial">' +
+        '<div class="prompt-label">Prompt · ' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + '</div>' +
+        '<div class="display-prompt">' + escapeHtml(item.prompt) + '</div>' +
+        '<div class="display-reply" id="display-reply">' + renderReplyWithUnderlines(item.reply, sources) + '</div>' +
+        '<div class="clear-note">Hover an underlined phrase to trace its ledger source · click elsewhere to clear</div>' +
         '</div>';
 
-      document.getElementById('display-reply').textContent = item.reply;
-
-      // Attach underline link handlers (stop propagation so click does not clear).
-      stage.querySelectorAll('.connection-link').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
+      stage.querySelectorAll('.conn-underline').forEach(function (span) {
+        const idx = Number(span.getAttribute('data-source-index'));
+        span.addEventListener('mouseenter', function (e) {
           e.stopPropagation();
-          const idx = Number(btn.getAttribute('data-source-index'));
-          const s = sources[idx];
-          if (!s) return;
-          selectedSourceId = s.id;
-          renderSourceCards(sources);
-          highlightSourceCard(idx);
-
-          // Also highlight the corresponding history entry if matched.
-          const hi = findHistoryIndexBySourceId(s.id);
-          if (hi >= 0) {
-            const cards = historyCards.querySelectorAll('.record-card');
-            cards.forEach(function (c) { c.classList.remove('selected'); });
-            const sorted = history.slice().sort(function (a, b) { return a.ts - b.ts; });
-            const target = sorted[hi];
-            const targetCard = historyCards.querySelector('[data-history-id="' + target.id + '"]');
-            if (targetCard) {
-              targetCard.classList.add('selected');
-              targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          }
+          openSource(idx, span);
+        });
+        span.addEventListener('mouseleave', function () {
+          hideTimer = setTimeout(function () { clearLine(); }, 300);
+        });
+        span.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openSource(idx, span);
         });
       });
 
       stage.onclick = function (e) {
-        if (e.target.closest('.connection-link')) return;
+        if (e.target.closest('.conn-underline')) return;
         renderInputMode();
       };
     }
@@ -349,7 +403,7 @@
     async function sendPrompt(text) {
       mode = 'busy';
       stage.className = 'stage input-mode';
-      stage.innerHTML = '<div class="hint" style="font-size:16px">Thinking…</div>';
+      stage.innerHTML = '<div class="hint" style="font-size:16px;margin:0 auto">Thinking…</div>';
       statusBadge.textContent = 'inferring…';
       statusBadge.className = 'capture-badge recording';
 
@@ -362,7 +416,6 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'request failed');
 
-        turnCounter += 1;
         const item = {
           id: uuid(),
           ts: Date.now(),
@@ -373,7 +426,6 @@
           promptId: data.record ? data.record.prompt_id : null,
           replyId: data.record ? data.record.reply_id : null,
           contextUsed: data.contextUsed || [],
-          record: data.record,
         };
         history.push(item);
         renderDisplay(item);
@@ -386,7 +438,6 @@
 
     newChatBtn.addEventListener('click', function () {
       sessionId = uuid();
-      turnCounter = 0;
       history = [];
       renderInputMode();
       showToast('Started a new chat');
@@ -412,6 +463,7 @@
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        appShell.classList.remove('left-collapsed');
         filterInput.focus();
         filterInput.select();
       }
@@ -435,6 +487,6 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHtml: escapeHtml };
+    module.exports = { escapeHtml: escapeHtml, renderReplyWithUnderlines: renderReplyWithUnderlines };
   }
 })();

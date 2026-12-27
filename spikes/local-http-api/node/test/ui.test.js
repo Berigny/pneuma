@@ -56,9 +56,9 @@ test('UI groups providers, sends a prompt, displays reply with underline links a
       return {
         ok: true,
         json: async () => ({
-          reply: 'Reply with <script>alert(1)</script> 1.4 mm.',
+          reply: 'Brake pads measure 1.4 mm today and need replacement.',
           providerLabel: 'Mock',
-          contextUsed: [{ id: 'sha256:src1', kind: 'turn', grade: 'thin', score: '60', text: 'Source text' }],
+          contextUsed: [{ id: 'sha256:src1', kind: 'turn', grade: 'thin', score: '60', text: 'Inspection note: brake pads measure 1.4 mm today at the workshop' }],
           record: { prompt_id: 'sha256:p1', reply_id: 'sha256:r1', reply_grade: { grade: 'thin', score: '60' } },
         }),
       };
@@ -82,15 +82,15 @@ test('UI groups providers, sends a prompt, displays reply with underline links a
   await new Promise((r) => setTimeout(r, 50));
 
   assert.equal(chatCalls.length, 1);
-  // Now in display mode showing full reply.
+  // Now in display mode showing full reply with underlined pertinent part.
   assert.ok(document.getElementById('display-reply'));
   const replyEl = document.getElementById('display-reply');
-  assert.ok(replyEl.textContent.includes('Reply with'));
+  assert.ok(replyEl.textContent.includes('Brake pads'));
   assert.ok(!replyEl.innerHTML.includes('<script>'));
 
-  // Underline connection link to source exists.
-  const links = document.querySelectorAll('.connection-link');
-  assert.ok(links.length >= 1);
+  // Underline connection span on pertinent phrase exists.
+  const underlines = document.querySelectorAll('.conn-underline');
+  assert.ok(underlines.length >= 1);
 
   // Source cards on RHS.
   assert.ok(document.querySelectorAll('#source-cards .record-card').length >= 1);

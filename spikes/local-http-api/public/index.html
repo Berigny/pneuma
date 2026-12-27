@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar-left">
+  <div class="app-shell left-collapsed" id="app-shell">
+    <aside class="sidebar-left" id="sidebar-left">
       <div class="brand">Pneumeral</div>
       <div class="search-box">
         <span class="search-icon">⌕</span>
@@ -44,6 +44,7 @@
 
     <main class="main-area">
       <header class="main-header">
+        <button id="toggle-left" class="icon-btn" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">☰</button>
         <h1 id="current-model-title">Pneumeral</h1>
         <span id="capture-status" class="capture-badge">Ready</span>
       </header>
@@ -52,13 +53,14 @@
     </main>
 
     <aside class="sidebar-right">
-      <div id="right-label" class="right-label">CONVERSATION HISTORY</div>
+      <div id="right-label" class="right-label">LINKED RECORDS</div>
       <div id="source-cards" class="record-cards"></div>
       <div id="history-cards" class="history-cards"></div>
       <div id="session-summary" class="session-summary"></div>
     </aside>
   </div>
 
+  <svg id="conn-svg" xmlns="http://www.w3.org/2000/svg"></svg>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
 </body>
