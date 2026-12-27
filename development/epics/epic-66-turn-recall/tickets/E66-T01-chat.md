@@ -26,6 +26,7 @@ artifacts = [
   { path = "development/epics/epic-66-turn-recall/findings/01-chat.md" }
 ]
 checks = [
+  { command = "node --test spikes/turn-chat/trial.test.mjs", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --lib harness::chat", by = "local" }
 ]
 ```
@@ -51,4 +52,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --lib harne
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [chat comparison](../findings/01-chat.md) reduced retrieval checks from 27 to 20. The four-topic turn improved more consistently than a complete chat. The provider run is a separate observation.
