@@ -18,4 +18,4 @@ Test whether independent read boundaries and explicit live corrections can reduc
 
 ## Local controls
 
-[01 boundaries](findings/01-boundaries.md) · [02 changes](findings/02-changes.md) · [03 probe](findings/03-probe.md)
+[01 boundaries](findings/01-boundaries.md) · [02 changes](findings/02-changes.md) · [03 probe](findings/03-probe.md) · [04 citations](findings/04-citations.md)

@@ -67,11 +67,11 @@ def handoff(events, scope, field, candidates, mode="independent"):
                     return None
                 reported.add(value)
             rows.append((ident, kind, value, old))
-    # Unshortlisted evidence can veto. First check the full surviving chain.
-    source = select(rows, list(candidates))
-    if source is None or source not in candidates:
-        return None
-    if mode != "surviving" and not permits(lifecycle, scope, source, broad=(mode == "broad")):
+    # Only filter possible citations. Never narrow the set of objections.
+    eligible = [ident for ident in candidates if mode == "surviving"
+                or permits(lifecycle, scope, ident, broad=(mode == "broad"))]
+    source = select(rows, eligible)
+    if source is None or source not in eligible:
         return None
     for identifier, kind, value, _ in rows:
         if identifier == source and kind in {"assert", "confirm", "correct"} and value:

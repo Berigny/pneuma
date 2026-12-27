@@ -38,6 +38,12 @@ def _literal(text, proposal):
     return 0 <= start < end <= len(text) and text[start:end] == value
 
 
+def _omits(shorter, longer):
+    """True for a proper ordered subsequence, including skipped middle parts."""
+    remaining = iter(longer)
+    return len(shorter) < len(longer) and all(label in remaining for label in shorter)
+
+
 def _bindings(question, turns):
     """Use explicit links only. A new report of a replaced value can raise doubt."""
     topic = phrasing.ask(question)
@@ -69,8 +75,14 @@ def _bindings(question, turns):
                 re.search(r"\bfor\b", text, re.I)):
             # A named item and a context can have the same spelling.
             return None
-        if context and len(context) < len(path) and path[-len(context):] == context:
-            # A missing outer qualifier cannot make this a different subject.
+        if _omits(context, path):
+            # A caution with a known ancestor can go through X there. Other
+            # partial matches have no safe point of attachment. Never silently
+            # drop one just because a middle or outer qualifier is absent.
+            if context != path[:len(context)] or kind not in {"deny", "doubt"}:
+                return None
+        if _omits(path, context):
+            # The question itself might have omitted the distinguishing part.
             return None
         facts[source] = proposal
         if context != path:
@@ -195,6 +207,16 @@ def resolve(question, turns, candidates, mode):
         citation, key = packet
         if not re.fullmatch(r"K[0-9]{2}", key) or key in path:
             return None
+        # Linked identities are single-use within their owning path. A
+        # collision in another role can be outside the candidate list.
+        parent, field_name = phrasing.ask(request)
+        for turn in turns:
+            other = phrasing.read(turn["text"])
+            if (other is not None and other["path"] == parent
+                    and other["field"].endswith(" key") and other["field"] != field_name
+                    and any(label and label.casefold() == key.casefold()
+                            for label in (other["value"], other["old"]))):
+                return None
         citations.append(citation)
         path.append(key)
     request = f"What is my {field} for {' in '.join(reversed(path))}?"

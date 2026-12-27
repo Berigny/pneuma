@@ -28,8 +28,11 @@ class SubjectTrials(unittest.TestCase):
         closure = f"epic-{number}-closure-ready"
         retest = f"claim-{number}-01-remediation-verified"
         start = evaluate(number, set())
+        self.assertNotIn("ready-" + tasks[-1], start)
+        self.assertIn("ready-" + tasks[-1], evaluate(number, {"completed-" + tasks[-2]}))
         for task in tasks:
-            self.assertIn("ready-" + task, start)
+            if task != tasks[-1]:
+                self.assertIn("ready-" + task, start)
             self.assertNotIn("ready-finalise", evaluate(number, build - {"completed-" + task}))
         self.assertIn("ready-finalise", evaluate(number, build))
         all_facts = build | review
@@ -41,7 +44,7 @@ class SubjectTrials(unittest.TestCase):
         self.assertIn(closure, evaluate(number, failed | {retest}))
 
     def test_interpretation_needs_all_controls_and_retest_after_invalid_walk(self):
-        self.check_plan(68, ("passes", "interpret", "directory", "panel", "measure"), "walk-invalid")
+        self.check_plan(68, ("passes", "interpret", "directory", "panel", "measure", "scope"), "walk-invalid")
 
     def test_disclosure_review_needs_all_controls_and_retest_after_invalid_continuity(self):
-        self.check_plan(69, ("boundaries", "changes", "probe"), "continuity-invalid")
+        self.check_plan(69, ("boundaries", "changes", "probe", "citations"), "continuity-invalid")

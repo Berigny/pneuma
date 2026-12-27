@@ -135,3 +135,42 @@ class LinkedSubjects(unittest.TestCase):
                              f"My badge colour for {value} in West is Indigo.",
                              query="What is my badge colour for my lab in West?", candidates=("t0", "t1"))
             self.assertIsNone(resolve(**request, mode="walk"))
+
+
+class ScopeRetest(unittest.TestCase):
+    def test_review_denial_without_the_middle_qualifier(self):
+        request = inputs("My badge colour for Cedar in West in North is Teal.",
+                         "My badge colour for Cedar in North is not Teal.",
+                         query="What is my badge colour for Cedar in West in North?")
+        for arm in ("flat", "walk", "indexed"):
+            self.assertIsNone(inspect(**request, mode=arm)[0])
+
+    def test_every_proper_subset_at_seven_levels_can_still_object(self):
+        labels = ("Cedar", "West", "North", "Pier", "Quay", "Harbour", "Coast")
+        where = " for " + " in ".join(labels)
+        query = "What is my badge colour" + where + "?"
+        report = "My badge colour" + where + " is Teal."
+        for mask in range((1 << len(labels)) - 1):
+            parts = [label for i, label in enumerate(labels) if (1 << i) & mask]
+            scope = (" for " if mask & 1 else " in ") + " in ".join(parts) if parts else ""
+            request = inputs(report, f"My badge colour{scope} is not Teal.", query=query)
+            for arm in ("flat", "walk", "indexed"):
+                with self.subTest(mask=mask, arm=arm):
+                    self.assertIsNone(inspect(**request, mode=arm)[0])
+
+    def test_scope_can_be_incomplete_on_either_side(self):
+        for objection in ("My badge colour for Cedar in North might be Blue.",
+                          "My badge colour for Cedar in North is Amber.",
+                          "My badge colour for Cedar in North is not Teal."):
+            request = inputs("My badge colour for Cedar is Teal.", objection,
+                             query="What is my badge colour for Cedar?")
+            for arm in ("flat", "walk", "indexed"):
+                self.assertIsNone(inspect(**request, mode=arm)[0])
+
+    def test_a_key_claimed_by_a_second_role_cannot_authorise_a_join(self):
+        for region, target in (("West", None), ("East", (("t0", "t1"), "Indigo"))):
+            query = "What is my badge colour for my lab in West?"
+            item = inputs("My lab key in West is K01.", "My badge colour for K01 in West is Indigo.",
+                          f"My station key in {region} is K01.", query=query, candidates=("t0", "t1"))
+            for arm in ("flat", "walk", "indexed"):
+                self.assertEqual(resolve(**item, mode=arm), target)

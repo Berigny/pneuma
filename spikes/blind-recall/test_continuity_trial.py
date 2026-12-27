@@ -53,3 +53,31 @@ class ContinuityComparison(unittest.TestCase):
                          ("r", "Gray"))
         for later in (contrary, Seen("t", "n", "tainted"), Seen("u", None, "gap")):
             self.assertIsNone(handoff([fresh, later], "n", "badge", ["r"]))
+
+
+class CitationRetest(unittest.TestCase):
+    def test_fresh_same_value_confirmation_survives_both_citation_orders(self):
+        first = Seen("a", "n", "live", ("badge", "assert", "Teal", None))
+        fresh = Seen("b", "n", "confirmed", ("badge", "confirm", "Teal", None))
+        for state in ("lost", "gap", "withdrawn", "tainted"):
+            for boundary in ("n", None):
+                cut = [first, Seen("g", boundary, state), fresh]
+                for mode in ("broad", "independent"):
+                    for order in (["a", "b"], ["b", "a"]):
+                        with self.subTest(state=state, scope=boundary, mode=mode, order=order):
+                            self.assertEqual(handoff(cut, "n", "badge", order, mode), ("b", "Teal"))
+                            self.assertIsNone(handoff(cut, "n", "badge", ["a"], mode))
+                            self.assertIsNone(handoff(cut + [Seen("h", "n", "gap")],
+                                                      "n", "badge", order, mode))
+
+    def test_ineligible_sources_still_veto_and_repetition_cannot_authorise(self):
+        first = Seen("a", "n", "live", ("badge", "assert", "Teal", None))
+        loss = Seen("g", "n", "lost")
+        fresh = Seen("b", "n", "confirmed", ("badge", "confirm", "Teal", None))
+        for mode in ("broad", "independent"):
+            repeat = Seen("b", "n", "live", first.statement)
+            self.assertIsNone(handoff([first, loss, repeat], "n", "badge", ["a", "b"], mode))
+            for kind, value in (("deny", "Teal"), ("doubt", None), ("assert", "Blue")):
+                objection = Seen("x", "n", "live", ("badge", kind, value, None))
+                self.assertIsNone(handoff([first, objection, loss, fresh],
+                                          "n", "badge", ["a", "b"], mode))

@@ -20,4 +20,4 @@ Measure whether repeating the subject walk on the parts of a proposed interpreta
 
 ## Local controls
 
-[01 passes](findings/01-passes.md) · [02 interpret](findings/02-interpret.md) · [03 directory](findings/03-directory.md) · [04 panel](findings/04-panel.md) · [05 measure](findings/05-measure.md)
+[01 passes](findings/01-passes.md) · [02 interpret](findings/02-interpret.md) · [03 directory](findings/03-directory.md) · [04 panel](findings/04-panel.md) · [05 measure](findings/05-measure.md) · [06 scope](findings/06-scope.md)
