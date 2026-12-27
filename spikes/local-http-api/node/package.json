@@ -1,0 +1,19 @@
+{
+  "name": "pneuma-local-http-api",
+  "version": "0.1.0",
+  "description": "Pneumeral local chat UI with API and Playwright online inference providers, captured to a Pneuma vault",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "PNEUMA_RUN_BROWSER_TESTS=1 node --test test/browser.test.js",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "playwright": "^1.57.0"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

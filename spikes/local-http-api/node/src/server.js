@@ -1,0 +1,303 @@
+// Chat server and model switcher API for the online inference chat bridge.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { completeWithRetry } from './provider.js';
+import { MockProvider } from './providers/mock.js';
+import { DuckAiProvider } from './providers/duckAi.js';
+import { GoogleSearchAiProvider } from './providers/googleSearchAi.js';
+import { OllamaProvider } from './providers/ollama.js';
+import { OpenAiApiProvider } from './providers/openaiApi.js';
+import { ClaudeApiProvider } from './providers/claudeApi.js';
+import { CaptureClient } from './captureClient.js';
+import { RecallClient } from './recallClient.js';
+import { IdentityClient } from './identityClient.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
+
+export function defaultProviders(cdpUrl = process.env.PNEUMA_CDP_URL || null, userDataDir = process.env.PNEUMA_USER_DATA_DIR || null, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null) {
+  return [
+    new MockProvider({ id: 'mock', label: 'Mock (offline)' }),
+    new OllamaProvider({ id: 'ollama', label: 'Ollama local' }),
+    new OpenAiApiProvider({ id: 'openai-api', label: 'OpenAI-compatible API' }),
+    new ClaudeApiProvider({ id: 'claude-api', label: 'Claude API', apiKey: claudeApiKey }),
+    new DuckAiProvider({ headless: true, cdpUrl, userDataDir }),
+    new GoogleSearchAiProvider({ headless: true, cdpUrl, userDataDir }),
+  ];
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > 1_000_000) {
+        reject(new Error('request body too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function serveStatic(publicDir, urlPath, res) {
+  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+  const filePath = path.join(publicDir, safePath === '/' ? 'index.html' : safePath);
+  if (!filePath.startsWith(publicDir)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return true;
+  }
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    const ext = path.extname(filePath);
+    const type =
+      ext === '.html'
+        ? 'text/html; charset=utf-8'
+        : ext === '.js'
+          ? 'application/javascript; charset=utf-8'
+          : ext === '.css'
+            ? 'text/css; charset=utf-8'
+            : 'application/octet-stream';
+    res.writeHead(200, { 'content-type': type });
+    res.end(fs.readFileSync(filePath));
+    return true;
+  }
+  return false;
+}
+
+export function createServer({ providers, captureClient, recallClient, identityClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
+  const providerList = providers || defaultProviders();
+  const providerMap = new Map(providerList.map((p) => [p.id, p]));
+  const client = captureClient;
+  const recall = recallClient;
+  const sessions = new Map();
+  const histories = new Map();
+
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    try {
+      if (req.method === 'GET' && url.pathname === '/api/providers') {
+        sendJson(
+          res,
+          200,
+          providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/chat') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const sessionId = String(body.session_id || body.sessionId || '').trim();
+        const model = String(body.model || 'mock').trim();
+        const prompt = String(body.prompt || '').trim();
+        if (!sessionId || !prompt) {
+          sendJson(res, 400, { error: 'session_id and prompt are required' });
+          return;
+        }
+
+        const provider = providerMap.get(model) || providerList[0];
+
+        // Fetch identity record from the vault.
+        let identityRecord = null;
+        if (identityClient) {
+          try {
+            identityRecord = await identityClient.get();
+          } catch (_err) {
+            identityRecord = null;
+          }
+        }
+        const rules = Array.isArray(body.rules) ? [...body.rules] : [];
+        if (identityRecord && identityRecord.name) {
+          rules.unshift(`Always identify yourself as ${identityRecord.name}, not as the underlying model provider.`);
+        }
+
+        // Build prior conversation summary from session history.
+        const history = histories.get(sessionId) || [];
+        const recent = history.slice(-12);
+        const priorSummary = [];
+        if (body.priorSummary) {
+          priorSummary.push(...(Array.isArray(body.priorSummary) ? body.priorSummary : [body.priorSummary]));
+        }
+        for (let i = 0; i < recent.length; i++) {
+          const turn = recent[i];
+          if (turn.role === 'user') {
+            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}`);
+          } else {
+            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}`);
+          }
+        }
+
+        // Recall matching records from the vault.
+        let recalled = [];
+        if (recall) {
+          try {
+            const r = await recall.recall(prompt, 6);
+            recalled = r.records || [];
+          } catch (_err) {
+            recalled = [];
+          }
+        }
+        const authoritativeRecord = [];
+        if (body.authoritativeRecord) {
+          authoritativeRecord.push(...(Array.isArray(body.authoritativeRecord) ? body.authoritativeRecord : [body.authoritativeRecord]));
+        }
+        for (const rec of recalled) {
+          const label = rec.grade ? `${rec.kind} ${rec.id.slice(0, 14)}… (${rec.grade}, score ${rec.score || '0'})` : `${rec.kind} ${rec.id.slice(0, 14)}…`;
+          authoritativeRecord.push(`${label}: ${rec.text}`);
+        }
+
+        const promptState = {
+          userPrompt: prompt,
+          identity: identityRecord
+            ? `You are ${identityRecord.name}, a ledger-backed assistant. Your foundation identity is ${identityRecord.name}.`
+            : body.identity,
+          posture: identityRecord
+            ? `${identityRecord.purpose} Personality: ${identityRecord.personality}`
+            : body.posture,
+          rules,
+          priorSummary,
+          authoritativeRecord,
+        };
+        const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
+
+        // Record both prompt and reply. Use a per-turn id.
+        const turnCount = (sessions.get(sessionId) || 0) + 1;
+        sessions.set(sessionId, turnCount);
+        const turnId = `turn-${turnCount}`;
+
+        let record = null;
+        if (client) {
+          record = await client.recordTurn({
+            sessionId,
+            turnId,
+            model: provider.id,
+            prompt,
+            reply: result.text,
+          });
+        }
+
+        // Update session history for context continuity.
+        const hist = histories.get(sessionId) || [];
+        hist.push({ role: 'user', text: prompt }, { role: 'assistant', text: result.text });
+        histories.set(sessionId, hist.slice(-40));
+
+        sendJson(res, 200, {
+          reply: result.text,
+          provider: provider.id,
+          providerLabel: provider.label,
+          model,
+          attempt: result.attempt,
+          strategy: result.strategy,
+          record,
+          contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score, text: (r.text || '').slice(0, 400) })),
+        });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/identity') {
+        if (identityClient) {
+          const id = await identityClient.get();
+          sendJson(res, 200, id);
+        } else {
+          sendJson(res, 200, { name: 'Pneumeral', purpose: 'A local ledger-backed assistant.', personality: 'Calm and concise.' });
+        }
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/identity') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        if (!identityClient) {
+          sendJson(res, 503, { error: 'identity storage not available' });
+          return;
+        }
+        const saved = await identityClient.set({
+          name: String(body.name || 'Pneumeral'),
+          purpose: String(body.purpose || ''),
+          personality: String(body.personality || ''),
+        });
+        sendJson(res, 200, saved);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/session/end') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const sessionId = String(body.session_id || body.sessionId || '').trim();
+        let end = null;
+        if (client && sessionId) {
+          end = await client.endSession(sessionId);
+        }
+        sessions.delete(sessionId);
+        histories.delete(sessionId);
+        sendJson(res, 200, { ended: true, result: end });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/') {
+        if (serveStatic(publicDir, '/', res)) return;
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        res.end('<!doctype html><title>Chat bridge</title><p>UI not yet installed.</p>');
+        return;
+      }
+
+      if (req.method === 'GET' && serveStatic(publicDir, url.pathname, res)) {
+        return;
+      }
+
+      res.writeHead(404);
+      res.end('Not found');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      sendJson(res, 500, { error: escapeHtml(msg) });
+    }
+  });
+}
+
+export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null } = {}) {
+  const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
+  const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
+  const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
+  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, identityClient, publicDir });
+  return new Promise((resolve) => {
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 0);
+  const url = process.env.PNEUMA_BRIDGE_URL || '';
+  const cdpUrl = process.env.PNEUMA_CDP_URL || null;
+  const userDataDir = process.env.PNEUMA_USER_DATA_DIR || null;
+  const claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null;
+  startServer({ port, captureBridgeUrl: url || null, cdpUrl, userDataDir, claudeApiKey })
+    .then(({ url }) => {
+      console.error(`chat server listening at ${url}`);
+    })
+    .catch((err) => {
+      console.error('failed to start chat server:', err);
+      process.exitCode = 1;
+    });
+}
