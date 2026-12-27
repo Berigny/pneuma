@@ -1,0 +1,27 @@
+contract_id: epic-67-blind-recall
+version: 0.1.0
+epic: PNEUMA-EPIC-67
+name: "Independent recall and continuity"
+scope: "Compare independent synthetic histories, source checks, safe continuity and turn costs. Keep the shipped reader, log and grades unchanged."
+goals:
+  - "Measure both supported answers and the cost of silence on unfamiliar questions."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E67-T01 through T07 are independent. T08 requires all seven. T99 requires all eight."
+rules:
+  - RULE-67-01: "Give the window and Markdown BM25 the same live history, edit rights and return cap. Test deterministic ranking, empty and Unicode text, chronological overlap, forgotten turns and actual token costs."
+  - RULE-67-02: "Compare combined, separate and shared reads over longer synthetic chats, counting actual checks, identifiers, errors and returned evidence. Separate retrieval cost from response time. Test a change between reads."
+  - RULE-67-03: "Compare live and replayed authority after either side or a whole exchange is lost. Check direct reinstatement, an unrelated live answer, denied uses and dated reports. Disclose every collateral loss."
+  - RULE-67-04: "Rank natural questions lexically and with a separate local vector proposal channel. Measure top twenty support, ambiguity, failures and cost on authored controls. Never promote similarity to evidence."
+  - RULE-67-05: "Compare a raw checker and a disposable view on identical candidates. Require temporal validity, witness, identity and no unresolved replacement or doubt. Test disagreement outside the candidate set, scope, negation and lost support."
+  - RULE-67-06: "Reject missing or duplicate decisions. Separate retrieval, support, false answers, blocked exposures, style and context costs. Check denominators and one-sided bounds with named cases."
+  - RULE-67-07: "Validate separate history and key digests. Run the development comparison with the same budgets, then freeze the readers before any sealed run. Report safety, accuracy, abstention and exclusions by arm."
+  - RULE-67-08: "On two independently authored sets report all four denominators, grouped uncertainty, representative limitations and full context costs. Report failures even if every answer is withheld."
+  - RULE-67-99: "Independently reproduce the pinned results and challenge authority, blindness, budgets, selective refusal and disclosure. List exclusions, regressions and remaining hardware or human work."
+open_items:
+  - owner: "reviewer"
+    decision: "Reopen the comparison on any demonstrated method defect. A scoring key or future turn affects a decision, a comparison conceals a blocked or stale exposure, a result omits withdrawals or the work changes product authority."
+handoff: "Pass measured gains, losses and exclusions to E13, E14, E15, E16, E21, E29 and E47."

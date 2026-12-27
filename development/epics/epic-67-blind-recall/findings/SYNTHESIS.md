@@ -1,0 +1,7 @@
+# What this comparison must separate
+
+The [earlier comparison](../../epic-59-order-and-fact-axes/findings/07-axes-measure.md) gained 280 window misses and lost 81 hits on scripted questions. [Unknown wording](../../epic-63-long-lived-retrieval/findings/03-safe-fallback.md) had no positives in that panel. The [rare audit](../../epic-64-checked-retrieval/findings/03-rare-audit.md) found twelve facts behind two hundred questions. [Loss of a correction](../../epic-65-retrieval-continuity/findings/04-continuity.md) exposed twelve stale answers and the broad safeguard lost twelve useful ones. [Chat verification](../../epic-66-turn-recall/findings/99-finalise.md) saved seven checks without demonstrating a reliable full-chat gain.
+
+Freeze new histories and questions before judging generalisation. Score potential sources, admissible evidence, final assertions, disclosure and cost independently. Compare identical candidate lists when changing the checker. A weak source stays weak. One neutral request for fresh evidence is optional. Never reward a repeat or a restatement as an independent witness.
+
+Keep the sealed inputs and keys outside the tree. Publish only hashes and aggregates. Trials do not change capture, log formats, checkpoint signing, model choice, shipped policy or release requirements. The [decision](../../../docs/decisions.md#independent-recall-and-continuity) and [measurement contract](../../../spikes/blind-recall/README.md) bound this work.
