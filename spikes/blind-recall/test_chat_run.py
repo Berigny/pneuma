@@ -86,7 +86,7 @@ if "PNEUMA_CHAT_TRIAL" in os.environ:
                 self.assertGreater(row["timing"]["ms"][0], 0)
             full, selective = result["full"], result["selective"]
             for row in (full, selective):
-                self.assertEqual(row["counts"], dict(supported=29, silent=11, miss=1))
+                self.assertEqual(row["counts"], dict(supported=27, silent=11, miss=3))
                 self.assertEqual(row["groups"]["rare"], {"supported": 8})
                 self.assertEqual(row["totals"]["exposed"], 0)
                 self.assertEqual(row["totals"]["shown"], 0)

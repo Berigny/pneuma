@@ -6,7 +6,7 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Selective chat
 
-Run [E70](epics/epic-70-selective-chat/README.md) after the subject and continuity comparisons. Keep the [chat checks](../spikes/blind-recall/selective-chat.md) separate from product acceptance.
+Read the [E70 component comparison](epics/epic-70-selective-chat/findings/05-decide.md), [local sessions](epics/epic-70-selective-chat/findings/06-chat.md) and [first Linux replay](epics/epic-70-selective-chat/tickets/E70-T06-chat.md#result), then the [objection recheck](epics/epic-70-selective-chat/findings/07-objections.md). Selective and exhaustive checking agreed on 41 probes. Test the five older rare misses and independently worded objections before considering adoption.
 
 ## Independent recall
 

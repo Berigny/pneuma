@@ -10,6 +10,99 @@ import relevance
 import walk_trial
 
 
+def _folded(label):
+    return unicodedata.normalize("NFC", " ".join(label.casefold().split()))
+
+
+def _literal_label(field, label):
+    """No arbitrary clause is evidence of a separate, unrelated value."""
+    if label is None:
+        return True
+    if relevance._has_caution(label):
+        return False
+    if field == "badge detail" and readings._relation(label):
+        return True
+    parts = label.split()
+    if len(parts) == 1:
+        return len(relevance._words(label)) == 1
+    if len(parts) != 2:
+        return False
+    quantity, unit = parts
+    if all(c.isnumeric() for c in quantity) and unit in {"cm", "mm", "m", "gsm"}:
+        return True
+    return all(word.isalpha() and word.istitle() for word in parts)
+
+
+def _separate_correction(report, reports, target):
+    """Only an independently grounded other subject can clear a correction."""
+    if target[0] or not report["path"]:
+        return False
+    if report["field"].split()[0] == target[1].split()[0]:
+        return False
+    # A missing old row, a second change, disagreement or an absent fresh
+    # confirmation leaves the relationship unresolved. Read in log order.
+    scope = [item for item in reports
+             if (item["path"], item["field"]) == (report["path"], report["field"])]
+    if any(item["named"] != report["named"] for item in scope):
+        return False
+    chain = [(item["kind"], item["value"], item["old"]) for item in scope]
+    old, new = report["old"], report["value"]
+    return (_folded(old) != _folded(new) and
+            chain == [("assert", old, None), ("correct", new, old), ("confirm", new, None)])
+
+
+def _distinct(path, named, other, other_named):
+    """Only compare positions after checking roles, depth and shifted qualifiers."""
+    if named != other_named or len(path) != len(other) or path == other:
+        return False
+    if named and path[-1] != other[-1]:
+        return True
+    return not any(i != j and label == candidate
+                   for i, label in enumerate(path) for j, candidate in enumerate(other))
+
+
+def _objection(topic, reports, exact, named, uses_binding):
+    """Discharge cross-field challenges before the field-specific final walk."""
+    path, field = topic
+    labels = {_folded(label) for _, item in exact for label in (item["old"], item["value"])
+              if label}
+    family = relevance._property(field)
+    for report in reports:
+        other, name, kind = report["path"], report["field"], report["kind"]
+        if _distinct(path, named, other, report["named"]):
+            continue
+        if name == field or (uses_binding and name == "badge detail"):
+            if path != other or named != report["named"]:
+                return True
+            continue
+        if kind in {"deny", "doubt"}:
+            return True
+        related = relevance._property(name)
+        if family and related == family:
+            return True
+        values = [v for v in (report["value"], report["old"]) if v]
+        if any(_folded(v) in labels for v in values):
+            return True
+        if name == "badge detail" and all(readings._relation(v) for v in values):
+            continue
+        if kind == "correct" and not _separate_correction(report, reports, topic):
+            return True
+        # A field outside the known property vocabulary can describe the
+        # same named object. It cannot be dismissed just by using a new noun.
+        if path and other == path and not (family and related):
+            return True
+        head = field.split()[0]
+        other_head = name.split()[0]
+        shared_type = (relevance._PROPERTY_OBJECTS.get(head, head)
+                       == relevance._PROPERTY_OBJECTS.get(other_head, other_head))
+        if family and not related and (other == path or shared_type):
+            return True
+        if shared_type and not (family and related) and (
+                kind == "confirm" or field.split()[-1] in relevance._ATTRIBUTES):
+            return True
+    return False
+
+
 def decide(question, turns, candidates, *, exclude=True, alternatives=True, indexed=True, prefer_clean=True):
     """No answer key, previous answer, future prompt or remembered verdict."""
     counts = Counter()
@@ -48,22 +141,15 @@ def decide(question, turns, candidates, *, exclude=True, alternatives=True, inde
             outside = active is not None and turn["id"] not in active
             report = reports.get(turn["id"]) if indexed else phrasing.read(text)
             if report:
+                report["named"] = bool(readings._NAMED.search(text))
                 reports[turn["id"]] = report
                 if (report["path"], report["field"]) == topic:
                     exact.append((offset, report))
-                if any(label and relevance._has_caution(label)
+                if any(not _literal_label(report["field"], label)
                        for label in (report["value"], report["old"])):
                     veto = True
-                path, field = topic
-                other = report["path"]
-                distinct = len(other) == len(path) and other != path
-                family = relevance._property(field)
+                family = relevance._property(topic[1])
                 alias = family is not None and family == relevance._property(report["field"])
-                if not distinct and report["field"] != field and (
-                        alias or report["kind"] in {"deny", "doubt"}):
-                    # Do not silently drop a possible challenge because the
-                    # other speaker wording proposed a different field.
-                    veto = True
                 if outside and report["kind"] == "assert" and not (
                         alias or relevance._has_caution(text)):
                     continue
@@ -91,7 +177,8 @@ def decide(question, turns, candidates, *, exclude=True, alternatives=True, inde
             counts["activity"] += 1
             counts[verdict] += 1
             veto |= verdict != "skip"
-        if veto:
+        named = bool(readings._NAMED.search(canonical))
+        if veto or _objection(topic, reports.values(), exact, named, len(options) > 1):
             return result("possible objection")
     # Narrow the right to cite only after retaining contrary evidence.
     eligible = {row["id"]: row["text"] for row in effective}
@@ -110,10 +197,7 @@ def decide(question, turns, candidates, *, exclude=True, alternatives=True, inde
         raise AssertionError("unverified quotation")
     if exclude:
         # Varying the case of a denied literal cannot clear the objection.
-        def folded(label):
-            return unicodedata.normalize("NFC", " ".join(label.casefold().split()))
-
-        if any(row["kind"] == "deny" and folded(row["value"]) == folded(value)
+        if any(row["kind"] == "deny" and _folded(row["value"]) == _folded(value)
                for _, row in exact):
             return result("possible objection")
     return result("cited", packet)

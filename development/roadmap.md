@@ -8,7 +8,7 @@ The [audit](../docs/audit.md) guides the questions. Its author reports partial s
 
 ## Selective chat
 
-Run [E70](epics/epic-70-selective-chat/README.md) after the subject and continuity comparisons. Keep the [chat checks](../spikes/blind-recall/selective-chat.md) separate from product acceptance.
+Use the [E70 measurements](epics/epic-70-selective-chat/README.md#measurements) to inform [recall](epics/epic-15-recall-in-full/README.md) and [verification](epics/epic-16-idle-pass-and-verifier/README.md). Compare earlier selection against complete reads, with separate checks for omissions, exposure and latency. Keep product adoption and E29 acceptance separate.
 
 ## December 27 follow-up
 

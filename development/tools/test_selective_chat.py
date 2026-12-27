@@ -12,7 +12,7 @@ finally:
 
 PLAN, = (Path(__file__).resolve().parents[1] / "epics").glob("epic-70-*/*.spl")
 BUILD = {"completed-" + task for task in (
-    "exclude", "interpret", "histories", "partition", "decide", "chat")}
+    "exclude", "interpret", "histories", "partition", "decide", "chat", "objections")}
 REVIEW = {"completed-finalise", "contract-rules-hold",
           "review-evidence-recorded", "claim-70-01-reviewed"}
 RETEST = "claim-70-01-remediation-verified"
@@ -30,15 +30,22 @@ def evaluate(extra):
 
 
 class Review(unittest.TestCase):
-    def test_no_review_until_all_six_measurements(self):
+    def test_no_review_until_measurements_and_objection_recheck(self):
         initial = evaluate(set())
         self.assertIn("ready-finalise", evaluate(BUILD))
         for completed in BUILD:
             with self.subTest(missing=completed):
-                self.assertIn(completed.replace("completed-", "ready-"), initial)
+                if completed != "completed-objections":
+                    self.assertIn(completed.replace("completed-", "ready-"), initial)
                 missing = BUILD - {completed}
                 self.assertNotIn("ready-finalise", evaluate(missing | REVIEW))
                 self.assertNotIn(CLOSURE, evaluate(missing | REVIEW))
+
+    def test_recheck_requires_both_original_measurements(self):
+        required = {"completed-decide", "completed-chat"}
+        self.assertIn("ready-objections", evaluate(required))
+        for missing in required:
+            self.assertNotIn("ready-objections", evaluate(BUILD - {missing}))
 
     def test_no_handoff_without_review_and_retest_after_failure(self):
         self.assertIn(CLOSURE, evaluate(BUILD | REVIEW))

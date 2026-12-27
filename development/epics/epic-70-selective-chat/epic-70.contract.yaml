@@ -11,7 +11,7 @@ governed_by:
   - "../../../docs/contracts/subject-walk.md"
   - "../../INITIATION.md"
 entry_requirements:
-  - "The engineering tickets can use the published interfaces independently. Final review requires all their pins."
+  - "The first six engineering tickets can use the published interfaces independently. The objection recheck follows the paired measurements. Final review requires all their pins."
 rules:
   - RULE-70-01: "Use the existing constraint and adaptation passes to justify exclusions, covering safe narration, unrelated fields, missing qualifiers and dangerous exceptions. Preserve uncertain and adverse evidence at every depth."
   - RULE-70-02: "Generate candidate interpretations from the question alone. Check explicit relationships or unambiguous restatement, withhold unresolved alternatives and preserve source spans. Verify that disagreement outside the candidate list still counts."
@@ -19,6 +19,7 @@ rules:
   - RULE-70-04: "Build one immutable view for repeated questions. Compare direct inspection with indexed selection, retaining every unknown and same-field objection. Measure build, lookup and revisits, testing invalidation and parity."
   - RULE-70-05: "Use the same evidence and candidate rights for exhaustive and selective checking. Repeat the earlier 48 cases, test the new scripts, count skipped work and overrides, and verify the actual source text before release."
   - RULE-70-06: "Compare standard and selective context on extended local chat sessions using the actual server, capture bridge and isolated synthetic vaults. Check UI delivery, supported replies, silence, stale exposures, bytes, source IDs and latency. Separate provider costs."
+  - RULE-70-07: "Withhold when a different field could contradict a proposed answer. Test the reported indirect denial and correction, omitted qualifiers, alternative wording and citation limits. Repeat both panels and the local chat comparison."
   - RULE-70-99: "Independently challenge the comparison, source eligibility, skipped objections and safety claims. Inspect the exact test evidence and report the limits before any adoption."
 open_items:
   - owner: "reviewer"

@@ -47,6 +47,71 @@ class Decision(unittest.TestCase):
         self.compare([FACT, "What is my badge detail for Moss in East?",
                       "My badge detail for Moss in East is colour."], expected=("0", "Azure"))
 
+    def test_reviewer_cross_field_challenges_and_partial_scopes(self):
+        for scope in (" for Moss in East", " for Moss", " in East", ""):
+            for field in ("appearance", "badge pigmentation", "pass finish", "badge shade"):
+                for statement in (f"My {field}{scope} is anything other than Azure.",
+                                  f"My {field}{scope} is different from azure.",
+                                  f"I changed my {field}{scope} from Azure to Crimson.",
+                                  f"My {field}{scope} changed from AZURE to Crimson.",
+                                  f"I corrected my {field}{scope} from azure to Gold."):
+                    with self.subTest(statement=statement):
+                        self.compare([FACT, statement], candidates=["0"])
+                        self.compare([FACT, statement])
+        self.compare([FACT, "My badge pigmentation for Moss in East is Crimson."])
+        self.compare([FACT, "I confirm my badge appearance for Moss in East is Crimson."])
+        self.compare(["My panel colour is Azure.", "My panel pigmentation is Gold."],
+                     "What is my panel colour?")
+        self.compare(["My device finish for Jun is Gold.", "My casing pigment for Jun is Ash."],
+                     "What is my device finish for Jun?")
+
+    def test_protect_unscoped_and_compound_values_without_confusing_distinct_paths(self):
+        self.compare(["My patch is Lake Blue.",
+                      "My pigment for Jet in Port changed from Lake Blue to Plum."],
+                     "What is my patch?", ["0"])
+        self.compare(["My badge colour is Azure.", "My badge finish is Crimson."],
+                     "What is my badge colour?")
+        self.compare([FACT, "My badge pigmentation for Moss in West changed from Azure to Red."],
+                     expected=("0", "Azure"))
+        self.compare([FACT, "My badge code for Moss in East is Birch."], expected=("0", "Azure"))
+
+    def test_unsettled_foreign_correction_cannot_ride_on_a_different_field(self):
+        rows = ["My handle is Oak.", "My width for Pine in Port is Narrow.",
+                "My width for Pine in Port changed from Narrow to Wide.",
+                "I confirm my width for Pine in Port is Wide."]
+        self.compare(rows[:-1], "What is my handle?", ["0"])
+        self.compare([rows[0], *rows[2:]], "What is my handle?", ["0"])
+        self.compare(rows, "What is my handle?", ["0"], ("0", "Oak"))
+        self.compare(rows + ["My width for Pine in Port is Narrow."], "What is my handle?", ["0"])
+
+    def test_correction_chain_requires_consistent_subject_roles(self):
+        fact = "My handle is Oak."
+        for mask in range(8):
+            roles = ["for" if mask & (1 << i) else "in" for i in range(3)]
+            rows = [fact, f"My width {roles[0]} Pine in Port is Narrow.",
+                    f"My width {roles[1]} Pine in Port changed from Narrow to Wide.",
+                    f"I confirm my width {roles[2]} Pine in Port is Wide."]
+            expected = ("0", "Oak") if mask in (0, 7) else None
+            self.compare(rows, "What is my handle?", ["0"], expected)
+            self.compare(rows, "What is my handle?", expected=expected)
+
+    def test_shifted_scopes_never_prove_an_objection_unrelated(self):
+        for field in ("badge colour", "badge appearance", "badge detail"):
+            for scope in ("in East in Campus", "in East in Campus in Region",
+                          "in Moss in East", "in East"):
+                statement = f"My {field} {scope} is not Azure."
+                self.compare([FACT, statement], candidates=["0"])
+                self.compare([FACT, statement])
+        self.compare([FACT, "My badge detail for Moss in East is colour.",
+                      "My badge detail in East in Campus is code."],
+                     QUESTION.replace("colour", "detail"))
+        self.compare(["My mark for Moss in East in Port is Azure.",
+                      "My mark for Moss in Port in County is not Azure."],
+                     "What is my mark for Moss in East in Port?")
+        self.compare(["My mark in Port in County is Azure.",
+                      "My mark in East in Port is not Azure."],
+                     "What is my mark in Port in County?")
+
     def test_gaps_and_duplicates_prevent_release(self):
         for status in ("withdrawn", "erased", "tainted"):
             turns = trial.proposals([FACT, "Unseen."], 2)
@@ -96,7 +161,7 @@ class Decision(unittest.TestCase):
         for arm in ("earlier", "combined", "indexed"):
             result = totals[arm]
             self.assertEqual([result[k] for k in ("supported", "miss", "silent", "unsupported")],
-                             [14, 11, 23, 0])
+                             [14, 11, 23, 0] if arm == "earlier" else [12, 13, 23, 0])
             self.assertEqual(result["rare", "miss"], 5)
 
     def test_short_citation_list_and_parser_work_on_the_same_cuts(self):
@@ -129,16 +194,16 @@ class Decision(unittest.TestCase):
     def test_extended_panels_and_work_skipped(self):
         cases = [pair for inputs in long_panel.histories() for pair in trial.review_history(*inputs)]
         totals = trial.panel(cases)
-        for arm, hits in (("earlier", 2), ("readings", 2), ("citation", 26),
-                          ("combined", 29), ("indexed", 29)):
+        for arm, hits in (("earlier", 2), ("readings", 2), ("citation", 25),
+                          ("combined", 27), ("indexed", 27)):
             result = totals[arm]
             self.assertEqual([result[k] for k in ("supported", "miss", "silent", "unsupported")],
                              [hits, 30 - hits, 11, 0], arm)
-        self.assertEqual(totals["exclusion"]["supported"], 22)
+        self.assertEqual(totals["exclusion"]["supported"], 21)
         self.assertEqual(totals["exclusion"]["correction", "unsupported"], 4)
         full, selective = totals["combined"], totals["indexed"]
         self.assertEqual(selective["rare", "supported"], 8)
-        self.assertEqual(selective["binding", "supported"], 2)
+        self.assertEqual(selective["binding", "supported"], 1)
         self.assertEqual(full["rows"], full["visited"])
         self.assertLess(selective["visited"], full["visited"])
         self.assertGreater(selective["visited"], selective["rows"] - selective["outside"])

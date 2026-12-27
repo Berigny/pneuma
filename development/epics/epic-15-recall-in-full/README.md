@@ -4,6 +4,8 @@
 
 Widen recall to the full exact half, add the similarity half with the test model, then get, the brief, why and the views. Recall is re-timed inside gate C.
 
+**Experiment input** The [extended chat comparison](../epic-70-selective-chat/findings/07-objections.md) measured more supported answers with full source access and a smaller checked context. Complete history reads still cost time. Compare selection before fetching bodies against exhaustive checks on fresh, independently worded prompts. Include objections outside the citation list and preserve the five earlier rare misses.
+
 **Exit check** Recall in full delivers MVP (a), (d), (i), (m), (n), (o), (r) with the test model and (v), and the recall measure stays within gate C's limit.
 
 **Entry** Accept [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md), [E09-T99](../epic-09-scale-and-gate-c/tickets/E09-T99-finalise.md) and [E14-T99](../epic-14-capture-and-verified-use/tickets/E14-T99-finalise.md), and assert each handoff in this plan. E15-T01 (F9.1a) is the root task inside it and needs all three.

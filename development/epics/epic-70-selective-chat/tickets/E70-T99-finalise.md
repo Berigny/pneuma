@@ -23,11 +23,11 @@ captured = []
 
 ## Summary
 
-**Role** reviewer. **Depends on** E70-T01, E70-T02, E70-T03, E70-T04, E70-T05, E70-T06. See the [contract](../epic-70.contract.yaml), [claim register](../claim-register.yaml), [background](../findings/SYNTHESIS.md) and [decision](../../../../docs/decisions.md#selective-chat).
+**Role** reviewer. **Depends on** E70-T01, E70-T02, E70-T03, E70-T04, E70-T05, E70-T06, E70-T07. See the [contract](../epic-70.contract.yaml), [claim register](../claim-register.yaml), [background](../findings/SYNTHESIS.md) and [decision](../../../../docs/decisions.md#selective-chat).
 
 ## Tasks
 
-Check the six engineering records and the controls in [the protocol](../../../../spikes/blind-recall/selective-chat.md). Challenge the denominator, omissions and costs. This is a measurement handoff only.
+Check the seven engineering records and the controls in [the protocol](../../../../spikes/blind-recall/selective-chat.md). Challenge the denominator, omissions and costs. This is a measurement handoff only.
 
 ## Acceptance criteria
 
