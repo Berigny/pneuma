@@ -18,4 +18,4 @@ Test the cost of maintaining indexes, neutral reconfirmation, safe answers after
 
 ## Review
 
-[Contract](epic-65.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+[Findings and decision](findings/99-finalise.md) · [Contract](epic-65.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
