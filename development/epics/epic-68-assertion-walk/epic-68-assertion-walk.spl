@@ -78,19 +78,30 @@
   (and ready-measure agent-engineer-available)
   assign-to-measure-engineer)
 
+(given task-scope)
+(meta task-scope
+  (description "E68-T06 Check objections with incomplete scope")
+  (acceptance "Withhold when missing qualifiers leave an objection plausible. Require unique checked keys for nested references. Retest every qualifier position, contrary evidence outside retrieval and the original panels."))
+(normally r-ready-scope
+  (and task-scope completed-measure)
+  ready-scope)
+(normally r-assign-scope-engineer
+  (and ready-scope agent-engineer-available)
+  assign-to-scope-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E68-T99 Review assertion evidence and index parity")
   (acceptance "Review the pins, pass derivations, nested cases, failures and paired comparison independently. Require fresh evidence before adoption."))
 (normally r-ready-finalise
-  (and task-finalise completed-passes completed-interpret completed-directory completed-panel completed-measure)
+  (and task-finalise completed-passes completed-interpret completed-directory completed-panel completed-measure completed-scope)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-passes completed-interpret completed-directory completed-panel completed-measure completed-finalise contract-rules-hold review-evidence-recorded claim-68-01-cleared)
+  (and completed-passes completed-interpret completed-directory completed-panel completed-measure completed-scope completed-finalise contract-rules-hold review-evidence-recorded claim-68-01-cleared)
   epic-68-closure-ready)
 (normally r-review (and claim-68-01-reviewed) claim-68-01-cleared)
 (normally d-walk-invalid (and walk-invalid) (not claim-68-01-cleared))
@@ -102,3 +113,27 @@
   claim-68-01-cleared)
 (prefer d-walk-invalid r-review)
 (prefer r-retest d-walk-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:26Z"
+  (given completed-passes))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-interpret))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-directory))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-panel))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-measure))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:08:50Z"
+  (given walk-invalid))

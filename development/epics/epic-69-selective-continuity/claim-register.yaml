@@ -9,4 +9,4 @@ claims:
       - text: "An erased subject can be inferred from retained data, an earlier value revives, a disputed value escapes, or a comparison conceals lost answers."
         mitigating_ticket: E69-T99
     spl_overturn_rule: d-continuity-invalid
-    tickets: [E69-T01, E69-T02, E69-T03, E69-T99]
+    tickets: [E69-T01, E69-T02, E69-T03, E69-T04, E69-T99]

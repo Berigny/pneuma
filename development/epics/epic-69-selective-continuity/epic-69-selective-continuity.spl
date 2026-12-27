@@ -54,19 +54,30 @@
   (and ready-probe agent-engineer-available)
   assign-to-probe-engineer)
 
+(given task-citations)
+(meta task-citations
+  (description "E69-T04 Select an eligible citation for the settled value")
+  (acceptance "Keep all live objections active. Check eligibility of every citation for the unique settled value before choosing one. Test both orders with a prior loss, new confirmation, ordinary repeats and a later loss."))
+(normally r-ready-citations
+  (and task-citations completed-probe)
+  ready-citations)
+(normally r-assign-citations-engineer
+  (and ready-citations agent-engineer-available)
+  assign-to-citations-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E69-T99 Review the loss and disclosure comparison")
   (acceptance "Independently review the pins, read boundaries, absence of retained erased details, replay and both directions of changed answers. List unresolved risks before any product use."))
 (normally r-ready-finalise
-  (and task-finalise completed-boundaries completed-changes completed-probe)
+  (and task-finalise completed-boundaries completed-changes completed-probe completed-citations)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-boundaries completed-changes completed-probe completed-finalise contract-rules-hold review-evidence-recorded claim-69-01-cleared)
+  (and completed-boundaries completed-changes completed-probe completed-citations completed-finalise contract-rules-hold review-evidence-recorded claim-69-01-cleared)
   epic-69-closure-ready)
 (normally r-review (and claim-69-01-reviewed) claim-69-01-cleared)
 (normally d-continuity-invalid (and continuity-invalid) (not claim-69-01-cleared))
@@ -78,3 +89,19 @@
   claim-69-01-cleared)
 (prefer d-continuity-invalid r-review)
 (prefer r-retest d-continuity-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:28Z"
+  (given completed-boundaries))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:28Z"
+  (given completed-changes))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:28Z"
+  (given completed-probe))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:08:51Z"
+  (given continuity-invalid))

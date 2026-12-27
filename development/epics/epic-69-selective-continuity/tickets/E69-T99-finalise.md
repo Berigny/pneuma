@@ -23,7 +23,7 @@ captured = []
 
 ## Summary
 
-**Role** reviewer. **Depends on** E69-T01, E69-T02, E69-T03. See the [contract](../epic-69.contract.yaml), [claim register](../claim-register.yaml), [background](../findings/SYNTHESIS.md) and [decision](../../../../docs/decisions.md#subject-interpretation-and-selective-continuity).
+**Role** reviewer. **Depends on** E69-T01, E69-T02, E69-T03, E69-T04. See the [contract](../epic-69.contract.yaml), [claim register](../claim-register.yaml), [background](../findings/SYNTHESIS.md) and [decision](../../../../docs/decisions.md#subject-interpretation-and-selective-continuity).
 
 ## Tasks
 

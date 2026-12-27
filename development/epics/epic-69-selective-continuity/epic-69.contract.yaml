@@ -11,11 +11,12 @@ governed_by:
   - "../../../docs/contracts/subject-walk.md"
   - "../../INITIATION.md"
 entry_requirements:
-  - "The engineering tickets can use the published interfaces independently. Final review requires all their pins."
+  - "The initial experiments use independent interfaces. E69-T04 requires E69-T03. Final review requires all their pins."
 rules:
   - RULE-69-01: "Compare broad refusal with independently established read boundaries and new witnessed confirmation. Check missing halves, unknown boundaries, erasure, withdrawal, taint, consent and replay. Count stale releases and unrelated losses."
   - RULE-69-02: "Evaluate a chain of live reports with explicit replacements, disagreements, denials and ambiguity beyond the shortlist. Test both orderings, repeats, misbound corrections and missing links. Release only the checked winner."
   - RULE-69-03: "Exercise the two controls together against plain and broad refusal baselines. Compare identical visible histories after loss. Count current support, collateral losses, stale quotations and any evidence presented on refusal."
+  - RULE-69-04: "Keep all live objections active. Check eligibility of every citation for the unique settled value before choosing one. Test both orders with a prior loss, new confirmation, ordinary repeats and a later loss."
   - RULE-69-99: "Independently review the pins, read boundaries, absence of retained erased details, replay and both directions of changed answers. List unresolved risks before any product use."
 open_items:
   - owner: "reviewer"

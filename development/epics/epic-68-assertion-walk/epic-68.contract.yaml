@@ -11,13 +11,14 @@ governed_by:
   - "../../../docs/contracts/subject-walk.md"
   - "../../INITIATION.md"
 entry_requirements:
-  - "The engineering tickets can use the published interfaces independently. Final review requires all their pins."
+  - "The initial experiments use independent interfaces. E68-T06 requires E68-T05. Final review requires all their pins."
 rules:
   - RULE-68-01: "Derive both foundational passes and the conditional transition passes with the existing rule engine and checked pass map. Show how a child gap, doubt or an unmet transition prevents release. Test replay and bounded depth."
   - RULE-68-02: "Read the question and source text without task hints. Propose nested scope, field, polarity and exact source spans. Test paraphrases, dates, denied and reported speech, ambiguity, similar names and Unicode."
   - RULE-68-03: "Look up all relevant visits at each depth by direct inspection and by indexed scope, path, pass and position. Retain ancestor and global cautions, preserve order and measure build, space and repeated lookup at 50000 visits."
   - RULE-68-04: "Prepare new positive, negative, correction, rare and nested wording controls with source IDs and expected spans isolated from inputs. Include distracting siblings and objections outside retrieval. Validate denominators and citation keys."
   - RULE-68-05: "Compare the earlier checker, a flat check, nested walks and indexed walks on identical questions and candidate IDs. Count cited answers, losses, unsupported releases, hidden objections and lookup parity. Disclose coverage limits."
+  - RULE-68-06: "Withhold when missing qualifiers leave an objection plausible. Require unique checked keys for nested references. Retest every qualifier position, contrary evidence outside retrieval and the original panels."
   - RULE-68-99: "Review the pins, pass derivations, nested cases, failures and paired comparison independently. Require fresh evidence before adoption."
 open_items:
   - owner: "reviewer"

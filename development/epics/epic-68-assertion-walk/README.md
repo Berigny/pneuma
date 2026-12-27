@@ -2,7 +2,7 @@
 
 Measure whether repeating the subject walk on the parts of a proposed interpretation improves checked answers on a fixed history. Separate the contribution of the index.
 
-**Entry** The [owner decision](../../../docs/decisions.md#subject-interpretation-and-selective-continuity) covers synthetic tests only. Engineering tickets can start independently against the [published interfaces](../../../spikes/blind-recall/subject-trials.md). Compare integrated results only once the participating implementations are present.
+**Entry** The [owner decision](../../../docs/decisions.md#subject-interpretation-and-selective-continuity) covers synthetic tests only. Initial engineering tickets can start independently against the [published interfaces](../../../spikes/blind-recall/subject-trials.md). Compare integrated results only once the participating implementations are present.
 
 **Exit** Independent review of the pinned cases and measured losses. Leave adoption and release to their own decisions.
 
@@ -13,7 +13,8 @@ Measure whether repeating the subject walk on the parts of a proposed interpreta
 | [E68-T03 · Compare direct visits with a scoped index](tickets/E68-T03-directory.md) | engineer | None |
 | [E68-T04 · Author an independent interpretation panel](tickets/E68-T04-panel.md) | engineer | None |
 | [E68-T05 · Compare matched answers and refusals](tickets/E68-T05-measure.md) | engineer | None |
-| [E68-T99 · Review assertion evidence and index parity](tickets/E68-T99-finalise.md) | reviewer | E68-T01, E68-T02, E68-T03, E68-T04, E68-T05 |
+| [E68-T06 · Check objections with incomplete scope](tickets/E68-T06-scope.md) | engineer | E68-T05 |
+| [E68-T99 · Review assertion evidence and index parity](tickets/E68-T99-finalise.md) | reviewer | E68-T01, E68-T02, E68-T03, E68-T04, E68-T05, E68-T06 |
 
 [Contract](epic-68.contract.yaml) · [Claim register](claim-register.yaml) · [Findings](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
 
