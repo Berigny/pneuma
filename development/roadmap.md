@@ -6,6 +6,10 @@ Baseline [4357604](https://github.com/Berigny/pneuma/tree/4357604) · [Next tick
 
 The [audit](../docs/audit.md) guides the questions. Its author reports partial source access. Some formulae and algorithms are missing, and some benchmark results have no reproducible inputs. Use the [design](../docs/design.md), [foundation](../docs/foundation.md), [decisions](../docs/decisions.md) and pinned tests to resolve them. None of the proposed thresholds or new rule semantics is an owner decision.
 
+## December 27 follow-up
+
+[Independent recall](epics/epic-67-blind-recall/README.md) measures discovery, source authority, continuity, chat costs and silence on synthetic histories. [The owner decision](../docs/decisions.md#independent-recall-and-continuity) leaves E13 through E16 and the Mac handoffs in their original order. Recheck the nightly E09 miss before accepting Gate C. Compare plain notes early and retain E29's full acceptance test.
+
 ## December 25 follow-up
 
 The [owner decisions](../docs/decisions.md#which-sources-can-support-a-lasting-fact) authorise isolated experiments. [Epic 60](epics/epic-60-retention-and-abstention/README.md) separates inaccessible sources, retention failures, incorrect matches and cases where the right answer is silence. Compare each reader with a plain recent window at the same cut. Keep the window size and token spend visible. Report both directions of changed answers, false responses and stale versions by question family. Keep scripted traces independent of the assistant client.

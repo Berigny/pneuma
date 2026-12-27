@@ -19,3 +19,7 @@ development/epics/epic-40-shared-vocabularies/fixtures/profiles/** -text
 # schemas and JavaScript reference beside them (evidence/README.md). Git never
 # converts their line endings.
 evidence/** -text
+
+# The independent evaluation receipts name these exact source bytes.
+spikes/blind-recall/*.py text eol=lf
+spikes/blind-recall/frozen.json text eol=lf

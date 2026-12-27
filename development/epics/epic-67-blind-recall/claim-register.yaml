@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-67-01
+    epic: PNEUMA-EPIC-67
+    kind: default
+    text: "The independent comparison reports the cost and safety of recovering evidence over time."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A scoring key or future turn affects a decision, a comparison conceals a blocked or stale exposure, a result omits withdrawals or the work changes product authority."
+        mitigating_ticket: E67-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E67-T01, E67-T02, E67-T03, E67-T04, E67-T05, E67-T06, E67-T07, E67-T08, E67-T99]

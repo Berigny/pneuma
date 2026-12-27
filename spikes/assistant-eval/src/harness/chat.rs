@@ -3,7 +3,9 @@
 //! supply a statement about the person.
 use super::*;
 use crate::{obj, s};
-use pneuma_lasting_facts::prompt_pairs::{pair_recall, Attached, Pair, Pairs, PromptIndex};
+use pneuma_lasting_facts::prompt_pairs::{
+    pair_recall, Alone, Attached, Pair, Pairs, PromptIndex, PromptPart,
+};
 use pneuma_recall::Verifier;
 use std::cell::Cell;
 use std::time::Instant;
@@ -75,8 +77,12 @@ struct Chat {
 
 impl Chat {
     fn new() -> Result<Self, HarnessError> {
+        Self::with_turns(SCRIPT.len())
+    }
+
+    fn with_turns(turns: usize) -> Result<Self, HarnessError> {
         let folder = tempfile::tempdir().map_err(fail("temp"))?;
-        let arm = VaultArm::open(folder.path(), 66, START, SCRIPT.len())?;
+        let arm = VaultArm::open(folder.path(), 66, START, turns)?;
         let prompts = PromptIndex::graded(arm.vault()?.term_key());
         let mut chat = Self {
             arm,
@@ -106,9 +112,19 @@ impl Chat {
     }
 
     fn capture(&mut self, i: usize, reply: &str) -> Result<Value, HarnessError> {
+        self.capture_turn(i, SCRIPT[i], reply, i + 1 == SCRIPT.len())
+    }
+
+    fn capture_turn(
+        &mut self,
+        i: usize,
+        words: &str,
+        reply: &str,
+        end: bool,
+    ) -> Result<Value, HarnessError> {
         let turn = (i + 1).to_string();
         let session = hook_session("tags");
-        let mut prompt = hook_turn(&session, &turn, SCRIPT[i]);
+        let mut prompt = hook_turn(&session, &turn, words);
         prompt.prior = if i == 0 {
             Prior::First
         } else {
@@ -139,7 +155,7 @@ impl Chat {
         ] {
             c.on_event(event).map_err(fail("capture"))?;
         }
-        if i + 1 == SCRIPT.len() {
+        if end {
             c.on_event(HookEvent::SessionEnded(session))
                 .map_err(fail("end"))?;
         }
@@ -161,7 +177,7 @@ impl Chat {
         let p = new_id(Kind::Prompt)?;
         let r = new_id(Kind::Turn)?;
         if self.prompts.prompt_of(&r) != Some(&p)
-            || !self.prompts.transcript(vault, &p, SCRIPT[i].as_bytes())
+            || !self.prompts.transcript(vault, &p, words.as_bytes())
             || !vault.verified(&r).map_err(fail("receipt"))?
             || !vault.verified(&p).map_err(fail("receipt"))?
         {
@@ -208,17 +224,8 @@ impl Chat {
                 .map_err(|_| bad("recall", "refused"))?;
                 let mut values = BTreeMap::new();
                 for hit in &hits.pairs {
-                    let part = match hit {
-                        Pair::Reply {
-                            reply,
-                            prompt: Attached::Prompt(p),
-                            ..
-                        } if !reply.tainted => p,
-                        Pair::Prompt {
-                            prompt: p,
-                            why: pneuma_lasting_facts::prompt_pairs::Alone::ReplyNotServed,
-                        } => p,
-                        _ => continue,
+                    let Some(part) = source_prompt(hit) else {
+                        continue;
                     };
                     let Some((grade, _)) = part.graded else {
                         continue;
@@ -274,6 +281,26 @@ impl Chat {
         Ok((selection, checks.calls.get()))
     }
 }
+
+fn source_prompt(pair: &Pair) -> Option<&PromptPart> {
+    match pair {
+        Pair::Reply {
+            reply,
+            prompt: Attached::Prompt(prompt),
+            ..
+        } if !reply.tainted => Some(prompt),
+        Pair::Prompt {
+            prompt,
+            why: Alone::ReplyNotServed,
+        } => Some(prompt),
+        _ => None,
+    }
+}
+
+pub mod blind;
+
+#[cfg(test)]
+mod turns;
 
 fn timed(
     chat: &Chat,

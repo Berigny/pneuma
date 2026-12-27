@@ -4,6 +4,10 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Independent recall
+
+Start with [E67](epics/epic-67-blind-recall/README.md) and the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md). Keep the sealed comparison behind its seven build tickets and the product handoffs behind E09 review.
+
 ## Priority work
 
 For the [audit follow-up](epics/epic-58-memory-checks/README.md), start with the [review and exclusions](epics/epic-58-memory-checks/findings/99-review.md). The [earlier case table](epics/epic-44-replay-and-admission/findings/03-cases.md) belongs to E44. For a later host trial, use [the scripted procedure](epics/epic-58-memory-checks/findings/01-capture.md) with new throwaway projects. Update the hook, readers and sync helpers together.
