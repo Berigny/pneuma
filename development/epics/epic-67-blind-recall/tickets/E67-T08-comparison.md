@@ -12,8 +12,19 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-67-08"
 says = "On two independently authored sets report all four denominators, grouped uncertainty, representative limitations and full context costs. Report failures even if every answer is withheld."
-artifacts = []
-checks = []
+artifacts = [
+  { path = "development/epics/epic-67-blind-recall/findings/08-comparison.md" },
+  { path = "development/epics/epic-67-blind-recall/findings/08-results.json" },
+  { path = "spikes/blind-recall/frozen.json" },
+  { path = "spikes/blind-recall/campaign.py" },
+  { path = "spikes/blind-recall/judge.py" },
+  { path = "spikes/blind-recall/read.py" },
+  { path = "spikes/blind-recall/score.py" },
+  { path = "development/tools/test_epic67_results.py" }
+]
+checks = [
+  { command = "python3 -I -B -m unittest discover -s development/tools -p 'test_epic67_*.py' -v", by = "local" }
+]
 captured = []
 ```
 
@@ -38,4 +49,4 @@ python3 -I -m unittest discover -s spikes/blind-recall -p 'test_*.py'
 
 ## Result
 
-No measurements recorded yet.
+The [single synthetic milestone](../findings/08-comparison.md) on the seven tickets' reader revision gave no supported answers. The [aggregates](../findings/08-results.json) show all six comparisons, context costs and exposures. A second reader of the aggregate reports reconciled author, style and group counts without viewing individual sealed items. The local numbers are separate from CI. The aggregate tests check the published comparison and its accounting. They do not rerun the private histories.

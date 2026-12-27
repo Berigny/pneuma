@@ -137,3 +137,31 @@
   claim-67-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:42Z"
+  (given completed-baselines))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:42Z"
+  (given completed-turns))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:43Z"
+  (given completed-authority))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:43Z"
+  (given completed-proposals))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:44Z"
+  (given completed-support))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:44Z"
+  (given completed-score))
+
+(claims agent:engineer
+  :at "2026-12-27T09:54:45Z"
+  (given completed-replay))

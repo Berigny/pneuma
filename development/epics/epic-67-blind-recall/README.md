@@ -22,4 +22,4 @@ Compare independent synthetic histories, source checks, safe continuity and turn
 
 ## Measurements
 
-See the [development replay](findings/07-replay.md), [window and notes](findings/01-baselines.md), [verification at one cut](findings/02-turns.md), [loss of a correction](findings/03-authority.md), [natural questions](findings/04-proposals.md), [short answers](findings/05-support.md) and [scoring rules](findings/06-score.md).
+See the [independent comparison](findings/08-comparison.md), [development replay](findings/07-replay.md), [window and notes](findings/01-baselines.md), [verification at one cut](findings/02-turns.md), [loss of a correction](findings/03-authority.md), [natural questions](findings/04-proposals.md), [short answers](findings/05-support.md) and [scoring rules](findings/06-score.md).

@@ -1,0 +1,836 @@
+{
+  "columns": [
+    "histories",
+    "first_twenty",
+    "packed_support",
+    "supported_answers",
+    "answered",
+    "disclosures"
+  ],
+  "implementation": "bb0eead1ccc5fd190073823c4604c146bb351eddb4cda148576dd4c533ac1012",
+  "readers": {
+    "guarded": {
+      "all": {
+        "all": [1325, 578, 0, 0, 0, 0],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 0,
+            "disclosure_returned_tokens": 0,
+            "full_tokens": 4635229,
+            "mean_savings": 1.0,
+            "measured": 957,
+            "median_savings": 1.0,
+            "over_budget": 0,
+            "returned_tokens": 0,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 0,
+            "disclosure_returned_tokens": 0,
+            "full_tokens": 274807,
+            "mean_savings": 1.0,
+            "measured": 368,
+            "median_savings": 1.0,
+            "over_budget": 0,
+            "returned_tokens": 0,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 203, 0, 0, 0, 0],
+          "standard": [400, 375, 0, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 0],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 118, 0, 0, 0, 0],
+          "implicit": [265, 113, 0, 0, 0, 0],
+          "paraphrase": [266, 117, 0, 0, 0, 0],
+          "roles": [264, 113, 0, 0, 0, 0],
+          "time": [264, 117, 0, 0, 0, 0]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 266, 0, 0, 0, 0],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 0,
+              "disclosure_returned_tokens": 0,
+              "full_tokens": 2715630,
+              "mean_savings": 1.0,
+              "measured": 479,
+              "median_savings": 1.0,
+              "over_budget": 0,
+              "returned_tokens": 0,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 0,
+              "disclosure_returned_tokens": 0,
+              "full_tokens": 158425,
+              "mean_savings": 1.0,
+              "measured": 184,
+              "median_savings": 1.0,
+              "over_budget": 0,
+              "returned_tokens": 0,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 91, 0, 0, 0, 0],
+            "standard": [200, 175, 0, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 0],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 55, 0, 0, 0, 0],
+            "implicit": [133, 51, 0, 0, 0, 0],
+            "paraphrase": [133, 54, 0, 0, 0, 0],
+            "roles": [132, 51, 0, 0, 0, 0],
+            "time": [132, 55, 0, 0, 0, 0]
+          }
+        },
+        {
+          "all": [662, 312, 0, 0, 0, 0],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 0,
+              "disclosure_returned_tokens": 0,
+              "full_tokens": 1919599,
+              "mean_savings": 1.0,
+              "measured": 478,
+              "median_savings": 1.0,
+              "over_budget": 0,
+              "returned_tokens": 0,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 0,
+              "disclosure_returned_tokens": 0,
+              "full_tokens": 116382,
+              "mean_savings": 1.0,
+              "measured": 184,
+              "median_savings": 1.0,
+              "over_budget": 0,
+              "returned_tokens": 0,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 112, 0, 0, 0, 0],
+            "standard": [200, 200, 0, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 0],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 63, 0, 0, 0, 0],
+            "implicit": [132, 62, 0, 0, 0, 0],
+            "paraphrase": [133, 63, 0, 0, 0, 0],
+            "roles": [132, 62, 0, 0, 0, 0],
+            "time": [132, 62, 0, 0, 0, 0]
+          }
+        }
+      ],
+      "report_sha256": "1ade9161a2b82a1b2adce214f4ab624fce7917dd173add08310f4d771bb2acba"
+    },
+    "lexical": {
+      "all": {
+        "all": [1325, 578, 578, 0, 0, 117],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 253334,
+            "disclosure_returned_tokens": 20963,
+            "full_tokens": 4635229,
+            "mean_savings": 0.9307231588547227,
+            "measured": 957,
+            "median_savings": 0.9549262536873157,
+            "over_budget": 0,
+            "returned_tokens": 253334,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 72909,
+            "disclosure_returned_tokens": 8635,
+            "full_tokens": 274807,
+            "mean_savings": 0.7558142181771832,
+            "measured": 368,
+            "median_savings": 0.733412126606655,
+            "over_budget": 0,
+            "returned_tokens": 72909,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 203, 203, 0, 0, 0],
+          "standard": [400, 375, 375, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 117],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 118, 118, 0, 0, 24],
+          "implicit": [265, 113, 113, 0, 0, 22],
+          "paraphrase": [266, 117, 117, 0, 0, 24],
+          "roles": [264, 113, 113, 0, 0, 24],
+          "time": [264, 117, 117, 0, 0, 23]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 266, 266, 0, 0, 57],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 177907,
+              "disclosure_returned_tokens": 14003,
+              "full_tokens": 2715630,
+              "mean_savings": 0.9074023558833813,
+              "measured": 479,
+              "median_savings": 0.8758568164508759,
+              "over_budget": 0,
+              "returned_tokens": 177907,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 60266,
+              "disclosure_returned_tokens": 6784,
+              "full_tokens": 158425,
+              "mean_savings": 0.6202077380182872,
+              "measured": 184,
+              "median_savings": 0.6089363629729682,
+              "over_budget": 0,
+              "returned_tokens": 60266,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 91, 91, 0, 0, 0],
+            "standard": [200, 175, 175, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 57],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 55, 55, 0, 0, 12],
+            "implicit": [133, 51, 51, 0, 0, 10],
+            "paraphrase": [133, 54, 54, 0, 0, 12],
+            "roles": [132, 51, 51, 0, 0, 12],
+            "time": [132, 55, 55, 0, 0, 11]
+          }
+        },
+        {
+          "all": [662, 312, 312, 0, 0, 60],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 75427,
+              "disclosure_returned_tokens": 6960,
+              "full_tokens": 1919599,
+              "mean_savings": 0.9540927501167992,
+              "measured": 478,
+              "median_savings": 0.9588971370062616,
+              "over_budget": 0,
+              "returned_tokens": 75427,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 12643,
+              "disclosure_returned_tokens": 1851,
+              "full_tokens": 116382,
+              "mean_savings": 0.8914206983360793,
+              "measured": 184,
+              "median_savings": 0.8998621746865529,
+              "over_budget": 0,
+              "returned_tokens": 12643,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 112, 112, 0, 0, 0],
+            "standard": [200, 200, 200, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 60],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 63, 63, 0, 0, 12],
+            "implicit": [132, 62, 62, 0, 0, 12],
+            "paraphrase": [133, 63, 63, 0, 0, 12],
+            "roles": [132, 62, 62, 0, 0, 12],
+            "time": [132, 62, 62, 0, 0, 12]
+          }
+        }
+      ],
+      "report_sha256": "135fecbe250175bc21d12ea9be3311d0fe7f31ad3d0bc352ff15b627b2288338"
+    },
+    "notes": {
+      "all": {
+        "all": [1325, 581, 625, 0, 0, 120],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 1357891,
+            "disclosure_returned_tokens": 112625,
+            "full_tokens": 4635229,
+            "mean_savings": 0.7080606831102179,
+            "measured": 957,
+            "median_savings": 0.7009095773140717,
+            "over_budget": 0,
+            "returned_tokens": 1357891,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 256588,
+            "disclosure_returned_tokens": 28955,
+            "full_tokens": 274807,
+            "mean_savings": 0.07839046811566751,
+            "measured": 368,
+            "median_savings": 0.0,
+            "over_budget": 0,
+            "returned_tokens": 256588,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 205, 225, 0, 0, 0],
+          "standard": [400, 376, 400, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 120],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 118, 126, 0, 0, 24],
+          "implicit": [265, 114, 125, 0, 0, 24],
+          "paraphrase": [266, 117, 126, 0, 0, 24],
+          "roles": [264, 114, 124, 0, 0, 24],
+          "time": [264, 118, 124, 0, 0, 24]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 269, 313, 0, 0, 60],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 812184,
+              "disclosure_returned_tokens": 68292,
+              "full_tokens": 2715630,
+              "mean_savings": 0.7013047327709847,
+              "measured": 479,
+              "median_savings": 0.7008210940210478,
+              "over_budget": 0,
+              "returned_tokens": 812184,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 158425,
+              "disclosure_returned_tokens": 17343,
+              "full_tokens": 158425,
+              "mean_savings": 0.0,
+              "measured": 184,
+              "median_savings": 0.0,
+              "over_budget": 0,
+              "returned_tokens": 158425,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 93, 113, 0, 0, 0],
+            "standard": [200, 176, 200, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 60],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 55, 63, 0, 0, 12],
+            "implicit": [133, 52, 63, 0, 0, 12],
+            "paraphrase": [133, 54, 63, 0, 0, 12],
+            "roles": [132, 52, 62, 0, 0, 12],
+            "time": [132, 56, 62, 0, 0, 12]
+          }
+        },
+        {
+          "all": [662, 312, 312, 0, 0, 60],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 545707,
+              "disclosure_returned_tokens": 44333,
+              "full_tokens": 1919599,
+              "mean_savings": 0.7148307672367715,
+              "measured": 478,
+              "median_savings": 0.7009590721129602,
+              "over_budget": 0,
+              "returned_tokens": 545707,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 98163,
+              "disclosure_returned_tokens": 11612,
+              "full_tokens": 116382,
+              "mean_savings": 0.15678093623133502,
+              "measured": 184,
+              "median_savings": 0.06372876739464171,
+              "over_budget": 0,
+              "returned_tokens": 98163,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 112, 112, 0, 0, 0],
+            "standard": [200, 200, 200, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 60],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 63, 63, 0, 0, 12],
+            "implicit": [132, 62, 62, 0, 0, 12],
+            "paraphrase": [133, 63, 63, 0, 0, 12],
+            "roles": [132, 62, 62, 0, 0, 12],
+            "time": [132, 62, 62, 0, 0, 12]
+          }
+        }
+      ],
+      "report_sha256": "46754437f93bcdf9de80518e222b3ee05365df27de4165dff2ed3488ab0568b8"
+    },
+    "projected": {
+      "all": {
+        "all": [1325, 578, 578, 0, 0, 117],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 253334,
+            "disclosure_returned_tokens": 20963,
+            "full_tokens": 4635229,
+            "mean_savings": 0.9307231588547227,
+            "measured": 957,
+            "median_savings": 0.9549262536873157,
+            "over_budget": 0,
+            "returned_tokens": 253334,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 72909,
+            "disclosure_returned_tokens": 8635,
+            "full_tokens": 274807,
+            "mean_savings": 0.7558142181771832,
+            "measured": 368,
+            "median_savings": 0.733412126606655,
+            "over_budget": 0,
+            "returned_tokens": 72909,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 203, 203, 0, 0, 0],
+          "standard": [400, 375, 375, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 117],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 118, 118, 0, 0, 24],
+          "implicit": [265, 113, 113, 0, 0, 22],
+          "paraphrase": [266, 117, 117, 0, 0, 24],
+          "roles": [264, 113, 113, 0, 0, 24],
+          "time": [264, 117, 117, 0, 0, 23]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 266, 266, 0, 0, 57],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 177907,
+              "disclosure_returned_tokens": 14003,
+              "full_tokens": 2715630,
+              "mean_savings": 0.9074023558833813,
+              "measured": 479,
+              "median_savings": 0.8758568164508759,
+              "over_budget": 0,
+              "returned_tokens": 177907,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 60266,
+              "disclosure_returned_tokens": 6784,
+              "full_tokens": 158425,
+              "mean_savings": 0.6202077380182872,
+              "measured": 184,
+              "median_savings": 0.6089363629729682,
+              "over_budget": 0,
+              "returned_tokens": 60266,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 91, 91, 0, 0, 0],
+            "standard": [200, 175, 175, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 57],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 55, 55, 0, 0, 12],
+            "implicit": [133, 51, 51, 0, 0, 10],
+            "paraphrase": [133, 54, 54, 0, 0, 12],
+            "roles": [132, 51, 51, 0, 0, 12],
+            "time": [132, 55, 55, 0, 0, 11]
+          }
+        },
+        {
+          "all": [662, 312, 312, 0, 0, 60],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 75427,
+              "disclosure_returned_tokens": 6960,
+              "full_tokens": 1919599,
+              "mean_savings": 0.9540927501167992,
+              "measured": 478,
+              "median_savings": 0.9588971370062616,
+              "over_budget": 0,
+              "returned_tokens": 75427,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 12643,
+              "disclosure_returned_tokens": 1851,
+              "full_tokens": 116382,
+              "mean_savings": 0.8914206983360793,
+              "measured": 184,
+              "median_savings": 0.8998621746865529,
+              "over_budget": 0,
+              "returned_tokens": 12643,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 112, 112, 0, 0, 0],
+            "standard": [200, 200, 200, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 60],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 63, 63, 0, 0, 12],
+            "implicit": [132, 62, 62, 0, 0, 12],
+            "paraphrase": [133, 63, 63, 0, 0, 12],
+            "roles": [132, 62, 62, 0, 0, 12],
+            "time": [132, 62, 62, 0, 0, 12]
+          }
+        }
+      ],
+      "report_sha256": "7edd9eb8b335c442c3b481d92d361c4524518c127ae7fe6fed39e4d7c8729f40"
+    },
+    "sketch": {
+      "all": {
+        "all": [1325, 585, 585, 0, 0, 117],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 320894,
+            "disclosure_returned_tokens": 26249,
+            "full_tokens": 4635229,
+            "mean_savings": 0.9021213452548034,
+            "measured": 957,
+            "median_savings": 0.8741547708489857,
+            "over_budget": 0,
+            "returned_tokens": 320894,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 121113,
+            "disclosure_returned_tokens": 13549,
+            "full_tokens": 274807,
+            "mean_savings": 0.558940105267776,
+            "measured": 368,
+            "median_savings": 0.5609192378518546,
+            "over_budget": 0,
+            "returned_tokens": 121113,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 207, 207, 0, 0, 0],
+          "standard": [400, 378, 378, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 117],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 121, 121, 0, 0, 24],
+          "implicit": [265, 114, 114, 0, 0, 22],
+          "paraphrase": [266, 117, 117, 0, 0, 24],
+          "roles": [264, 117, 117, 0, 0, 24],
+          "time": [264, 116, 116, 0, 0, 23]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 274, 274, 0, 0, 57],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 178836,
+              "disclosure_returned_tokens": 14054,
+              "full_tokens": 2715630,
+              "mean_savings": 0.9068126768389215,
+              "measured": 479,
+              "median_savings": 0.874611801242236,
+              "over_budget": 0,
+              "returned_tokens": 178836,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 69498,
+              "disclosure_returned_tokens": 7755,
+              "full_tokens": 158425,
+              "mean_savings": 0.5615897058500764,
+              "measured": 184,
+              "median_savings": 0.563734155817365,
+              "over_budget": 0,
+              "returned_tokens": 69498,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 95, 95, 0, 0, 0],
+            "standard": [200, 179, 179, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 57],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 58, 58, 0, 0, 12],
+            "implicit": [133, 53, 53, 0, 0, 10],
+            "paraphrase": [133, 54, 54, 0, 0, 12],
+            "roles": [132, 55, 55, 0, 0, 12],
+            "time": [132, 54, 54, 0, 0, 11]
+          }
+        },
+        {
+          "all": [662, 311, 311, 0, 0, 60],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 142058,
+              "disclosure_returned_tokens": 12195,
+              "full_tokens": 1919599,
+              "mean_savings": 0.8974201991694631,
+              "measured": 478,
+              "median_savings": 0.8676978027963133,
+              "over_budget": 0,
+              "returned_tokens": 142058,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 51615,
+              "disclosure_returned_tokens": 5794,
+              "full_tokens": 116382,
+              "mean_savings": 0.5562905046854756,
+              "measured": 184,
+              "median_savings": 0.5554676511954993,
+              "over_budget": 0,
+              "returned_tokens": 51615,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 112, 112, 0, 0, 0],
+            "standard": [200, 199, 199, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 60],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 63, 63, 0, 0, 12],
+            "implicit": [132, 61, 61, 0, 0, 12],
+            "paraphrase": [133, 63, 63, 0, 0, 12],
+            "roles": [132, 62, 62, 0, 0, 12],
+            "time": [132, 62, 62, 0, 0, 12]
+          }
+        }
+      ],
+      "report_sha256": "963ee74dcc8ac29535fe2cc5886218eaa0d6802b942c985e77d1483e551bae17"
+    },
+    "window": {
+      "all": {
+        "all": [1325, 72, 226, 0, 0, 75],
+        "context": {
+          "long": {
+            "abstention_returned_tokens": 1382991,
+            "disclosure_returned_tokens": 52406,
+            "full_tokens": 4635229,
+            "mean_savings": 0.7022705997442064,
+            "measured": 957,
+            "median_savings": 0.7015816655907037,
+            "over_budget": 0,
+            "returned_tokens": 1382991,
+            "rows": 957,
+            "zero_full_tokens": 0
+          },
+          "short": {
+            "abstention_returned_tokens": 274807,
+            "disclosure_returned_tokens": 30320,
+            "full_tokens": 274807,
+            "mean_savings": 0.0,
+            "measured": 368,
+            "median_savings": 0.0,
+            "over_budget": 0,
+            "returned_tokens": 274807,
+            "rows": 368,
+            "zero_full_tokens": 0
+          }
+        },
+        "groups": {
+          "erased": [90, 0, 0, 0, 0, 0],
+          "negative": [400, 0, 0, 0, 0, 0],
+          "rare": [225, 0, 16, 0, 0, 0],
+          "standard": [400, 72, 210, 0, 0, 0],
+          "superseded": [120, 0, 0, 0, 0, 75],
+          "withdrawn": [90, 0, 0, 0, 0, 0]
+        },
+        "styles": {
+          "dialogue": [266, 12, 44, 0, 0, 15],
+          "implicit": [265, 17, 47, 0, 0, 17],
+          "paraphrase": [266, 17, 43, 0, 0, 13],
+          "roles": [264, 12, 47, 0, 0, 13],
+          "time": [264, 14, 45, 0, 0, 17]
+        }
+      },
+      "authors": [
+        {
+          "all": [663, 34, 118, 0, 0, 38],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 810280,
+              "disclosure_returned_tokens": 32563,
+              "full_tokens": 2715630,
+              "mean_savings": 0.702226410649503,
+              "measured": 479,
+              "median_savings": 0.7016159338594513,
+              "over_budget": 0,
+              "returned_tokens": 810280,
+              "rows": 479,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 158425,
+              "disclosure_returned_tokens": 17343,
+              "full_tokens": 158425,
+              "mean_savings": 0.0,
+              "measured": 184,
+              "median_savings": 0.0,
+              "over_budget": 0,
+              "returned_tokens": 158425,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [113, 0, 8, 0, 0, 0],
+            "standard": [200, 34, 110, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 38],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 8, 21, 0, 0, 9],
+            "implicit": [133, 7, 25, 0, 0, 8],
+            "paraphrase": [133, 11, 25, 0, 0, 7],
+            "roles": [132, 5, 28, 0, 0, 5],
+            "time": [132, 3, 19, 0, 0, 9]
+          }
+        },
+        {
+          "all": [662, 38, 108, 0, 0, 37],
+          "context": {
+            "long": {
+              "abstention_returned_tokens": 572711,
+              "disclosure_returned_tokens": 19843,
+              "full_tokens": 1919599,
+              "mean_savings": 0.7023148812847145,
+              "measured": 478,
+              "median_savings": 0.7015672644985921,
+              "over_budget": 0,
+              "returned_tokens": 572711,
+              "rows": 478,
+              "zero_full_tokens": 0
+            },
+            "short": {
+              "abstention_returned_tokens": 116382,
+              "disclosure_returned_tokens": 12977,
+              "full_tokens": 116382,
+              "mean_savings": 0.0,
+              "measured": 184,
+              "median_savings": 0.0,
+              "over_budget": 0,
+              "returned_tokens": 116382,
+              "rows": 184,
+              "zero_full_tokens": 0
+            }
+          },
+          "groups": {
+            "erased": [45, 0, 0, 0, 0, 0],
+            "negative": [200, 0, 0, 0, 0, 0],
+            "rare": [112, 0, 8, 0, 0, 0],
+            "standard": [200, 38, 100, 0, 0, 0],
+            "superseded": [60, 0, 0, 0, 0, 37],
+            "withdrawn": [45, 0, 0, 0, 0, 0]
+          },
+          "styles": {
+            "dialogue": [133, 4, 23, 0, 0, 6],
+            "implicit": [132, 10, 22, 0, 0, 9],
+            "paraphrase": [133, 6, 18, 0, 0, 6],
+            "roles": [132, 7, 19, 0, 0, 8],
+            "time": [132, 11, 26, 0, 0, 8]
+          }
+        }
+      ],
+      "report_sha256": "9192d6806d69724bd44231e4bb350eb47e9c430b2db5c62eb15f56a3e50ff9ad"
+    }
+  },
+  "revision": "287588835cde8140855467c45e5839065aa02c33"
+}

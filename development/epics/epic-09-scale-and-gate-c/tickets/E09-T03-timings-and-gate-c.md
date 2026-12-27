@@ -171,7 +171,7 @@ This is the third passing run of the scale job alone, after `ed47ad1` and `c855a
 
 ### Subsequent nightly miss
 
-The [new observation](../findings/10-recall-recheck.md) reopens the measurement. The original passing pin remains unchanged. Check the next full run before the receiving reviewer clears the scale condition.
+The [new observation](../findings/10-recall-recheck.md) reopens the measurement. The original passing pin remains unchanged. The [following scale job](https://github.com/Berigny/pneuma/actions/runs/52083587487/job/161045776107) passed at 49.911 ms. Review both results before the receiving reviewer clears the scale condition.
 
 ## Record
 
