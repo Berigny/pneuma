@@ -8,6 +8,8 @@ The [audit](../docs/audit.md) guides the questions. Its author reports partial s
 
 ## December 27 follow-up
 
+After the [E67 comparison](epics/epic-67-blind-recall/findings/08-comparison.md), run [E68 assertion checks](epics/epic-68-assertion-walk/README.md) and [E69 selective continuity](epics/epic-69-selective-continuity/README.md) in parallel. Compare nested walks with a flat check and measure the separate cost of indexing. Test current support after correction loss without retaining erased material.
+
 [Independent recall](epics/epic-67-blind-recall/README.md) measures discovery, source authority, continuity, chat costs and silence on synthetic histories. [The owner decision](../docs/decisions.md#independent-recall-and-continuity) leaves E13 through E16 and the Mac handoffs in their original order. Recheck the nightly E09 miss before accepting Gate C. Compare plain notes early and retain E29's full acceptance test.
 
 ## December 25 follow-up

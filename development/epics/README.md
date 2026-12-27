@@ -113,3 +113,5 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [65 · Retrieval as evidence changes](epic-65-retrieval-continuity/README.md) | E64 findings. | Test incremental indexing, reconfirmation, continuity after erasure and naturally worded questions. |
 | [66 · Turn by turn chat](epic-66-turn-recall/README.md) | E65 findings. | Measure selected prior statements in a bounded chat trial. |
 | [67 · Independent recall and continuity](epic-67-blind-recall/README.md) | E59 through E66 findings. | Test discovery, checks, continuity, costs and silence on independent synthetic histories. |
+| [68 · Assertion understanding](epic-68-assertion-walk/README.md) | E67 comparison. | Compare flat checks with nested subject walks and indexed visits. |
+| [69 · Selective continuity](epic-69-selective-continuity/README.md) | E67 correction loss. | Test live corrections and independent boundaries after loss. |

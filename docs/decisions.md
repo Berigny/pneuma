@@ -4,6 +4,12 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-27
 
+### Subject interpretation and selective continuity
+
+The owner accepted the E67 infrastructure and findings and kept all six readers experimental. Begin [E68](../development/epics/epic-68-assertion-walk/README.md) and [E69](../development/epics/epic-69-selective-continuity/README.md) in parallel. Test whether applying the existing [subject walk](contracts/subject-walk.md) recursively to the parts of an assertion helps distinguish interpretations. Reuse the rule engine for constraint and adaptation. Compare direct and indexed versions on the same inputs. Evaluate independent read boundaries and explicit corrections for selective continuity.
+
+Use new synthetic controls. An index can identify what to examine. Only checked support can justify release. No change to the stored format, live rules, default tools or erasure behaviour is authorised.
+
 ### Independent recall and continuity
 
 The owner approved the [audit follow-up](recall-audits.md), its recommendations and the [Epic 67 experiments](../development/epics/epic-67-blind-recall/README.md). This permits synthetic experiments only. Keep all shipped rules, record bytes, default tools and standing unchanged.

@@ -6,7 +6,7 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Independent recall
 
-Start with [E67](epics/epic-67-blind-recall/README.md) and the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md). Keep the sealed comparison behind its seven build tickets and the product handoffs behind E09 review.
+Use the [E67 results](epics/epic-67-blind-recall/findings/08-comparison.md) to start [E68](epics/epic-68-assertion-walk/README.md) and [E69](epics/epic-69-selective-continuity/README.md) in parallel. Read the [interfaces](../spikes/blind-recall/subject-trials.md) before taking a ticket. Keep the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) separate.
 
 ## Priority work
 

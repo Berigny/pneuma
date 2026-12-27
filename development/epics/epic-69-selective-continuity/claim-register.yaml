@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-69-01
+    epic: PNEUMA-EPIC-69
+    kind: default
+    text: "The selective continuity experiment measures both usefulness and unsafe release."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "An erased subject can be inferred from retained data, an earlier value revives, a disputed value escapes, or a comparison conceals lost answers."
+        mitigating_ticket: E69-T99
+    spl_overturn_rule: d-continuity-invalid
+    tickets: [E69-T01, E69-T02, E69-T03, E69-T99]

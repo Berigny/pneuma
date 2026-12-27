@@ -1,0 +1,80 @@
+; PNEUMA-EPIC-69
+(meta plan
+  (id "PNEUMA-EPIC-69")
+  (title "Selective continuity")
+  (description "Test whether independent read boundaries and explicit live corrections can reduce unnecessary loss while keeping stale material out of context.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-27")
+  (updated "2026-12-27")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-69-selective-continuity/epic-69.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-69-01-reviewed agent-reviewer-available (not claim-69-01-reviewed))
+(normally r-pending-continuity-invalid agent-reviewer-available (not continuity-invalid))
+(normally r-pending-claim-69-01-remediation-verified agent-reviewer-available (not claim-69-01-remediation-verified))
+
+(given no-deps-boundaries)
+(given task-boundaries)
+(meta task-boundaries
+  (description "E69-T01 Rebuild current authority after a loss")
+  (acceptance "Compare broad refusal with independently established read boundaries and new witnessed confirmation. Check missing halves, unknown boundaries, erasure, withdrawal, taint, consent and replay. Count stale releases and unrelated losses."))
+(normally r-ready-boundaries
+  (and task-boundaries no-deps-boundaries)
+  ready-boundaries)
+(normally r-assign-boundaries-engineer
+  (and ready-boundaries agent-engineer-available)
+  assign-to-boundaries-engineer)
+
+(given no-deps-changes)
+(given task-changes)
+(meta task-changes
+  (description "E69-T02 Check explicit corrections before release")
+  (acceptance "Evaluate a chain of live reports with explicit replacements, disagreements, denials and ambiguity beyond the shortlist. Test both orderings, repeats, misbound corrections and missing links. Release only the checked winner."))
+(normally r-ready-changes
+  (and task-changes no-deps-changes)
+  ready-changes)
+(normally r-assign-changes-engineer
+  (and ready-changes agent-engineer-available)
+  assign-to-changes-engineer)
+
+(given no-deps-probe)
+(given task-probe)
+(meta task-probe
+  (description "E69-T03 Exercise handoff and replay jointly")
+  (acceptance "Exercise the two controls together against plain and broad refusal baselines. Compare identical visible histories after loss. Count current support, collateral losses, stale quotations and any evidence presented on refusal."))
+(normally r-ready-probe
+  (and task-probe no-deps-probe)
+  ready-probe)
+(normally r-assign-probe-engineer
+  (and ready-probe agent-engineer-available)
+  assign-to-probe-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E69-T99 Review the loss and disclosure comparison")
+  (acceptance "Independently review the pins, read boundaries, absence of retained erased details, replay and both directions of changed answers. List unresolved risks before any product use."))
+(normally r-ready-finalise
+  (and task-finalise completed-boundaries completed-changes completed-probe)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-boundaries completed-changes completed-probe completed-finalise contract-rules-hold review-evidence-recorded claim-69-01-cleared)
+  epic-69-closure-ready)
+(normally r-review (and claim-69-01-reviewed) claim-69-01-cleared)
+(normally d-continuity-invalid (and continuity-invalid) (not claim-69-01-cleared))
+(meta d-continuity-invalid
+  (description "An erased subject can be inferred from retained data, an earlier value revives, a disputed value escapes, or a comparison conceals lost answers.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-69-01-reviewed claim-69-01-remediation-verified)
+  claim-69-01-cleared)
+(prefer d-continuity-invalid r-review)
+(prefer r-retest d-continuity-invalid)
