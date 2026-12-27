@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-28
+
+### Selective chat
+
+The owner authorised [E70](../development/epics/epic-70-selective-chat/README.md). Test recursive relevance and exclusion, competing interpretations and extended synthetic conversations through the real local chat. Keep checks at each subject level and count supported answers, correct refusals, context and elapsed time. Use a disposable vault and offline replies. No change to stored formats, default recall policy or release authority follows.
+
 ## 2026-12-27
 
 ### Subject interpretation and selective continuity

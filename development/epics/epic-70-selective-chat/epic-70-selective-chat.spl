@@ -1,0 +1,116 @@
+; PNEUMA-EPIC-70
+(meta plan
+  (id "PNEUMA-EPIC-70")
+  (title "Selective recall in extended chat")
+  (description "Measure recursive exclusion, competing readings and the support, silence and cost of real local chat requests on synthetic histories.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-28")
+  (updated "2026-12-28")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-70-selective-chat/epic-70.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-70-01-reviewed agent-reviewer-available (not claim-70-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-70-01-remediation-verified agent-reviewer-available (not claim-70-01-remediation-verified))
+
+(given no-deps-exclude)
+(given task-exclude)
+(meta task-exclude
+  (description "E70-T01 Check relevance at each subject boundary")
+  (acceptance "Use the existing constraint and adaptation passes to justify exclusions, covering safe narration, unrelated fields, missing qualifiers and dangerous exceptions. Preserve uncertain and adverse evidence at every depth."))
+(normally r-ready-exclude
+  (and task-exclude no-deps-exclude)
+  ready-exclude)
+(normally r-assign-exclude-engineer
+  (and ready-exclude agent-engineer-available)
+  assign-to-exclude-engineer)
+
+(given no-deps-interpret)
+(given task-interpret)
+(meta task-interpret
+  (description "E70-T02 Compete on checked interpretations")
+  (acceptance "Generate candidate interpretations from the question alone. Check explicit relationships or unambiguous restatement, withhold unresolved alternatives and preserve source spans. Verify that disagreement outside the candidate list still counts."))
+(normally r-ready-interpret
+  (and task-interpret no-deps-interpret)
+  ready-interpret)
+(normally r-assign-interpret-engineer
+  (and ready-interpret agent-engineer-available)
+  assign-to-interpret-engineer)
+
+(given no-deps-histories)
+(given task-histories)
+(meta task-histories
+  (description "E70-T03 Author extended histories without reader access")
+  (acceptance "Create two independent synthetic chat sessions with rare targets, distractors, corrections, missing scope, indirect wording and required silence. Check chronology, key separation and exact source offsets."))
+(normally r-ready-histories
+  (and task-histories no-deps-histories)
+  ready-histories)
+(normally r-assign-histories-engineer
+  (and ready-histories agent-engineer-available)
+  assign-to-histories-engineer)
+
+(given no-deps-partition)
+(given task-partition)
+(meta task-partition
+  (description "E70-T04 Measure a disposable candidate directory")
+  (acceptance "Build one immutable view for repeated questions. Compare direct inspection with indexed selection, retaining every unknown and same-field objection. Measure build, lookup and revisits, testing invalidation and parity."))
+(normally r-ready-partition
+  (and task-partition no-deps-partition)
+  ready-partition)
+(normally r-assign-partition-engineer
+  (and ready-partition agent-engineer-available)
+  assign-to-partition-engineer)
+
+(given no-deps-decide)
+(given task-decide)
+(meta task-decide
+  (description "E70-T05 Compare complete and selective checks")
+  (acceptance "Use the same evidence and candidate rights for exhaustive and selective checking. Repeat the earlier 48 cases, test the new scripts, count skipped work and overrides, and verify the actual source text before release."))
+(normally r-ready-decide
+  (and task-decide no-deps-decide)
+  ready-decide)
+(normally r-assign-decide-engineer
+  (and ready-decide agent-engineer-available)
+  assign-to-decide-engineer)
+
+(given no-deps-chat)
+(given task-chat)
+(meta task-chat
+  (description "E70-T06 Exercise the real chat server and vault")
+  (acceptance "Compare standard and selective context on extended local chat sessions using the actual server, capture bridge and isolated synthetic vaults. Check UI delivery, supported replies, silence, stale exposures, bytes, source IDs and latency. Separate provider costs."))
+(normally r-ready-chat
+  (and task-chat no-deps-chat)
+  ready-chat)
+(normally r-assign-chat-engineer
+  (and ready-chat agent-engineer-available)
+  assign-to-chat-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E70-T99 Review the selective chat measurements")
+  (acceptance "Independently challenge the comparison, source eligibility, skipped objections and safety claims. Inspect the exact test evidence and report the limits before any adoption."))
+(normally r-ready-finalise
+  (and task-finalise completed-exclude completed-interpret completed-histories completed-partition completed-decide completed-chat)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-exclude completed-interpret completed-histories completed-partition completed-decide completed-chat completed-finalise contract-rules-hold review-evidence-recorded claim-70-01-cleared)
+  epic-70-closure-ready)
+(normally r-review (and claim-70-01-reviewed) claim-70-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-70-01-cleared))
+(meta d-comparison-invalid
+  (description "A skipped objection, unjustified interpretation, lost source, future input or leaked key changes a decision, or disclosure or failed turns are omitted.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-70-01-reviewed claim-70-01-remediation-verified)
+  claim-70-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

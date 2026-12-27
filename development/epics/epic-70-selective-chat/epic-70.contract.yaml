@@ -1,0 +1,26 @@
+contract_id: epic-70-selective-chat
+version: 0.1.0
+epic: PNEUMA-EPIC-70
+name: "Selective recall in extended chat"
+scope: "Measure recursive exclusion, competing readings and the support, silence and cost of real local chat requests on synthetic histories."
+goals:
+  - "Measure recursive exclusion, competing readings and the support, silence and cost of real local chat requests on synthetic histories."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../../docs/contracts/subject-walk.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The engineering tickets can use the published interfaces independently. Final review requires all their pins."
+rules:
+  - RULE-70-01: "Use the existing constraint and adaptation passes to justify exclusions, covering safe narration, unrelated fields, missing qualifiers and dangerous exceptions. Preserve uncertain and adverse evidence at every depth."
+  - RULE-70-02: "Generate candidate interpretations from the question alone. Check explicit relationships or unambiguous restatement, withhold unresolved alternatives and preserve source spans. Verify that disagreement outside the candidate list still counts."
+  - RULE-70-03: "Create two independent synthetic chat sessions with rare targets, distractors, corrections, missing scope, indirect wording and required silence. Check chronology, key separation and exact source offsets."
+  - RULE-70-04: "Build one immutable view for repeated questions. Compare direct inspection with indexed selection, retaining every unknown and same-field objection. Measure build, lookup and revisits, testing invalidation and parity."
+  - RULE-70-05: "Use the same evidence and candidate rights for exhaustive and selective checking. Repeat the earlier 48 cases, test the new scripts, count skipped work and overrides, and verify the actual source text before release."
+  - RULE-70-06: "Compare standard and selective context on extended local chat sessions using the actual server, capture bridge and isolated synthetic vaults. Check UI delivery, supported replies, silence, stale exposures, bytes, source IDs and latency. Separate provider costs."
+  - RULE-70-99: "Independently challenge the comparison, source eligibility, skipped objections and safety claims. Inspect the exact test evidence and report the limits before any adoption."
+open_items:
+  - owner: "reviewer"
+    decision: "Challenge the comparison if evidence of this condition emerges. A skipped objection, unjustified interpretation, lost source, future input or leaked key changes a decision, or disclosure or failed turns are omitted."
+handoff: "Inform E15 and E16. Require separate review for product changes and E29 acceptance."

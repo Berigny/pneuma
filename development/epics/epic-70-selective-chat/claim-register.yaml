@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-70-01
+    epic: PNEUMA-EPIC-70
+    kind: default
+    text: "The selective chat experiment measures both usefulness and unsafe release."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A skipped objection, unjustified interpretation, lost source, future input or leaked key changes a decision, or disclosure or failed turns are omitted."
+        mitigating_ticket: E70-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E70-T01, E70-T02, E70-T03, E70-T04, E70-T05, E70-T06, E70-T99]

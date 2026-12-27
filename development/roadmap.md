@@ -6,6 +6,10 @@ Baseline [4357604](https://github.com/Berigny/pneuma/tree/4357604) · [Next tick
 
 The [audit](../docs/audit.md) guides the questions. Its author reports partial source access. Some formulae and algorithms are missing, and some benchmark results have no reproducible inputs. Use the [design](../docs/design.md), [foundation](../docs/foundation.md), [decisions](../docs/decisions.md) and pinned tests to resolve them. None of the proposed thresholds or new rule semantics is an owner decision.
 
+## Selective chat
+
+Run [E70](epics/epic-70-selective-chat/README.md) after the subject and continuity comparisons. Keep the [chat checks](../spikes/blind-recall/selective-chat.md) separate from product acceptance.
+
 ## December 27 follow-up
 
 After the [E67 comparison](epics/epic-67-blind-recall/findings/08-comparison.md), run [E68 assertion checks](epics/epic-68-assertion-walk/README.md) and [E69 selective continuity](epics/epic-69-selective-continuity/README.md) in parallel. Compare nested walks with a flat check and measure the separate cost of indexing. Test current support after correction loss without retaining erased material.

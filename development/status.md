@@ -4,6 +4,10 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Selective chat
+
+Run [E70](epics/epic-70-selective-chat/README.md) after the subject and continuity comparisons. Keep the [chat checks](../spikes/blind-recall/selective-chat.md) separate from product acceptance.
+
 ## Independent recall
 
 Use the [E67 results](epics/epic-67-blind-recall/findings/08-comparison.md) to start [E68](epics/epic-68-assertion-walk/README.md) and [E69](epics/epic-69-selective-continuity/README.md) in parallel. Read the [interfaces](../spikes/blind-recall/subject-trials.md) before taking a ticket. Keep the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) separate.
