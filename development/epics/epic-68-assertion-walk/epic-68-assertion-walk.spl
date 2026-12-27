@@ -137,3 +137,27 @@
 (claims agent:reviewer
   :at "2026-12-27T12:08:50Z"
   (given walk-invalid))
+
+(claims agent:engineer
+  :at "2026-12-27T12:38:44Z"
+  (given completed-scope))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given claim-68-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given claim-68-01-remediation-verified))

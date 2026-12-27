@@ -105,3 +105,27 @@
 (claims agent:reviewer
   :at "2026-12-27T12:08:51Z"
   (given continuity-invalid))
+
+(claims agent:engineer
+  :at "2026-12-27T12:38:45Z"
+  (given completed-citations))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:30Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:30Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:30Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:31Z"
+  (given claim-69-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:31Z"
+  (given claim-69-01-remediation-verified))
