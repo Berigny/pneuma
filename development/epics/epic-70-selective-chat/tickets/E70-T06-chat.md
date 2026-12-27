@@ -17,6 +17,7 @@ artifacts = [
   { path = "spikes/blind-recall/selective-chat.md" },
   { path = "spikes/blind-recall/chat_run.py" },
   { path = "spikes/blind-recall/test_chat_run.py" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/test/ui.test.js" },
   { path = "spikes/local-http-api/node/selective.mjs" },
