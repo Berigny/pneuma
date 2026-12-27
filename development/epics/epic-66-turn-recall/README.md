@@ -1,6 +1,6 @@
 # Epic 66 · Turn by turn chat
 
-Test whether selected earlier statements improve responses to synthetic questions across turns. Keep the chat UI, provider and vault separate.
+Measure verification reuse within each immutable chat read. Keep the chat UI, provider and vault separate.
 
 **Entry** Use [the review of Epic 65](../epic-65-retrieval-continuity/findings/99-finalise.md). See the [scope decision](../../../docs/decisions.md#turn-by-turn-chat).
 

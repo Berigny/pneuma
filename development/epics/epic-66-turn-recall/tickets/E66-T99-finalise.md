@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-66-99"
-says = "Verify the pinned comparison, prior-only boundary, controls and disclosure limits. Report any gaps before further use."
+says = "Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use."
 artifacts = [
   { path = "development/epics/epic-66-turn-recall/claim-register.yaml" },
   { path = "development/epics/epic-66-turn-recall/epic-66.contract.yaml" },
@@ -32,7 +32,7 @@ Challenge the separation of retrieved statements from instructions, the baseline
 
 ## Acceptance criteria
 
-- [ ] RULE-66-99. Verify the pinned comparison, prior-only boundary, controls and disclosure limits. Report any gaps before further use.
+- [ ] RULE-66-99. Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use.
 
 ## Verification
 

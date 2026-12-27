@@ -2,7 +2,7 @@
 (meta plan
   (id "PNEUMA-EPIC-66")
   (title "Turn by turn chat")
-  (description "Test whether selected earlier statements improve responses to synthetic questions across turns. Keep the chat UI, provider and vault separate.")
+  (description "Measure verification reuse within each immutable chat read. Keep the chat UI, provider and vault separate.")
   (version "0.1.0")
   (status "active")
   (created "2026-12-27")
@@ -22,7 +22,7 @@
 (given task-chat)
 (meta task-chat
   (description "E66-T01 Measure prior context in a scripted chat")
-  (acceptance "Read eligible prior records before each turn, isolate the provider from the ledger, trace selection and capture, and compare against a matched request without context. Exercise missing and conflicting evidence."))
+  (acceptance "Compare normal recall with verification once per source per immutable read. Require equal decisions and citations. Count vault checks and measure complete chat turns, separating API time. Exercise missing and conflicting evidence."))
 (normally r-ready-chat
   (and task-chat no-deps-chat)
   ready-chat)
@@ -33,7 +33,7 @@
 (given task-finalise)
 (meta task-finalise
   (description "E66-T99 Review the chat comparison")
-  (acceptance "Verify the pinned comparison, prior-only boundary, controls and disclosure limits. Report any gaps before further use."))
+  (acceptance "Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use."))
 (normally r-ready-finalise
   (and task-finalise completed-chat)
   ready-finalise)
@@ -47,7 +47,7 @@
 (normally r-review (and claim-66-01-reviewed) claim-66-01-cleared)
 (normally d-comparison-invalid (and comparison-invalid) (not claim-66-01-cleared))
 (meta d-comparison-invalid
-  (description "A trial leaks a secret, admits a future or unverified source, treats generated text as a statement from the person or conceals an incorrect answer.")
+  (description "The trial reuses a check across reads, hides a changed answer, leaks a secret, admits a future or unverified source or promotes generated text to evidence.")
   (justification "The comparison needs a reproducible denominator and an independent decision."))
 (normally r-retest
   (and claim-66-01-reviewed claim-66-01-remediation-verified)

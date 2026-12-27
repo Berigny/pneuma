@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-66-01"
-says = "Read eligible prior records before each turn, isolate the provider from the ledger, trace selection and capture, and compare against a matched request without context. Exercise missing and conflicting evidence."
+says = "Compare normal recall with verification once per source per immutable read. Require equal decisions and citations. Count vault checks and measure complete chat turns, separating API time. Exercise missing and conflicting evidence."
 artifacts = [
   { path = "spikes/assistant-eval/src/harness.rs" },
   { path = "spikes/assistant-eval/src/harness/chat.rs" },
@@ -40,7 +40,7 @@ Run offline with a throwaway vault. Test the manual provider path with a bounded
 
 ## Acceptance criteria
 
-- [ ] RULE-66-01. Read eligible prior records before each turn, isolate the provider from the ledger, trace selection and capture, and compare against a matched request without context. Exercise missing and conflicting evidence.
+- [ ] RULE-66-01. Compare normal recall with verification once per source per immutable read. Require equal decisions and citations. Count vault checks and measure complete chat turns, separating API time. Exercise missing and conflicting evidence.
 
 ## Verification
 
