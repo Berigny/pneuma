@@ -1,6 +1,7 @@
 // Anthropic Messages API provider for Claude models.
 
 import { Provider } from '../provider.js';
+import { renderPrompt } from '../promptFormatter.js';
 
 export class ClaudeApiProvider extends Provider {
   constructor(options = {}) {
@@ -15,7 +16,35 @@ export class ClaudeApiProvider extends Provider {
     if (!this.apiKey) {
       throw new Error('Claude API key missing (set ANTHROPIC_API_KEY or PNEUMERAL)');
     }
-    const promptText = this.promptText(input);
+
+    let system;
+    let userContent;
+    if (typeof input === 'object' && (input.identity || input.posture || input.rules)) {
+      const parts = [];
+      if (input.identity) parts.push(String(input.identity).trim());
+      if (input.posture) parts.push(`Posture: ${String(input.posture).trim()}`);
+      if (input.rules) {
+        const rules = Array.isArray(input.rules) ? input.rules : [input.rules];
+        parts.push(['Rules for this reply:', ...rules.map((r) => `- ${String(r).trim()}`)].join('\n'));
+      }
+      system = parts.join('\n\n');
+      userContent = renderPrompt({
+        ...input,
+        identity: undefined,
+        posture: undefined,
+        rules: undefined,
+      });
+    } else {
+      userContent = this.promptText(input);
+    }
+
+    const body = {
+      model: input?.modelName || this.model,
+      max_tokens: this.maxTokens,
+      messages: [{ role: 'user', content: userContent }],
+    };
+    if (system) body.system = system;
+
     const res = await fetch(`${this.baseUrl}/v1/messages`, {
       method: 'POST',
       redirect: 'error',
@@ -25,11 +54,7 @@ export class ClaudeApiProvider extends Provider {
         'anthropic-version': '2023-06-01',
         'x-api-key': this.apiKey,
       },
-      body: JSON.stringify({
-        model: input?.modelName || this.model,
-        max_tokens: this.maxTokens,
-        messages: [{ role: 'user', content: promptText }],
-      }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
       const text = await res.text();

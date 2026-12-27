@@ -143,6 +143,7 @@ enum BridgeCommand {
 /// A handle to the capture bridge actor.
 pub struct CaptureBridge {
     tx: std_mpsc::Sender<BridgeCommand>,
+    vault_dir: PathBuf,
 }
 
 impl CaptureBridge {
@@ -154,15 +155,19 @@ impl CaptureBridge {
         let (tx, rx) = std_mpsc::channel::<BridgeCommand>();
         let (init_tx, init_rx) = std_mpsc::channel::<Result<(), BridgeError>>();
 
+        let actor_vault_dir = vault_dir.clone();
         thread::Builder::new()
             .name("pneuma-chat-capture-bridge".into())
-            .spawn(move || run_actor(rx, vault_dir, keys_dir, init_tx))
+            .spawn(move || run_actor(rx, actor_vault_dir, keys_dir, init_tx))
             .map_err(|e| BridgeError::Io(e.to_string()))?;
 
         init_rx
             .recv()
             .map_err(|e| BridgeError::Io(e.to_string()))??;
-        Ok(Self { tx })
+        Ok(Self {
+            tx,
+            vault_dir: vault_dir.clone(),
+        })
     }
 
     /// Record one prompt and reply, closing the turn immediately.
@@ -537,5 +542,44 @@ fn resolved_path(path: &Path) -> std::io::Result<PathBuf> {
             }
             _ => return Ok(absolute),
         }
+    }
+}
+
+/// An identity record stored alongside the vault and used to give the model
+/// a governed identity from the ledger, as in Ayva Chat.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct IdentityRecord {
+    pub name: String,
+    pub purpose: String,
+    pub personality: String,
+}
+
+impl Default for IdentityRecord {
+    fn default() -> Self {
+        Self {
+            name: "Pneumeral".into(),
+            purpose: "A local assistant grounded in a personal ledger.".into(),
+            personality: "Calm, precise and honest about what the record holds.".into(),
+        }
+    }
+}
+
+impl CaptureBridge {
+    /// Read the identity record from the vault directory.
+    pub fn identity(&self) -> IdentityRecord {
+        let path = self.vault_dir.join("identity.json");
+        fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    /// Write a new identity record to the vault directory.
+    pub fn set_identity(&self, id: IdentityRecord) -> Result<IdentityRecord, BridgeError> {
+        let path = self.vault_dir.join("identity.json");
+        let bytes =
+            serde_json::to_string_pretty(&id).map_err(|e| BridgeError::Io(e.to_string()))?;
+        fs::write(&path, bytes)?;
+        Ok(id)
     }
 }

@@ -31,6 +31,64 @@
     const newChatBtn = document.getElementById('new-chat-btn');
     const endSessionBtn = document.getElementById('end-session-btn');
     const toast = document.getElementById('toast');
+    const identityNameEl = document.getElementById('identity-name');
+    const identityPurposeEl = document.getElementById('identity-purpose');
+    const identityPersonalityEl = document.getElementById('identity-personality');
+    const editIdentityBtn = document.getElementById('edit-identity-btn');
+    const identityForm = document.getElementById('identity-form');
+    const identityCancel = document.getElementById('identity-cancel');
+    const idNameInput = document.getElementById('identity-name-input');
+    const idPurposeInput = document.getElementById('identity-purpose-input');
+    const idPersonalityInput = document.getElementById('identity-personality-input');
+
+    function renderIdentity(id) {
+      identityNameEl.textContent = id.name || 'Pneumeral';
+      identityPurposeEl.textContent = id.purpose || '';
+      identityPersonalityEl.textContent = id.personality || '';
+    }
+
+    async function loadIdentity() {
+      try {
+        const res = await fetch('/api/identity');
+        if (res.ok) renderIdentity(await res.json());
+      } catch (_err) {}
+    }
+
+    editIdentityBtn.addEventListener('click', async function () {
+      try {
+        const res = await fetch('/api/identity');
+        const id = await res.json();
+        idNameInput.value = id.name || '';
+        idPurposeInput.value = id.purpose || '';
+        idPersonalityInput.value = id.personality || '';
+      } catch (_err) {}
+      identityForm.style.display = identityForm.style.display === 'none' ? 'block' : 'none';
+    });
+
+    identityCancel.addEventListener('click', function () {
+      identityForm.style.display = 'none';
+    });
+
+    identityForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/identity', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: idNameInput.value,
+            purpose: idPurposeInput.value,
+            personality: idPersonalityInput.value,
+          }),
+        });
+        const saved = await res.json();
+        renderIdentity(saved);
+        identityForm.style.display = 'none';
+        showToast('Identity updated');
+      } catch (err) {
+        showToast('Identity save failed');
+      }
+    });
 
     let providers = [];
     let selectedModel = 'mock';
@@ -275,6 +333,7 @@
 
     updateSessionSummary();
     loadProviders();
+    loadIdentity();
     input.focus();
   }
 

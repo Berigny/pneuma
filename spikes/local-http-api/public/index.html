@@ -15,6 +15,23 @@
         <input id="model-filter" type="text" placeholder="Search models..." aria-label="Filter models">
         <kbd>⌘K</kbd>
       </div>
+      <section class="identity-panel">
+        <div class="nav-label">IDENTITY</div>
+        <div id="identity-name" class="identity-name">Pneumeral</div>
+        <div id="identity-purpose" class="identity-meta"></div>
+        <div id="identity-personality" class="identity-meta"></div>
+        <button id="edit-identity-btn" type="button" class="nav-item small">Edit identity</button>
+        <form id="identity-form" class="identity-form" style="display:none;">
+          <input id="identity-name-input" type="text" placeholder="Name" required>
+          <textarea id="identity-purpose-input" rows="2" placeholder="Purpose"></textarea>
+          <textarea id="identity-personality-input" rows="2" placeholder="Personality"></textarea>
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="identity-save">Save</button>
+            <button type="button" id="identity-cancel" class="identity-cancel">Cancel</button>
+          </div>
+        </form>
+      </section>
+
       <nav class="nav-section">
         <div class="nav-label">VAULT</div>
         <button class="nav-item" id="new-chat-btn" type="button">✎ New chat</button>

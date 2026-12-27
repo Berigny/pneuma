@@ -94,18 +94,23 @@ test('routes prompt to selected provider and records prompt and reply with recal
   const mock = new MockProvider({
     responses: [{ promptContains: 'brake', text: 'Pads are 1.4 mm. Regards, Priya' }],
   });
-  let seenPrompt = '';
+  let seenIdentity = '';
+  let seenRules = [];
   const origComplete = mock.complete.bind(mock);
   mock.complete = async (sid, input) => {
-    seenPrompt = input.userPrompt || '';
+    seenIdentity = input.identity || '';
+    seenRules = input.rules || [];
     return origComplete(sid, input);
+  };
+  const identityClient = {
+    get: async () => ({ name: 'Aria', purpose: 'Test purpose', personality: 'warm' }),
   };
   const recallClient = {
     recall: async (query) => ({
       records: [{ id: 'sha256:recall1', kind: 'turn', text: 'Earlier brake inspection note.', grade: 'thin', score: '60' }],
     }),
   };
-  const server = createServer({ providers: [mock], captureClient: new CaptureClient(bridge.url), recallClient });
+  const server = createServer({ providers: [mock], captureClient: new CaptureClient(bridge.url), recallClient, identityClient });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -116,6 +121,8 @@ test('routes prompt to selected provider and records prompt and reply with recal
   assert.ok(bridge.calls[0].prompt.length > 0);
   assert.ok(bridge.calls[0].reply.length > 0);
   assert.ok(Array.isArray(res.json.contextUsed));
+  assert.ok(seenIdentity.includes('Aria'));
+  assert.ok(seenRules.some((r) => r.includes('Aria')));
 
   server.close();
   bridge.server.close();

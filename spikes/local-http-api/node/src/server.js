@@ -13,6 +13,7 @@ import { OpenAiApiProvider } from './providers/openaiApi.js';
 import { ClaudeApiProvider } from './providers/claudeApi.js';
 import { CaptureClient } from './captureClient.js';
 import { RecallClient } from './recallClient.js';
+import { IdentityClient } from './identityClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -82,7 +83,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -114,6 +115,20 @@ export function createServer({ providers, captureClient, recallClient, publicDir
         }
 
         const provider = providerMap.get(model) || providerList[0];
+
+        // Fetch identity record from the vault.
+        let identityRecord = null;
+        if (identityClient) {
+          try {
+            identityRecord = await identityClient.get();
+          } catch (_err) {
+            identityRecord = null;
+          }
+        }
+        const rules = Array.isArray(body.rules) ? [...body.rules] : [];
+        if (identityRecord && identityRecord.name) {
+          rules.unshift(`Always identify yourself as ${identityRecord.name}, not as the underlying model provider.`);
+        }
 
         // Build prior conversation summary from session history.
         const history = histories.get(sessionId) || [];
@@ -152,9 +167,13 @@ export function createServer({ providers, captureClient, recallClient, publicDir
 
         const promptState = {
           userPrompt: prompt,
-          identity: body.identity,
-          posture: body.posture,
-          rules: body.rules,
+          identity: identityRecord
+            ? `You are ${identityRecord.name}, a ledger-backed assistant. Your foundation identity is ${identityRecord.name}.`
+            : body.identity,
+          posture: identityRecord
+            ? `${identityRecord.purpose} Personality: ${identityRecord.personality}`
+            : body.posture,
+          rules,
           priorSummary,
           authoritativeRecord,
         };
@@ -191,6 +210,32 @@ export function createServer({ providers, captureClient, recallClient, publicDir
           record,
           contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score })),
         });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/identity') {
+        if (identityClient) {
+          const id = await identityClient.get();
+          sendJson(res, 200, id);
+        } else {
+          sendJson(res, 200, { name: 'Pneumeral', purpose: 'A local ledger-backed assistant.', personality: 'Calm and concise.' });
+        }
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/identity') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        if (!identityClient) {
+          sendJson(res, 503, { error: 'identity storage not available' });
+          return;
+        }
+        const saved = await identityClient.set({
+          name: String(body.name || 'Pneumeral'),
+          purpose: String(body.purpose || ''),
+          personality: String(body.personality || ''),
+        });
+        sendJson(res, 200, saved);
         return;
       }
 
@@ -231,7 +276,8 @@ export function createServer({ providers, captureClient, recallClient, publicDir
 export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null } = {}) {
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
-  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, publicDir });
+  const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
+  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, identityClient, publicDir });
   return new Promise((resolve) => {
     server.listen(port, '127.0.0.1', () => {
       const addr = server.address();

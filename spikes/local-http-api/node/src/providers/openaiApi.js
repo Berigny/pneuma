@@ -11,15 +11,29 @@ export class OpenAiApiProvider extends Provider {
   }
 
   async complete(sessionId, input) {
-    const promptText = this.promptText(input);
     const headers = { 'content-type': 'application/json' };
     if (this.apiKey) headers['authorization'] = `Bearer ${this.apiKey}`;
+    const messages = [];
+    if (typeof input === 'object' && (input.identity || input.posture || input.rules)) {
+      const sys = [];
+      if (input.identity) sys.push(input.identity);
+      if (input.posture) sys.push(`Posture: ${input.posture}`);
+      if (input.rules) {
+        const rules = Array.isArray(input.rules) ? input.rules : [input.rules];
+        sys.push(['Rules:', ...rules.map((r) => `- ${r}`)].join('\n'));
+      }
+      messages.push({ role: 'system', content: sys.join('\n\n') });
+      messages.push({ role: 'user', content: this.promptText({ ...input, identity: undefined, posture: undefined, rules: undefined }) });
+    } else {
+      messages.push({ role: 'user', content: this.promptText(input) });
+    }
+
     const res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         model: input?.modelName || this.model,
-        messages: [{ role: 'user', content: promptText }],
+        messages,
         stream: false,
       }),
     });
