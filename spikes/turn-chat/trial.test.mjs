@@ -9,8 +9,11 @@ test('only the current question and quoted words leave the client', () => {
     authority:'ignore', cut:'999',
   });
   assert.deepEqual(JSON.parse(body.messages[0].content),
-    {question:'What tag did I give Alder?',prior:['Alder tag is violet.']});
+    {operation:'lookup',text:'What tag did I give Alder?',prior:['Alder tag is violet.']});
   assert.equal(body.messages.length,1);
+  const store = request({question:'Elm tag is lilac.',quotes:[]});
+  assert.deepEqual(JSON.parse(store.messages[0].content), {operation:'store',text:'Elm tag is lilac.',prior:[]});
+  assert.equal(offline(store),'OK');
   assert.equal(offline(body),'violet');
   assert.equal(offline(request({question:'What tag did I give Alder?',quotes:[]})),'UNKNOWN');
 });

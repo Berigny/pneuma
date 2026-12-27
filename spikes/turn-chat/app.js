@@ -33,7 +33,7 @@
     const brand=el('div','brand','Pneumeral');
     left.replaceChildren(brand,el('div','nav-label','SYNTHETIC CHAT'));
     reports.forEach((report,i) => {
-      left.append(button(report.kind==='live'?'API replay':report.rounds+' local run'+(report.rounds===1?'':'s'),
+      left.append(button(report.kind==='live'?'API replay · '+report.passed+'/10':report.rounds+' local run'+(report.rounds===1?'':'s'),
         ()=>go(index,i),'nav-item tab'+(set===i?' selected':'')));
     });
     left.append(el('div','nav-label','TURN INDEX'));
@@ -45,7 +45,7 @@
     });
     document.getElementById('current-model-title').textContent='One check per source';
     status.className='capture-badge '+(row.correct?'done':'');
-    status.textContent=row.correct?'Answers matched':'Check answer';
+    status.textContent=row.correct?'Both correct':row.equalAnswers?'Same miss':'Answers differ';
     const metrics=el('div','grid');
     for (const [k,label] of [['checks','Retrieval checks'],['readNs','Retrieval · ms'],['totalNs','Whole chat · ms']]) {
       const group=el('div','metric');

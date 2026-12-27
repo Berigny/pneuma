@@ -1,4 +1,4 @@
-name: Turn by turn comparison
+name: turn-chat
 
 on:
   workflow_dispatch:
