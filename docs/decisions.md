@@ -1036,3 +1036,7 @@ On 2026-12-27 the owner asked to try safer retention of rare facts, resolution o
 ### Retrieval as evidence changes
 
 On 2026-12-27 the owner requested the four experiments proposed after [Epic 64](../development/epics/epic-64-checked-retrieval/findings/99-finalise.md). [Epic 65](../development/epics/epic-65-retrieval-continuity/README.md) tests incremental lookups across changes, neutral reconfirmation, resistance to revival after erasure and broader natural questions. The trial uses synthetic histories. Production behaviour, validity rules, source grades, stored formats and erasure guarantees remain unchanged.
+
+### Turn by turn chat
+
+On 2026-12-27 the owner requested a chat experiment using a provider API and prior relevant records from Pneuma. [Epic 66](../development/epics/epic-66-turn-recall/README.md) limits the trial to a fixed synthetic script. Provider use is manual, with no key or external call in ordinary CI. It changes no shipped rule, tool, stored format or account policy.

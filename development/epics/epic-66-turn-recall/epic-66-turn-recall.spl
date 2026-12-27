@@ -1,0 +1,56 @@
+; PNEUMA-EPIC-66
+(meta plan
+  (id "PNEUMA-EPIC-66")
+  (title "Turn by turn chat")
+  (description "Measure verification reuse within each immutable chat read. Keep the chat UI, provider and vault separate.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-27")
+  (updated "2026-12-27")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-66-turn-recall/epic-66.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-66-01-reviewed agent-reviewer-available (not claim-66-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-66-01-remediation-verified agent-reviewer-available (not claim-66-01-remediation-verified))
+
+(given no-deps-chat)
+(given task-chat)
+(meta task-chat
+  (description "E66-T01 Measure prior context in a scripted chat")
+  (acceptance "Compare normal recall with verification once per source per immutable read. Require equal decisions and citations. Count vault checks and measure complete chat turns, separating API time. Exercise missing and conflicting evidence."))
+(normally r-ready-chat
+  (and task-chat no-deps-chat)
+  ready-chat)
+(normally r-assign-chat-engineer
+  (and ready-chat agent-engineer-available)
+  assign-to-chat-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E66-T99 Review the chat comparison")
+  (acceptance "Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use."))
+(normally r-ready-finalise
+  (and task-finalise completed-chat)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-chat completed-finalise contract-rules-hold review-evidence-recorded claim-66-01-cleared)
+  epic-66-closure-ready)
+(normally r-review (and claim-66-01-reviewed) claim-66-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-66-01-cleared))
+(meta d-comparison-invalid
+  (description "The trial reuses a check across reads, hides a changed answer, leaks a secret, admits a future or unverified source or promotes generated text to evidence.")
+  (justification "The comparison needs a reproducible denominator and an independent decision."))
+(normally r-retest
+  (and claim-66-01-reviewed claim-66-01-remediation-verified)
+  claim-66-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

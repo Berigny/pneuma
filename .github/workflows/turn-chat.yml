@@ -1,0 +1,47 @@
+name: Turn by turn comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Messages API model identifier for this synthetic run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the pinned toolchain
+        run: |
+          rustup toolchain install --no-self-update
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: Build the sealed script and exercise it offline
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/build
+          CHAT_EXE: ${{ runner.temp }}/build/release/turn-recall
+        run: |
+          cargo build --release --locked --manifest-path spikes/assistant-eval/Cargo.toml --bin turn-recall
+          node --test spikes/turn-chat/trial.test.mjs
+      - name: Run ten synthetic turns per reader with no provider history
+        env:
+          PNEUMERAL: ${{ secrets.PNEUMERAL }}
+          TRIAL_MODEL: ${{ inputs.model }}
+        run: node spikes/turn-chat/trial.mjs live "$RUNNER_TEMP/build/release/turn-recall" "$RUNNER_TEMP/chat.json"
+      - name: Keep the filtered comparison for seven days
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turn-comparison
+          path: ${{ runner.temp }}/chat.json
+          if-no-files-found: ignore
+          retention-days: 7
