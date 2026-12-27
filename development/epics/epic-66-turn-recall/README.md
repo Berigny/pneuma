@@ -15,4 +15,4 @@ Measure verification reuse within each immutable chat read. Keep the chat UI, pr
 
 ## Review
 
-[Contract](epic-66.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+[Findings and decision](findings/99-finalise.md) · [Contract](epic-66.contract.yaml) · [Claim register](claim-register.yaml) · [Synthesis](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)

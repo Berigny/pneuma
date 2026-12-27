@@ -13,11 +13,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-66-99"
 says = "Verify the pinned comparison, read lifetime, parity, controls and disclosure limits. Report any gaps before further use."
 artifacts = [
+  { path = "development/epics/epic-66-turn-recall/tickets/E66-T01-chat.md" },
+  { path = "development/tools/test_epic66_review.py" },
+  { path = "development/epics/epic-66-turn-recall/findings/SYNTHESIS.md" },
   { path = "development/epics/epic-66-turn-recall/claim-register.yaml" },
   { path = "development/epics/epic-66-turn-recall/epic-66.contract.yaml" },
   { path = "development/epics/epic-66-turn-recall/findings/99-finalise.md" }
 ]
 checks = [
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_epic66_review.py -v", by = "local" },
   { command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-66-turn-recall/epic-66-turn-recall.spl", by = "local" }
 ]
 ```
@@ -43,4 +47,4 @@ python3 -I development/tools/plan_walk.py --strict development/epics/epic-66-tur
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [review](../findings/99-finalise.md) checked all three named cases, both API runs and both local series. Keep the optimisation experimental. Repeated lookups improved more reliably than complete chats.
