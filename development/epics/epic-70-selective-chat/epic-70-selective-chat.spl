@@ -153,3 +153,27 @@
 (claims agent:reviewer
   :at "2026-12-27T21:19:20Z"
   (given comparison-invalid))
+
+(claims agent:engineer
+  :at "2026-12-27T21:56:16Z"
+  (given completed-objections))
+
+(claims agent:reviewer
+  :at "2026-12-27T21:58:15Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-27T21:58:15Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T21:58:15Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T21:58:16Z"
+  (given claim-70-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T21:58:16Z"
+  (given claim-70-01-remediation-verified))
