@@ -8,6 +8,7 @@ import { createServer, defaultProviders } from '../src/server.js';
 import { MockProvider } from '../src/providers/mock.js';
 import { OllamaProvider } from '../src/providers/ollama.js';
 import { OpenAiApiProvider } from '../src/providers/openaiApi.js';
+import { ClaudeApiProvider } from '../src/providers/claudeApi.js';
 import { CaptureClient } from '../src/captureClient.js';
 
 function mockCaptureBridge() {
@@ -124,4 +125,32 @@ test('OpenAI-compatible provider instantiates with API kind', () => {
   const p = new OpenAiApiProvider({ id: 'api-test', baseUrl: 'http://localhost:11434/v1' });
   assert.equal(p.kind, 'api');
   assert.equal(p.id, 'api-test');
+});
+
+test('ClaudeApiProvider calls Anthropic Messages API with x-api-key and returns text', async () => {
+  const originalFetch = globalThis.fetch;
+  let captured = null;
+  globalThis.fetch = async (url, opts) => {
+    captured = { url, headers: opts.headers, body: JSON.parse(opts.body) };
+    return {
+      ok: true,
+      json: async () => ({
+        model: 'claude-test-model',
+        content: [{ type: 'text', text: 'Claude reply text' }],
+      }),
+    };
+  };
+  try {
+    const p = new ClaudeApiProvider({ apiKey: 'sk-test-key', model: 'claude-test-model' });
+    assert.equal(p.kind, 'api');
+    const out = await p.complete('s1', 'Hello Claude');
+    assert.equal(out.text, 'Claude reply text');
+    assert.equal(out.captureMethod, 'anthropic-messages-api');
+    assert.equal(captured.url, 'https://api.anthropic.com/v1/messages');
+    assert.equal(captured.headers['x-api-key'], 'sk-test-key');
+    assert.equal(captured.headers['anthropic-version'], '2023-06-01');
+    assert.ok(captured.body.messages[0].content.includes('Hello Claude'));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
