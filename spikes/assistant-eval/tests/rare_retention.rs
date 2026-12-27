@@ -1041,3 +1041,6 @@ fn a_gap_after_an_old_report_blocks_revival_but_costs_unrelated_answers() {
         }
     }
 }
+
+#[path = "rare_retention/reconfirm.rs"]
+mod reconfirm;

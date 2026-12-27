@@ -1,0 +1,24 @@
+contract_id: epic-65-retrieval-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-65
+name: "Retrieval as evidence changes"
+scope: "Test the cost of maintaining indexes, neutral reconfirmation, safe answers after erasure and natural questions across domains."
+goals:
+  - "Measure benefits and losses in the spike before considering product changes."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E65-T01, E65-T02, E65-T03 and E65-T04 have no open dependencies."
+  - "E65-T99 requires E65-T01, E65-T02, E65-T03 and E65-T04."
+rules:
+  - RULE-65-01: "Compare a scan, full rebuild and incremental selection across real log changes. Require identical ordered evidence after fresh source checks. Report invalidation, rebuilds, extra space and timed costs under the measured reuse distribution."
+  - RULE-65-02: "Measure words alone and at most one neutral clarification across both frames and new domains. Report wrong identities, lost and recovered answers, unresolved cases, disclosures and context costs on a separate held-out panel."
+  - RULE-65-03: "Compare unattended recall with one optional neutral request on old and new targets. Distinguish restatements, changed answers, refusals and blocked evidence. Measure assistance cost, safety and delayed replay at source cuts."
+  - RULE-65-04: "Compare the earlier guard with a conservative reader under loss of part or all of a correction. Verify historical cuts, current silence, positive recovery and collateral losses on matched unrelated changes, including replay."
+  - RULE-65-99: "Verify the four experiment pins, challenge the comparisons and report safe next steps and their costs for E15, E16 and E47."
+open_items:
+  - owner: "reviewer"
+    decision: "Reopen the comparison if shown. A reader uses a scoring key or future turn, retains erased evidence, admits a blocked source, hides collateral losses or evades the cost of invalidation."
+handoff: "Give E15, E16 and E47 the measured trade-offs and exclusions."
