@@ -58,3 +58,19 @@
 (claims agent:engineer
   :at "2026-12-27T06:41:48Z"
   (given completed-chat))
+
+(claims agent:reviewer
+  :at "2026-12-27T07:11:47Z"
+  (given claim-66-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T07:11:47Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T07:11:47Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T07:11:47Z"
+  (given completed-finalise))
