@@ -165,3 +165,23 @@
 (claims agent:engineer
   :at "2026-12-27T09:54:45Z"
   (given completed-replay))
+
+(claims agent:engineer
+  :at "2026-12-27T10:38:31Z"
+  (given completed-comparison))
+
+(claims agent:reviewer
+  :at "2026-12-27T10:43:27Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-27T10:43:28Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T10:43:28Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T10:43:28Z"
+  (given claim-67-01-reviewed))
