@@ -16,3 +16,7 @@ Measure whether repeating the subject walk on the parts of a proposed interpreta
 | [E68-T99 · Review assertion evidence and index parity](tickets/E68-T99-finalise.md) | reviewer | E68-T01, E68-T02, E68-T03, E68-T04, E68-T05 |
 
 [Contract](epic-68.contract.yaml) · [Claim register](claim-register.yaml) · [Findings](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+
+## Local controls
+
+[01 passes](findings/01-passes.md) · [02 interpret](findings/02-interpret.md) · [03 directory](findings/03-directory.md) · [04 panel](findings/04-panel.md) · [05 measure](findings/05-measure.md)

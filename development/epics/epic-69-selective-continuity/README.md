@@ -14,3 +14,7 @@ Test whether independent read boundaries and explicit live corrections can reduc
 | [E69-T99 · Review the loss and disclosure comparison](tickets/E69-T99-finalise.md) | reviewer | E69-T01, E69-T02, E69-T03 |
 
 [Contract](epic-69.contract.yaml) · [Claim register](claim-register.yaml) · [Findings](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+
+## Local controls
+
+[01 boundaries](findings/01-boundaries.md) · [02 changes](findings/02-changes.md) · [03 probe](findings/03-probe.md)
