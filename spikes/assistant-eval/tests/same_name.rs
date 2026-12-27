@@ -1273,3 +1273,9 @@ fn checked_text_needs_a_witness_and_attribution_to_its_source() {
     assert_eq!(west.person.as_ref(), Some(&second));
     assert_eq!(west.source.as_ref(), Some(&checked_answer));
 }
+
+#[path = "same_name/natural.rs"]
+mod natural;
+
+#[path = "same_name/independent.rs"]
+mod independent;

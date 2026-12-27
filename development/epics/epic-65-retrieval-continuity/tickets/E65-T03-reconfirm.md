@@ -13,12 +13,17 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-65-03"
 says = "Compare unattended recall with one optional neutral request on old and new targets. Distinguish restatements, changed answers, refusals and blocked evidence. Measure assistance cost, safety and delayed replay at source cuts."
 artifacts = [
+  { path = "development/epics/epic-65-retrieval-continuity/findings/03-historical-asks.md" },
+  { path = "development/tools/test_epic65_asks.py" },
+  { path = "spikes/assistant-eval/reconfirm_report.py" },
   { path = "spikes/assistant-eval/tests/rare_retention.rs" },
   { path = ".github/workflows/ci.yml" },
   { path = "spikes/assistant-eval/tests/rare_retention/reconfirm.rs" },
   { path = "development/epics/epic-65-retrieval-continuity/findings/03-reconfirm.md" }
 ]
 checks = [
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_epic65_asks.py -v", by = "local" },
+  { command = "python3 -I spikes/assistant-eval/reconfirm_report.py target/phase62", by = "local" },
   { command = "cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare_retention", by = "local" }
 ]
 ```
@@ -44,4 +49,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test rare
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [optional trial](../findings/03-reconfirm.md) gave 3/10 new reports from ten offers and two unattended reports 23 periods later. The [historical estimate](../findings/03-historical-asks.md) shows why an unsolicited first question would arrive too early on 11/12 topics. No assisted response changes the old recall score.

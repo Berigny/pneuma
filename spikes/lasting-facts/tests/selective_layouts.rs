@@ -698,3 +698,6 @@ fn measure_checked_projection() {
 
 #[path = "selective_layouts/two_keys.rs"]
 mod two_keys;
+
+#[path = "selective_layouts/incremental.rs"]
+mod incremental;

@@ -13,6 +13,8 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-65-02"
 says = "Measure words alone and at most one neutral clarification across both frames and new domains. Report wrong identities, lost and recovered answers, unresolved cases, disclosures and context costs on a separate held-out panel."
 artifacts = [
+  { path = "development/epics/epic-65-retrieval-continuity/findings/02-independent.md" },
+  { path = "spikes/assistant-eval/tests/same_name/independent.rs" },
   { path = "spikes/assistant-eval/tests/same_name.rs" },
   { path = ".github/workflows/ci.yml" },
   { path = "spikes/assistant-eval/tests/same_name/natural.rs" },
@@ -44,4 +46,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test same
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+See [controlled and holdout panels](../findings/02-natural.md) and [the additional author](../findings/02-independent.md). One exchange gave 9/11 on the first holdout. On the independent panel the extension raised 4/16 to 7/16 after clarification. No control identified a person or gave an answer. More open wording remains unresolved.

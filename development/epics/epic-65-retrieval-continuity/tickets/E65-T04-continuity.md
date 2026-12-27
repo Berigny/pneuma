@@ -44,4 +44,4 @@ cargo test --locked --manifest-path spikes/assistant-eval/Cargo.toml --test corr
 
 ## Result
 
-Record the measurements, exclusions, review and CI evidence.
+The [comparison](../findings/04-continuity.md) withheld all 12 stale returns after in-scope loss, at the cost of 12 useful answers. A fresh scoped confirmation could support attribution in that exchange. Automatic recovery remains unsafe in indistinguishable histories.

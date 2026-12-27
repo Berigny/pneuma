@@ -994,3 +994,6 @@ fn erased_identity_leaves_a_stale_cross_session_counterexample() {
     );
     panel.report("full erasure counterexample");
 }
+
+#[path = "correction_scope/continuity.rs"]
+mod continuity;
