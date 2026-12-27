@@ -90,3 +90,19 @@
   claim-65-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-incremental))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-natural))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:26Z"
+  (given completed-reconfirm))
+
+(claims agent:engineer
+  :at "2026-12-27T01:51:27Z"
+  (given completed-continuity))
