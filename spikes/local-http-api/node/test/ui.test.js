@@ -270,3 +270,23 @@ test('native paired scrolling, record focus and mobile reading order', {
   assert.equal(await page.locator('.turn').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('a checked one-word value opens its cited prompt and precise character range', async t => {
+  const { doc, send } = await client(t, () => ok({
+    reply: 'Jade', cited: true, provider: 'direct',
+    contextUsed: [{ kind:'prompt', id:'source-7', start:15, end:19, text:'Jade' }],
+  }));
+  await send('What is my badge colour?');
+  assert.equal(doc.querySelector('.reply a').textContent, 'Jade');
+  doc.querySelector('.reply a').click();
+  assert.equal(doc.querySelector('#sources-title').textContent, 'Cited record');
+  assert.equal(doc.querySelector('.rc-id').textContent, 'source-7');
+  assert.match(doc.querySelector('[data-source-card]').textContent, /15–19/);
+});
+
+test('a malformed checked response is withheld instead of becoming an ordinary reply', async t => {
+  const { doc, send } = await client(t, () => ok({ reply: 'Jade', cited: true, contextUsed: [] }));
+  await send('What is my badge colour?');
+  assert.equal(doc.querySelector('.reply'), null);
+  assert.match(doc.querySelector('#toast').textContent, /Missing citation/);
+});

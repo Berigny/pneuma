@@ -21,3 +21,16 @@ T05 compares the old and expanded relationship policies. On every question, use 
 T06 provides an explicit isolated chat trial over the local bridge with the same answer path. Closed factual questions get the literal and exact citation. Interpretation is an explicit alternative. Before a model sees an assertion, check the evidence. Show the source as a record link even for a one-word value. Failure never falls back to a broader history. Keep the ordinary server separate.
 
 T99 requires a fresh independent check of the six pinned handoffs. An omitted relevant objection, wrong or missing source, silent loss of a generation, unsafe release, key leakage or misrepresented inference can overturn the comparison. Keep synthetic observations separate from production claims.
+
+## Reproduction
+
+Use the [trial bridge](../local-http-api/README.md#cited-answers-trial) and two local runtimes with the interface in `generate.mjs`. From this directory, set `RUN` to a fresh directory outside the repository. Its parent must exist. Use absolute paths for the bridge, modules and weights.
+
+```sh
+python3 -I -B provider_trial.py "$RUN" prepare "$BRIDGE"
+python3 -I -B provider_trial.py "$RUN" predict first "$ENTRY_A" "$WEIGHTS_A"
+python3 -I -B provider_trial.py "$RUN" predict second "$ENTRY_B" "$WEIGHTS_B"
+python3 -I -B provider_trial.py "$RUN" score
+```
+
+Retain cases, separate keys, receipt lists, read counts, file digests and each individual JSONL response including withheld attempts. Score both complete archives without regenerating responses. Keep incomplete attempts for inspection. Repeating a run requires a fresh directory. The model trials are local observations. CI tests the reader and scoring protocol with synthetic inputs.
