@@ -2,7 +2,7 @@
 
 Recover supported facts when unrelated measurements intervene. Keep the complete source and scope checks on every cited answer.
 
-Use the [protocol](../../../spikes/blind-recall/scoped-objections.md). The four engineering tasks can start independently. Use their fixed interfaces for integration. No adoption follows from measurements. See the [background](findings/SYNTHESIS.md), [contract](epic-74.contract.yaml) and [claim register](claim-register.yaml).
+Use the [protocol](../../../spikes/blind-recall/scoped-objections.md). The four engineering tasks can start independently. Use their fixed interfaces for integration. No adoption follows from measurements. See the [first replay](findings/01-measurements.md) for recoveries, remaining misses and limitations. The [independent review](findings/02-review.md) adds a challenge outside those measurements. See the [background](findings/SYNTHESIS.md), [contract](epic-74.contract.yaml) and [claim register](claim-register.yaml).
 
 | Ticket | Role | Depends on |
 |---|---|---|

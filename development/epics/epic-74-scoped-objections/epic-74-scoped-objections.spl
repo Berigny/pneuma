@@ -70,3 +70,19 @@
   claim-74-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-28T21:34:57Z"
+  (given completed-scope))
+
+(claims agent:engineer
+  :at "2026-12-28T21:34:57Z"
+  (given completed-histories))
+
+(claims agent:engineer
+  :at "2026-12-28T21:34:57Z"
+  (given completed-comparison))
+
+(claims agent:reviewer
+  :at "2026-12-28T21:38:46Z"
+  (given comparison-invalid))
