@@ -1069,3 +1069,8 @@ On 2026-12-27 the owner requested the four experiments proposed after [Epic 64](
 ### Turn by turn chat
 
 On 2026-12-27 the owner requested a chat experiment using a provider API and prior relevant records from Pneuma. [Epic 66](../development/epics/epic-66-turn-recall/README.md) limits the trial to a fixed synthetic script. Provider use is manual, with no key or external call in ordinary CI. It changes no shipped rule, tool, stored format or account policy.
+
+<a id="cited-answers"></a>
+## Cited answers and structured interpretation
+
+On 2026-12-28 the owner requested direct delivery of verified facts with citations, scoped assertions for model interpretation, broader relationship checks and repeated inference across providers with individual synthetic responses available for review. [E73](../development/epics/epic-73-cited-answers/README.md) measures these in an isolated chat experiment. No change to the store or to source standing follows.
