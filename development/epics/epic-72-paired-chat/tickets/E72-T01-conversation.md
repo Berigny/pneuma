@@ -20,7 +20,11 @@ artifacts = [
   { path = "spikes/local-http-api/node/paired-preview.mjs" },
   { path = "spikes/local-http-api/README.md" }
 ]
-checks = []
+checks = [
+  { command = "cd spikes/local-http-api/node && PNEUMA_UI_BROWSER=msedge node --test test/*.test.js", by = "local" },
+  { command = "node spikes/local-http-api/node/paired-preview.mjs", by = "local" },
+  { command = "PNEUMA_CHAT_TRIAL=<local-bridge> python3 -I -B -X utf8 -m unittest discover -s spikes/blind-recall -p 'test_chat_run.py' -v", by = "local" }
+]
 captured = []
 ```
 
@@ -45,4 +49,4 @@ cd spikes/local-http-api/node && npm test
 
 ## Result
 
-No CI measurement recorded yet.
+The local suite passed 23 checks including the scripted browser run. Two opt-in tests using external providers stayed off. The browser checked the shared row on screens from 320 to 1,280 pixels, a long answer, reversible scrolling, reduced motion, keyboard access and focus restoration. Manual inspection used the [offline preview](../../../../spikes/local-http-api/README.md#offline-preview). The existing 921-turn synthetic replay ran unchanged against the local Rust bridge. Both checked readers preserved 27 of 30 supported answers, eight rare answers and all 11 required holds. The replay also checks the displayed record IDs and excerpt text. The live page keeps the original endpoints. Related excerpts are navigation aids. No CI captures are claimed.
