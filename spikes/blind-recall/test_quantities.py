@@ -48,8 +48,27 @@ class Quantities(unittest.TestCase):
         self.assertIsNone(measurement("badge colour", "Dark Green"))
         self.assertIsNone(measurement("cart", "Four Wheeled"))
 
+    def test_compound_colours_need_positive_support(self):
+        for value in ("A Furlong", "Single Furlong", "Twelve Leagues", "Vague Cubits",
+                      "Two Red", "Bright Miles", "Dark Unknown", "One Hundred"):
+            self.assertIs(measurement("badge colour", value), False)
+        for value in ("Dark Green", "Navy Blue", "Burnt Orange", "Pale Grey", "Jet Black", "Off White", "Ice Blue"):
+            self.assertIsNone(measurement("badge colour", value))
+
+    def test_code_is_not_a_measurement(self):
+        import chat_decision
+        import delivery
+        from scoped import Trial
+        for value in ("7B", "007", "Seven", "12Z"):
+            text = f"My locker code is {value}."
+            rows = chat_decision.proposals([text], 1)
+            answer = delivery.confirm("What is my locker code?", rows, ["0"], trial=Trial.COMBINED)
+            self.assertEqual(answer["value"], value)
+        self.assertIs(measurement("badge colour", "7B"), False)
+        self.assertIs(measurement("vessel volume", "7B"), False)
+
     def test_title_case_cannot_override_an_invalid_measurement(self):
-        for label in ("Several Litres", "Seven Pints", "Seven Widgets", "Several  Litres"):
+        for label in ("Several Litres", "Seven Pints", "Seven Widgets", "Several  Litres", "A Furlong", "Single Furlong"):
             with self.subTest(label=label):
                 self.check_reads(label)
 
@@ -81,7 +100,7 @@ class Quantities(unittest.TestCase):
     if os.environ.get("PNEUMA_EARLY_TRIAL"):
         def test_reviewer_counterexamples_in_disposable_vaults(self):
             import early_chat
-            for label in ("Several Litres", "Seven Pints"):
+            for label in ("Several Litres", "Seven Pints", "A Furlong", "Single Furlong"):
                 with early_chat.vault(os.environ["PNEUMA_EARLY_TRIAL"]) as post:
                     self.check_reads(label, post)
                     post("/end-session", {"session_id": "synthetic"})
