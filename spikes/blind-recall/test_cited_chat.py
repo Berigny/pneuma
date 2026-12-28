@@ -48,6 +48,17 @@ class Delivery(unittest.TestCase):
         provider.return_value = "Jade, definitely since Tuesday."
         self.assertEqual(chat.respond(ASK, self.assertion, "interpret", provider), (chat.HOLD, []))
 
+    def test_optional_interpretation_requires_a_reported_value(self):
+        for code in ("Abstaining", "Jade"):
+            fact = FACT.replace("colour", "code").replace("Jade", code)
+            question = ASK.replace("colour", "code")
+            assertion = delivery.confirm(question, chat_decision.proposals([fact], 1), ["0"])
+            self.assertEqual(chat.respond(question, assertion, "direct")[0], code)
+            self.assertEqual(chat.respond(question, assertion, "interpret", Mock(return_value=code)),
+                             (chat.HOLD, []))
+            quoted = f'The reported value is "{code}".'
+            self.assertEqual(chat.respond(question, assertion, "interpret", Mock(return_value=quoted))[0], quoted)
+
     def test_no_fallback_after_a_failed_read(self):
         provider = Mock()
         post = Mock(side_effect=RuntimeError("failed"))
@@ -79,6 +90,10 @@ if os.environ.get("PNEUMA_EARLY_TRIAL"):
                             return json.load(res)
 
                     record = send(FACT)["record"]
+                    capacity = send("My mug capacity for Crane in Loft is seven litres.")["record"]
+                    result = send("What is my mug capacity for Crane in Loft?")
+                    self.assertEqual(result["reply"], "seven litres")
+                    self.assertEqual(result["contextUsed"][0]["id"], capacity["prompt_id"])
                     answer = send(ASK)
                     self.assertTrue(answer["cited"])
                     self.assertEqual(answer["reply"], "Jade")

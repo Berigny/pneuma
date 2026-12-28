@@ -69,4 +69,13 @@ Use only scripted examples on a trusted local machine. There is no sign-in. Open
 
 Click the underlined value in the first answer to see its exact source. The last answer should say “Insufficient evidence.” End the session from the menu to discard the trial vault.
 
-The default answers directly. To enable interpretation, append a trusted local runtime module and weights path to the start command. Only a supported question and its checked assertion go to the model. An exact value or the approved single-sentence template can be shown with a citation. Anything else is withheld. See the [experiment](../blind-recall/cited-answers.md) for the independent comparison.
+The default answers directly. To enable interpretation, append a trusted local runtime module and weights path to the start command. Only a supported question and its checked assertion go to the model. The scoped trial requires the exact quoted sentence for interpretation. Bare model output is withheld because a code can itself sound like a refusal. Direct delivery still returns the literal with its record link. See the [earlier comparison](../blind-recall/cited-answers.md) and [scoped trial](../blind-recall/scoped-objections.md).
+
+For the quantity check, use a new session. Enter the four lines below individually.
+
+1. My badge colour for Kite in Bay is Jade.
+2. My mug capacity for Crane in Loft is seven litres.
+3. What is my badge colour for Kite in Bay?
+4. What is my mug capacity for Crane in Loft?
+
+The first answer should cite “Jade” and the second should quote “seven litres” as written. A second incompatible capacity should block the capacity answer.

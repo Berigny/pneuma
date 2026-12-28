@@ -12,6 +12,7 @@ import checked_read
 import early_chat
 import generations
 import provider_trial
+from scoped import Trial
 
 
 HOLD = "Insufficient evidence."
@@ -30,7 +31,9 @@ def respond(question, assertion, mode, generate=None):
             raise RuntimeError("interpretation unavailable")
         frame = generations.prose_prompt(question, assertion)
         reply = generations.release(generate(frame), assertion)
-        if reply is None:
+        # Only explicit quotation distinguishes a reported code from the
+        # provider itself saying e.g. "Abstaining". Direct delivery stays literal.
+        if reply is None or reply == assertion["value"]:
             return HOLD, []
     return reply, [dict(kind="prompt", id=evidence["id"], text=evidence["quote"],
                         start=evidence["start"], end=evidence["end"])]
@@ -48,7 +51,8 @@ class Session:
             raise ValueError("expected one short synthetic turn")
         prompt = prompt.strip()
         if prompt.endswith("?"):
-            assertion, _, _, _ = checked_read.read(self.post, prompt, self.index, self.receipts)
+            assertion, _, _, _ = checked_read.read(
+                self.post, prompt, self.index, self.receipts, trial=Trial.COMBINED)
             reply, context = respond(prompt, assertion, mode, self.generate)
         else:
             reply, context = "Recorded.", []

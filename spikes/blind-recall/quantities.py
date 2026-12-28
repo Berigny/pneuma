@@ -1,0 +1,69 @@
+"""Closed whole-number measurements. No unit conversions or changes to quoted text."""
+
+import re
+
+
+_SMALL = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_NUMBERS = set(_SMALL + _TENS)
+_NUMBERS.update(tens + sep + ones for tens in _TENS for sep in (" ", "-") for ones in _SMALL[1:10])
+_UNITS = {
+    "length": ("metre", "meter", "millimetre", "millimeter", "centimetre", "centimeter"),
+    "volume": ("litre", "liter", "millilitre", "milliliter"),
+    "mass": ("gram", "kilogram", "milligram"),
+    "count": ("sheet", "page", "item", "seat", "piece"),
+}
+_SYMBOLS = {
+    "length": {"m", "cm", "mm"}, "volume": {"l", "L", "ml", "mL"},
+    "mass": {"mg", "g", "kg"}, "surface": {"gsm"},
+}
+_ATTRIBUTES = {
+    **{word: ("length",) for word in ("length", "height", "width", "depth", "thickness", "diameter", "size", "scale")},
+    "capacity": ("volume", "count"), "volume": ("volume",), "count": ("count",),
+    "weight": ("mass", "surface"), "mass": ("mass",),
+}
+
+
+def measurement(field, value):
+    """Return True for a checked quantity, False for an unsafe one, None for an ordinary label."""
+    if value is None:
+        return None
+    if any(not c.isprintable() for c in value):
+        return False
+    words = value.split()
+    if not words:
+        return False
+    attribute = field.split()[-1]
+    first = words[0].casefold().split("-")[0]
+    digit = words[0][0].isnumeric()
+    if not digit and first not in _NUMBERS:
+        # A quantity with a qualifier or unknown number cannot fall through
+        # to a two-word title, e.g. "Several Litres".
+        if len(words) > 1 and attribute in _ATTRIBUTES:
+            return False
+        return None
+    if len(words) == 1:
+        return False if attribute in _ATTRIBUTES else None
+    if not 2 <= len(words) <= 3:
+        return False
+    number, unit = " ".join(words[:-1]).lower(), words[-1]
+    if attribute not in _ATTRIBUTES:
+        # A descriptive label such as "Three Legged" is still subject to
+        # the old literal checks. A known unit in a wrong field is unsafe.
+        if (any(unit.casefold() in (u, u + "s") for units in _UNITS.values() for u in units)
+                or any(unit in units for units in _SYMBOLS.values())):
+            return False
+        return None
+    # Preserve the historical explicit mixed-fraction lengths. Do not
+    # accept arbitrary sequences of characters with numeric properties.
+    if re.fullmatch("[1-9][0-9]{0,3}[¼½¾⅛⅜⅝⅞]", number):
+        return "length" in _ATTRIBUTES[attribute] and unit in _SYMBOLS["length"]
+    if not value.isascii() or not (re.fullmatch(r"0|[1-9][0-9]{0,3}", number) or number in _NUMBERS):
+        return False
+    suffix = "" if number in ("one", "1") else "s"
+    for dimension in _ATTRIBUTES.get(attribute, ()):
+        if unit in _SYMBOLS.get(dimension, ()):
+            return True
+        if any(unit.lower() == name + suffix for name in _UNITS.get(dimension, ())):
+            return True
+    return False

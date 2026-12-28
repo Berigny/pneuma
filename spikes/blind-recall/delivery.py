@@ -1,6 +1,8 @@
 """Deliver a checked literal from one screened synthetic prompt cut."""
 
+import chat_decision
 import early_chat
+import quantities
 import field_links
 import phrasing
 import readings
@@ -14,7 +16,7 @@ _PROPERTIES = {"sample paper weight": ("sample paper", "weight"), "press shape":
 _POSITIVE = {"assert", "confirm", "correct"}
 
 
-def confirm(question: str, rows, allowed_ids) -> dict | None:
+def confirm(question: str, rows, allowed_ids, *, trial=None) -> dict | None:
     """Return a verified assertion or None. The caller authenticates the complete cut."""
     if not isinstance(question, str) or not isinstance(rows, (list, tuple)):
         return None
@@ -31,7 +33,7 @@ def confirm(question: str, rows, allowed_ids) -> dict | None:
     # the checked order of the rows.
     if isinstance(allowed_ids, (set, frozenset)):
         allowed_ids = [row["id"] for row in rows if row["id"] in allowed_ids]
-    packet = early_chat.check(question, rows, allowed_ids)
+    packet = chat_decision.decide(question, rows, allowed_ids, indexed=False, trial=trial)["packet"]
     if packet is None:
         return None
     source, value = packet
@@ -55,6 +57,8 @@ def confirm(question: str, rows, allowed_ids) -> dict | None:
     entry = field_links._FIELDS.get(field)
     if entry and entry.attribute and entry.attribute not in field_links._UNCERTAIN:
         subject, attribute = entry.object, entry.attribute
+    elif trial and trial.measures and quantities.measurement(field, value) and " " in field:
+        subject, attribute = field.rsplit(" ", 1)
     else:
         subject, attribute = _PROPERTIES.get(field, (field, "value"))
     places = path[:-1] if named else path

@@ -90,7 +90,7 @@ def exhaustive(question, turns):
     return result
 
 
-def read(post, question, index, receipts, *, complete=False):
+def read(post, question, index, receipts, *, complete=False, trial=None):
     start = perf_counter()
     if complete:
         ids, reasons = tuple(p for p, _ in receipts), {}
@@ -102,7 +102,7 @@ def read(post, question, index, receipts, *, complete=False):
     rows = old.verified_rows(data, ids, len(receipts))
     keep = exhaustive(question, rows) if complete else rows
     allowed = tuple(r['id'] for r in keep)
-    assertion = None if old.objection(question, rows) else delivery.confirm(question, keep, list(allowed))
+    assertion = None if old.objection(question, rows) else delivery.confirm(question, keep, list(allowed), trial=trial)
     elapsed = perf_counter() - start
     stats = dict(ms=elapsed * 1000, vaultMs=(after - before) * 1000, routeMs=(before - start) * 1000,
                  opened=data['opened'], available=len(receipts), bytes=sum(len(r['text'].encode()) for r in rows),

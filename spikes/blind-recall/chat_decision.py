@@ -7,6 +7,8 @@ import phrasing
 import read_partition
 import readings
 import relevance
+import quantities
+import scoped
 import walk_trial
 
 
@@ -103,7 +105,7 @@ def _objection(topic, reports, exact, named, uses_binding):
     return False
 
 
-def decide(question, turns, candidates, *, exclude=True, alternatives=True, indexed=True, prefer_clean=True):
+def decide(question, turns, candidates, *, exclude=True, alternatives=True, indexed=True, prefer_clean=True, trial=None):
     """No answer key, previous answer, future prompt or remembered verdict."""
     counts = Counter()
 
@@ -124,6 +126,11 @@ def decide(question, turns, candidates, *, exclude=True, alternatives=True, inde
     if not canonical or (not alternatives and len(options) > 1):
         return result("unresolved reading")
     counts["rows"] = len(turns)
+    if trial is not None:
+        if not isinstance(trial, scoped.Trial) or indexed or not exclude:
+            raise ValueError("the scoped trial needs a complete ordered candidate cut")
+        turns = scoped.screened(canonical, turns, trial)
+        counts["separated"] = counts["rows"] - len(turns)
     effective = turns
     if exclude:
         topic = phrasing.ask(canonical)
@@ -145,9 +152,11 @@ def decide(question, turns, candidates, *, exclude=True, alternatives=True, inde
                 reports[turn["id"]] = report
                 if (report["path"], report["field"]) == topic:
                     exact.append((offset, report))
-                if any(not _literal_label(report["field"], label)
-                       for label in (report["value"], report["old"])):
-                    veto = True
+                for label in (report["value"], report["old"]):
+                    measurement = (quantities.measurement(report["field"], label)
+                                   if trial and trial.measures else None)
+                    if measurement is False or (measurement is None and not _literal_label(report["field"], label)):
+                        veto = True
                 family = relevance._property(topic[1])
                 alias = family is not None and family == relevance._property(report["field"])
                 if outside and report["kind"] == "assert" and not (
