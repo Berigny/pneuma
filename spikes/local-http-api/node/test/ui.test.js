@@ -13,21 +13,20 @@ import { MockProvider } from '../src/providers/mock.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
 
-test('Pneumeral stage UI is served and contains brand and stage', async () => {
+test('Pneumeral stage UI is served and contains brand and stage', async (t) => {
   const server = createServer({
     providers: [new MockProvider({ id: 'mock', label: 'Mock' })],
     captureClient: null,
     publicDir: PUBLIC_DIR,
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const html = await (await fetch(`${base}/`)).text();
   assert.ok(html.includes('Pneumeral'));
   assert.ok(html.includes('id="stage"'));
   assert.ok(html.includes('sidebar-right'));
-
-  server.close();
 });
 
 test('UI groups providers, sends a prompt, displays reply with underline links and clears on click', async () => {

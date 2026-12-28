@@ -4,6 +4,8 @@
 
 Build the idle pass with resume and one checkpoint per run, links and relinking end to end with a new rule version, and the verifier in full.
 
+**Experiment input** The [selective checks](../epic-70-selective-chat/findings/07-objections.md) use one immutable cut. Test that a binding, objection or unavailable source invalidates affected conclusions before reuse. Compare cited sources and required silence with a fresh exhaustive check. The measurement grants no permission for lasting caches or changes to the store.
+
 **Exit check** An idle-pass re-run writes nothing new, every regrade and relink is an event, and the full verifier finds every planted edit, delivering MVP (t), (b), (u), (g) and (x).
 
 **Entry** Accept [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) and [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md), and assert both handoffs in this plan. E16-T01 (F10.1) is the root task inside it.
