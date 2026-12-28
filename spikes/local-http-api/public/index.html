@@ -3,59 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pneumeral</title>
+  <title>Pneumeral — Ledger Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div class="app-shell left-collapsed" id="app-shell">
-    <aside class="sidebar-left" id="sidebar-left">
-      <div class="brand">Pneumeral</div>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-lockup" aria-label="Pneumeral Studio">
+          <span class="wm-top">Pneumeral</span>
+          <span class="wm-bars" aria-hidden="true"><i class="bar-1"></i><i class="bar-2"></i><i class="bar-3"></i></span>
+          <span class="wm-bottom">Ledger Studio</span>
+        </div>
+        <span class="crosshair crosshair-br" aria-hidden="true"></span>
+      </div>
+
+      <div class="topbar-tagline">
+        <div class="tagline-lead">(Ledger-grounded inference)</div>
+        <div id="current-model-title" class="tagline-model">Pneumeral</div>
+        <button id="open-identity-link" class="tagline-identity" type="button" title="Edit identity">
+          Speaking as <span id="top-identity-name">Pneumeral</span>
+        </button>
+      </div>
+
+      <div class="topbar-menu">
+        <button id="toggle-left" class="menu-word" type="button" aria-label="Toggle model and identity menu" title="Menu (⌘K)">Menu &gt;</button>
+        <div id="quick-models" class="quick-models" aria-label="Quick model switcher"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="capture-wrap" title="Ledger capture status">
+          <span id="capture-status" class="capture-badge">Ready</span>
+          <span class="signal-box" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <button id="new-chat-btn" class="b-btn b-filled" type="button">
+          <span class="b-base"><span>New chat</span><span>↗</span></span>
+          <span class="b-reveal"><span>New chat</span><span>↗</span></span>
+        </button>
+        <button id="end-session-btn" class="b-btn b-ghost" type="button">
+          <span class="b-base"><span>End session</span><span>↗</span></span>
+          <span class="b-reveal"><span>End session</span><span>↗</span></span>
+        </button>
+      </div>
+    </header>
+
+    <aside class="sidebar-left" id="sidebar-left" aria-label="Models and identity">
+      <div class="drawer-head">
+        <span class="drawer-kicker">/ DIRECTORY</span>
+        <span class="drawer-count">05</span>
+      </div>
       <div class="search-box">
         <span class="search-icon">⌕</span>
-        <input id="model-filter" type="text" placeholder="Search models..." aria-label="Filter models">
+        <input id="model-filter" type="text" placeholder="Search models" aria-label="Filter models">
         <kbd>⌘K</kbd>
       </div>
-      <section class="identity-panel">
+
+      <nav class="nav-section models-nav" aria-label="Models">
+        <div class="nav-label">MODELS</div>
+        <div id="model-groups"></div>
+      </nav>
+
+      <section class="identity-panel" aria-label="Identity">
         <div class="nav-label">IDENTITY</div>
         <div id="identity-name" class="identity-name">Pneumeral</div>
         <div id="identity-purpose" class="identity-meta"></div>
         <div id="identity-personality" class="identity-meta"></div>
-        <button id="edit-identity-btn" type="button" class="nav-item small">Edit identity</button>
+        <button id="edit-identity-btn" type="button" class="nav-item small">Edit identity ↗</button>
         <form id="identity-form" class="identity-form" style="display:none;">
           <input id="identity-name-input" type="text" placeholder="Name" required>
           <textarea id="identity-purpose-input" rows="2" placeholder="Purpose"></textarea>
           <textarea id="identity-personality-input" rows="2" placeholder="Personality"></textarea>
-          <div style="display:flex;gap:6px;">
+          <div class="identity-btn-row">
             <button type="submit" class="identity-save">Save</button>
             <button type="button" id="identity-cancel" class="identity-cancel">Cancel</button>
           </div>
         </form>
       </section>
-      <nav class="nav-section">
-        <div class="nav-label">VAULT</div>
-        <button class="nav-item" id="new-chat-btn" type="button">✎ New chat</button>
-        <button class="nav-item" id="end-session-btn" type="button">⏻ End session</button>
-      </nav>
-      <nav class="nav-section models-nav">
-        <div class="nav-label">MODELS</div>
-        <div id="model-groups"></div>
-      </nav>
     </aside>
 
     <main class="main-area">
-      <header class="main-header">
-        <button id="toggle-left" class="icon-btn" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">☰</button>
-        <h1 id="current-model-title">Pneumeral</h1>
-        <span id="capture-status" class="capture-badge">Ready</span>
-      </header>
-
       <div id="stage" class="stage" aria-live="polite"></div>
+      <span class="crosshair crosshair-stage" aria-hidden="true"></span>
     </main>
 
-    <aside class="sidebar-right">
-      <div id="right-label" class="right-label">LINKED RECORDS</div>
-      <div id="source-cards" class="record-cards"></div>
-      <div id="history-cards" class="history-cards"></div>
+    <aside class="sidebar-right" aria-label="Linked records and history">
+      <section class="rail-section">
+        <div class="rail-header">
+          <span id="right-label" class="right-label">LINKED RECORDS</span>
+          <span id="source-count" class="rail-count">(0)</span>
+        </div>
+        <div id="source-cards" class="record-cards"></div>
+      </section>
+
+      <section class="rail-section history-section">
+        <div class="rail-header">
+          <span class="right-label">HISTORY</span>
+          <span id="history-count" class="rail-count">(0)</span>
+        </div>
+        <div id="history-cards" class="history-cards"></div>
+      </section>
+
       <div id="session-summary" class="session-summary"></div>
     </aside>
   </div>

@@ -1,9 +1,6 @@
 (function () {
   'use strict';
 
-  // Pastel left-border colours matching the zetl linked-page cards.
-  const CARD_COLOURS = ['#f472b6', '#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#38bdf8'];
-
   function escapeHtml(text) {
     return String(text)
       .replace(/&/g, '&amp;')
@@ -26,7 +23,12 @@
     }
   }
 
-  // Find non-overlapping spans in the reply that match a source's text.
+  function btnLayers(label, icon) {
+    var ic = icon ? '<span>' + icon + '</span>' : '';
+    var inner = '<span>' + label + '</span>' + ic;
+    return '<span class="b-base">' + inner + '</span><span class="b-reveal" aria-hidden="true">' + inner + '</span>';
+  }
+
   function findConnectionRanges(reply, sources) {
     const lowerReply = reply.toLowerCase();
     const ranges = [];
@@ -67,16 +69,22 @@
     return kept;
   }
 
+  function formatPlainSegment(text) {
+    return escapeHtml(text)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+  }
+
   function renderReplyWithUnderlines(reply, sources) {
     const ranges = findConnectionRanges(reply, sources);
     let html = '';
     let pos = 0;
     ranges.forEach(function (r) {
-      html += escapeHtml(reply.slice(pos, r.start));
+      html += formatPlainSegment(reply.slice(pos, r.start));
       html += '<span class="conn-underline" data-source-index="' + r.idx + '">' + escapeHtml(reply.slice(r.start, r.end)) + '</span>';
       pos = r.end;
     });
-    html += escapeHtml(reply.slice(pos));
+    html += formatPlainSegment(reply.slice(pos));
     return html;
   }
 
@@ -85,15 +93,21 @@
     const toggleLeft = document.getElementById('toggle-left');
     const filterInput = document.getElementById('model-filter');
     const groupsEl = document.getElementById('model-groups');
+    const quickModelsEl = document.getElementById('quick-models');
     const stage = document.getElementById('stage');
     const titleEl = document.getElementById('current-model-title');
     const statusBadge = document.getElementById('capture-status');
+    const captureWrap = document.querySelector('.capture-wrap');
     const sourceCards = document.getElementById('source-cards');
     const historyCards = document.getElementById('history-cards');
+    const sourceCount = document.getElementById('source-count');
+    const historyCount = document.getElementById('history-count');
     const rightLabel = document.getElementById('right-label');
     const sessionSummary = document.getElementById('session-summary');
     const newChatBtn = document.getElementById('new-chat-btn');
     const endSessionBtn = document.getElementById('end-session-btn');
+    const openIdentityLink = document.getElementById('open-identity-link');
+    const topIdentityName = document.getElementById('top-identity-name');
     const connSvg = document.getElementById('conn-svg');
     const toast = document.getElementById('toast');
 
@@ -109,6 +123,7 @@
 
     let providers = [];
     let selectedModel = 'mock';
+    let userPickedModel = false;
     let sessionId = uuid();
     let mode = 'input';
     let history = [];
@@ -122,19 +137,31 @@
       setTimeout(function () { toast.classList.remove('show'); }, 2400);
     }
 
+    function setCaptureState(state, text) {
+      statusBadge.textContent = text;
+      statusBadge.className = 'capture-badge' + (state ? ' ' + state : '');
+      if (captureWrap) captureWrap.className = 'capture-wrap' + (state ? ' ' + state : '');
+    }
+
     function clearLine() {
       connSvg.innerHTML = '';
+      stage.querySelectorAll('.conn-underline.active').forEach(function (el) {
+        el.classList.remove('active');
+      });
     }
 
     function drawLine(fromRect, toRect) {
       if (!fromRect || !toRect) return;
-      const x1 = fromRect.right;
+      const x1 = fromRect.right + 4;
       const y1 = fromRect.top + fromRect.height / 2;
       const x2 = toRect.left;
-      const y2 = toRect.top + 28;
+      const y2 = toRect.top + 24;
       const dx = Math.max(60, (x2 - x1) * 0.55);
       const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
-      connSvg.innerHTML = `<path d="${d}" fill="none" stroke="#9ca3af" stroke-width="2.2"/>`;
+      connSvg.innerHTML =
+        `<path d="${d}" fill="none" stroke="#101010" stroke-width="1.6"/>` +
+        `<circle cx="${x1}" cy="${y1}" r="3" fill="#101010"/>` +
+        `<rect x="${x2 - 3}" y="${y2 - 3}" width="6" height="6" fill="#101010"/>`;
     }
 
     toggleLeft.addEventListener('click', function (e) {
@@ -143,13 +170,21 @@
     });
 
     function updateSessionSummary() {
-      sessionSummary.innerHTML = '<div><strong>Session</strong></div><div style="margin-top:4px;word-break:break-all;font-size:11px">' + escapeHtml(sessionId) + '</div><div style="margin-top:4px">Entries: ' + history.length + '</div>';
+      sessionSummary.innerHTML =
+        '<strong>SESSION</strong><br>' +
+        escapeHtml(sessionId) + '<br>' +
+        history.length + (history.length === 1 ? ' entry' : ' entries');
+      if (historyCount) historyCount.textContent = '(' + history.length + ')';
     }
 
     function renderIdentity(id) {
-      identityNameEl.textContent = id.name || 'Pneumeral';
+      const name = id.name || 'Pneumeral';
+      identityNameEl.textContent = name;
       identityPurposeEl.textContent = id.purpose || '';
       identityPersonalityEl.textContent = id.personality || '';
+      if (topIdentityName) topIdentityName.textContent = name;
+      const statIdentity = document.getElementById('stat-identity-val');
+      if (statIdentity) statIdentity.textContent = name;
     }
 
     async function loadIdentity() {
@@ -159,14 +194,26 @@
       } catch (_err) {}
     }
 
-    editIdentityBtn.addEventListener('click', function () {
+    function openIdentityEditor() {
+      appShell.classList.remove('left-collapsed');
       fetch('/api/identity').then(function (r) { return r.json(); }).then(function (id) {
         idNameInput.value = id.name || '';
         idPurposeInput.value = id.purpose || '';
         idPersonalityInput.value = id.personality || '';
       }).catch(function () {});
-      identityForm.style.display = identityForm.style.display === 'none' ? 'block' : 'none';
+      identityForm.style.display = 'block';
+      idNameInput.focus();
+    }
+
+    editIdentityBtn.addEventListener('click', function () {
+      if (identityForm.style.display === 'block') {
+        identityForm.style.display = 'none';
+        return;
+      }
+      openIdentityEditor();
     });
+
+    openIdentityLink.addEventListener('click', openIdentityEditor);
 
     identityCancel.addEventListener('click', function () {
       identityForm.style.display = 'none';
@@ -192,11 +239,44 @@
     function groupProviders(list) {
       const groups = {};
       list.forEach(function (p) {
-        const group = p.kind === 'api' ? 'API models' : p.kind === 'playwright' ? 'Browser (Playwright) models' : 'Offline models';
+        const group = p.kind === 'api' ? 'API models' : p.kind === 'playwright' ? 'Browser · Playwright' : 'Offline models';
         if (!groups[group]) groups[group] = [];
         groups[group].push(p);
       });
       return groups;
+    }
+
+    function selectModel(id) {
+      selectedModel = id;
+      userPickedModel = true;
+      const p = providers.find(function (x) { return x.id === selectedModel; });
+      titleEl.textContent = p ? p.label : 'Pneumeral';
+      const statModel = document.getElementById('stat-model-val');
+      if (statModel) statModel.textContent = p ? p.label : selectedModel;
+      renderModels();
+    }
+
+    function renderQuickModels() {
+      if (!quickModelsEl) return;
+      const preferredOrder = ['claude-api', 'duck-ai', 'ollama', 'google-search-ai', 'openai-api', 'mock'];
+      const quick = providers.slice().sort(function (a, b) {
+        const ia = preferredOrder.indexOf(a.id);
+        const ib = preferredOrder.indexOf(b.id);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      }).slice(0, 4);
+      quickModelsEl.innerHTML = '';
+      quick.forEach(function (p) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-model-btn' + (p.id === selectedModel ? ' active' : '');
+        btn.textContent = p.label;
+        btn.setAttribute('data-quick-model', p.id);
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          selectModel(p.id);
+        });
+        quickModelsEl.appendChild(btn);
+      });
     }
 
     function renderModels() {
@@ -206,7 +286,11 @@
       });
       const groups = groupProviders(filtered);
       groupsEl.innerHTML = '';
-      Object.keys(groups).forEach(function (label) {
+      const keys = Object.keys(groups);
+      if (!keys.length) {
+        groupsEl.innerHTML = '<div class="model-empty">No matching models.</div>';
+      }
+      keys.forEach(function (label) {
         const labelEl = document.createElement('div');
         labelEl.className = 'model-group-label';
         labelEl.textContent = label;
@@ -218,43 +302,49 @@
           btn.textContent = p.label;
           btn.setAttribute('data-model', p.id);
           btn.addEventListener('click', function () {
-            selectedModel = p.id;
-            titleEl.textContent = 'Pneumeral · ' + p.label;
-            renderModels();
+            selectModel(p.id);
           });
           groupsEl.appendChild(btn);
         });
       });
+      renderQuickModels();
     }
 
     async function loadProviders() {
       try {
         const res = await fetch('/api/providers');
         providers = await res.json();
-        if (!providers.find(function (p) { return p.id === selectedModel; }) && providers.length) {
+        if (!userPickedModel && providers.find(function (p) { return p.id === 'claude-api'; })) {
+          selectedModel = 'claude-api';
+        } else if (!providers.find(function (p) { return p.id === selectedModel; }) && providers.length) {
           selectedModel = providers[0].id;
         }
         const p = providers.find(function (x) { return x.id === selectedModel; });
-        titleEl.textContent = 'Pneumeral · ' + (p ? p.label : '');
+        titleEl.textContent = p ? p.label : 'Pneumeral';
+        const statModel = document.getElementById('stat-model-val');
+        if (statModel) statModel.textContent = p ? p.label : selectedModel;
         renderModels();
       } catch (err) {
-        groupsEl.innerHTML = '<div class="nav-item muted">Failed to load models</div>';
+        groupsEl.innerHTML = '<div class="model-empty">Failed to load models</div>';
       }
     }
 
     function renderHistory() {
       historyCards.innerHTML = '';
+      if (historyCount) historyCount.textContent = '(' + history.length + ')';
       const sorted = history.slice().sort(function (a, b) { return a.ts - b.ts; });
-      sorted.forEach(function (item, idx) {
+      sorted.forEach(function (item) {
+        const isCurrent = currentTurn && currentTurn.id === item.id;
         const card = document.createElement('div');
-        card.className = 'record-card' + (currentTurn && currentTurn.id === item.id ? ' open' : '');
-        card.style.borderLeftColor = CARD_COLOURS[idx % CARD_COLOURS.length];
+        card.className = 'record-card' + (isCurrent ? ' open' : '');
         card.setAttribute('data-history-id', item.id);
-        const snippet = (item.reply || '').replace(/\s+/g, ' ').slice(0, 110);
+        const snippet = (item.reply || '').replace(/\s+/g, ' ').slice(0, 96);
         card.innerHTML =
-          '<div class="rc-title">' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + '</div>' +
-          '<div class="rc-skim">' + escapeHtml(snippet) + (item.reply && item.reply.length > 110 ? '…' : '') + '</div>' +
-          (currentTurn && currentTurn.id === item.id && item.grade ? '<div class="rc-id">grade ' + escapeHtml(item.grade) + '</div>' : '');
+          '<div class="rc-top">' +
+            '<div class="rc-title-wrap"><span class="rc-marker"></span><span class="rc-title">' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + '</span></div>' +
+            '<span class="rc-chevron"></span>' +
+          '</div>' +
+          '<div class="rc-skim">' + escapeHtml(snippet) + (item.reply && item.reply.length > 96 ? '…' : '') + '</div>';
         card.addEventListener('click', function (e) {
           e.stopPropagation();
           displayTurn(item.id);
@@ -265,6 +355,7 @@
 
     function renderSourceCards(sources) {
       sourceCards.innerHTML = '';
+      if (sourceCount) sourceCount.textContent = '(' + (sources ? sources.length : 0) + ')';
       if (!sources || !sources.length) {
         sourceCards.style.display = 'none';
         return;
@@ -274,12 +365,19 @@
         const open = idx === openSourceIndex;
         const card = document.createElement('div');
         card.className = 'record-card' + (open ? ' open' : '');
-        card.style.borderLeftColor = CARD_COLOURS[idx % CARD_COLOURS.length];
         card.setAttribute('data-source-card', String(idx));
-        let html = '<div class="rc-title">' + escapeHtml(s.kind) + (s.grade ? ' · ' + escapeHtml(s.grade) : '') + '</div>';
+        const num = ('0' + (idx + 1)).slice(-2);
+        let html =
+          '<div class="rc-top">' +
+            '<div class="rc-title-wrap"><span class="rc-marker"></span><span class="rc-title">' + num + ' · ' + escapeHtml(s.kind) + (s.grade ? ' · ' + escapeHtml(s.grade) : '') + '</span></div>' +
+            '<span class="rc-chevron"></span>' +
+          '</div>';
         if (open) {
           html += '<div class="rc-quote">' + escapeHtml(s.text || '') + '</div>';
           html += '<div class="rc-id">' + escapeHtml(s.id) + '</div>';
+        } else {
+          const skim = (s.text || '').replace(/\s+/g, ' ').slice(0, 92);
+          html += '<div class="rc-skim">' + escapeHtml(skim) + ((s.text || '').length > 92 ? '…' : '') + '</div>';
         }
         card.innerHTML = html;
         card.addEventListener('mouseenter', function (e) {
@@ -288,7 +386,7 @@
         });
         card.addEventListener('click', function (e) {
           e.stopPropagation();
-          openSourceIndex = idx;
+          openSourceIndex = open ? -1 : idx;
           renderSourceCards(sources);
           redrawActiveLine();
         });
@@ -302,6 +400,7 @@
       const span = stage.querySelector('.conn-underline[data-source-index="' + openSourceIndex + '"]');
       const card = sourceCards.querySelector('[data-source-card="' + openSourceIndex + '"]');
       if (!span || !card) return;
+      span.classList.add('active');
       drawLine(span.getBoundingClientRect(), card.getBoundingClientRect());
     }
 
@@ -310,8 +409,12 @@
       openSourceIndex = idx;
       const sources = currentTurn ? (currentTurn.contextUsed || []) : [];
       renderSourceCards(sources);
-      if (spanEl) {
-        drawLine(spanEl.getBoundingClientRect(), sourceCards.querySelector('[data-source-card="' + idx + '"]').getBoundingClientRect());
+      stage.querySelectorAll('.conn-underline').forEach(function (el) {
+        el.classList.toggle('active', Number(el.getAttribute('data-source-index')) === idx);
+      });
+      const card = sourceCards.querySelector('[data-source-card="' + idx + '"]');
+      if (spanEl && card) {
+        drawLine(spanEl.getBoundingClientRect(), card.getBoundingClientRect());
       }
     }
 
@@ -322,23 +425,54 @@
       clearLine();
       sourceCards.innerHTML = '';
       sourceCards.style.display = 'none';
-      rightLabel.textContent = 'LINKED RECORDS · HISTORY';
-      statusBadge.className = 'capture-badge';
-      statusBadge.textContent = 'Ready';
+      if (sourceCount) sourceCount.textContent = '(0)';
+      rightLabel.textContent = 'LINKED RECORDS';
+      setCaptureState('', 'Ready');
+      const p = providers.find(function (x) { return x.id === selectedModel; });
+      const modelLabel = p ? p.label : selectedModel;
+      const identityLabel = identityNameEl.textContent || 'Pneumeral';
       stage.className = 'stage input-mode';
       stage.innerHTML =
-        '<form id="input-form" class="editorial-input">' +
-        '<textarea id="stage-input" placeholder="Write a prompt…" rows="4" aria-label="Prompt"></textarea>' +
-        '<div class="input-actions"><span class="hint">⌘ + Enter to send</span>' +
-        '<button id="stage-send" class="up-arrow-btn" type="submit" title="Send">↑</button></div></form>';
+        '<div class="hero-topline"><span class="hero-kicker">Prompt</span><span>Ledger recall active</span></div>' +
+        '<div class="hero-block">' +
+          '<form id="input-form" class="editorial-input">' +
+            '<textarea id="stage-input" class="hero-textarea" placeholder="What does the record hold?" rows="2" aria-label="Prompt"></textarea>' +
+            '<div class="input-actions">' +
+              '<button id="stage-send" class="b-btn up-arrow-btn" type="submit" title="Send prompt" aria-label="Send prompt">' +
+                '<span class="b-base">↑</span><span class="b-reveal" aria-hidden="true">↑</span>' +
+              '</button>' +
+              '<button id="stage-clear" class="b-btn b-ghost" type="button">' + btnLayers('Clear', '↗') + '</button>' +
+            '</div>' +
+          '</form>' +
+          '<p class="hero-copy">Every prompt and reply is written to the local ledger. <strong>Hover underlined phrases</strong> on a reply to trace them back to recorded sources.</p>' +
+        '</div>' +
+        '<div class="stats-strip">' +
+          '<div class="stat-cell"><div class="stat-num">' + history.length + '</div><div class="stat-label">Turns this session</div></div>' +
+          '<div class="stat-cell"><div class="stat-num" id="stat-model-val">' + escapeHtml(modelLabel) + '</div><div class="stat-label">Inference engine</div></div>' +
+          '<div class="stat-cell"><div class="stat-num" id="stat-identity-val">' + escapeHtml(identityLabel) + '</div><div class="stat-label">Identity on record</div></div>' +
+        '</div>';
 
       const form = document.getElementById('input-form');
       const inputEl = document.getElementById('stage-input');
+      const clearBtn = document.getElementById('stage-clear');
+
+      function autosize() {
+        inputEl.style.height = 'auto';
+        inputEl.style.height = Math.min(320, Math.max(124, inputEl.scrollHeight || 124)) + 'px';
+      }
+      inputEl.addEventListener('input', autosize);
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         e.stopPropagation();
         const text = inputEl.value.trim();
         if (text) sendPrompt(text);
+      });
+      clearBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        inputEl.value = '';
+        autosize();
+        inputEl.focus();
       });
       inputEl.addEventListener('click', function (e) { e.stopPropagation(); });
       inputEl.addEventListener('keydown', function (e) {
@@ -368,16 +502,24 @@
       renderSourceCards(sources);
       renderHistory();
 
-      statusBadge.className = 'capture-badge done';
-      statusBadge.textContent = item.grade ? 'grade ' + item.grade : 'recorded';
+      setCaptureState('done', item.grade ? 'grade ' + item.grade : 'recorded');
       stage.className = 'stage display-mode';
       stage.innerHTML =
         '<div class="editorial">' +
-        '<div class="prompt-label">Prompt · ' + escapeHtml(formatTime(item.ts)) + ' · ' + escapeHtml(item.providerLabel) + '</div>' +
+        '<div class="display-topline"><span class="hero-kicker">Reply</span><span>' + escapeHtml(item.providerLabel) + '</span></div>' +
+        '<div class="prompt-label">Prompt · ' + escapeHtml(formatTime(item.ts)) + '</div>' +
         '<div class="display-prompt">' + escapeHtml(item.prompt) + '</div>' +
         '<div class="display-reply" id="display-reply">' + renderReplyWithUnderlines(item.reply, sources) + '</div>' +
-        '<div class="clear-note">Hover an underlined phrase to trace its ledger source · click elsewhere to clear</div>' +
+        '<div class="display-footer">' +
+          '<span class="clear-note">Hover an underline to trace its source · click background or Esc to clear</span>' +
+          '<button id="new-prompt-btn" type="button" class="b-btn b-ghost">' + btnLayers('New prompt', '↗') + '</button>' +
+        '</div>' +
         '</div>';
+
+      document.getElementById('new-prompt-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        renderInputMode();
+      });
 
       stage.querySelectorAll('.conn-underline').forEach(function (span) {
         const idx = Number(span.getAttribute('data-source-index'));
@@ -386,7 +528,11 @@
           openSource(idx, span);
         });
         span.addEventListener('mouseleave', function () {
-          hideTimer = setTimeout(function () { clearLine(); }, 300);
+          hideTimer = setTimeout(function () {
+            openSourceIndex = -1;
+            renderSourceCards(sources);
+            clearLine();
+          }, 350);
         });
         span.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -395,7 +541,7 @@
       });
 
       stage.onclick = function (e) {
-        if (e.target.closest('.conn-underline')) return;
+        if (e.target.closest('.conn-underline') || e.target.closest('button')) return;
         renderInputMode();
       };
     }
@@ -403,9 +549,11 @@
     async function sendPrompt(text) {
       mode = 'busy';
       stage.className = 'stage input-mode';
-      stage.innerHTML = '<div class="hint" style="font-size:16px;margin:0 auto">Thinking…</div>';
-      statusBadge.textContent = 'inferring…';
-      statusBadge.className = 'capture-badge recording';
+      const p = providers.find(function (x) { return x.id === selectedModel; });
+      stage.innerHTML =
+        '<div class="busy-headline"><span class="dim">Reading the ledger,</span><span class="solid">thinking…</span></div>' +
+        '<div class="busy-sub">' + escapeHtml(p ? p.label : selectedModel) + ' · disposable turn</div>';
+      setCaptureState('recording', 'inferring…');
 
       try {
         const res = await fetch('/api/chat', {
@@ -463,9 +611,11 @@
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        appShell.classList.remove('left-collapsed');
-        filterInput.focus();
-        filterInput.select();
+        appShell.classList.toggle('left-collapsed');
+        if (!appShell.classList.contains('left-collapsed')) {
+          filterInput.focus();
+          filterInput.select();
+        }
       }
       if (e.key === 'Escape' && mode === 'display') {
         renderInputMode();
