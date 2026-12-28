@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-72-01
+    epic: PNEUMA-EPIC-72
+    kind: default
+    text: "The conversation keeps the prompt, reply and related context together."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A prompt drifts away from its reply, a record belongs to another turn or a text match is presented as proof."
+        mitigating_ticket: E72-T99
+    spl_overturn_rule: d-pairing-invalid
+    tickets: [E72-T01, E72-T99]
