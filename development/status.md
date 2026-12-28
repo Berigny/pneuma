@@ -4,6 +4,10 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Earlier selection and inference
+
+Use [E71](epics/epic-71-early-selection/README.md) to test relationships and selection before vault body reads. Freeze the reader before opening the new panel. Keep model output and measured support separate.
+
 ## Selective chat
 
 Read the [E70 component comparison](epics/epic-70-selective-chat/findings/05-decide.md), [local sessions](epics/epic-70-selective-chat/findings/06-chat.md) and [first Linux replay](epics/epic-70-selective-chat/tickets/E70-T06-chat.md#result), then the [objection recheck](epics/epic-70-selective-chat/findings/07-objections.md). Selective and exhaustive checking agreed on 41 probes. Test the five older rare misses and independently worded objections before considering adoption.

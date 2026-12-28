@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-71-01
+    epic: PNEUMA-EPIC-71
+    kind: default
+    text: "The comparison distinguishes useful recall, skipped work and unjustified releases."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A skipped objection, unsupported authority, source mismatch, unreported failure, panel contamination or conflation of raw and checked answers changes the result."
+        mitigating_ticket: E71-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E71-T01, E71-T02, E71-T03, E71-T04, E71-T05, E71-T06, E71-T99]

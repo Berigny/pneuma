@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-28
 
+### Early selection
+
+The owner authorised [E71](../development/epics/epic-71-early-selection/README.md). Compare related objects and their attributes, select before loading complete bodies and test on independently written longer synthetic histories, followed by real local inference. Keep the trial isolated from default recall and stored formats. The model has no authority to admit a fact.
+
 ### Selective chat
 
 The owner authorised [E70](../development/epics/epic-70-selective-chat/README.md). Test recursive relevance and exclusion, competing interpretations and extended synthetic conversations through the real local chat. Keep checks at each subject level and count supported answers, correct refusals, context and elapsed time. Use a disposable vault and offline replies. No change to stored formats, default recall policy or release authority follows.
