@@ -1,0 +1,26 @@
+contract_id: epic-71-early-selection
+version: 0.1.0
+epic: PNEUMA-EPIC-71
+name: "Early selection and independent inference"
+scope: "Measure related objects, vault body selection and actual local inference on fresh synthetic conversations."
+goals:
+  - "Measure related objects, vault body selection and actual local inference on fresh synthetic conversations."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../../docs/contracts/subject-walk.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Components can start independently. Freeze the reader before evaluation. Final review requires all six pins."
+rules:
+  - RULE-71-01: "Separate only checked independent subjects or attributes. Keep aliases, ambiguous relationships, missing links and same-subject objections. Check both sides of the badge and holder example and multiple domains."
+  - RULE-71-02: "Keep an immutable sequence of receipt metadata with no source bodies or answers. Preserve unknowns, objections and order. Fail closed on bad cuts, replacements and unavailable rows. Measure selection independently."
+  - RULE-71-03: "Check the complete ordered capture cut and select prompt bodies before opening them. Measure actual opens, reject mismatches and keep ordinary recall and storage unchanged."
+  - RULE-71-04: "Create longer synthetic conversations and separate answer keys without seeing reader changes. Include rare, conflicting, indirect, unanswerable and related-object probes with exact earlier sources."
+  - RULE-71-05: "Check both decision and source parity, count body opens, context bytes, timing and losses on the older and independently authored histories. Keep prior evidence and hold on missing receipts."
+  - RULE-71-06: "Evaluate a real local model against the frozen scripts with identical response instructions. Score raw and checked outcomes, silence and latency separately and keep model output outside the evidence path."
+  - RULE-71-99: "Check the pins, release and omission conditions, sealed evaluation order, body-open counts, raw inference and every disclosed regression before accepting this experiment."
+open_items:
+  - owner: "reviewer"
+    decision: "Challenge the comparison if evidence of this condition emerges. A skipped objection, unsupported authority, source mismatch, unreported failure, panel contamination or conflation of raw and checked answers changes the result."
+handoff: "Use the measurements to inform recall and verification. Product adoption needs separate review."

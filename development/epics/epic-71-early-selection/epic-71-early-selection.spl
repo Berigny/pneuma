@@ -1,0 +1,156 @@
+; PNEUMA-EPIC-71
+(meta plan
+  (id "PNEUMA-EPIC-71")
+  (title "Early selection and independent inference")
+  (description "Measure related objects, vault body selection and actual local inference on fresh synthetic conversations.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-28")
+  (updated "2026-12-28")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-71-early-selection/epic-71.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-71-01-reviewed agent-reviewer-available (not claim-71-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-71-01-remediation-verified agent-reviewer-available (not claim-71-01-remediation-verified))
+
+(given no-deps-objects)
+(given task-objects)
+(meta task-objects
+  (description "E71-T01 Distinguish objects, attachments and attributes")
+  (acceptance "Separate only checked independent subjects or attributes. Keep aliases, ambiguous relationships, missing links and same-subject objections. Check both sides of the badge and holder example and multiple domains."))
+(normally r-ready-objects
+  (and task-objects no-deps-objects)
+  ready-objects)
+(normally r-assign-objects-engineer
+  (and ready-objects agent-engineer-available)
+  assign-to-objects-engineer)
+
+(given no-deps-directory)
+(given task-directory)
+(meta task-directory
+  (description "E71-T02 Route source IDs before reading bodies")
+  (acceptance "Keep an immutable sequence of receipt metadata with no source bodies or answers. Preserve unknowns, objections and order. Fail closed on bad cuts, replacements and unavailable rows. Measure selection independently."))
+(normally r-ready-directory
+  (and task-directory no-deps-directory)
+  ready-directory)
+(normally r-assign-directory-engineer
+  (and ready-directory agent-engineer-available)
+  assign-to-directory-engineer)
+
+(given no-deps-bridge)
+(given task-bridge)
+(meta task-bridge
+  (description "E71-T03 Measure selected body opens in the experimental bridge")
+  (acceptance "Check the complete ordered capture cut and select prompt bodies before opening them. Measure actual opens, reject mismatches and keep ordinary recall and storage unchanged."))
+(normally r-ready-bridge
+  (and task-bridge no-deps-bridge)
+  ready-bridge)
+(normally r-assign-bridge-engineer
+  (and ready-bridge agent-engineer-available)
+  assign-to-bridge-engineer)
+
+(given no-deps-histories)
+(given task-histories)
+(meta task-histories
+  (description "E71-T04 Author independent unfamiliar histories")
+  (acceptance "Create longer synthetic conversations and separate answer keys without seeing reader changes. Include rare, conflicting, indirect, unanswerable and related-object probes with exact earlier sources."))
+(normally r-ready-histories
+  (and task-histories no-deps-histories)
+  ready-histories)
+(normally r-assign-histories-engineer
+  (and ready-histories agent-engineer-available)
+  assign-to-histories-engineer)
+
+(given no-deps-compare)
+(given task-compare)
+(meta task-compare
+  (description "E71-T05 Compare early reads against complete reads")
+  (acceptance "Check both decision and source parity, count body opens, context bytes, timing and losses on the older and independently authored histories. Keep prior evidence and hold on missing receipts."))
+(normally r-ready-compare
+  (and task-compare no-deps-compare)
+  ready-compare)
+(normally r-assign-compare-engineer
+  (and ready-compare agent-engineer-available)
+  assign-to-compare-engineer)
+
+(given no-deps-inference)
+(given task-inference)
+(meta task-inference
+  (description "E71-T06 Test actual inference with a local provider")
+  (acceptance "Evaluate a real local model against the frozen scripts with identical response instructions. Score raw and checked outcomes, silence and latency separately and keep model output outside the evidence path."))
+(normally r-ready-inference
+  (and task-inference no-deps-inference)
+  ready-inference)
+(normally r-assign-inference-engineer
+  (and ready-inference agent-engineer-available)
+  assign-to-inference-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E71-T99 Independently review the comparison")
+  (acceptance "Check the pins, release and omission conditions, sealed evaluation order, body-open counts, raw inference and every disclosed regression before accepting this experiment."))
+(normally r-ready-finalise
+  (and task-finalise completed-objects completed-directory completed-bridge completed-histories completed-compare completed-inference)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-objects completed-directory completed-bridge completed-histories completed-compare completed-inference completed-finalise contract-rules-hold review-evidence-recorded claim-71-01-cleared)
+  epic-71-closure-ready)
+(normally r-review (and claim-71-01-reviewed) claim-71-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-71-01-cleared))
+(meta d-comparison-invalid
+  (description "A skipped objection, unsupported authority, source mismatch, unreported failure, panel contamination or conflation of raw and checked answers changes the result.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-71-01-reviewed claim-71-01-remediation-verified)
+  claim-71-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:24Z"
+  (given completed-objects))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:24Z"
+  (given completed-directory))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-bridge))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-histories))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-compare))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-inference))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:35Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given claim-71-01-reviewed))

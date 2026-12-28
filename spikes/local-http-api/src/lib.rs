@@ -41,6 +41,15 @@ pub enum BridgeError {
     Capture(String),
     /// A filesystem or other IO error.
     Io(String),
+    /// The receipts do not describe the complete experimental capture cut.
+    #[cfg(feature = "trial-read")]
+    TrialCut,
+    /// The selected IDs are not an ordered subset of the cut's prompts.
+    #[cfg(feature = "trial-read")]
+    TrialSelection,
+    /// A selected prompt body could not be opened as text.
+    #[cfg(feature = "trial-read")]
+    TrialBody,
 }
 
 impl std::fmt::Display for BridgeError {
@@ -49,6 +58,14 @@ impl std::fmt::Display for BridgeError {
             BridgeError::InsideRepository => write!(f, "vault or keys inside repository"),
             BridgeError::Capture(s) => write!(f, "capture: {s}"),
             BridgeError::Io(s) => write!(f, "io: {s}"),
+            #[cfg(feature = "trial-read")]
+            BridgeError::TrialCut => write!(f, "trial receipts do not match the capture cut"),
+            #[cfg(feature = "trial-read")]
+            BridgeError::TrialSelection => {
+                write!(f, "trial selection is not an ordered prompt subset")
+            }
+            #[cfg(feature = "trial-read")]
+            BridgeError::TrialBody => write!(f, "trial prompt body unavailable"),
         }
     }
 }
@@ -121,6 +138,32 @@ pub struct RecallResponse {
     pub records: Vec<RecalledRecord>,
 }
 
+/// The complete ordered receipt cut and an ordered subset of its prompts.
+#[cfg(feature = "trial-read")]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrialReadRequest {
+    pub receipts: Vec<(String, String)>,
+    pub selected: Vec<String>,
+}
+
+/// One selected prompt and its captured text.
+#[cfg(feature = "trial-read")]
+#[derive(Debug, Serialize)]
+pub struct TrialPrompt {
+    pub id: String,
+    pub text: String,
+}
+
+/// Selected prompt records, actual open attempts, and total prompt rows.
+#[cfg(feature = "trial-read")]
+#[derive(Debug, Serialize)]
+pub struct TrialReadResponse {
+    pub records: Vec<TrialPrompt>,
+    pub opened: usize,
+    pub available: usize,
+}
+
 /// Commands sent to the actor thread.
 enum BridgeCommand {
     RecordTurn {
@@ -134,6 +177,11 @@ enum BridgeCommand {
     Recall {
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
+    },
+    #[cfg(feature = "trial-read")]
+    TrialRead {
+        req: TrialReadRequest,
+        reply: std_mpsc::Sender<Result<TrialReadResponse, BridgeError>>,
     },
     Shutdown {
         reply: std_mpsc::Sender<Result<(), BridgeError>>,
@@ -205,6 +253,22 @@ impl CaptureBridge {
         let (tx, rx) = std_mpsc::channel();
         self.tx
             .send(BridgeCommand::Recall { req, reply: tx })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    /// Validate and open selected prompt bodies in one actor operation.
+    #[cfg(feature = "trial-read")]
+    pub async fn trial_read(
+        &self,
+        req: TrialReadRequest,
+    ) -> Result<TrialReadResponse, BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::TrialRead { req, reply: tx })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || rx.recv())
             .await
@@ -285,6 +349,10 @@ fn run_actor(
             BridgeCommand::Recall { req, reply } => {
                 let res = recall_inner(&mut capturer, req);
                 let _ = reply.send(res);
+            }
+            #[cfg(feature = "trial-read")]
+            BridgeCommand::TrialRead { req, reply } => {
+                let _ = reply.send(trial_read_inner(capturer.vault(), req));
             }
             BridgeCommand::Shutdown { reply } => {
                 let _ = reply.send(Ok(()));
@@ -480,6 +548,106 @@ fn open_record_text(vault: &Vault<SqliteLog>, id: &RecordId) -> Option<String> {
         .filter_map(|p| String::from_utf8(p.bytes).ok())
         .collect();
     Some(texts.join("\n").trim().to_string())
+}
+
+#[cfg(feature = "trial-read")]
+fn trial_prompt_ids<'a>(
+    items: &'a [pneuma_profile::LogItem],
+    receipts: &[(String, String)],
+) -> Result<Vec<&'a RecordId>, BridgeError> {
+    if items.iter().any(|item| {
+        matches!(
+            item.record.kind,
+            Kind::NotCaptured | Kind::Erasure | Kind::ErasureReapplied | Kind::Act
+        )
+    }) {
+        return Err(BridgeError::TrialCut);
+    }
+    let mut captured = items
+        .iter()
+        .filter(|item| matches!(item.record.kind, Kind::Prompt | Kind::Turn));
+    let mut prompts = Vec::new();
+    let mut session = None;
+    for (prompt_id, reply_id) in receipts {
+        let prompt = captured.next().ok_or(BridgeError::TrialCut)?;
+        let reply = captured.next().ok_or(BridgeError::TrialCut)?;
+        let p = &prompt.record.data;
+        let r = &reply.record.data;
+        let captured_session = trial_field(p, "session").ok_or(BridgeError::TrialCut)?;
+        let turn = trial_field(p, "turn").ok_or(BridgeError::TrialCut)?;
+        let paired = matches!(r.get("prompt").and_then(|ids| ids.as_list()),
+            Some([id]) if id.as_text() == Some(prompt.id.as_str()));
+        if prompt.record.kind != Kind::Prompt
+            || reply.record.kind != Kind::Turn
+            || prompt.id.as_str() != prompt_id
+            || reply.id.as_str() != reply_id
+            || !paired
+            || trial_field(p, "origin") != Some("person")
+            || trial_field(r, "path") != Some(pneuma_capture::CapturePath::HookStop.name())
+            || session.is_some_and(|seen| seen != captured_session)
+            || [p, r].into_iter().any(|data| {
+                trial_field(data, "scope") != Some(SCOPE)
+                    || trial_field(data, "client") != Some(Client::Other.name())
+                    || trial_field(data, "session") != Some(captured_session)
+                    || trial_field(data, "turn") != Some(turn)
+            })
+        {
+            return Err(BridgeError::TrialCut);
+        }
+        session = Some(captured_session);
+        prompts.push(&prompt.id);
+    }
+    if captured.next().is_some() {
+        return Err(BridgeError::TrialCut);
+    }
+    Ok(prompts)
+}
+
+#[cfg(feature = "trial-read")]
+fn trial_field<'a>(data: &'a pneuma_profile::Data, name: &str) -> Option<&'a str> {
+    data.get(name)?.as_text()
+}
+
+#[cfg(feature = "trial-read")]
+fn trial_read_inner(
+    vault: &Vault<SqliteLog>,
+    req: TrialReadRequest,
+) -> Result<TrialReadResponse, BridgeError> {
+    let prompts = trial_prompt_ids(vault.facts().items(), &req.receipts)?;
+    let available = prompts.len();
+    // A single forward cursor rejects repeats, reply IDs and wrong order.
+    // Finish the entire selection check before opening even its first body.
+    let mut in_order = prompts.into_iter();
+    let selected: Option<Vec<_>> = req
+        .selected
+        .iter()
+        .map(|id| in_order.find(|prompt| prompt.as_str() == id))
+        .collect();
+    let mut records = Vec::new();
+    let mut opened = 0;
+    for id in selected.ok_or(BridgeError::TrialSelection)? {
+        opened += 1;
+        let Ok((pneuma_vault::BlobState::Live, Some(bytes))) = vault.open_blob(id) else {
+            return Err(BridgeError::TrialBody);
+        };
+        let parts = decode_body(&bytes).map_err(|_| BridgeError::TrialBody)?;
+        let [part] = parts.as_slice() else {
+            return Err(BridgeError::TrialBody);
+        };
+        if part.kind != PartKind::Text {
+            return Err(BridgeError::TrialBody);
+        }
+        let text = std::str::from_utf8(&part.bytes).map_err(|_| BridgeError::TrialBody)?;
+        records.push(TrialPrompt {
+            id: id.as_str().to_owned(),
+            text: text.to_owned(),
+        });
+    }
+    Ok(TrialReadResponse {
+        records,
+        opened,
+        available,
+    })
 }
 
 fn end_session_inner(
