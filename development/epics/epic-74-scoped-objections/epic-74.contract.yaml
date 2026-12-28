@@ -1,0 +1,23 @@
+contract_id: epic-74-scoped-objections
+version: 0.1.0
+epic: PNEUMA-EPIC-74
+name: "Scoped objections"
+scope: "Recover supported facts when unrelated measurements intervene. Keep the complete source and scope checks on every cited answer."
+goals:
+  - "Recover supported facts when unrelated measurements intervene. Keep the complete source and scope checks on every cited answer."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The existing trial bridge, scripts and evidence rules remain the control."
+rules:
+  - RULE-74-01: "Recognise bounded whole numbers with explicit units and compatible property types. Preserve exact character spans and wording. Reject malformed units, extra clauses, hedges and unsupported forms."
+  - RULE-74-02: "Only discharge a complete positive assertion when its subject is demonstrably separate. Protect competing values, changed roles, aliases, unresolved language, objections, corrections and missing evidence. Preserve ordered cuts and citation authority."
+  - RULE-74-03: "Supply new synthetic histories with exact keys for delayed facts, quantity spellings and adversarial objections. Withhold the prompts until the reader and run protocol are frozen."
+  - RULE-74-04: "Replay the original and new panels with a fixed control and separate interventions. Compare full and selective reads, source spans, holds and losses. Use direct cited answers by default and only explicit, checked interpretation in the trial chat."
+  - RULE-74-99: "Check named CI captures, losses, counterexamples, author independence and separation of provider output from evidence. Do not promote the reader on aggregate gains."
+open_items:
+  - owner: "reviewer"
+    decision: "A lost objection, unsupported answer, wrong citation or leaked key defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."

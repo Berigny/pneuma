@@ -1,0 +1,25 @@
+contract_id: epic-73-cited-answers
+version: 0.1.0
+epic: PNEUMA-EPIC-73
+name: "Cited answers"
+scope: "Deliver a checked literal with its citation or supply a scoped assertion for interpretation. Measure broader exclusions and replay two independent local providers."
+goals:
+  - "Deliver a checked literal with its citation or supply a scoped assertion for interpretation. Measure broader exclusions and replay two independent local providers."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The existing trial bridge, scripts and evidence rules remain the control."
+rules:
+  - RULE-73-01: "Return the verified literal, subject, attribute, scope and exact evidence span from the eligible live prompt. Withhold on gaps, conflicts and missing authority."
+  - RULE-73-02: "Separate explicitly independent objects, components and attributes across domains. Keep plausible aliases, shared values and objections. Show the rule traces and measure omissions by reason."
+  - RULE-73-03: "Freeze two independently authored synthetic histories with rare facts, ambiguous subjects, relationship challenges and keys separate from the reader."
+  - RULE-73-04: "Compare bare and structured inputs under identical instructions and test constrained prose separately. Retain each raw response before scoring. Reproduce per-provider scores, with omissions, mismatches, timing and byte counts."
+  - RULE-73-05: "Compare complete and early reads in the same vault with the prior policy and fresh questions. Verify retained IDs, citations, holds, losses, body counts and individual local generations from two providers."
+  - RULE-73-06: "Use an isolated opt-in chat path with live trial receipts. Deliver exact answers with a record link without calling a model. Give a model only a verified assertion for an explicit interpretation. Withhold before inference when unresolved."
+  - RULE-73-99: "Independently check the frozen revision, each omission control, source binding, provider boundaries and retained response scores. Record losses and limits before handoff."
+open_items:
+  - owner: "reviewer"
+    decision: "A lost objection, unsupported answer, wrong citation, leaked key or missing generation changes the comparison."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."
