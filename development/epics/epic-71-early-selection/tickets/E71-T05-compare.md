@@ -15,6 +15,7 @@ says = "Check both decision and source parity, count body opens, context bytes, 
 artifacts = [
   { path = "development/epics/epic-71-early-selection/findings/05-compare.md" },
   { path = "spikes/blind-recall/early-selection.md" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/blind-recall/early_chat.py" },
   { path = "spikes/blind-recall/test_early_chat.py" }
 ]

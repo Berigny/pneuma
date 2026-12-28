@@ -15,6 +15,7 @@ says = "Evaluate a real local model against the frozen scripts with identical re
 artifacts = [
   { path = "development/epics/epic-71-early-selection/findings/06-inference.md" },
   { path = "spikes/blind-recall/early-selection.md" },
+  { path = "spikes/blind-recall/generate.mjs" },
   { path = "spikes/blind-recall/local_inference.py" },
   { path = "spikes/blind-recall/test_local_inference.py" }
 ]

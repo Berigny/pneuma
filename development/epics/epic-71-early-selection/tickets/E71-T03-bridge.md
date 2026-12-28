@@ -15,6 +15,7 @@ says = "Check the complete ordered capture cut and select prompt bodies before o
 artifacts = [
   { path = "development/epics/epic-71-early-selection/findings/03-bridge.md" },
   { path = "spikes/blind-recall/early-selection.md" },
+  { path = ".github/workflows/ci.yml" },
   { path = "spikes/local-http-api/Cargo.toml" },
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/src/lib.rs" },

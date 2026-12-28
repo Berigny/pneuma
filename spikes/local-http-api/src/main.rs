@@ -12,6 +12,8 @@ use axum::{
     Router,
 };
 use clap::Parser;
+#[cfg(feature = "trial-read")]
+use pneuma_local_http_api::TrialReadRequest;
 use pneuma_local_http_api::{
     BridgeError, CaptureBridge, IdentityRecord, RecallRequest, RecordTurnRequest,
 };
@@ -62,6 +64,17 @@ async fn recall(
     }
 }
 
+#[cfg(feature = "trial-read")]
+async fn trial_read(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<TrialReadRequest>,
+) -> impl IntoResponse {
+    match state.bridge.trial_read(req).await {
+        Ok(resp) => Json(resp).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn get_identity(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let id = state.bridge.identity();
     Json(json!(id)).into_response()
@@ -92,20 +105,26 @@ fn error_response(e: BridgeError) -> axum::response::Response {
         BridgeError::InsideRepository => StatusCode::BAD_REQUEST,
         BridgeError::Capture(_) => StatusCode::UNPROCESSABLE_ENTITY,
         BridgeError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        #[cfg(feature = "trial-read")]
+        BridgeError::TrialCut | BridgeError::TrialSelection => StatusCode::BAD_REQUEST,
+        #[cfg(feature = "trial-read")]
+        BridgeError::TrialBody => StatusCode::UNPROCESSABLE_ENTITY,
     };
     (status, Json(json!({"error": e.to_string()}))).into_response()
 }
 
 fn app(bridge: CaptureBridge) -> Router {
     let state = Arc::new(AppState { bridge });
-    Router::new()
+    let routes = Router::new()
         .route("/health", get(health))
         .route("/record-turn", post(record_turn))
         .route("/recall", post(recall))
         .route("/identity", get(get_identity))
         .route("/identity", post(set_identity))
-        .route("/end-session", post(end_session))
-        .with_state(state)
+        .route("/end-session", post(end_session));
+    #[cfg(feature = "trial-read")]
+    let routes = routes.route("/trial/read", post(trial_read));
+    routes.with_state(state)
 }
 
 #[tokio::main]
