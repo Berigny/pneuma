@@ -2,7 +2,7 @@
 
 Deliver a checked literal with its citation or supply a scoped assertion for interpretation. Measure broader exclusions and replay two independent local providers.
 
-Use the [protocol](../../../spikes/blind-recall/cited-answers.md). The six engineering tasks can start independently. Use their fixed interfaces for integration. No adoption follows from measurements. See the [background](findings/SYNTHESIS.md), [contract](epic-73.contract.yaml) and [claim register](claim-register.yaml).
+Use the [protocol](../../../spikes/blind-recall/cited-answers.md). The six engineering tasks can start independently. Use their fixed interfaces for integration. No adoption follows from measurements. See [the comparison](findings/01-measurements.md) for the missed independent answers, provider results and limits. See the [background](findings/SYNTHESIS.md), [contract](epic-73.contract.yaml) and [claim register](claim-register.yaml).
 
 | Ticket | Role | Depends on |
 |---|---|---|
