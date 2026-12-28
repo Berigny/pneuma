@@ -1,0 +1,72 @@
+; PNEUMA-EPIC-74
+(meta plan
+  (id "PNEUMA-EPIC-74")
+  (title "Scoped objections")
+  (description "Recover supported facts when unrelated measurements intervene. Keep the complete source and scope checks on every cited answer.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-29")
+  (updated "2026-12-29")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-74-scoped-objections/epic-74.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-74-01-reviewed agent-reviewer-available (not claim-74-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-74-01-remediation-verified agent-reviewer-available (not claim-74-01-remediation-verified))
+
+(given no-deps-quantities)
+(given task-quantities)
+(meta task-quantities
+  (description "E74-T01 Check bounded quantities without changing the quote")
+  (acceptance "Recognise bounded whole numbers with explicit units and compatible property types. Preserve exact character spans and wording. Reject malformed units, extra clauses, hedges and unsupported forms."))
+(normally r-ready-quantities (and task-quantities no-deps-quantities) ready-quantities)
+(normally r-assign-quantities-engineer (and ready-quantities agent-engineer-available) assign-to-quantities-engineer)
+
+(given no-deps-scope)
+(given task-scope)
+(meta task-scope
+  (description "E74-T02 Keep objections within checked subject boundaries")
+  (acceptance "Only discharge a complete positive assertion when its subject is demonstrably separate. Protect competing values, changed roles, aliases, unresolved language, objections, corrections and missing evidence. Preserve ordered cuts and citation authority."))
+(normally r-ready-scope (and task-scope no-deps-scope) ready-scope)
+(normally r-assign-scope-engineer (and ready-scope agent-engineer-available) assign-to-scope-engineer)
+
+(given no-deps-histories)
+(given task-histories)
+(meta task-histories
+  (description "E74-T03 Write an independent challenge for subject separation")
+  (acceptance "Supply new synthetic histories with exact keys for delayed facts, quantity spellings and adversarial objections. Withhold the prompts until the reader and run protocol are frozen."))
+(normally r-ready-histories (and task-histories no-deps-histories) ready-histories)
+(normally r-assign-histories-engineer (and ready-histories agent-engineer-available) assign-to-histories-engineer)
+
+(given no-deps-comparison)
+(given task-comparison)
+(meta task-comparison
+  (description "E74-T04 Compare the readers and exercise direct chat")
+  (acceptance "Replay the original and new panels with a fixed control and separate interventions. Compare full and selective reads, source spans, holds and losses. Use direct cited answers by default and only explicit, checked interpretation in the trial chat."))
+(normally r-ready-comparison (and task-comparison no-deps-comparison) ready-comparison)
+(normally r-assign-comparison-engineer (and ready-comparison agent-engineer-available) assign-to-comparison-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E74-T99 Review safe recovery and objections")
+  (acceptance "Check named CI captures, losses, counterexamples, author independence and separation of provider output from evidence. Do not promote the reader on aggregate gains."))
+(normally r-ready-finalise (and task-finalise completed-quantities completed-scope completed-histories completed-comparison) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-quantities completed-scope completed-histories completed-comparison completed-finalise contract-rules-hold review-evidence-recorded claim-74-01-cleared)
+  epic-74-closure-ready)
+(normally r-review (and claim-74-01-reviewed) claim-74-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-74-01-cleared))
+(meta d-comparison-invalid
+  (description "A lost objection, unsupported answer, wrong citation or leaked key defeats handoff.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-74-01-reviewed claim-74-01-remediation-verified)
+  claim-74-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

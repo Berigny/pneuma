@@ -1074,3 +1074,8 @@ On 2026-12-27 the owner requested a chat experiment using a provider API and pri
 ## Cited answers and structured interpretation
 
 On 2026-12-28 the owner requested direct delivery of verified facts with citations, scoped assertions for model interpretation, broader relationship checks and repeated inference across providers with individual synthetic responses available for review. [E73](../development/epics/epic-73-cited-answers/README.md) measures these in an isolated chat experiment. No change to the store or to source standing follows.
+
+<a id="scoped-objections"></a>
+## Subject boundaries and quantity interpretation
+
+On 2026-12-29 the owner prioritised subject-scoped objections and quantity interpretation. [E74](../development/epics/epic-74-scoped-objections/README.md) keeps cited delivery direct by default and structured interpretation optional in the isolated trial. No production adoption or change to the standing of evidence follows.

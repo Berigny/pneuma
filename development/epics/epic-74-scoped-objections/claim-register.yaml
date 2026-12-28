@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-74-01
+    epic: PNEUMA-EPIC-74
+    kind: default
+    text: "The comparison accounts for recovered facts, unresolved objections and exact citations."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A lost objection, unsupported answer, wrong citation or leaked key defeats handoff."
+        mitigating_ticket: E74-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E74-T01, E74-T02, E74-T03, E74-T04, E74-T99]
