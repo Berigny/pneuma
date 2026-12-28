@@ -6,7 +6,13 @@ Baseline [4357604](https://github.com/Berigny/pneuma/tree/4357604) · [Next tick
 
 The [audit](../docs/audit.md) guides the questions. Its author reports partial source access. Some formulae and algorithms are missing, and some benchmark results have no reproducible inputs. Use the [design](../docs/design.md), [foundation](../docs/foundation.md), [decisions](../docs/decisions.md) and pinned tests to resolve them. None of the proposed thresholds or new rule semantics is an owner decision.
 
+## Selective chat
+
+Use the [E70 measurements](epics/epic-70-selective-chat/README.md#measurements) to inform [recall](epics/epic-15-recall-in-full/README.md) and [verification](epics/epic-16-idle-pass-and-verifier/README.md). Compare earlier selection against complete reads, with separate checks for omissions, exposure and latency. Keep product adoption and E29 acceptance separate.
+
 ## December 27 follow-up
+
+After the [E67 comparison](epics/epic-67-blind-recall/findings/08-comparison.md), run [E68 assertion checks](epics/epic-68-assertion-walk/README.md) and [E69 selective continuity](epics/epic-69-selective-continuity/README.md) in parallel. Compare nested walks with a flat check and measure the separate cost of indexing. Test current support after correction loss without retaining erased material.
 
 [Independent recall](epics/epic-67-blind-recall/README.md) measures discovery, source authority, continuity, chat costs and silence on synthetic histories. [The owner decision](../docs/decisions.md#independent-recall-and-continuity) leaves E13 through E16 and the Mac handoffs in their original order. Recheck the nightly E09 miss before accepting Gate C. Compare plain notes early and retain E29's full acceptance test.
 

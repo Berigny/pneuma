@@ -2,7 +2,19 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-28
+
+### Selective chat
+
+The owner authorised [E70](../development/epics/epic-70-selective-chat/README.md). Test recursive relevance and exclusion, competing interpretations and extended synthetic conversations through the real local chat. Keep checks at each subject level and count supported answers, correct refusals, context and elapsed time. Use a disposable vault and offline replies. No change to stored formats, default recall policy or release authority follows.
+
 ## 2026-12-27
+
+### Subject interpretation and selective continuity
+
+The owner accepted the E67 infrastructure and findings and kept all six readers experimental. Begin [E68](../development/epics/epic-68-assertion-walk/README.md) and [E69](../development/epics/epic-69-selective-continuity/README.md) in parallel. Test whether applying the existing [subject walk](contracts/subject-walk.md) recursively to the parts of an assertion helps distinguish interpretations. Reuse the rule engine for constraint and adaptation. Compare direct and indexed versions on the same inputs. Evaluate independent read boundaries and explicit corrections for selective continuity.
+
+Use new synthetic controls. An index can identify what to examine. Only checked support can justify release. No change to the stored format, live rules, default tools or erasure behaviour is authorised.
 
 ### Independent recall and continuity
 

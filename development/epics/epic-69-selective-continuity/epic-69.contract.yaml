@@ -1,0 +1,24 @@
+contract_id: epic-69-selective-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-69
+name: "Selective continuity"
+scope: "Test whether independent read boundaries and explicit live corrections can reduce unnecessary loss while keeping stale material out of context."
+goals:
+  - "Test whether independent read boundaries and explicit live corrections can reduce unnecessary loss while keeping stale material out of context."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../../docs/contracts/subject-walk.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The initial experiments use independent interfaces. E69-T04 requires E69-T03. Final review requires all their pins."
+rules:
+  - RULE-69-01: "Compare broad refusal with independently established read boundaries and new witnessed confirmation. Check missing halves, unknown boundaries, erasure, withdrawal, taint, consent and replay. Count stale releases and unrelated losses."
+  - RULE-69-02: "Evaluate a chain of live reports with explicit replacements, disagreements, denials and ambiguity beyond the shortlist. Test both orderings, repeats, misbound corrections and missing links. Release only the checked winner."
+  - RULE-69-03: "Exercise the two controls together against plain and broad refusal baselines. Compare identical visible histories after loss. Count current support, collateral losses, stale quotations and any evidence presented on refusal."
+  - RULE-69-04: "Keep all live objections active. Check eligibility of every citation for the unique settled value before choosing one. Test both orders with a prior loss, new confirmation, ordinary repeats and a later loss."
+  - RULE-69-99: "Independently review the pins, read boundaries, absence of retained erased details, replay and both directions of changed answers. List unresolved risks before any product use."
+open_items:
+  - owner: "reviewer"
+    decision: "Challenge the comparison if evidence of this condition emerges. An erased subject can be inferred from retained data, an earlier value revives, a disputed value escapes, or a comparison conceals lost answers."
+handoff: "Inform E15 and E16. Require separate review for product changes and E29 acceptance."

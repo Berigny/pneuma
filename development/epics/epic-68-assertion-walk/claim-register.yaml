@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-68-01
+    epic: PNEUMA-EPIC-68
+    kind: default
+    text: "The assertion understanding experiment measures both usefulness and unsafe release."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A coordinate, proposal or lookup supplies support, a later premise leaks backwards, or lookup omits a veto or changes a decision without disclosure."
+        mitigating_ticket: E68-T99
+    spl_overturn_rule: d-walk-invalid
+    tickets: [E68-T01, E68-T02, E68-T03, E68-T04, E68-T05, E68-T06, E68-T99]

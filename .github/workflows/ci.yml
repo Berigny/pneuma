@@ -26,6 +26,10 @@ on:
         description: Compare loaded and rebuilt recall on one 50,000-record synthetic vault
         type: boolean
         default: false
+      selective_chat:
+        description: Replay extended synthetic sessions through the local chat server
+        type: boolean
+        default: false
       sizes:
         description: The scale job's sizes, the records at each, comma-separated
         type: string
@@ -439,6 +443,17 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test paired
       - name: Identify subjects, check independent sources and withhold unsupported answers
         run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test subject_scope --test rare_sources --test silence --test same_name --test rare_retention --test correction_scope
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.selective_chat
+        with:
+          node-version: 24
+      - name: Prepare the optional synthetic local chat comparison
+        if: github.event_name == 'workflow_dispatch' && inputs.selective_chat
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix spikes/local-http-api/node
+          node --test spikes/local-http-api/node/test/*.test.js
+          cargo build --locked --release --manifest-path spikes/local-http-api/Cargo.toml
+          echo "PNEUMA_CHAT_TRIAL=$GITHUB_WORKSPACE/spikes/local-http-api/target/release/pneuma-local-http-api" >> "$GITHUB_ENV"
       - name: Check source authority and the independent recall protocol
         run: |
           python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test authority

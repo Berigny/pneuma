@@ -1,0 +1,163 @@
+; PNEUMA-EPIC-68
+(meta plan
+  (id "PNEUMA-EPIC-68")
+  (title "Assertion understanding")
+  (description "Measure whether repeating the subject walk on the parts of a proposed interpretation improves checked answers on a fixed history. Separate the contribution of the index.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-27")
+  (updated "2026-12-27")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-68-assertion-walk/epic-68.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-68-01-reviewed agent-reviewer-available (not claim-68-01-reviewed))
+(normally r-pending-walk-invalid agent-reviewer-available (not walk-invalid))
+(normally r-pending-claim-68-01-remediation-verified agent-reviewer-available (not claim-68-01-remediation-verified))
+
+(given no-deps-passes)
+(given task-passes)
+(meta task-passes
+  (description "E68-T01 Run constraint and adaptation on nested subjects")
+  (acceptance "Derive both foundational passes and the conditional transition passes with the existing rule engine and checked pass map. Show how a child gap, doubt or an unmet transition prevents release. Test replay and bounded depth."))
+(normally r-ready-passes
+  (and task-passes no-deps-passes)
+  ready-passes)
+(normally r-assign-passes-engineer
+  (and ready-passes agent-engineer-available)
+  assign-to-passes-engineer)
+
+(given no-deps-interpret)
+(given task-interpret)
+(meta task-interpret
+  (description "E68-T02 Propose scoped assertions from ordinary wording")
+  (acceptance "Read the question and source text without task hints. Propose nested scope, field, polarity and exact source spans. Test paraphrases, dates, denied and reported speech, ambiguity, similar names and Unicode."))
+(normally r-ready-interpret
+  (and task-interpret no-deps-interpret)
+  ready-interpret)
+(normally r-assign-interpret-engineer
+  (and ready-interpret agent-engineer-available)
+  assign-to-interpret-engineer)
+
+(given no-deps-directory)
+(given task-directory)
+(meta task-directory
+  (description "E68-T03 Compare direct visits with a scoped index")
+  (acceptance "Look up all relevant visits at each depth by direct inspection and by indexed scope, path, pass and position. Retain ancestor and global cautions, preserve order and measure build, space and repeated lookup at 50000 visits."))
+(normally r-ready-directory
+  (and task-directory no-deps-directory)
+  ready-directory)
+(normally r-assign-directory-engineer
+  (and ready-directory agent-engineer-available)
+  assign-to-directory-engineer)
+
+(given no-deps-panel)
+(given task-panel)
+(meta task-panel
+  (description "E68-T04 Author an independent interpretation panel")
+  (acceptance "Prepare new positive, negative, correction, rare and nested wording controls with source IDs and expected spans isolated from inputs. Include distracting siblings and objections outside retrieval. Validate denominators and citation keys."))
+(normally r-ready-panel
+  (and task-panel no-deps-panel)
+  ready-panel)
+(normally r-assign-panel-engineer
+  (and ready-panel agent-engineer-available)
+  assign-to-panel-engineer)
+
+(given no-deps-measure)
+(given task-measure)
+(meta task-measure
+  (description "E68-T05 Compare matched answers and refusals")
+  (acceptance "Compare the earlier checker, a flat check, nested walks and indexed walks on identical questions and candidate IDs. Count cited answers, losses, unsupported releases, hidden objections and lookup parity. Disclose coverage limits."))
+(normally r-ready-measure
+  (and task-measure no-deps-measure)
+  ready-measure)
+(normally r-assign-measure-engineer
+  (and ready-measure agent-engineer-available)
+  assign-to-measure-engineer)
+
+(given task-scope)
+(meta task-scope
+  (description "E68-T06 Check objections with incomplete scope")
+  (acceptance "Withhold when missing qualifiers leave an objection plausible. Require unique checked keys for nested references. Retest every qualifier position, contrary evidence outside retrieval and the original panels."))
+(normally r-ready-scope
+  (and task-scope completed-measure)
+  ready-scope)
+(normally r-assign-scope-engineer
+  (and ready-scope agent-engineer-available)
+  assign-to-scope-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E68-T99 Review assertion evidence and index parity")
+  (acceptance "Review the pins, pass derivations, nested cases, failures and paired comparison independently. Require fresh evidence before adoption."))
+(normally r-ready-finalise
+  (and task-finalise completed-passes completed-interpret completed-directory completed-panel completed-measure completed-scope)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-passes completed-interpret completed-directory completed-panel completed-measure completed-scope completed-finalise contract-rules-hold review-evidence-recorded claim-68-01-cleared)
+  epic-68-closure-ready)
+(normally r-review (and claim-68-01-reviewed) claim-68-01-cleared)
+(normally d-walk-invalid (and walk-invalid) (not claim-68-01-cleared))
+(meta d-walk-invalid
+  (description "A coordinate, proposal or lookup supplies support, a later premise leaks backwards, or lookup omits a veto or changes a decision without disclosure.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-68-01-reviewed claim-68-01-remediation-verified)
+  claim-68-01-cleared)
+(prefer d-walk-invalid r-review)
+(prefer r-retest d-walk-invalid)
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:26Z"
+  (given completed-passes))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-interpret))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-directory))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-panel))
+
+(claims agent:engineer
+  :at "2026-12-27T12:05:27Z"
+  (given completed-measure))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:08:50Z"
+  (given walk-invalid))
+
+(claims agent:engineer
+  :at "2026-12-27T12:38:44Z"
+  (given completed-scope))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given claim-68-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-27T12:40:29Z"
+  (given claim-68-01-remediation-verified))

@@ -4,9 +4,13 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Selective chat
+
+Read the [E70 component comparison](epics/epic-70-selective-chat/findings/05-decide.md), [local sessions](epics/epic-70-selective-chat/findings/06-chat.md) and [first Linux replay](epics/epic-70-selective-chat/tickets/E70-T06-chat.md#result), then the [objection recheck](epics/epic-70-selective-chat/findings/07-objections.md). Selective and exhaustive checking agreed on 41 probes. Test the five older rare misses and independently worded objections before considering adoption.
+
 ## Independent recall
 
-Start with [E67](epics/epic-67-blind-recall/README.md) and the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md). Keep the sealed comparison behind its seven build tickets and the product handoffs behind E09 review.
+Use the [E67 results](epics/epic-67-blind-recall/findings/08-comparison.md) to start [E68](epics/epic-68-assertion-walk/README.md) and [E69](epics/epic-69-selective-continuity/README.md) in parallel. Read the [interfaces](../spikes/blind-recall/subject-trials.md) before taking a ticket. Keep the [Gate C recheck](epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md) separate.
 
 ## Priority work
 

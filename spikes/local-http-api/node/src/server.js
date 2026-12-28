@@ -59,8 +59,8 @@ function escapeHtml(s) {
 }
 
 function serveStatic(publicDir, urlPath, res) {
-  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
-  const filePath = path.join(publicDir, safePath === '/' ? 'index.html' : safePath);
+  const safePath = path.normalize(urlPath === '/' ? 'index.html' : urlPath).replace(/^(\.\.[/\\])+/, '');
+  const filePath = path.join(publicDir, safePath);
   if (!filePath.startsWith(publicDir)) {
     res.writeHead(403);
     res.end('Forbidden');
@@ -83,7 +83,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -132,7 +132,8 @@ export function createServer({ providers, captureClient, recallClient, identityC
 
         // Build prior conversation summary from session history.
         const history = histories.get(sessionId) || [];
-        const recent = history.slice(-12);
+        // A gated experiment can suppress the second, unfiltered context path.
+        const recent = includeRecent ? history.slice(-12) : [];
         const priorSummary = [];
         if (body.priorSummary) {
           priorSummary.push(...(Array.isArray(body.priorSummary) ? body.priorSummary : [body.priorSummary]));
