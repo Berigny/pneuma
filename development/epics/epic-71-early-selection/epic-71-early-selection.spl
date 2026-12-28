@@ -114,3 +114,43 @@
   claim-71-01-cleared)
 (prefer d-comparison-invalid r-review)
 (prefer r-retest d-comparison-invalid)
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:24Z"
+  (given completed-objects))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:24Z"
+  (given completed-directory))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-bridge))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-histories))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-compare))
+
+(claims agent:engineer
+  :at "2026-12-28T07:35:25Z"
+  (given completed-inference))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:35Z"
+  (given completed-finalise))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-28T07:39:36Z"
+  (given claim-71-01-reviewed))

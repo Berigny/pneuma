@@ -16,4 +16,4 @@ Measure related objects, vault body selection and actual local inference on fres
 | [E71-T06 · Test actual inference with a local provider](tickets/E71-T06-inference.md) | engineer | None |
 | [E71-T99 · Independently review the comparison](tickets/E71-T99-finalise.md) | reviewer | E71-T01, E71-T02, E71-T03, E71-T04, E71-T05, E71-T06 |
 
-[Contract](epic-71.contract.yaml) · [Claim register](claim-register.yaml) · [Findings](findings/SYNTHESIS.md) · [Roadmap](../../roadmap.md)
+[Contract](epic-71.contract.yaml) · [Claim register](claim-register.yaml) · [Background](findings/SYNTHESIS.md) · [Measurements and losses](findings/07-measurements.md) · [Roadmap](../../roadmap.md)

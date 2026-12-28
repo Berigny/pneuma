@@ -8,7 +8,7 @@ The [audit](../docs/audit.md) guides the questions. Its author reports partial s
 
 ## Earlier selection and inference
 
-Use [E71](epics/epic-71-early-selection/README.md) to test relationships and selection before vault body reads. Freeze the reader before opening the new panel. Keep model output and measured support separate.
+Use the [E71 measurements](epics/epic-71-early-selection/findings/07-measurements.md) to compare direct cited answers with scoped assertions on fresh histories. Investigate checked relationships between unfamiliar fields before considering a persistent index. Require new independent evidence before any adoption.
 
 ## Selective chat
 

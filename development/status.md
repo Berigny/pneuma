@@ -6,7 +6,7 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Earlier selection and inference
 
-Use [E71](epics/epic-71-early-selection/README.md) to test relationships and selection before vault body reads. Freeze the reader before opening the new panel. Keep model output and measured support separate.
+The [E71 comparison](epics/epic-71-early-selection/findings/07-measurements.md) recovered four answers and preserved all 13 required holds on new synthetic histories. Early selection saved 5.2% of body opens. The local model reproduced only four of 17 cleared answers. Keep the experiment separate from product behaviour.
 
 ## Selective chat
 
