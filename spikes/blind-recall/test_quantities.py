@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from quantities import measurement
@@ -37,6 +38,53 @@ class Quantities(unittest.TestCase):
         self.assertTrue(measurement("chart scale", "5⅜ cm"))
         self.assertFalse(measurement("chart scale", "2¼¼ cm"))
         self.assertIsNone(measurement("chair", "Three Legged"))
+
+    def test_quantities_cannot_be_colour_labels(self):
+        for label in ("Several Litres", "Seven Pints", "Some Pints", "Seven Furlongs",
+                      "Seven-Pints", "Seven  Litres", "Seven ML", "7ml", "Seven Gallons",
+                      "Several litres", "A Litre", "Three Feet", "Litres"):
+            with self.subTest(label=label):
+                self.assertIs(measurement("badge colour", label), False)
+        self.assertIsNone(measurement("badge colour", "Dark Green"))
+        self.assertIsNone(measurement("cart", "Four Wheeled"))
+
+    def test_title_case_cannot_override_an_invalid_measurement(self):
+        for label in ("Several Litres", "Seven Pints", "Seven Widgets", "Several  Litres"):
+            with self.subTest(label=label):
+                self.check_reads(label)
+
+    def check_reads(self, label, post=None):
+        from checked_read import Index, read, record
+        from scoped import Trial
+        texts = [f"My badge colour for Kite in Bay is {label}.",
+                 "My mug capacity for Crane in Loft is seven litres."]
+        index, pairs = Index(), []
+        if post is None:
+            for i, text in enumerate(texts):
+                pair = (str(i), f"r{i}")
+                index.record(pair, text)
+                pairs.append(pair)
+
+            def post(path, payload):
+                ids = payload["selected"]
+                return dict(available=len(texts), opened=len(ids),
+                            records=[dict(id=key, text=texts[int(key)]) for key in ids])
+        else:
+            for text in texts:
+                record(post, index, pairs, text, "Recorded.")
+        for full in (True, False):
+            for trial in (Trial.QUANTITIES, Trial.COMBINED):
+                output, _, _, _ = read(post, "What is my badge colour for Kite in Bay?",
+                                       index, pairs, complete=full, trial=trial)
+                self.assertIsNone(output)
+
+    if os.environ.get("PNEUMA_EARLY_TRIAL"):
+        def test_reviewer_counterexamples_in_disposable_vaults(self):
+            import early_chat
+            for label in ("Several Litres", "Seven Pints"):
+                with early_chat.vault(os.environ["PNEUMA_EARLY_TRIAL"]) as post:
+                    self.check_reads(label, post)
+                    post("/end-session", {"session_id": "synthetic"})
 
     def test_nonquantities_keep_their_existing_checks(self):
         for field, text in (("badge code", "Seven"), ("shirt size", "Small"),
