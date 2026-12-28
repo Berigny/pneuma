@@ -1,0 +1,19 @@
+contract_id: epic-72-paired-chat
+version: 0.1.0
+epic: PNEUMA-EPIC-72
+name: "Paired chat"
+scope: "Pair each white prompt with its black reply in Pneumeral and let the reader inspect related records in place."
+goals:
+  - "Pair each white prompt with its black reply in Pneumeral and let the reader inspect related records in place."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Use the existing local HTTP spike and synthetic sessions."
+rules:
+  - RULE-72-01: "The divider follows scrolling from a wide prompt to a wide reply. One newest-first list keeps each pair aligned. Accessible links show the matching turn’s records as context. The conversation remains usable on a narrow screen and with reduced motion."
+  - RULE-72-99: "Review narrow and wide layouts, session boundaries and each record link. A displaced pair or a record attributed to the wrong reply overturns the result."
+open_items:
+  - owner: "reviewer"
+    decision: "A prompt drifts away from its reply, a record belongs to another turn or a text match is presented as proof."
+handoff: "Review the presentation separately from any changes to capture or source standing."

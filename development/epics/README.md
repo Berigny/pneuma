@@ -117,3 +117,4 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [69 · Selective continuity](epic-69-selective-continuity/README.md) | E67 correction loss. | Test live corrections and independent boundaries after loss. |
 | [70 · Selective recall in extended chat](epic-70-selective-chat/README.md) | E68 and E69, local chat. | Compare relevance, interpretations, silence and context costs. |
 | [71 · Early selection and independent inference](epic-71-early-selection/README.md) | E70 | Check object relationships, body opens and actual inference. |
+| [72 · Paired chat](epic-72-paired-chat/README.md) | Local HTTP spike | Read prompts, replies and related records together. |
