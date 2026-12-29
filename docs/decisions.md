@@ -1079,3 +1079,8 @@ On 2026-12-28 the owner requested direct delivery of verified facts with citatio
 ## Subject boundaries and quantity interpretation
 
 On 2026-12-29 the owner prioritised subject-scoped objections and quantity interpretation. [E74](../development/epics/epic-74-scoped-objections/README.md) keeps cited delivery direct by default and structured interpretation optional in the isolated trial. No production adoption or change to the standing of evidence follows.
+
+<a id="model-continuity"></a>
+## Cross-model continuity
+
+On 2026-12-29 the owner requested [E75](../development/epics/epic-75-model-continuity/README.md) using the chat interface, three models, a restart, and recent, ordinary retrieval and full-history controls. Test rare recall alongside it. This is a synthetic experiment only.
