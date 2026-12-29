@@ -5,6 +5,7 @@ claims:
     text: "The comparison accounts for recovered facts, unresolved objections and exact citations."
     evidence_refs:
       - findings/SYNTHESIS.md
+      - findings/01-measurements.md
     overturn_conditions:
       - text: "An unsafe release, leaked answer key, missing control or false restart defeats handoff."
         mitigating_ticket: E77-T99
