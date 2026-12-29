@@ -15,9 +15,14 @@ says = "Bind verified uses to observed source and reply bytes and replay the cou
 artifacts = [
   { path = "spikes/blind-recall/domain-performance.md" },
   { path = "spikes/blind-recall/use_trial.py" },
-  { path = "spikes/blind-recall/test_use_trial.py" }
+  { path = "spikes/blind-recall/test_use_trial.py" },
+  { path = "development/epics/epic-79-domain-performance/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_use_trial.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/use_trial.py <archive> --bridge <bridge>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/use_trial.py <archive>", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +47,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_use_trial.py'
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md). Main trial at `8e770a9`. The later order check is exploratory. CI evidence remains outstanding.

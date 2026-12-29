@@ -15,9 +15,18 @@ says = "Record per-task results separately and freeze selection before scoring h
 artifacts = [
   { path = "spikes/blind-recall/domain-performance.md" },
   { path = "spikes/blind-recall/domain_run.py" },
-  { path = "spikes/blind-recall/test_domain_run.py" }
+  { path = "spikes/blind-recall/domain_order.py" },
+  { path = "spikes/blind-recall/test_domain_run.py" },
+  { path = "development/epics/epic-79-domain-performance/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_domain_run.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_run.py <archive> freeze", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_run.py <archive> evaluate", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_run.py <archive> verify", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_order.py <archive> --manifest <manifest> --bridge <bridge>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_order.py <archive>", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +51,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_domain_run.py
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md). Main trial at `8e770a9`. The later order check is exploratory. CI evidence remains outstanding.

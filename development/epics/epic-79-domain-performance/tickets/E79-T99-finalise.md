@@ -16,7 +16,8 @@ artifacts = [
   { path = "spikes/blind-recall/domain-performance.md" },
   { path = "development/tools/test_domain_performance.py" },
   { path = "development/epics/epic-79-domain-performance/claim-register.yaml" },
-  { path = "development/epics/epic-79-domain-performance/epic-79.contract.yaml" }
+  { path = "development/epics/epic-79-domain-performance/epic-79.contract.yaml" },
+  { path = "development/epics/epic-79-domain-performance/findings/01-measurements.md" }
 ]
 checks = []
 captured = []
@@ -43,4 +44,4 @@ python3 -I -B -m unittest discover -s development/tools -p 'test_domain_performa
 
 ## Result
 
-No measurements recorded yet.
+Independent review pending. Verify the [observations](../findings/01-measurements.md), separate live source scores from reference grades and check how prompt order influences results. An omitted hold or unsupported answer defeats automatic adoption.

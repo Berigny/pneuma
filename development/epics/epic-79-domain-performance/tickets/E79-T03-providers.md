@@ -16,9 +16,16 @@ artifacts = [
   { path = "spikes/blind-recall/domain-performance.md" },
   { path = "spikes/blind-recall/domain_panel.py" },
   { path = "spikes/blind-recall/domain_generation.py" },
-  { path = "spikes/blind-recall/test_domain_panel.py" }
+  { path = "spikes/blind-recall/test_domain_panel.py" },
+  { path = "development/epics/epic-79-domain-performance/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_domain_panel.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_generation.py <archive> <manifest> b", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_generation.py <archive> <manifest> d", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_generation.py <archive> <manifest> e", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/domain_run.py <archive> capture --bridge <bridge>", by = "local" }
+]
 captured = []
 ```
 
@@ -43,4 +50,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_domain_panel.
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md). Main trial at `8e770a9`. The later order check is exploratory. CI evidence remains outstanding.

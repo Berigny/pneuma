@@ -11,3 +11,5 @@ Use the [protocol](../../../spikes/blind-recall/domain-performance.md). The four
 | [E79-T03 · Compare independent tasks across providers](tickets/E79-T03-providers.md) | engineer | None |
 | [E79-T04 · Replay per-task performance histories](tickets/E79-T04-history.md) | engineer | None |
 | [E79-T99 · Review selection and evidence limits](tickets/E79-T99-finalise.md) | reviewer | T01 to T04 |
+
+[Local comparison and open work](findings/01-measurements.md)

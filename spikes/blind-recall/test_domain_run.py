@@ -1,4 +1,5 @@
 import unittest
+import domain_order
 import domain_run
 import domain_generation as gen
 import domain_check as dc
@@ -21,6 +22,19 @@ class Histories(unittest.TestCase):
         self.assertFalse(row["domain_match"] or row["agrees"] or row["complete"])
         self.assertEqual(row["direct"]["value"], "Red")
         self.assertFalse(domain_run.assess("project", case, "0")["complete"])
+
+    def test_counterbalance_preserves_each_subjects_event_order(self):
+        case = ["My label colour for Coral in Loft is Pink.",
+                "My border shape for Teal in Loft is Round.",
+                "My label colour for Coral in Loft changed from Pink to Grey.",
+                "I withdraw my border shape for Teal in Loft."]
+        orders = dict(domain_order.orders("trial", case))
+        self.assertEqual(orders, dict(original=[0, 1, 2, 3], moved=[1, 3, 0, 2]))
+        for order in orders.values():
+            entries = dc.read("trial", case)
+            result, _ = dc.check([entries[i] for i in order], "correction",
+                                 "What is the label colour for Coral in Loft?")
+            self.assertEqual(result["source"], 3)
 
     def test_provider_selection_requires_a_matching_job_and_runtime(self):
         data = []
