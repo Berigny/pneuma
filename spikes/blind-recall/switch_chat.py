@@ -105,11 +105,14 @@ def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False, i
                 raise ValueError("choose one trial")
             import meaning
             import speech
-            question = meaning.frame(prompt, meaning.choices(speech.read(rows)))
+            rules = None
+            if meanings == "transfer":
+                import transfer as rules
+            question = meaning.frame(prompt, meaning.choices((rules or speech).read(rows)))
             before = perf_counter()
             raw = generate(question)
             proposal = dict(frame=question, raw=raw, ms=round((perf_counter() - before) * 1000, 2))
-            comparison = meaning.evaluate(prompt, rows, raw)
+            comparison = meaning.evaluate(prompt, rows, raw, rules=rules)
             baseline, assertion = comparison["baseline"], comparison["assertion"]
         elif interpretation:
             import interpret
