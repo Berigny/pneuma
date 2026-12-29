@@ -44,11 +44,31 @@ async fn health() -> Json<Value> {
     Json(json!({"status": "ok"}))
 }
 
+#[derive(Deserialize)]
+struct CaptureInput {
+    #[serde(flatten)]
+    request: RecordTurnRequest,
+    #[cfg(feature = "trial-read")]
+    receipt: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RecallInput {
+    #[serde(flatten)]
+    request: RecallRequest,
+    #[cfg(feature = "trial-read")]
+    binding: Option<pneuma_local_http_api::TurnBinding>,
+}
+
 async fn record_turn(
     State(state): State<Arc<AppState>>,
-    Json(req): Json<RecordTurnRequest>,
+    Json(req): Json<CaptureInput>,
 ) -> impl IntoResponse {
-    match state.bridge.record_turn(req).await {
+    #[cfg(feature = "trial-read")]
+    let result = state.bridge.record_bound(req.request, req.receipt).await;
+    #[cfg(not(feature = "trial-read"))]
+    let result = state.bridge.record_turn(req.request).await;
+    match result {
         Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
         Err(e) => error_response(e),
     }
@@ -56,9 +76,13 @@ async fn record_turn(
 
 async fn recall(
     State(state): State<Arc<AppState>>,
-    Json(req): Json<RecallRequest>,
+    Json(req): Json<RecallInput>,
 ) -> impl IntoResponse {
-    match state.bridge.recall(req).await {
+    #[cfg(feature = "trial-read")]
+    let result = state.bridge.recall_bound(req.request, req.binding).await;
+    #[cfg(not(feature = "trial-read"))]
+    let result = state.bridge.recall(req.request).await;
+    match result {
         Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
         Err(e) => error_response(e),
     }

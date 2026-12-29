@@ -520,7 +520,7 @@ fn turn_record(t: &ClosedTurn, reply: &Reply, prompt: Option<&RecordId>) -> Reco
 /// head before the batch (profile contract, section 11; state contract,
 /// reading 40): its `at` derived from that item's `received_at`, and no
 /// rule run.
-fn derived(t: &ClosedTurn, kind: Kind, turn: &RecordId, inline: Data) -> Record {
+pub(crate) fn derived(t: &ClosedTurn, kind: Kind, turn: &RecordId, inline: Data) -> Record {
     let empty = || Data::List(Vec::new());
     Record {
         kind,

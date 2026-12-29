@@ -86,7 +86,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -150,12 +150,23 @@ export function createServer({ providers, captureClient, recallClient, identityC
           }
         }
 
-        // Recall matching records from the vault.
+        // Reserve this turn before recall. Only the bridge can issue a
+        // receipt, and neither the browser nor the provider receives it.
+        const nextTurn = () => {
+          const turnCount = (sessions.get(sessionId) || 0) + 1;
+          sessions.set(sessionId, turnCount);
+          return `turn-${turnCount}`;
+        };
+        const binding = verifiedUse ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
+        let receipt;
         let recalled = [];
         if (recall) {
           try {
-            const r = await recall.recall(prompt, 6);
-            recalled = r.records || [];
+            const r = await recall.recall(prompt, 6, binding);
+            if (verifiedUse) receipt = r.receipt;
+            // An older bridge can ignore the binding. Never forward an
+            // unbound result through the opt-in path.
+            if (!verifiedUse || receipt) recalled = r.records || [];
           } catch (_err) {
             recalled = [];
           }
@@ -165,6 +176,10 @@ export function createServer({ providers, captureClient, recallClient, identityC
           authoritativeRecord.push(...(Array.isArray(body.authoritativeRecord) ? body.authoritativeRecord : [body.authoritativeRecord]));
         }
         for (const rec of recalled) {
+          if (verifiedUse) {
+            authoritativeRecord.push(`${rec.kind} record://${rec.id}: ${rec.text}`);
+            continue;
+          }
           const label = rec.grade ? `${rec.kind} ${rec.id.slice(0, 14)}… (${rec.grade}, score ${rec.score || '0'})` : `${rec.kind} ${rec.id.slice(0, 14)}…`;
           authoritativeRecord.push(`${label}: ${rec.text}`);
         }
@@ -183,11 +198,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
         };
         const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
 
-        // Record both prompt and reply. Use a per-turn id.
-        const turnCount = (sessions.get(sessionId) || 0) + 1;
-        sessions.set(sessionId, turnCount);
-        const turnId = `turn-${turnCount}`;
-
+        const turnId = binding?.turn_id ?? nextTurn();
         let record = null;
         if (client) {
           record = await client.recordTurn({
@@ -196,6 +207,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
             model: provider.id,
             prompt,
             reply: result.text,
+            ...(receipt ? { receipt } : {}),
           });
         }
 
@@ -351,7 +363,8 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
   const onboardingClient = captureBridgeUrl ? new OnboardingClient(captureBridgeUrl) : null;
   const providers = defaultProviders(cdpUrl, userDataDir, claudeApiKey);
   const keychain = new KeychainStore();
-  const server = createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir });
+  const server = createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
+    verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {
     if (!claudeApiKey && keychain.available()) {
       const stored = await keychain.get('claude-api');
