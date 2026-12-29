@@ -17,7 +17,7 @@ import switch_chat as chat
 import switch_panel
 
 
-def run(bridge, manifest, output, turns, *, live=False):
+def run(bridge, manifest, output, turns, *, live=False, interpretation=False, modes=chat.MODES):
     engines = load(manifest)
     if set(engines) != set("abc") or len({Path(w).resolve() for _, w in engines.values()}) != 3:
         raise ValueError("require three distinct local weights paths")
@@ -26,14 +26,15 @@ def run(bridge, manifest, output, turns, *, live=False):
         tmp = Path(root)
         pairs, log = [], []
         for stage in range(2):
-            inputs = [(chat.MODES[p], text) for p, text in turns if p // 2 == stage]
+            inputs = [(modes[p], text) for p, text in turns if p // 2 == stage]
             plan = tmp / "stage.json"
-            spec = dict(pairs=pairs, live=live, offset=sum(bool(t["probe"]) for t in log) % 4,
+            spec = dict(pairs=pairs, live=live, interpretation=interpretation,
+                        offset=sum(bool(t["probe"]) for t in log) % 4,
                         output=f"observed-{stage}.jsonl",
                         digests=[chat.fingerprint(m, t) for m, t in inputs])
             plan.write_text(json.dumps(spec), "utf8")
             subprocess.run(["node", runner, sys.executable, bridge, tmp, manifest], check=True,
-                           input=json.dumps(dict(turns=inputs, screenshot=str(output / "restart.png"))),
+                           input=json.dumps(dict(turns=inputs, screenshot=str(output / "restart.png") if stage else None)),
                            text=True, encoding="utf8")
             observed = [json.loads(t) for t in (tmp / spec["output"]).read_text("utf8").splitlines()]
             if [(t["mode"], t["prompt"]) for t in observed] != inputs:
@@ -71,12 +72,12 @@ def sensitivity(raw, expected):
     return "miss" if surface(raw) in {"unknown", ""} else "wrong"
 
 
-def score(log, natural, *, live=False):
-    turns, keys = switch_panel.panel(natural)
+def score(log, natural, *, live=False, panel=None, modes=chat.MODES):
+    turns, keys = (panel or switch_panel.panel)(natural)
     ids, past, results, history = [], {}, [], []
     counts = {a: Counter() for a in ("direct", "baseline", *chat.ARMS)}
     for i, (row, (phase, prompt)) in enumerate(zip(log, turns, strict=True)):
-        mode = chat.MODES[phase]
+        mode = modes[phase]
         response, probe = row["result"], row["probe"]
         if (row["mode"], row["prompt"], response["provider"]) != (mode, prompt, mode):
             raise ValueError("off script")

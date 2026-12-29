@@ -15,6 +15,7 @@ says = "Reproduce the dated rare cohort and measure cited display and four model
 artifacts = [
   { path = "spikes/blind-recall/intent-continuity.md" },
   { path = "spikes/blind-recall/intent_run.py" },
+  { path = "spikes/blind-recall/intent_measure.py" },
   { path = "spikes/blind-recall/test_intent_run.py" },
   { path = "spikes/blind-recall/switch_chat.py" },
   { path = "spikes/blind-recall/crossover.py" },

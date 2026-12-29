@@ -24,7 +24,7 @@ try {
   page.setDefaultTimeout(180000);
   await page.goto(url);
   assert.equal(await page.locator('.turn').count(), 0);
-  let previous;
+  let previous, saved = false;
   for (const [mode, prompt] of turns) {
     if (mode !== previous) {
       await page.click('#model-btn');
@@ -51,7 +51,8 @@ try {
       await page.keyboard.press('Escape');
     }
     if (prompt.endsWith('?')) console.log(mode, prompt, result.reply);
-    if (prompt.endsWith('?') && mode === 'c' && turns.find(t => t[1].endsWith('?'))[1] === prompt) {
+    if (prompt.endsWith('?') && !saved && screenshot) {
+      saved = true;
       await page.screenshot({ path: screenshot });
     }
   }

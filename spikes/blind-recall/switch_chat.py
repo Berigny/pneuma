@@ -93,18 +93,25 @@ def display(assertion, runs, live):
     return reply, context
 
 
-def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False):
+def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False, interpretation=False):
     probe = None
     reply, context = "Recorded.", []
     if prompt.endswith("?"):
         start = perf_counter()
         rows = verified(post, pairs, boundary)
-        baseline, assertion = neutral.compare(prompt, rows)
+        if interpretation:
+            import interpret
+            comparison = interpret.evaluate(prompt, rows)
+            baseline, assertion = comparison["baseline"], comparison["assertion"]
+        else:
+            baseline, assertion = neutral.compare(prompt, rows)
         elapsed = (perf_counter() - start) * 1000
         contexts, hits = controls(post, pairs, rows, prompt)
         contexts["checked"] = checked_text(assertion)
         probe = dict(assertion=assertion, baseline=baseline, hits=hits, readMs=round(elapsed, 2),
                      runs=measure(generate, contexts, prompt, offset))
+        if interpretation:
+            probe["comparison"] = comparison
         reply, context = display(assertion, probe["runs"], live)
     record = post("/record-turn", dict(session_id="synthetic", turn_id=f"pair-{len(pairs)}",
                                        model=mode, prompt=prompt, reply=reply))
@@ -137,7 +144,8 @@ def worker(bridge, scratch, manifest):
                     mode = data["mode"]
                     runtime, weights = engines[mode]
                     generate = stack.enter_context(provider_trial.provider(runtime, weights, context_size=4096))
-                result, probe = turn(post, pairs, boundary, mode, prompt, generate, offset, live=spec["live"])
+                result, probe = turn(post, pairs, boundary, mode, prompt, generate, offset,
+                                     live=spec["live"], interpretation=spec.get("interpretation", False))
                 if probe:
                     offset = (offset + 1) % len(ARMS)
                 print(json.dumps(dict(mode=mode, prompt=prompt, result=result, probe=probe)),
