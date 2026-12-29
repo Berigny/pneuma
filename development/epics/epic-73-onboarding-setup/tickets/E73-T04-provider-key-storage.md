@@ -1,0 +1,50 @@
+# E73-T04 · Provider setup with Keychain or DPAPI key storage
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:provider-key-storage"
+context = "epic-73"
+goal = "Owner request of 2026-12-29. Provider secrets live in platform key custody, and an unavailable provider says what it needs in the wizard."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-73-04"
+says = "Provider secrets are stored in the macOS Keychain, or DPAPI on Windows, never in the repository, the vault's plain files or the UI; an unavailable provider says what it needs."
+artifacts = [
+  { path = "spikes/local-http-api/node/src/keychain.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/public/onboarding.js" },
+  { path = "spikes/local-http-api/node/test/keychain.test.js" },
+  { path = "spikes/local-http-api/node/test/onboarding.test.js" }
+]
+checks = [{ command = "cd spikes/local-http-api/node && npm test", by = "local" }]
+captured = []
+```
+
+## Summary
+
+**Role** engineer. **Target** macOS Keychain storage for provider API keys, with DPAPI left to E73-T07. **Depends on** none.
+
+## Tasks
+
+1. Add a keychain module that reads and writes generic-password items through the platform's own tooling, with an injectable runner for tests.
+2. Store a provider key through `/api/provider-key`, return only whether a key is stored, and apply it to the running provider without writing it to any file.
+3. Load a stored key at server start when the environment does not supply one.
+4. In the wizard, let a person paste a key for an unavailable provider, store it in the Keychain, and show the provider become ready; on unsupported platforms show the environment alternative.
+
+## Acceptance criteria
+
+- [ ] RULE-73-04. Provider secrets are stored in the macOS Keychain, or DPAPI on Windows, never in the repository, the vault's plain files or the UI; an unavailable provider says what it needs.
+
+## Verification
+
+~~~sh
+hence query explain ready-provider-key-storage development/epics/epic-73-onboarding-setup/epic-73-onboarding-setup.spl
+cd spikes/local-http-api/node && npm test
+~~~
+
+## Result
+
+Not started.

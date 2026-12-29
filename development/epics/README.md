@@ -118,6 +118,12 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [70 · Selective recall in extended chat](epic-70-selective-chat/README.md) | E68 and E69, local chat. | Compare relevance, interpretations, silence and context costs. |
 | [71 · Early selection and independent inference](epic-71-early-selection/README.md) | E70 | Check object relationships, body opens and actual inference. |
 | [72 · Paired chat](epic-72-paired-chat/README.md) | Local HTTP spike | Read prompts, replies and related records together. |
+
+## Onboarding and setup
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [73 · Onboarding and setup (Mac & Windows)](epic-73-onboarding-setup/README.md) | E73-T02 to T05 in the local spike. Production packaging waits for Epic 23 and the owner's signing identity. | Fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; feeds Epic 29. |
 | [73 · Cited answers](epic-73-cited-answers/README.md) | E71 and paired chat | Measure verified delivery, relationships and interpretation. |
 | [74 · Scoped objections](epic-74-scoped-objections/README.md) | E73 control | Measure safe recovery around quantities and distinct subjects. |
 | [75 · Cross-model continuity](epic-75-model-continuity/README.md) | E74 control | Test rare recall, switching and cold restart in chat. |

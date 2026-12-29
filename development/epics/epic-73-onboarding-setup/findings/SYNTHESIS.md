@@ -1,0 +1,7 @@
+# Onboarding and setup
+
+The owner asked on 2026-12-29 for the onboarding and setup experience of the local Mac and Windows app, and for a clickable prototype before formalising the work. The first-run wizard now lives in the isolated local HTTP spike: a vault step with the real vault path and a device-unlock preference, a recovery-key ceremony over a real X25519 secret held in the private keys directory with mode 0600, an inference step with live provider availability, and a guided first record.
+
+What already exists to reuse: `spikes/mcp-thin/setup.py` connects a throwaway project, keeps records across reinstalls, refuses to overwrite other configuration, and never answers a client's approvals for the person. `spikes/mcp-thin/install.ps1` restricts the install directory's permissions and selects the active build by hash, so a running process keeps its old build until restart. Epic 25 plans the keychain store, the optional lock and the recovery screens; Epic 29's fresh-Mac trust check is an onboarding acceptance test.
+
+The product's own rules shape the flow: no account, offline by default except an opted-in provider, keys never in the repository or in ticket Results, and a refusal rather than a silent overwrite. A device-unlock toggle in the spike is a stored preference, not an enforced lock; Windows key custody, notarization credentials and fresh-VM acceptance remain unproven until their drills run.

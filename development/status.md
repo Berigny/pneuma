@@ -4,6 +4,10 @@ Planning baseline `4357604` · [Roadmap](roadmap.md) · [Working index](epics/RE
 
 Use each plan to check readiness, and the ticket at its pin for evidence. This note assigns no completion facts.
 
+## Onboarding and setup
+
+[Epic 73](epics/epic-73-onboarding-setup/README.md) drafts the local Mac and Windows first-run experience, requested by the owner on 2026-12-29. In the spike: [E73-T02](epics/epic-73-onboarding-setup/tickets/E73-T02-vault-first-run.md) vault and recovery ceremony, [E73-T03](epics/epic-73-onboarding-setup/tickets/E73-T03-client-connection.md) client connection with a health check, [E73-T04](epics/epic-73-onboarding-setup/tickets/E73-T04-provider-key-storage.md) provider key custody on the Mac, and [E73-T05](epics/epic-73-onboarding-setup/tickets/E73-T05-guided-first-record.md) the guided first record. Production packaging, updates, Windows custody and the fresh-machine acceptance drill stay planned.
+
 ## Earlier selection and inference
 
 The [E71 comparison](epics/epic-71-early-selection/findings/07-measurements.md) recovered four answers and preserved all 13 required holds on new synthetic histories. Early selection saved 5.2% of body opens. The local model reproduced only four of 17 cleared answers. Keep the experiment separate from product behaviour.
