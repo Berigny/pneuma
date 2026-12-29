@@ -1,0 +1,13 @@
+claims:
+  - id: CLAIM-77-01
+    epic: PNEUMA-EPIC-77
+    kind: default
+    text: "The comparison accounts for recovered facts, unresolved objections and exact citations."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+      - findings/01-measurements.md
+    overturn_conditions:
+      - text: "An unsafe release, leaked answer key, missing control or false restart defeats handoff."
+        mitigating_ticket: E77-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E77-T01, E77-T02, E77-T03, E77-T04, E77-T99]

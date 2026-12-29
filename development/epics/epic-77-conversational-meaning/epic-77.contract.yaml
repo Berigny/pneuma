@@ -1,0 +1,23 @@
+contract_id: epic-77-conversational-meaning
+version: 0.1.0
+epic: PNEUMA-EPIC-77
+name: "Conversational meaning"
+scope: "Interpret what a turn does and which claims it can affect before deciding what to cite."
+goals:
+  - "Interpret what a turn does and which claims it can affect before deciding what to cite."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The existing trial bridge, scripts and evidence rules remain the control."
+rules:
+  - RULE-77-01: "Separate reports, changes, withdrawals, uncertainty, narration and requests while preserving objections inside questions."
+  - RULE-77-02: "Scope opposition by subject, field and place and require a settled live literal with an independently checked source span."
+  - RULE-77-03: "Collect value-free model proposals and check the reading independently without allowing generated evidence or model veto overrides."
+  - RULE-77-04: "Test direct cited delivery, required silence and model proposals over freshly authored synthetic chats with real switches and restarts."
+  - RULE-77-99: "Review all four deliveries, errors, control parity and interpretation limits before handoff."
+open_items:
+  - owner: "reviewer"
+    decision: "An unsafe release, leaked answer key, missing control or false restart defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."

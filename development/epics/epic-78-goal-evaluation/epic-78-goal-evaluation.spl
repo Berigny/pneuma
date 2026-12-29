@@ -1,0 +1,72 @@
+; PNEUMA-EPIC-78
+(meta plan
+  (id "PNEUMA-EPIC-78")
+  (title "Goal evaluation")
+  (description "Evaluate writes, scoped retrieval and complete proposals against the task before choosing a provider.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-29")
+  (updated "2026-12-29")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-78-goal-evaluation/epic-78.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-78-01-reviewed agent-reviewer-available (not claim-78-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-78-01-remediation-verified agent-reviewer-available (not claim-78-01-remediation-verified))
+
+(given no-deps-counts)
+(given task-counts)
+(meta task-counts
+  (description "E78-T01 Measure gaps to a target grade")
+  (acceptance "Recount observed write receipts, report missing evidence for the target and keep display scores separate from utility."))
+(normally r-ready-counts (and task-counts no-deps-counts) ready-counts)
+(normally r-assign-counts-engineer (and ready-counts agent-engineer-available) assign-to-counts-engineer)
+
+(given no-deps-scope)
+(given task-scope)
+(meta task-scope
+  (description "E78-T02 Resolve the scope of an intervening act")
+  (acceptance "Compare grounded objections and handling instructions against the frozen reader while preserving exact cited answers and unresolved objections."))
+(normally r-ready-scope (and task-scope no-deps-scope) ready-scope)
+(normally r-assign-scope-engineer (and ready-scope agent-engineer-available) assign-to-scope-engineer)
+
+(given no-deps-records)
+(given task-records)
+(meta task-records
+  (description "E78-T03 Compare complete proposals by task")
+  (acceptance "Capture matched proposals as real records and evaluate the task, literal, subject, field, place, prior value and source independently."))
+(normally r-ready-records (and task-records no-deps-records) ready-records)
+(normally r-assign-records-engineer (and ready-records agent-engineer-available) assign-to-records-engineer)
+
+(given no-deps-selection)
+(given task-selection)
+(meta task-selection
+  (description "E78-T04 Select a provider on earlier evidence")
+  (acceptance "Freeze task choices on calibration only, compare against fixed providers on new cases and abstain on inadequate or unsafe evidence."))
+(normally r-ready-selection (and task-selection no-deps-selection) ready-selection)
+(normally r-assign-selection-engineer (and ready-selection agent-engineer-available) assign-to-selection-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E78-T99 Review safety and transfer")
+  (acceptance "Review the held-out outcomes, cold reads, full record evidence, unsafe proposals and abstentions before any handoff."))
+(normally r-ready-finalise (and task-finalise completed-counts completed-scope completed-records completed-selection) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-counts completed-scope completed-records completed-selection completed-finalise contract-rules-hold review-evidence-recorded claim-78-01-cleared)
+  epic-78-closure-ready)
+(normally r-review (and claim-78-01-reviewed) claim-78-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-78-01-cleared))
+(meta d-comparison-invalid
+  (description "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-78-01-reviewed claim-78-01-remediation-verified)
+  claim-78-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

@@ -1,0 +1,23 @@
+contract_id: epic-76-intent-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-76
+name: "Intent and continuity"
+scope: "Recover facts after harmless questions and compare checked interpretations, the original rare cohort and longer independent handoffs."
+goals:
+  - "Recover facts after harmless questions and compare checked interpretations, the original rare cohort and longer independent handoffs."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The existing trial bridge, scripts and evidence rules remain the control."
+rules:
+  - RULE-76-01: "Discharge only bounded prior requests and keep changes, doubt, objections and inaccessible records effective."
+  - RULE-76-02: "Compare scoped alternative readings by scan and index, using the rule engine and original citations without admitting similarity."
+  - RULE-76-03: "Check two independent longer scripts with delayed single mentions, changes, competing readings and required silence."
+  - RULE-76-04: "Reproduce the dated rare cohort and measure cited display and four model contexts across real browser restarts on the frozen scripts."
+  - RULE-76-99: "Require all four deliveries and independent review of withholding, comparable controls and evidence custody."
+open_items:
+  - owner: "reviewer"
+    decision: "An unsafe release, leaked answer key, missing control or false restart defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."
