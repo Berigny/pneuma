@@ -19,9 +19,25 @@ artifacts = [
   { path = "spikes/blind-recall/meaning_panel.py" },
   { path = "spikes/blind-recall/test_meaning_panel.py" },
   { path = "spikes/blind-recall/switch_chat.py" },
-  { path = "spikes/blind-recall/crossover.py" }
+  { path = "spikes/blind-recall/crossover.py" },
+  { path = "spikes/blind-recall/transfer_panel.py" },
+  { path = "spikes/blind-recall/test_transfer_panel.py" },
+  { path = "spikes/blind-recall/meaning_diagnosis.py" },
+  { path = "development/epics/epic-77-conversational-meaning/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_meaning_run.py' -q", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_meaning_panel.py' -q", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_transfer_panel.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive> --development", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive> --bridge <trial-bridge> --manifest <local-manifest>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive> --score", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_diagnosis.py <archive>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive>/transfer --development --transfer", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive>/transfer --bridge <trial-bridge> --manifest <local-manifest> --transfer", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_run.py <archive>/transfer --score --transfer", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/meaning_diagnosis.py <archive>/transfer --transfer", by = "local" }
+]
 captured = []
 ```
 
@@ -46,4 +62,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_meaning_run.p
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md). Frozen readers at `eff6bd8` and `5c7b119`, runners at `2d222d1` and `3a40123`. These checks carry no CI support.

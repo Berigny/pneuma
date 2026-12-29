@@ -15,9 +15,15 @@ says = "Separate reports, changes, withdrawals, uncertainty, narration and reque
 artifacts = [
   { path = "spikes/blind-recall/conversational-meaning.md" },
   { path = "spikes/blind-recall/speech.py" },
-  { path = "spikes/blind-recall/test_speech.py" }
+  { path = "spikes/blind-recall/test_speech.py" },
+  { path = "spikes/blind-recall/transfer.py" },
+  { path = "spikes/blind-recall/test_transfer.py" },
+  { path = "development/epics/epic-77-conversational-meaning/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_speech.py' -q", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_transfer.py' -q", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +48,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_speech.py' -v
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md). Frozen readers at `eff6bd8` and `5c7b119`, runners at `2d222d1` and `3a40123`. These checks carry no CI support.

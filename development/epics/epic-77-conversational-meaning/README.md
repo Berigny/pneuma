@@ -11,3 +11,5 @@ Use the [protocol](../../../spikes/blind-recall/conversational-meaning.md). The 
 | [E77-T03 · Verify model interpretations](tickets/E77-T03-propose.md) | engineer | None |
 | [E77-T04 · Exercise unseen conversations](tickets/E77-T04-compare.md) | engineer | None |
 | [E77-T99 · Review outputs and limits](tickets/E77-T99-finalise.md) | reviewer | T01 to T04 |
+
+[Local results and limits](findings/01-measurements.md)
