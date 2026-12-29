@@ -672,6 +672,37 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         closing: Option<Turn>,
         cause: CloseCause,
     ) -> Result<Written, CaptureError> {
+        self.close_with_returns(s, closing, cause, &[])
+    }
+
+    /// Close a zero-timeout bridge turn with the application's own return set.
+    /// A receipt is valid only for this open prompt and one stopped reply.
+    /// Other capture paths retain the ordinary close behaviour.
+    pub fn finish_returned(
+        &mut self,
+        s: &SessionRef,
+        turn: &[u8],
+        returned: &[(RecordId, String)],
+    ) -> Result<Written, CaptureError> {
+        let session = self.sessions.get(s).ok_or(CaptureError::Record)?;
+        if self.settings.idle_ms != Some(0)
+            || self.without == Some(CloseCause::IdleTimeout)
+            || session.waiting.is_some()
+            || session.open.prompt.as_ref().is_none_or(|p| p.turn != turn)
+            || !matches!(&session.open.arrivals[..], [Arrival::Reply(By::Stop, r)] if r.turn == turn)
+        {
+            return Err(CaptureError::Record);
+        }
+        self.close_with_returns(s, None, CloseCause::IdleTimeout, returned)
+    }
+
+    fn close_with_returns(
+        &mut self,
+        s: &SessionRef,
+        closing: Option<Turn>,
+        cause: CloseCause,
+        returned: &[(RecordId, String)],
+    ) -> Result<Written, CaptureError> {
         let session = self.session(s);
         let open = session.open.clone();
         let Some(tid) = open.turn_id().map(<[u8]>::to_vec) else {
@@ -856,8 +887,21 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 gap,
             },
         )?;
-        let records = build_batch(&t, self.shipped)?;
+        let mut records = build_batch(&t, self.shipped)?;
         let written_ids = turn_ids(&records)?;
+        if let ([reply], [version]) = (&written_ids[..], &t.versions[..]) {
+            if !returned.is_empty() {
+                if let Some(body) = sealing.iter().find(|b| b.captured == version.captured) {
+                    records.extend(crate::verified::checks(
+                        self,
+                        &t,
+                        reply,
+                        &body.plain.bytes,
+                        returned,
+                    ));
+                }
+            }
+        }
         let written = self.write_turn(s, &t, records, sealing)?;
         let ids: Vec<RecordId> = (0..versions.len())
             .map(|i| match (&held[i], index.get(&i)) {

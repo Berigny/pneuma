@@ -125,3 +125,4 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [77 · Conversational meaning](epic-77-conversational-meaning/README.md) | E76 control | Check turn intent and claim scope before answering. |
 | [78 · Goal evaluation](epic-78-goal-evaluation/README.md) | E77 control | Evaluate record quality and task selection independently. |
 | [79 · Domain performance](epic-79-domain-performance/README.md) | E78 control | Check verified use, foundation domains and provider histories. |
+| [80 · Verified maturation](epic-80-verified-maturation/README.md) | E79 control | Persist checked uses and measure property and source decisions. |

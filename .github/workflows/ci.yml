@@ -462,7 +462,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.early_selection
         run: |
           cargo build --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml
-          python3 -I tools/test_report.py run cargo test --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --test trial_read
+          python3 -I tools/test_report.py run cargo test --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib --test trial_read
           echo "PNEUMA_EARLY_TRIAL=$GITHUB_WORKSPACE/spikes/local-http-api/target/release/pneuma-local-http-api" >> "$GITHUB_ENV"
       - name: Check source authority and the independent recall protocol
         run: |

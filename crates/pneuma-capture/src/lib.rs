@@ -44,7 +44,8 @@
 //!   `not-captured` record with its likely [`GapCause`], which counts
 //!   nothing.
 //!
-//! Verified use and unused counts are later steps of full capture (F8.2).
+//! The immediate text bridge can supply its returned records at close.
+//! Unused counts remain a later step of full capture (F8.2).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -57,6 +58,7 @@ mod error;
 mod event;
 mod groups;
 mod streams;
+mod verified;
 
 pub use batch::{
     build_batch, CapturePath, Captured, ClosedTurn, Gap, GapCause, Head, Lineage, NewPrompt,

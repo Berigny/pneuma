@@ -1,0 +1,23 @@
+contract_id: epic-80-verified-maturation
+version: 0.1.0
+epic: PNEUMA-EPIC-80
+name: "Verified maturation"
+scope: "Persist verified uses and test property interpretation with independent source nominations."
+goals:
+  - "Persist verified uses and test property interpretation with independent source nominations."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Keep the existing grade contract and the earlier reader as controls."
+rules:
+  - RULE-80-01: "Persist uses with the citing reply in the application vault and check grade counts after reopening, including refusal controls."
+  - RULE-80-02: "Resolve properties across six synthetic domains while preserving ambiguity, correction history and scoped identity."
+  - RULE-80-03: "Permit an ordinal proposal only and independently verify the subject, property, scope, current source and quoted value."
+  - RULE-80-04: "Compare new independent tasks across local providers and randomised source orders that preserve the history of each claim."
+  - RULE-80-99: "Review the persisted events, held-out results, refusals, source order and deployment limits before handoff."
+open_items:
+  - owner: "reviewer"
+    decision: "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."
