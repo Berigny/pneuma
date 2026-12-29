@@ -1,0 +1,72 @@
+; PNEUMA-EPIC-77
+(meta plan
+  (id "PNEUMA-EPIC-77")
+  (title "Conversational meaning")
+  (description "Interpret what a turn does and which claims it can affect before deciding what to cite.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-29")
+  (updated "2026-12-29")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-77-conversational-meaning/epic-77.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-77-01-reviewed agent-reviewer-available (not claim-77-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-77-01-remediation-verified agent-reviewer-available (not claim-77-01-remediation-verified))
+
+(given no-deps-speech)
+(given task-speech)
+(meta task-speech
+  (description "E77-T01 Classify the act before checking support")
+  (acceptance "Separate reports, changes, withdrawals, uncertainty, narration and requests while preserving objections inside questions."))
+(normally r-ready-speech (and task-speech no-deps-speech) ready-speech)
+(normally r-assign-speech-engineer (and ready-speech agent-engineer-available) assign-to-speech-engineer)
+
+(given no-deps-impact)
+(given task-impact)
+(meta task-impact
+  (description "E77-T02 Check affected claims")
+  (acceptance "Scope opposition by subject, field and place and require a settled live literal with an independently checked source span."))
+(normally r-ready-impact (and task-impact no-deps-impact) ready-impact)
+(normally r-assign-impact-engineer (and ready-impact agent-engineer-available) assign-to-impact-engineer)
+
+(given no-deps-propose)
+(given task-propose)
+(meta task-propose
+  (description "E77-T03 Verify model interpretations")
+  (acceptance "Collect value-free model proposals and check the reading independently without allowing generated evidence or model veto overrides."))
+(normally r-ready-propose (and task-propose no-deps-propose) ready-propose)
+(normally r-assign-propose-engineer (and ready-propose agent-engineer-available) assign-to-propose-engineer)
+
+(given no-deps-compare)
+(given task-compare)
+(meta task-compare
+  (description "E77-T04 Exercise unseen conversations")
+  (acceptance "Test direct cited delivery, required silence and model proposals over freshly authored synthetic chats with real switches and restarts."))
+(normally r-ready-compare (and task-compare no-deps-compare) ready-compare)
+(normally r-assign-compare-engineer (and ready-compare agent-engineer-available) assign-to-compare-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E77-T99 Review outputs and limits")
+  (acceptance "Review all four deliveries, errors, control parity and interpretation limits before handoff."))
+(normally r-ready-finalise (and task-finalise completed-speech completed-impact completed-propose completed-compare) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-speech completed-impact completed-propose completed-compare completed-finalise contract-rules-hold review-evidence-recorded claim-77-01-cleared)
+  epic-77-closure-ready)
+(normally r-review (and claim-77-01-reviewed) claim-77-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-77-01-cleared))
+(meta d-comparison-invalid
+  (description "An unsafe release, leaked answer key, missing control or false restart defeats handoff.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-77-01-reviewed claim-77-01-remediation-verified)
+  claim-77-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-73-01
+    epic: PNEUMA-EPIC-73
+    kind: default
+    text: "The comparison distinguishes cited delivery from model attempts and accounts for exclusions and missing answers."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A lost objection, unsupported answer, wrong citation, leaked key or missing generation changes the comparison."
+        mitigating_ticket: E73-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E73-T01, E73-T02, E73-T03, E73-T04, E73-T05, E73-T06, E73-T99]

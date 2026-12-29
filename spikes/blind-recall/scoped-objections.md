@@ -1,0 +1,13 @@
+# Subject boundaries and quantities
+
+Use synthetic scripted data in disposable trial vaults only. The [plan](../../development/epics/epic-74-scoped-objections/README.md) covers a separate experiment on the E73 code at 9b15435. No change to the shipped reader, rule version, record format, identity or persistent index. E73 remains an unpinned historical control. This comparison does not assume its acceptance.
+
+## Checks
+
+- T01 checks a closed expression for a whole number and a compatible unit, including common metric quantities written in digits or English. Keep the original value for quotation. Unsupported expressions cannot justify a skip or a positive answer. Do not convert between units or reconcile conflicting wordings.
+- T02 may narrow an objection only with explicit evidence of distinct subjects and a bounded affirmative report. Check path depth, roles, possible aliases, uncertainty, shared values and other live objections. Do not use a different subject name to suppress free narration, a shifted qualifier or an unresolved correction. Keep exact receipt, status, candidate and source checks. Test both orders of the intervening statement.
+- T03 defines `scope_panel.histories()` using the E73 independent panel interface. Write two new disjoint synthetic histories of at least 150 turns each. Include at least eight old single mentions across both, distinct properties and places, unknown and contradictory language, related objects, ambiguous measurements, challenges that require silence and independently checkable questions. Provide exact prior prompt offsets and keys separate from reader inputs. No exam-specific routing or supplied task metadata.
+- T04 compares the E73 baseline, quantity-only, scope-only and combined decisions at the same cuts. Run the earlier E71 panel and E73 histories as development data. Freeze the reader and challenge in git before opening the new panel. Record the first outcome and every loss, wrong source and required silence separately. Compare the combined early path to the full-body control through the existing trial bridge. Check the direct route with no model, optional structured rendering with a scripted provider and failures before inference. No live model or private chat is necessary.
+- T99 needs an independent review of the four pinned results. An incorrect release, lost objection, misleading attribution or leaked answer key defeats handoff. Local checks and optional bridge replays are distinct from confirmed CI evidence.
+
+The ordinary server stays separate. Keep the isolated chat in direct mode unless the user selects interpretation. Do not send an unverified claim to a model or show unsupported prose.

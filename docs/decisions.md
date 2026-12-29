@@ -1069,3 +1069,36 @@ On 2026-12-27 the owner requested the four experiments proposed after [Epic 64](
 ### Turn by turn chat
 
 On 2026-12-27 the owner requested a chat experiment using a provider API and prior relevant records from Pneuma. [Epic 66](../development/epics/epic-66-turn-recall/README.md) limits the trial to a fixed synthetic script. Provider use is manual, with no key or external call in ordinary CI. It changes no shipped rule, tool, stored format or account policy.
+
+<a id="cited-answers"></a>
+## Cited answers and structured interpretation
+
+On 2026-12-28 the owner requested direct delivery of verified facts with citations, scoped assertions for model interpretation, broader relationship checks and repeated inference across providers with individual synthetic responses available for review. [E73](../development/epics/epic-73-cited-answers/README.md) measures these in an isolated chat experiment. No change to the store or to source standing follows.
+
+<a id="scoped-objections"></a>
+## Subject boundaries and quantity interpretation
+
+On 2026-12-29 the owner prioritised subject-scoped objections and quantity interpretation. [E74](../development/epics/epic-74-scoped-objections/README.md) keeps cited delivery direct by default and structured interpretation optional in the isolated trial. No production adoption or change to the standing of evidence follows.
+
+<a id="model-continuity"></a>
+## Cross-model continuity
+
+On 2026-12-29 the owner requested [E75](../development/epics/epic-75-model-continuity/README.md) using the chat interface, three models, a restart, and recent, ordinary retrieval and full-history controls. Test rare recall alongside it. This is a synthetic experiment only.
+
+<a id="intent-continuity"></a>
+## Intent and continuity
+
+On 2026-12-29 the owner asked for [E76](../development/epics/epic-76-intent-continuity/README.md). Keep cited delivery first, test earlier requests and four-axis interpretations, rerun the original rare questions and then use longer independent conversations. Keep all changes experimental.
+
+<a id="conversational-meaning"></a>
+## Conversational meaning
+
+On 2026-12-29 the owner requested [E77](../development/epics/epic-77-conversational-meaning/README.md). Test speech acts, scope and independent verification of model proposals. Keep direct cited factual replies in the isolated comparison and use new independent conversations.
+
+## Goal evaluation
+
+On 2026-12-29 the owner requested [E78](../development/epics/epic-78-goal-evaluation/README.md). Use the existing full score of 6 × 7 × 8 for display. Trial per-task selection for complete model proposals. The application owns record integrity and checks. Keep the direct cited route, shipped grades and default provider unchanged.
+
+## Domain performance
+
+On 2026-12-29 the owner requested [E79](../development/epics/epic-79-domain-performance/README.md). Measure verified use and separate histories for capture, interpretation, correction and retrieval. Check the subject and foundation domain independently of the capture mode. Use stronger local providers and an independent task author. Keep the trials isolated.

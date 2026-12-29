@@ -1,0 +1,88 @@
+; PNEUMA-EPIC-73
+(meta plan
+  (id "PNEUMA-EPIC-73")
+  (title "Cited answers")
+  (description "Deliver a checked literal with its citation or supply a scoped assertion for interpretation. Measure broader exclusions and replay two independent local providers.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-28")
+  (updated "2026-12-28")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-73-cited-answers/epic-73.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-73-01-reviewed agent-reviewer-available (not claim-73-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-73-01-remediation-verified agent-reviewer-available (not claim-73-01-remediation-verified))
+
+(given no-deps-delivery)
+(given task-delivery)
+(meta task-delivery
+  (description "E73-T01 Bind direct and structured answers to an exact source")
+  (acceptance "Return the verified literal, subject, attribute, scope and exact evidence span from the eligible live prompt. Withhold on gaps, conflicts and missing authority."))
+(normally r-ready-delivery (and task-delivery no-deps-delivery) ready-delivery)
+(normally r-assign-delivery-engineer (and ready-delivery agent-engineer-available) assign-to-delivery-engineer)
+
+(given no-deps-relations)
+(given task-relations)
+(meta task-relations
+  (description "E73-T02 Check more relationships before opening bodies")
+  (acceptance "Separate explicitly independent objects, components and attributes across domains. Keep plausible aliases, shared values and objections. Show the rule traces and measure omissions by reason."))
+(normally r-ready-relations (and task-relations no-deps-relations) ready-relations)
+(normally r-assign-relations-engineer (and ready-relations agent-engineer-available) assign-to-relations-engineer)
+
+(given no-deps-histories)
+(given task-histories)
+(meta task-histories
+  (description "E73-T03 Author independent questions and objections")
+  (acceptance "Freeze two independently authored synthetic histories with rare facts, ambiguous subjects, relationship challenges and keys separate from the reader."))
+(normally r-ready-histories (and task-histories no-deps-histories) ready-histories)
+(normally r-assign-histories-engineer (and ready-histories agent-engineer-available) assign-to-histories-engineer)
+
+(given no-deps-generations)
+(given task-generations)
+(meta task-generations
+  (description "E73-T04 Keep and rescore individual provider responses")
+  (acceptance "Compare bare and structured inputs under identical instructions and test constrained prose separately. Retain each raw response before scoring. Reproduce per-provider scores, with omissions, mismatches, timing and byte counts."))
+(normally r-ready-generations (and task-generations no-deps-generations) ready-generations)
+(normally r-assign-generations-engineer (and ready-generations agent-engineer-available) assign-to-generations-engineer)
+
+(given no-deps-comparison)
+(given task-comparison)
+(meta task-comparison
+  (description "E73-T05 Measure source continuity and provider behaviour")
+  (acceptance "Compare complete and early reads in the same vault with the prior policy and fresh questions. Verify retained IDs, citations, holds, losses, body counts and individual local generations from two providers."))
+(normally r-ready-comparison (and task-comparison no-deps-comparison) ready-comparison)
+(normally r-assign-comparison-engineer (and ready-comparison agent-engineer-available) assign-to-comparison-engineer)
+
+(given no-deps-chat)
+(given task-chat)
+(meta task-chat
+  (description "E73-T06 Show cited answers in the paired conversation")
+  (acceptance "Use an isolated opt-in chat path with live trial receipts. Deliver exact answers with a record link without calling a model. Give a model only a verified assertion for an explicit interpretation. Withhold before inference when unresolved."))
+(normally r-ready-chat (and task-chat no-deps-chat) ready-chat)
+(normally r-assign-chat-engineer (and ready-chat agent-engineer-available) assign-to-chat-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E73-T99 Review citations, exclusions and generation logs")
+  (acceptance "Independently check the frozen revision, each omission control, source binding, provider boundaries and retained response scores. Record losses and limits before handoff."))
+(normally r-ready-finalise (and task-finalise completed-delivery completed-relations completed-histories completed-generations completed-comparison completed-chat) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-delivery completed-relations completed-histories completed-generations completed-comparison completed-chat completed-finalise contract-rules-hold review-evidence-recorded claim-73-01-cleared)
+  epic-73-closure-ready)
+(normally r-review (and claim-73-01-reviewed) claim-73-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-73-01-cleared))
+(meta d-comparison-invalid
+  (description "A lost objection, unsupported answer, wrong citation, leaked key or missing generation changes the comparison.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-73-01-reviewed claim-73-01-remediation-verified)
+  claim-73-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

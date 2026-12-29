@@ -145,6 +145,9 @@ pub struct RecallResponse {
 pub struct TrialReadRequest {
     pub receipts: Vec<(String, String)>,
     pub selected: Vec<String>,
+    /// Opt in to one cold restart, naming the final pre-restart reply.
+    #[serde(default)]
+    pub restart_after: Option<String>,
 }
 
 /// One selected prompt and its captured text.
@@ -306,6 +309,9 @@ fn run_actor(
         }
     };
 
+    #[cfg(feature = "trial-read")]
+    let initial_len = vault.facts().items().len();
+
     let shipped = match pneuma_decide::shipped() {
         Ok(s) => s,
         Err(e) => {
@@ -355,7 +361,7 @@ fn run_actor(
             }
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {
-                let _ = reply.send(trial_read_inner(capturer.vault(), req));
+                let _ = reply.send(trial_read_inner(capturer.vault(), req, initial_len));
             }
             BridgeCommand::Shutdown { reply } => {
                 let _ = reply.send(Ok(()));
@@ -620,8 +626,30 @@ fn trial_field<'a>(data: &'a pneuma_profile::Data, name: &str) -> Option<&'a str
 fn trial_read_inner(
     vault: &Vault<SqliteLog>,
     req: TrialReadRequest,
+    initial_len: usize,
 ) -> Result<TrialReadResponse, BridgeError> {
-    let prompts = trial_prompt_ids(vault.facts().items(), &req.receipts)?;
+    let items = vault.facts().items();
+    let prompts = if let Some(last) = req.restart_after {
+        // Only the actor knows the log boundary. Each side must independently
+        // prove one complete, nonempty capture session. No arbitrary joins.
+        let (before, after) = items
+            .split_at_checked(initial_len)
+            .ok_or(BridgeError::TrialCut)?;
+        let pos = req
+            .receipts
+            .iter()
+            .position(|(_, id)| *id == last)
+            .ok_or(BridgeError::TrialCut)?;
+        let (old, new) = req.receipts.split_at(pos + 1);
+        if new.is_empty() {
+            return Err(BridgeError::TrialCut);
+        }
+        let mut verified = trial_prompt_ids(before, old)?;
+        verified.extend(trial_prompt_ids(after, new)?);
+        verified
+    } else {
+        trial_prompt_ids(items, &req.receipts)?
+    };
     let available = prompts.len();
     // A single forward cursor rejects repeats, reply IDs and wrong order.
     // Finish the entire selection check before opening even its first body.

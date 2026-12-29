@@ -48,9 +48,58 @@ async fn read(
     bridge
         .trial_read(TrialReadRequest {
             receipts: receipts.to_vec(),
+            restart_after: None,
             selected: selected.iter().map(|id| (*id).to_owned()).collect(),
         })
         .await
+}
+
+#[tokio::test]
+async fn restart_needs_the_exact_actor_boundary_and_two_complete_segments() {
+    let root = tempfile::tempdir().expect("temporary vault");
+    let first = bridge(&root);
+    let one = capture(&first, "trial", 1, "My label is Green.").await;
+    let two = capture(&first, "trial", 2, "My cup is Blue.").await;
+    let request = |pairs: &[Receipt], last: &str| TrialReadRequest {
+        receipts: pairs.to_vec(),
+        selected: pairs.iter().map(|pair| pair.0.clone()).collect(),
+        restart_after: Some(last.to_owned()),
+    };
+    let mut pairs = vec![one.clone(), two.clone()];
+    assert!(matches!(
+        first.trial_read(request(&pairs, &one.1)).await,
+        Err(BridgeError::TrialCut)
+    ));
+    first.shutdown().expect("close first process");
+    let second = bridge(&root);
+    pairs.push(capture(&second, "trial", 3, "My card is Red.").await);
+    assert!(matches!(
+        read(&second, &pairs, &[]).await,
+        Err(BridgeError::TrialCut)
+    ));
+    let valid = second
+        .trial_read(request(&pairs, &two.1))
+        .await
+        .expect("one verified restart");
+    assert_eq!((valid.opened, valid.available), (3, 3));
+    assert_eq!(valid.records[0].text, "My label is Green.");
+    assert_eq!(valid.records[2].text, "My card is Red.");
+    for last in [&one.1, &two.0, &pairs[2].1] {
+        assert!(matches!(
+            second.trial_read(request(&pairs, last)).await,
+            Err(BridgeError::TrialCut)
+        ));
+    }
+    assert!(matches!(
+        second.trial_read(request(&pairs[1..], &two.1)).await,
+        Err(BridgeError::TrialCut)
+    ));
+    pairs.push(capture(&second, "foreign", 4, "My code is Amber.").await);
+    assert!(matches!(
+        second.trial_read(request(&pairs, &two.1)).await,
+        Err(BridgeError::TrialCut)
+    ));
+    second.shutdown().expect("close second process");
 }
 
 #[tokio::test]

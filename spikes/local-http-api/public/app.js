@@ -162,14 +162,17 @@
   function prepareRecords(turn) {
     const cards = $('source-cards');
     cards.replaceChildren();
-    $('sources-title').textContent = turn.context.length ? 'Related records' : 'Turn details';
-    $('source-note').textContent = turn.context.length
+    $('sources-title').textContent = turn.cited ? 'Cited record' : turn.context.length ? 'Related records' : 'Turn details';
+    $('source-note').textContent = turn.cited
+      ? 'The quoted value and its character positions refer to the original prompt. Positions start at zero and exclude the end.'
+      : turn.context.length
       ? 'These excerpts were supplied as context. Shared wording alone cannot verify a reply.'
       : 'No related excerpts were supplied.';
     turn.context.forEach((record, n) => {
       const card = element('article');
       card.className = 'record-card';
       const info = ['Record ' + (n + 1), record.kind, record.grade, record.score != null && 'Score ' + record.score];
+      if (turn.cited) info.push('Characters ' + record.start + '–' + record.end);
       const toggle = element('button', info.filter(Boolean).join(' · '));
       toggle.type = 'button';
       toggle.dataset.sourceCard = n;
@@ -232,7 +235,11 @@
 
   function renderReply(node, turn) {
     const text = turn.reply;
-    const links = overlaps(text, turn.context);
+    const excerpt = turn.context[0]?.text;
+    const links = turn.cited
+      ? [{ start: text.lastIndexOf(excerpt), end: text.lastIndexOf(excerpt) + excerpt.length,
+           index: 0, match: { start: 0, end: excerpt.length } }]
+      : overlaps(text, turn.context);
     // Markup is limited to bold and inline code. All content stays text.
     const format = /\*\*([^*\n]+)\*\*|`([^`\n]+)`/g;
     function segment(parent, start, end) {
@@ -305,6 +312,16 @@
         context: Array.isArray(data.contextUsed) ? data.contextUsed.filter(Boolean) : [],
         record: data.record,
       };
+      // Only the isolated checked route supplies a citation. A text match in
+      // ordinary provider context never acquires this status.
+      const source = turn.context[0];
+      turn.cited = data.cited === true && turn.context.length === 1 &&
+        source.kind === 'prompt' && typeof source.id === 'string' && !!source.id &&
+        typeof source.text === 'string' && !!source.text &&
+        (turn.reply === source.text || turn.reply === 'The reported value is "' + source.text + '".') &&
+        Number.isInteger(source.start) && source.start >= 0 && Number.isInteger(source.end) &&
+        source.end - source.start === Array.from(source.text).length;
+      if (data.cited === true && !turn.cited) throw new Error('Missing citation');
       row.classList.remove('busy');
       renderReply(reply, turn);
       $('display-reply')?.removeAttribute('id');
@@ -312,7 +329,7 @@
       prepareRecords(turn);
       const n = turn.context.length;
       records.hidden = false;
-      records.textContent = n ? n + (n === 1 ? ' record ↗' : ' records ↗') : 'Details ↗';
+      records.textContent = turn.cited ? 'Cited record ↗' : n ? n + (n === 1 ? ' record ↗' : ' records ↗') : 'Details ↗';
       records.onclick = () => inspect(turn);
     } catch (err) {
       row.remove();

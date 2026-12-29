@@ -1,0 +1,23 @@
+contract_id: epic-75-model-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-75
+name: "Cross-model continuity"
+scope: "Measure rare recall and continuity across provider changes and a cold application restart with paired memory controls."
+goals:
+  - "Measure rare recall and continuity across provider changes and a cold application restart with paired memory controls."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "The existing trial bridge, scripts and evidence rules remain the control."
+rules:
+  - RULE-75-01: "Use a closed grammar for prior requests, retain objections and report paired historical source and hold outcomes."
+  - RULE-75-02: "Cover facts, rare facts, preferences, a decision, work, changes and conflict across four phases with separate scoring keys."
+  - RULE-75-03: "Reopen the same synthetic vault, verify the ordered source cut and compare four isolated frames on each question."
+  - RULE-75-04: "Switch and restart through the real chat page, check visible replies and citations and retain each generation for paired scoring."
+  - RULE-75-99: "Require all four deliveries and independent review of denominators, restart isolation, withheld answers and limitations."
+open_items:
+  - owner: "reviewer"
+    decision: "An unreported unsafe release, missing comparison, context leak or false restart defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."
