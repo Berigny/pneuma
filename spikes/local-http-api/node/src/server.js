@@ -15,6 +15,8 @@ import { CaptureClient } from './captureClient.js';
 import { RecallClient } from './recallClient.js';
 import { IdentityClient } from './identityClient.js';
 import { OnboardingClient } from './onboardingClient.js';
+import { detectClients } from './clients.js';
+import { KeychainStore } from './keychain.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -84,7 +86,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -241,6 +243,46 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
+      if (url.pathname === '/api/provider-key' && (req.method === 'GET' || req.method === 'POST')) {
+        if (req.method === 'GET') {
+          const providerId = url.searchParams.get('provider') || 'claude-api';
+          const provider = providerMap.get(providerId);
+          sendJson(res, 200, {
+            provider: providerId,
+            backend: keychain.backend,
+            configured: Boolean(provider && provider.apiKey),
+            stored_in_keychain: keychain.available() ? Boolean(await keychain.get(providerId)) : false,
+          });
+          return;
+        }
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const providerId = String(body.provider || 'claude-api');
+        const secret = String(body.key || '').trim();
+        const provider = providerMap.get(providerId);
+        if (!secret) {
+          sendJson(res, 400, { error: 'key is required' });
+          return;
+        }
+        if (!provider || !('apiKey' in provider)) {
+          sendJson(res, 404, { error: 'provider does not take an API key' });
+          return;
+        }
+        if (!keychain.available()) {
+          sendJson(res, 501, { error: 'platform key custody is unsupported on this platform; set the key in the server environment' });
+          return;
+        }
+        await keychain.set(providerId, secret);
+        provider.apiKey = secret;
+        sendJson(res, 200, { provider: providerId, backend: keychain.backend, stored: true });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/clients') {
+        sendJson(res, 200, await clientDetector({ bridgeUrl: bridgeHealthUrl }));
+        return;
+      }
+
       if (url.pathname === '/api/onboarding' && (req.method === 'GET' || req.method === 'POST')) {
         if (!onboardingClient) {
           sendJson(res, 200, { available: false });
@@ -307,13 +349,24 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
   const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
   const onboardingClient = captureBridgeUrl ? new OnboardingClient(captureBridgeUrl) : null;
-  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, identityClient, onboardingClient, publicDir });
-  return new Promise((resolve) => {
-    server.listen(port, '127.0.0.1', () => {
-      const addr = server.address();
-      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+  const providers = defaultProviders(cdpUrl, userDataDir, claudeApiKey);
+  const keychain = new KeychainStore();
+  const server = createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir });
+  return (async () => {
+    if (!claudeApiKey && keychain.available()) {
+      const stored = await keychain.get('claude-api');
+      if (stored) {
+        const provider = providers.find((p) => p.id === 'claude-api');
+        if (provider) provider.apiKey = stored;
+      }
+    }
+    return new Promise((resolve) => {
+      server.listen(port, '127.0.0.1', () => {
+        const addr = server.address();
+        resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+      });
     });
-  });
+  })();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

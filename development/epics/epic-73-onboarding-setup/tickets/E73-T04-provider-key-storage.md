@@ -47,4 +47,4 @@ cd spikes/local-http-api/node && npm test
 
 ## Result
 
-Not started.
+In the spike, unclosed. `node/src/keychain.js` stores generic-password items through macOS `security`, with the secret written twice on standard input for the tool's password and retype prompts, never in process arguments or files. `/api/provider-key` stores a key and applies it to the running provider, returns only custody and configured state, and refuses unsupported platforms with 501; `startServer` loads a stored key when the environment has none. The wizard offers key entry for an unavailable API provider and marks it ready after storage. Unit and endpoint tests pass, and a live round trip on this Mac wrote, read back and removed a Keychain item successfully. Windows DPAPI stays with E73-T07, unmeasured. No CI captures are claimed.

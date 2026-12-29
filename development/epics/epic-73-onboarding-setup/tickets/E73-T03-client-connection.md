@@ -48,4 +48,4 @@ cd spikes/local-http-api/node && npm test
 
 ## Result
 
-Not started.
+In the spike, unclosed. `node/src/clients.js` probes each supported client's command and version with an injectable runner; a missing client is `not-found`, a failed version probe is `detected-unverified`, and the bridge is `healthy`, `unhealthy`, `unreachable` or `not-configured` from a live `/health` request. `GET /api/clients` returns that report. The wizard's third step shows the chat and bridge health and each detected client, with a re-check button and no approvals answered for the person. Three detector and endpoint tests plus the updated wizard click-through pass locally. No CI captures are claimed.

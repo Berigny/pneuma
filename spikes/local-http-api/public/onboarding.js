@@ -9,6 +9,7 @@
   const STEPS = [
     { title: 'Local first', copy: 'A signed record of your conversations, kept on this machine. No account, no cloud vault.' },
     { title: 'Your way back in', copy: 'One recovery key stands between you and a lost device. It is shown once, here.' },
+    { title: 'Connected tools', copy: 'One record serves every client. The chat and its capture bridge are checked live, here.' },
     { title: 'Swappable engines', copy: 'Change provider whenever you like. The record — and who you are to it — stays yours.' },
     { title: 'Grounded answers', copy: 'Every reply can show the records it used. Shared wording is a reading aid, not proof.' },
   ];
@@ -174,9 +175,63 @@
     content.append(confirmLabel, safeLabel, next);
   }
 
+  function healthBadge(state) {
+    const ok = state === 'healthy' || state === 'detected';
+    const label = state === 'healthy' ? 'Healthy'
+      : state === 'detected' ? 'Detected'
+      : state === 'not-found' ? 'Not found'
+      : state === 'not-configured' ? 'Not configured'
+      : state === 'detected-unverified' ? 'Detected · unverified'
+      : state === 'unreachable' ? 'Unreachable'
+      : state === 'unhealthy' ? 'Unhealthy'
+      : 'Unknown';
+    return el('span', 'ob-health' + (ok ? ' ok' : ''), label);
+  }
+
+  function renderClients(content) {
+    content.append(
+      kicker('03 · Your tools'),
+      headline('Everything talks<br>to the same record.'),
+      el('p', 'ob-lead', 'This chat and its capture bridge are checked live. Other clients connect through the desktop trial plugin, and their approvals are always yours.'),
+    );
+    const list = el('div', 'ob-clients');
+    list.id = 'ob-clients';
+    list.append(el('p', 'ob-note', 'Checking tools and bridge…'));
+    content.append(list);
+
+    async function check() {
+      list.replaceChildren(el('p', 'ob-note', 'Checking tools and bridge…'));
+      try {
+        const report = await request('/api/clients');
+        list.replaceChildren();
+        const rows = [
+          { label: 'This chat', state: report.chat ? report.chat.state : 'unknown', note: 'The page you are using now.' },
+          { label: 'Capture bridge', state: report.bridge ? report.bridge.state : 'unknown', note: 'Writes prompts and replies to your vault.' },
+          ...(report.clients || []),
+        ];
+        for (const row of rows) {
+          const item = el('div', 'ob-client');
+          const state = row.state || (row.detected ? 'detected' : 'not-found');
+          item.append(el('strong', null, row.label), healthBadge(state));
+          const note = [row.version, row.note].filter(Boolean).join(' · ');
+          item.append(el('small', null, note || ' '));
+          list.append(item);
+        }
+      } catch (err) {
+        list.replaceChildren(el('p', 'ob-note', 'Health check failed: ' + err.message));
+      }
+    }
+
+    const recheck = el('button', 'ob-ghost', 'Re-check');
+    recheck.type = 'button';
+    recheck.addEventListener('click', check);
+    content.append(primaryButton('Continue →', nextStep), recheck);
+    check();
+  }
+
   function renderProviders(content) {
     content.append(
-      kicker('03 · Inference'),
+      kicker('04 · Inference'),
       headline('Choose how<br>you want to think.'),
       el('p', 'ob-lead', 'Replies come from the provider you pick. Prompts and replies are written to your local vault either way. Claude Code and Codex connect separately through the desktop trial plugin.'),
     );
@@ -191,18 +246,70 @@
       const btn = el('button', 'ob-provider' + (selectedProvider === p.id ? ' selected' : ''));
       btn.type = 'button';
       btn.dataset.provider = p.id;
-      btn.disabled = p.available === false;
+      btn.disabled = p.available === false && p.kind !== 'api';
       const kind = p.kind === 'api' ? 'API' : p.kind === 'playwright' ? 'Browser' : 'Offline';
       btn.append(el('strong', null, p.label), el('span', 'ob-provider-kind', kind));
-      btn.append(el('small', null, p.available === false ? 'Needs an API key in the server environment' : 'Ready'));
-      btn.addEventListener('click', () => {
-        selectedProvider = p.id;
-        list.querySelectorAll('.ob-provider').forEach(node => node.classList.toggle('selected', node.dataset.provider === p.id));
-        $('ob-provider-next').disabled = false;
-      });
+      btn.append(el('small', null, p.available === false ? 'Needs an API key — select to add one' : 'Ready'));
+      if (p.available === false && p.kind === 'api') {
+        btn.addEventListener('click', () => showKeyForm(p));
+      } else {
+        btn.addEventListener('click', () => {
+          selectedProvider = p.id;
+          list.querySelectorAll('.ob-provider').forEach(node => node.classList.toggle('selected', node.dataset.provider === p.id));
+          $('ob-provider-next').disabled = false;
+        });
+      }
       list.append(btn);
     }
     content.append(list);
+    const keyArea = el('div');
+    keyArea.id = 'ob-key-area';
+    content.append(keyArea);
+
+    async function showKeyForm(p) {
+      keyArea.replaceChildren(el('p', 'ob-note', 'Checking key custody…'));
+      let info;
+      try {
+        info = await request('/api/provider-key?provider=' + encodeURIComponent(p.id));
+      } catch (err) {
+        keyArea.replaceChildren(el('p', 'ob-note', 'Key custody check failed: ' + err.message));
+        return;
+      }
+      keyArea.replaceChildren();
+      if (info.backend !== 'keychain') {
+        keyArea.append(el('p', 'ob-note', 'Platform key custody is unavailable here. Set the key in the server environment instead; the wizard never writes it to a file.'));
+        return;
+      }
+      const form = el('form', 'ob-key-form');
+      const label = el('label', 'ob-confirm');
+      label.append(el('span', null, 'API key for ' + p.label));
+      const input = el('input');
+      input.type = 'password';
+      input.id = 'ob-api-key';
+      input.autocomplete = 'off';
+      input.required = true;
+      label.append(input);
+      const submitBtn = el('button', 'ob-primary', 'Save to Keychain');
+      submitBtn.type = 'submit';
+      form.append(label, submitBtn, el('p', 'ob-key-note', 'Stored in your macOS Keychain. Never written to a file.'));
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submitBtn.disabled = true;
+        try {
+          await request('/api/provider-key', { provider: p.id, key: input.value.trim() });
+          data = await request('/api/onboarding');
+          selectedProvider = p.id;
+          render();
+          notify('Key saved to Keychain');
+        } catch (err) {
+          submitBtn.disabled = false;
+          keyArea.append(el('p', 'ob-note', 'Could not save the key: ' + err.message));
+        }
+      });
+      keyArea.append(form);
+      input.focus();
+    }
+
     const next = primaryButton('Use this provider →', async () => {
       if (selectedProvider) {
         await save({ provider: selectedProvider });
@@ -217,7 +324,7 @@
 
   function renderTour(content) {
     content.append(
-      kicker('04 · Your first record'),
+      kicker('05 · Your first record'),
       headline('Ask, then check<br>where it came from.'),
     );
     const tour = el('ul', 'ob-tour');
@@ -253,7 +360,7 @@
 
   function render() {
     if (!dialog || !data) return;
-    $('ob-step-count').textContent = '0' + (step + 1) + ' / 04';
+    $('ob-step-count').textContent = '0' + (step + 1) + ' / 05';
     $('ob-side-title').textContent = STEPS[step].title;
     $('ob-side-copy').textContent = STEPS[step].copy;
     $('ob-back').disabled = step === 0;
@@ -266,7 +373,8 @@
     content.replaceChildren();
     if (step === 0) renderWelcome(content);
     else if (step === 1) renderRecovery(content);
-    else if (step === 2) renderProviders(content);
+    else if (step === 2) renderClients(content);
+    else if (step === 3) renderProviders(content);
     else renderTour(content);
     content.scrollTop = 0;
   }

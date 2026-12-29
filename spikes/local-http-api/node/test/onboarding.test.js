@@ -95,6 +95,16 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   ];
   window.fetch = async (url, opts) => {
     if (url === '/api/providers') return { ok: true, json: async () => providers };
+    if (url === '/api/clients') {
+      return {
+        ok: true,
+        json: async () => ({
+          chat: { state: 'healthy' },
+          bridge: { state: 'healthy' },
+          clients: [{ id: 'claude-code', label: 'Claude Code', detected: true, state: 'detected', version: '1.0', note: 'Plugin' }],
+        }),
+      };
+    }
     if (url === '/api/identity') return { ok: true, json: async () => ({ name: 'Mira', purpose: 'Test', personality: 'Calm' }) };
     if (url === '/api/onboarding' && (!opts || opts.method !== 'POST')) {
       return {
@@ -159,7 +169,15 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   next.click();
   await new Promise((r) => setTimeout(r, 20));
 
-  // Step 3: provider choice is applied and saved.
+  // Step 3: the connection step shows the live health report.
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(content().textContent.includes('Everything talks'));
+  assert.ok(content().textContent.includes('Claude Code'));
+  assert.ok(content().textContent.includes('Healthy'));
+  content().querySelector('.ob-primary').click();
+  await new Promise((r) => setTimeout(r, 20));
+
+  // Step 4: provider choice is applied and saved.
   assert.ok(content().textContent.includes('Choose how'));
   content().querySelector('[data-provider="mock"]').click();
   const providerNext = document.getElementById('ob-provider-next');
@@ -170,7 +188,7 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   assert.equal(state.provider, 'mock');
   assert.equal(document.getElementById('current-model-title').textContent, 'Mock');
 
-  // Step 4: the sample prompt completes setup and fills the composer.
+  // Step 5: the sample prompt completes setup and fills the composer.
   assert.ok(content().textContent.includes('Ask, then check'));
   content().querySelector('.ob-primary').click();
   await new Promise((r) => setTimeout(r, 20));
@@ -178,4 +196,86 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   assert.ok(!dialog.open && !dialog.hasAttribute('open'), 'wizard closes after completion');
   assert.ok(document.getElementById('stage-input').value.startsWith('Who are you'));
   assert.equal(state.recovery_acknowledged, true);
+});
+
+test('wizard key entry stores an unavailable provider key in Keychain and enables it', async () => {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8');
+  const onboardingJs = fs.readFileSync(path.join(PUBLIC_DIR, 'onboarding.js'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+  const { window } = dom;
+  const { document } = window;
+
+  const state = { completed: false, lock_enabled: false, recovery_acknowledged: false, provider: null };
+  let claudeAvailable = false;
+  const keyPosts = [];
+  window.fetch = async (url, opts) => {
+    const providers = [
+      { id: 'mock', label: 'Mock', kind: 'mock', available: true },
+      { id: 'claude-api', label: 'Claude API', kind: 'api', available: claudeAvailable },
+    ];
+    if (url === '/api/providers') return { ok: true, json: async () => providers };
+    if (url === '/api/identity') return { ok: true, json: async () => ({ name: 'Mira' }) };
+    if (url === '/api/clients') return { ok: true, json: async () => ({ chat: { state: 'healthy' }, bridge: { state: 'healthy' }, clients: [] }) };
+    if (url.startsWith('/api/provider-key?')) {
+      return { ok: true, json: async () => ({ provider: 'claude-api', backend: 'keychain', configured: claudeAvailable, stored_in_keychain: claudeAvailable }) };
+    }
+    if (url === '/api/provider-key' && opts && opts.method === 'POST') {
+      keyPosts.push(JSON.parse(opts.body));
+      claudeAvailable = true;
+      return { ok: true, json: async () => ({ provider: 'claude-api', backend: 'keychain', stored: true }) };
+    }
+    if (url === '/api/onboarding' && (!opts || opts.method !== 'POST')) {
+      return {
+        ok: true,
+        json: async () => ({
+          vault_dir: '/tmp/vault',
+          recovery_key: state.recovery_acknowledged ? null : KEY,
+          state: { ...state },
+          providers,
+        }),
+      };
+    }
+    if (url === '/api/onboarding' && opts && opts.method === 'POST') {
+      Object.assign(state, JSON.parse(opts.body));
+      return { ok: true, json: async () => ({ vault_dir: '/tmp/vault', recovery_key: state.recovery_acknowledged ? null : KEY, state: { ...state }, providers: [] }) };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+
+  window.eval(appJs);
+  window.eval(onboardingJs);
+  await new Promise((r) => setTimeout(r, 40));
+
+  const content = () => document.getElementById('ob-content');
+  content().querySelector('.ob-primary').click();
+  await new Promise((r) => setTimeout(r, 20));
+  const confirmInput = document.getElementById('ob-confirm-input');
+  confirmInput.value = KEY.slice(-8);
+  confirmInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const safe = document.getElementById('ob-safe');
+  safe.checked = true;
+  safe.dispatchEvent(new window.Event('change', { bubbles: true }));
+  document.getElementById('ob-recovery-next').click();
+  await new Promise((r) => setTimeout(r, 30));
+  content().querySelector('.ob-primary').click();
+  await new Promise((r) => setTimeout(r, 20));
+
+  // The unavailable API provider offers key entry instead of selection.
+  content().querySelector('[data-provider="claude-api"]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  const keyInput = document.getElementById('ob-api-key');
+  assert.ok(keyInput, 'key form appears');
+  keyInput.value = 'wizard-secret';
+  const form = content().querySelector('.ob-key-form');
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 40));
+
+  assert.deepEqual(keyPosts, [{ provider: 'claude-api', key: 'wizard-secret' }]);
+  assert.ok(!content().textContent.includes('wizard-secret'), 'secret is never shown after saving');
+  const next = document.getElementById('ob-provider-next');
+  assert.equal(next.disabled, false, 'provider becomes selectable after storage');
+  next.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(state.provider, 'claude-api');
 });
