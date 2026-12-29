@@ -93,13 +93,25 @@ def display(assertion, runs, live):
     return reply, context
 
 
-def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False, interpretation=False):
+def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False, interpretation=False,
+         meanings=False):
     probe = None
     reply, context = "Recorded.", []
     if prompt.endswith("?"):
         start = perf_counter()
         rows = verified(post, pairs, boundary)
-        if interpretation:
+        if meanings:
+            if live or interpretation:
+                raise ValueError("choose one trial")
+            import meaning
+            import speech
+            question = meaning.frame(prompt, meaning.choices(speech.read(rows)))
+            before = perf_counter()
+            raw = generate(question)
+            proposal = dict(frame=question, raw=raw, ms=round((perf_counter() - before) * 1000, 2))
+            comparison = meaning.evaluate(prompt, rows, raw)
+            baseline, assertion = comparison["baseline"], comparison["assertion"]
+        elif interpretation:
             import interpret
             comparison = interpret.evaluate(prompt, rows)
             baseline, assertion = comparison["baseline"], comparison["assertion"]
@@ -110,8 +122,10 @@ def turn(post, pairs, boundary, mode, prompt, generate, offset, *, live=False, i
         contexts["checked"] = checked_text(assertion)
         probe = dict(assertion=assertion, baseline=baseline, hits=hits, readMs=round(elapsed, 2),
                      runs=measure(generate, contexts, prompt, offset))
-        if interpretation:
+        if interpretation or meanings:
             probe["comparison"] = comparison
+        if meanings:
+            probe["proposal"] = proposal
         reply, context = display(assertion, probe["runs"], live)
     record = post("/record-turn", dict(session_id="synthetic", turn_id=f"pair-{len(pairs)}",
                                        model=mode, prompt=prompt, reply=reply))
@@ -145,7 +159,8 @@ def worker(bridge, scratch, manifest):
                     runtime, weights = engines[mode]
                     generate = stack.enter_context(provider_trial.provider(runtime, weights, context_size=4096))
                 result, probe = turn(post, pairs, boundary, mode, prompt, generate, offset,
-                                     live=spec["live"], interpretation=spec.get("interpretation", False))
+                                     live=spec["live"], interpretation=spec.get("interpretation", False),
+                                     meanings=spec.get("meanings", False))
                 if probe:
                     offset = (offset + 1) % len(ARMS)
                 print(json.dumps(dict(mode=mode, prompt=prompt, result=result, probe=probe)),
