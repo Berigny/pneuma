@@ -5,13 +5,14 @@ export class CaptureClient {
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
-  async recordTurn({ sessionId, turnId, model, prompt, reply }) {
+  async recordTurn({ sessionId, turnId, model, prompt, reply, receipt }) {
     const res = await fetch(`${this.baseUrl}/record-turn`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         session_id: sessionId,
         turn_id: turnId,
+        receipt,
         model,
         prompt,
         reply,

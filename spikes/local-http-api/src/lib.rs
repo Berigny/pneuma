@@ -25,6 +25,9 @@ use pneuma_vault::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+#[cfg(test)]
+mod verified_use;
+
 /// A 32-hex scope key for this project. Synthetic and fixed per vault.
 const SCOPE: &str = "62e262e262e262e262e262e262e262e2";
 /// The log file name inside the vault store.
@@ -136,6 +139,8 @@ pub struct RecalledRecord {
 pub struct RecallResponse {
     pub query: String,
     pub records: Vec<RecalledRecord>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub receipt: Option<String>,
 }
 
 /// The complete ordered receipt cut and an ordered subset of its prompts.
@@ -167,9 +172,37 @@ pub struct TrialReadResponse {
     pub available: usize,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub struct TurnBinding {
+    pub session_id: String,
+    pub turn_id: String,
+}
+
+struct Pending {
+    binding: TurnBinding,
+    prompt: String,
+    receipt: String,
+    hits: Vec<(RecordId, String)>,
+}
+
+impl Pending {
+    fn take(self, req: &RecordTurnRequest, receipt: Option<String>) -> Vec<(RecordId, String)> {
+        if receipt.as_ref() == Some(&self.receipt)
+            && req.session_id == self.binding.session_id
+            && req.turn_id == self.binding.turn_id
+            && req.prompt == self.prompt
+        {
+            self.hits
+        } else {
+            Vec::new()
+        }
+    }
+}
+
 /// Commands sent to the actor thread.
 enum BridgeCommand {
     RecordTurn {
+        receipt: Option<String>,
         req: RecordTurnRequest,
         reply: std_mpsc::Sender<Result<RecordTurnResponse, BridgeError>>,
     },
@@ -178,6 +211,7 @@ enum BridgeCommand {
         reply: std_mpsc::Sender<Result<Value, BridgeError>>,
     },
     Recall {
+        binding: Option<TurnBinding>,
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
     },
@@ -226,9 +260,22 @@ impl CaptureBridge {
         &self,
         req: RecordTurnRequest,
     ) -> Result<RecordTurnResponse, BridgeError> {
+        self.record_bound(req, None).await
+    }
+
+    /// An expired or mismatched receipt loses credit, never the capture.
+    pub async fn record_bound(
+        &self,
+        req: RecordTurnRequest,
+        receipt: Option<String>,
+    ) -> Result<RecordTurnResponse, BridgeError> {
         let (tx, rx) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::RecordTurn { req, reply: tx })
+            .send(BridgeCommand::RecordTurn {
+                req,
+                receipt,
+                reply: tx,
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || rx.recv())
             .await
@@ -253,9 +300,22 @@ impl CaptureBridge {
 
     /// Recall records from the vault whose text matches the query.
     pub async fn recall(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        self.recall_bound(req, None).await
+    }
+
+    /// Bind an observed return to the next capture of this prompt.
+    pub async fn recall_bound(
+        &self,
+        req: RecallRequest,
+        binding: Option<TurnBinding>,
+    ) -> Result<RecallResponse, BridgeError> {
         let (tx, rx) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::Recall { req, reply: tx })
+            .send(BridgeCommand::Recall {
+                req,
+                binding,
+                reply: tx,
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || rx.recv())
             .await
@@ -342,19 +402,58 @@ fn run_actor(
         }
     };
 
+    let mut pending: Option<Pending> = None;
     for cmd in rx {
+        // One actor, one outstanding return. Any intervening command or
+        // restart expires it. The caller cannot supply source ids or text.
+        let previous = pending.take();
         match cmd {
-            BridgeCommand::RecordTurn { req, reply } => {
-                let res = record_turn_inner(&mut capturer, req);
+            BridgeCommand::RecordTurn {
+                req,
+                receipt,
+                reply,
+            } => {
+                let hits = previous.map(|p| p.take(&req, receipt)).unwrap_or_default();
+                let res = record_turn_inner(&mut capturer, req, &hits);
                 let _ = reply.send(res);
             }
             BridgeCommand::EndSession { session_id, reply } => {
                 let res = end_session_inner(&mut capturer, &session_id);
                 let _ = reply.send(res);
             }
-            BridgeCommand::Recall { req, reply } => {
-                let res = recall_inner(&mut capturer, req);
-                let _ = reply.send(res);
+            BridgeCommand::Recall {
+                req,
+                binding,
+                reply,
+            } => {
+                let mut res = recall_inner(&mut capturer, req, binding.is_some());
+                if let (Some(binding), Ok(response)) = (binding, &mut res) {
+                    let mut nonce = [0u8; 16];
+                    if !binding.session_id.is_empty()
+                        && !binding.turn_id.is_empty()
+                        && !response.records.is_empty()
+                        && OsEntropy.fill(&mut nonce).is_ok()
+                    {
+                        let receipt: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+                        let hits = response
+                            .records
+                            .iter()
+                            .map(|r| RecordId::parse(&r.id).map(|id| (id, r.text.clone())))
+                            .collect::<Option<Vec<_>>>();
+                        if let Some(hits) = hits {
+                            response.receipt = Some(receipt.clone());
+                            pending = Some(Pending {
+                                binding,
+                                prompt: response.query.clone(),
+                                receipt,
+                                hits,
+                            });
+                        }
+                    }
+                }
+                if reply.send(res).is_err() {
+                    pending = None;
+                }
             }
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {
@@ -409,6 +508,7 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
 fn record_turn_inner(
     capturer: &mut Capturer<'_, SqliteLog>,
     req: RecordTurnRequest,
+    returned: &[(RecordId, String)],
 ) -> Result<RecordTurnResponse, BridgeError> {
     let session = SessionRef {
         client: Client::Other,
@@ -441,7 +541,14 @@ fn record_turn_inner(
     // Close the open turn at once through the idle-timeout mechanism; this
     // is the batch that writes prompt and reply to the log.
     let clock = SystemClock;
-    let written = capturer.on_event(HookEvent::Tick(clock.now()))?;
+    let written = if returned.is_empty() {
+        capturer.on_event(HookEvent::Tick(clock.now()))?
+    } else {
+        match capturer.finish_returned(&session, req.turn_id.as_bytes(), returned) {
+            Err(CaptureError::Record) => capturer.on_event(HookEvent::Tick(clock.now()))?,
+            written => written?,
+        }
+    };
 
     let receipts = match &written {
         Written::New(r) | Written::Already(r) | Written::Erased(r) => r.clone(),
@@ -483,6 +590,7 @@ fn record_turn_inner(
 fn recall_inner(
     capturer: &mut Capturer<'_, SqliteLog>,
     req: RecallRequest,
+    bound: bool,
 ) -> Result<RecallResponse, BridgeError> {
     let query_terms: Vec<String> = req
         .query
@@ -498,6 +606,19 @@ fn recall_inner(
             continue;
         }
         if !matches!(item.record.content, Content::Blob { .. }) {
+            continue;
+        }
+        if bound
+            && (item.record.data.get("scope").and_then(|s| s.as_text()) != Some(SCOPE)
+                || (item.record.kind == Kind::Turn
+                    && capturer
+                        .view(&item.id)
+                        .is_none_or(|v| v.erased || v.withdrawn || v.tainted))
+                || !matches!(
+                    capturer.vault().verify_hit(&item.id),
+                    Ok(pneuma_vault::HitCheck::Verified)
+                ))
+        {
             continue;
         }
         let text = match open_record_text(capturer.vault(), &item.id) {
@@ -531,7 +652,7 @@ fn recall_inner(
         };
         // Recency tie-break via sequence position; we iterate in reverse so later items come first.
         scored.push((hits, rec));
-        if scored.len() >= req.limit * 3 {
+        if scored.len() >= req.limit.saturating_mul(3) {
             break;
         }
     }
@@ -541,6 +662,7 @@ fn recall_inner(
     Ok(RecallResponse {
         query: req.query,
         records,
+        receipt: None,
     })
 }
 
