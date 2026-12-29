@@ -77,11 +77,11 @@ def _literal(field, text):
         and (len(parts) == 1 or all(p.istitle() for p in parts)))
 
 
-def _report(source, text):
+def _report(source, text, field_reader=_field):
     found = _REPORT.fullmatch(text)
     if not found:
         return None
-    field = _field(found["field"])
+    field = field_reader(found["field"])
     # A leading title-cased place qualifier is bounded by the location
     # slot and the explicit predicate. Retain its full text in the key.
     if not (found["name"].istitle() and found["place"].istitle()):

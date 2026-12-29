@@ -118,7 +118,7 @@ def affects(act, key, known, values):
     return False
 
 
-def check(acts, key, *, historical=False):
+def check(acts, key, *, historical=False, impact=affects):
     """A single current value, its exact witness and a checked replacement chain."""
     known, values = set(), set()
     for act in acts:
@@ -127,7 +127,7 @@ def check(acts, key, *, historical=False):
     chain, blocked, earlier, retired = [], [], set(), set()
     changed = False
     for act in acts:
-        if affects(act, key, known, values):
+        if impact(act, key, known, values):
             blocked.append(act.source)
         if act.claim and act.kind in POSITIVE:
             known.add(act.claim)

@@ -89,11 +89,12 @@ def matches(question, key):
     return False
 
 
-def evaluate(question, rows, raw):
-    acts = speech.read(rows)
+def evaluate(question, rows, raw, *, rules=None):
+    acts = (rules or speech).read(rows)
+    match = rules.matches if rules else matches
     keys = choices(acts)
     request = speech.classify(dict(id="question", text=question))
-    allowed = [k for k in keys if request.kind == "request" and matches(question, k)]
+    allowed = [k for k in keys if request.kind == "request" and match(question, k)]
     proposal = nominate(raw, keys)
     checked = allowed[0] if len(allowed) == 1 else None
     agrees = proposal is not None and proposal == checked
@@ -104,7 +105,8 @@ def evaluate(question, rows, raw):
     if selected:
         historical = bool(re.search(r"\b(?:was|were|did|had)\b", question, re.I)
                           and "leave off" not in question.lower())
-        assertion, blockers = claim_scope.check(acts, selected, historical=historical)
+        assertion, blockers = claim_scope.check(acts, selected, historical=historical,
+                                                 impact=rules.affects if rules else claim_scope.affects)
     # Keep the E76 checked route for earlier supported shapes, including
     # unnamed facts and explicit attribute bindings. Never restore a value
     # when the selected named claim failed a scope or evidence check.
