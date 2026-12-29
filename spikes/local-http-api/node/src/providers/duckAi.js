@@ -89,7 +89,7 @@ export class DuckAiProvider extends Provider {
     if (this._context) return this._context;
     if (this.userDataDir) {
       this._context = await chromium.launchPersistentContext(this.userDataDir, {
-        headless: false,
+        headless: this.headless,
         executablePath: this.browserBin || undefined,
         args: [
           '--disable-background-networking',

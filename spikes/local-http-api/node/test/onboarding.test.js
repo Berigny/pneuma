@@ -279,3 +279,72 @@ test('wizard key entry stores an unavailable provider key in Keychain and enable
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(state.provider, 'claude-api');
 });
+
+test('wizard connect CTA connects a browser provider and shows the persistent session', async () => {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8');
+  const onboardingJs = fs.readFileSync(path.join(PUBLIC_DIR, 'onboarding.js'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+  const { window } = dom;
+  const { document } = window;
+
+  const state = { completed: false, lock_enabled: false, recovery_acknowledged: false, provider: null };
+  let duckConnected = false;
+  const connectPosts = [];
+  window.fetch = async (url, opts) => {
+    const providers = [
+      { id: 'mock', label: 'Mock', kind: 'mock', available: true },
+      { id: 'duck-ai', label: 'Duck.ai', kind: 'playwright', available: true, connected: duckConnected },
+    ];
+    if (url === '/api/providers') return { ok: true, json: async () => providers };
+    if (url === '/api/identity') return { ok: true, json: async () => ({ name: 'Mira' }) };
+    if (url === '/api/clients') return { ok: true, json: async () => ({ chat: { state: 'healthy' }, bridge: { state: 'healthy' }, clients: [] }) };
+    if (url === '/api/connect' && opts && opts.method === 'POST') {
+      connectPosts.push(JSON.parse(opts.body));
+      duckConnected = true;
+      return { ok: true, json: async () => ({ id: 'duck-ai', connected: true }) };
+    }
+    if (url === '/api/onboarding' && (!opts || opts.method !== 'POST')) {
+      return { ok: true, json: async () => ({ vault_dir: '/tmp/vault', recovery_key: state.recovery_acknowledged ? null : KEY, state: { ...state }, providers }) };
+    }
+    if (url === '/api/onboarding' && opts && opts.method === 'POST') {
+      Object.assign(state, JSON.parse(opts.body));
+      return { ok: true, json: async () => ({ vault_dir: '/tmp/vault', recovery_key: state.recovery_acknowledged ? null : KEY, state: { ...state }, providers }) };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+
+  window.eval(appJs);
+  window.eval(onboardingJs);
+  await new Promise((r) => setTimeout(r, 40));
+
+  const content = () => document.getElementById('ob-content');
+  content().querySelector('.ob-primary').click();
+  await new Promise((r) => setTimeout(r, 20));
+  const confirmInput = document.getElementById('ob-confirm-input');
+  confirmInput.value = KEY.slice(-8);
+  confirmInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const safe = document.getElementById('ob-safe');
+  safe.checked = true;
+  safe.dispatchEvent(new window.Event('change', { bubbles: true }));
+  document.getElementById('ob-recovery-next').click();
+  await new Promise((r) => setTimeout(r, 30));
+  content().querySelector('.ob-primary').click();
+  await new Promise((r) => setTimeout(r, 20));
+
+  content().querySelector('[data-provider="duck-ai"]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  const connectBtn = document.getElementById('ob-connect');
+  assert.ok(connectBtn, 'one-click connect CTA appears');
+  assert.ok(connectBtn.textContent.includes('Connect Duck.ai'));
+  connectBtn.click();
+  await new Promise((r) => setTimeout(r, 40));
+
+  assert.deepEqual(connectPosts, [{ provider: 'duck-ai' }]);
+  assert.ok(content().textContent.includes('Connected. The signed-in profile stays on this machine.'));
+  const next = document.getElementById('ob-provider-next');
+  assert.equal(next.disabled, false);
+  next.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(state.provider, 'duck-ai');
+});

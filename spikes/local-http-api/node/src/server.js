@@ -17,6 +17,7 @@ import { IdentityClient } from './identityClient.js';
 import { OnboardingClient } from './onboardingClient.js';
 import { detectClients } from './clients.js';
 import { KeychainStore } from './keychain.js';
+import { BrowserConnections, defaultProfileRoot } from './connections.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -27,8 +28,8 @@ export function defaultProviders(cdpUrl = process.env.PNEUMA_CDP_URL || null, us
     new OllamaProvider({ id: 'ollama', label: 'Ollama local' }),
     new OpenAiApiProvider({ id: 'openai-api', label: 'OpenAI-compatible API' }),
     new ClaudeApiProvider({ id: 'claude-api', label: 'Claude API', apiKey: claudeApiKey }),
-    new DuckAiProvider({ headless: true, cdpUrl, userDataDir }),
-    new GoogleSearchAiProvider({ headless: true, cdpUrl, userDataDir }),
+    new DuckAiProvider({ headless: true, cdpUrl, userDataDir: userDataDir ? path.join(userDataDir, 'duck-ai') : path.join(defaultProfileRoot(), 'duck-ai') }),
+    new GoogleSearchAiProvider({ headless: true, cdpUrl, userDataDir: userDataDir ? path.join(userDataDir, 'google-search-ai') : path.join(defaultProfileRoot(), 'google-search-ai') }),
   ];
 }
 
@@ -86,7 +87,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -290,6 +291,24 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/connections') {
+        sendJson(res, 200, { connections: connections.status() });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/connect') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const providerId = String(body.provider || '');
+        if (!providerId) {
+          sendJson(res, 400, { error: 'provider is required' });
+          return;
+        }
+        const result = await connections.connect(providerId, { headless: body.headless === true });
+        sendJson(res, 200, result);
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/clients') {
         sendJson(res, 200, await clientDetector({ bridgeUrl: bridgeHealthUrl }));
         return;
@@ -317,6 +336,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
           label: p.label,
           kind: p.kind,
           available: p.apiKey !== undefined ? Boolean(p.apiKey) : true,
+          connected: p.kind === 'playwright' ? connections.isConnected(p.id) : undefined,
         }));
         sendJson(res, 200, data);
         return;

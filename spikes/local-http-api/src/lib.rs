@@ -965,10 +965,13 @@ impl CaptureBridge {
     /// retained key and report `recovery_key: null`.
     pub fn onboarding(&self) -> Result<OnboardingResponse, BridgeError> {
         let path = self.vault_dir.join("onboarding.json");
-        let state: OnboardingState = fs::read_to_string(&path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
+        let state: OnboardingState = match fs::read_to_string(&path) {
+            Ok(s) => serde_json::from_str(&s).map_err(|e| {
+                BridgeError::Capture(format!("onboarding state unreadable: {e}"))
+            })?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => OnboardingState::default(),
+            Err(e) => return Err(e.into()),
+        };
         let recovery_key = if state.recovery_acknowledged {
             None
         } else {

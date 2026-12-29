@@ -13,6 +13,8 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-73-99"
 says = "Scripted fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; every exclusion is recorded."
 artifacts = [
+  { path = "spikes/local-http-api/node/acceptance-macos.mjs" },
+  { path = "spikes/local-http-api/tests/capture_bridge.rs" },
   { path = "development/epics/epic-73-onboarding-setup/epic-73.contract.yaml" },
   { path = "development/epics/epic-73-onboarding-setup/findings/SYNTHESIS.md" }
 ]
@@ -43,4 +45,4 @@ HENCE_AGENT=reviewer hence task complete finalise development/epics/epic-73-onbo
 
 ## Result
 
-Not started. A Windows VM, the distribution signing identity and the production app binary are outstanding.
+Script prepared and passing on this Mac, unclosed: the ticket's entry conditions are not met. `spikes/local-http-api/node/acceptance-macos.mjs` (`npm run acceptance:macos`) creates a fresh vault, keys and browser profiles in temporary directories, drives all five wizard steps headlessly, refuses a wrong recovery confirmation, measures chat and bridge health, selects the offline mock provider, captures a real turn with its receipt ids, confirms the recovery key is never served again, and aborts any request beyond loopback. It finishes by running the bridge suite with the restore-from-recovery-key and migration drills. All 11 checks passed on 2026-12-30. Exclusions recorded in the script's output: no wiped macOS install, no Windows VM, no external provider call; the mock provider stands in for inference. The distribution signing identity and the production app binary remain outstanding. No CI captures are claimed.

@@ -44,4 +44,4 @@ HENCE_AGENT=engineer hence task complete updates-migration development/epics/epi
 
 ## Result
 
-Not started.
+In the spike, unclosed. `reopen_preserves_records_identity_and_onboarding_state` writes a turn, identity and wizard progress, reopens the same directories as an update would, and finds every record, the identity and the progress unchanged, with the acknowledged recovery key still hidden and new writes working. `unreadable_onboarding_state_is_refused_not_rewritten` proves malformed `onboarding.json` is refused with the file left untouched rather than silently reset. `recovery_key_restores_vault_into_an_empty_key_store` restores generation 1 from `recovery.key` alone into an empty key store and opens the surviving record. The macOS acceptance script re-runs the whole suite as its final drill. No CI captures are claimed.

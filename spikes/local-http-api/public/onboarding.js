@@ -249,7 +249,12 @@
       btn.disabled = p.available === false && p.kind !== 'api';
       const kind = p.kind === 'api' ? 'API' : p.kind === 'playwright' ? 'Browser' : 'Offline';
       btn.append(el('strong', null, p.label), el('span', 'ob-provider-kind', kind));
-      btn.append(el('small', null, p.available === false ? 'Needs an API key — select to add one' : 'Ready'));
+      const stateNote = p.available === false
+        ? 'Needs an API key — select to add one'
+        : p.kind === 'playwright'
+          ? (p.connected ? 'Connected · session on this machine' : 'Ready · connect for a persistent session')
+          : 'Ready';
+      btn.append(el('small', null, stateNote));
       if (p.available === false && p.kind === 'api') {
         btn.addEventListener('click', () => showKeyForm(p));
       } else {
@@ -257,6 +262,7 @@
           selectedProvider = p.id;
           list.querySelectorAll('.ob-provider').forEach(node => node.classList.toggle('selected', node.dataset.provider === p.id));
           $('ob-provider-next').disabled = false;
+          showConnectForm(p);
         });
       }
       list.append(btn);
@@ -265,6 +271,8 @@
     const keyArea = el('div');
     keyArea.id = 'ob-key-area';
     content.append(keyArea);
+    const current = providers.find(x => x.id === selectedProvider);
+    if (current) showConnectForm(current);
 
     async function showKeyForm(p) {
       keyArea.replaceChildren(el('p', 'ob-note', 'Checking key custody…'));
@@ -308,6 +316,34 @@
       });
       keyArea.append(form);
       input.focus();
+    }
+
+    function showConnectForm(p) {
+      keyArea.replaceChildren();
+      if (p.kind !== 'playwright') return;
+      if (p.connected) {
+        keyArea.append(el('p', 'ob-key-note', 'Connected. The signed-in profile stays on this machine.'));
+        return;
+      }
+      const btn = el('button', 'ob-primary', 'Connect ' + p.label + ' ↗');
+      btn.type = 'button';
+      btn.id = 'ob-connect';
+      keyArea.append(btn, el('p', 'ob-key-note', 'One click opens a browser window so you can sign in yourself. The session profile stays on this machine.'));
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = 'Opening browser… sign in if asked';
+        try {
+          await request('/api/connect', { provider: p.id });
+          data = await request('/api/onboarding');
+          selectedProvider = p.id;
+          render();
+          notify(p.label + ' connected');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = 'Connect ' + p.label + ' ↗';
+          keyArea.append(el('p', 'ob-note', 'Connection failed: ' + err.message));
+        }
+      });
     }
 
     const next = primaryButton('Use this provider →', async () => {

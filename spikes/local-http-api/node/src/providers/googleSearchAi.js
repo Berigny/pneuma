@@ -9,7 +9,7 @@ async function getContext(browser, cfg) {
   if (cfg.context) return cfg.context;
   if (cfg.userDataDir) {
     cfg.context = await chromium.launchPersistentContext(cfg.userDataDir, {
-      headless: false,
+      headless: cfg.headless === true,
       executablePath: cfg.browserBin || undefined,
       args: [
         '--disable-background-networking',
@@ -49,6 +49,7 @@ export class GoogleSearchAiProvider extends Provider {
           userDataDir: this.userDataDir,
           cdpUrl: this.cdpUrl,
           browserBin: this.browserBin,
+          headless: this.headless,
           context: null,
         });
       }
