@@ -11,3 +11,5 @@ Use the [protocol](../../../spikes/blind-recall/model-continuity.md). The four e
 | [E75-T03 · Reopen a checked conversation](tickets/E75-T03-restart.md) | engineer | None |
 | [E75-T04 · Exercise chat across three providers](tickets/E75-T04-crossover.md) | engineer | None |
 | [E75-T99 · Review continuity evidence](tickets/E75-T99-finalise.md) | reviewer | T01 to T04 |
+
+[Local measurements and limitations](findings/01-measurements.md)

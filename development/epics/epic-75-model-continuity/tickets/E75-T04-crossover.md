@@ -18,7 +18,13 @@ artifacts = [
   { path = "spikes/blind-recall/test_crossover.py" },
   { path = "spikes/local-http-api/node/crossover-run.mjs" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_crossover.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/crossover.py <trial-bridge> <local-manifest> <paired>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/crossover.py --score <paired>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/crossover.py --live <trial-bridge> <local-manifest> <live>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/crossover.py --score --live <live>", by = "local" }
+]
 captured = []
 ```
 
@@ -43,4 +49,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_crossover.py'
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md) at `cf7fabc`. The local checks carry no CI support.

@@ -23,7 +23,10 @@ artifacts = [
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/tests/trial_read.rs" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_switch_chat.py' -q", by = "local" },
+  { command = "cargo test --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --test trial_read", by = "local" }
+]
 captured = []
 ```
 
@@ -48,4 +51,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_switch_chat.p
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md) at `cf7fabc`. The local checks carry no CI support.

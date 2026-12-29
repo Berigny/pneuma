@@ -17,7 +17,10 @@ artifacts = [
   { path = "spikes/blind-recall/neutral.py" },
   { path = "spikes/blind-recall/test_neutral.py" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_neutral.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/neutral.py", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +45,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_neutral.py' -
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md) at `cf7fabc`. The local checks carry no CI support.

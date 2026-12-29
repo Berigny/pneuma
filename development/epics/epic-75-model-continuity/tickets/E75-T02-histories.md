@@ -17,7 +17,9 @@ artifacts = [
   { path = "spikes/blind-recall/switch_panel.py" },
   { path = "spikes/blind-recall/test_switch_panel.py" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_switch_panel.py' -q", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +44,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_switch_panel.
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md) at `cf7fabc`. The local checks carry no CI support.
