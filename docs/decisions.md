@@ -1098,3 +1098,7 @@ On 2026-12-29 the owner requested [E77](../development/epics/epic-77-conversatio
 ## Goal evaluation
 
 On 2026-12-29 the owner requested [E78](../development/epics/epic-78-goal-evaluation/README.md). Use the existing full score of 6 × 7 × 8 for display. Trial per-task selection for complete model proposals. The application owns record integrity and checks. Keep the direct cited route, shipped grades and default provider unchanged.
+
+## Domain performance
+
+On 2026-12-29 the owner requested [E79](../development/epics/epic-79-domain-performance/README.md). Measure verified use and separate histories for capture, interpretation, correction and retrieval. Check the subject and foundation domain independently of the capture mode. Use stronger local providers and an independent task author. Keep the trials isolated.

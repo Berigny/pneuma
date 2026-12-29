@@ -1,0 +1,23 @@
+contract_id: epic-79-domain-performance
+version: 0.1.0
+epic: PNEUMA-EPIC-79
+name: "Domain performance"
+scope: "Check verified use and domain-specific model proposals across four jobs."
+goals:
+  - "Check verified use and domain-specific model proposals across four jobs."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Keep the existing grade contract and the earlier reader as controls."
+rules:
+  - RULE-79-01: "Bind verified uses to observed source and reply bytes and replay the count progression with negative controls."
+  - RULE-79-02: "Keep capture mode distinct from the interpreted property and check scoped identity, literal, conflicts and revisions for writes and reads."
+  - RULE-79-03: "Collect matched generations from three local providers across four jobs on an independently authored and sealed panel."
+  - RULE-79-04: "Record per-task results separately and freeze selection before scoring held-out proposals against independent decisions."
+  - RULE-79-99: "Review the held-out decisions, source checks, evidence progression and deployment limits before handoff."
+open_items:
+  - owner: "reviewer"
+    decision: "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."

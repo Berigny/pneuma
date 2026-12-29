@@ -1,0 +1,72 @@
+; PNEUMA-EPIC-79
+(meta plan
+  (id "PNEUMA-EPIC-79")
+  (title "Domain performance")
+  (description "Check verified use and domain-specific model proposals across four jobs.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-29")
+  (updated "2026-12-29")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-79-domain-performance/epic-79.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-79-01-reviewed agent-reviewer-available (not claim-79-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-79-01-remediation-verified agent-reviewer-available (not claim-79-01-remediation-verified))
+
+(given no-deps-maturation)
+(given task-maturation)
+(meta task-maturation
+  (description "E79-T01 Measure evidence after verified use")
+  (acceptance "Bind verified uses to observed source and reply bytes and replay the count progression with negative controls."))
+(normally r-ready-maturation (and task-maturation no-deps-maturation) ready-maturation)
+(normally r-assign-maturation-engineer (and ready-maturation agent-engineer-available) assign-to-maturation-engineer)
+
+(given no-deps-domains)
+(given task-domains)
+(meta task-domains
+  (description "E79-T02 Check subjects and foundation domains")
+  (acceptance "Keep capture mode distinct from the interpreted property and check scoped identity, literal, conflicts and revisions for writes and reads."))
+(normally r-ready-domains (and task-domains no-deps-domains) ready-domains)
+(normally r-assign-domains-engineer (and ready-domains agent-engineer-available) assign-to-domains-engineer)
+
+(given no-deps-providers)
+(given task-providers)
+(meta task-providers
+  (description "E79-T03 Compare independent tasks across providers")
+  (acceptance "Collect matched generations from three local providers across four jobs on an independently authored and sealed panel."))
+(normally r-ready-providers (and task-providers no-deps-providers) ready-providers)
+(normally r-assign-providers-engineer (and ready-providers agent-engineer-available) assign-to-providers-engineer)
+
+(given no-deps-history)
+(given task-history)
+(meta task-history
+  (description "E79-T04 Replay per-task performance histories")
+  (acceptance "Record per-task results separately and freeze selection before scoring held-out proposals against independent decisions."))
+(normally r-ready-history (and task-history no-deps-history) ready-history)
+(normally r-assign-history-engineer (and ready-history agent-engineer-available) assign-to-history-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E79-T99 Review selection and evidence limits")
+  (acceptance "Review the held-out decisions, source checks, evidence progression and deployment limits before handoff."))
+(normally r-ready-finalise (and task-finalise completed-maturation completed-domains completed-providers completed-history) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-maturation completed-domains completed-providers completed-history completed-finalise contract-rules-hold review-evidence-recorded claim-79-01-cleared)
+  epic-79-closure-ready)
+(normally r-review (and claim-79-01-reviewed) claim-79-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-79-01-cleared))
+(meta d-comparison-invalid
+  (description "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-79-01-reviewed claim-79-01-remediation-verified)
+  claim-79-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)
