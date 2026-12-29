@@ -15,7 +15,7 @@ use clap::Parser;
 #[cfg(feature = "trial-read")]
 use pneuma_local_http_api::TrialReadRequest;
 use pneuma_local_http_api::{
-    BridgeError, CaptureBridge, IdentityRecord, RecallRequest, RecordTurnRequest,
+    BridgeError, CaptureBridge, IdentityRecord, OnboardingUpdate, RecallRequest, RecordTurnRequest,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -90,6 +90,23 @@ async fn set_identity(
     }
 }
 
+async fn get_onboarding(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    match state.bridge.onboarding() {
+        Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
+async fn set_onboarding(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<OnboardingUpdate>,
+) -> impl IntoResponse {
+    match state.bridge.set_onboarding(req) {
+        Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn end_session(
     State(state): State<Arc<AppState>>,
     Json(body): Json<EndSessionBody>,
@@ -121,6 +138,8 @@ fn app(bridge: CaptureBridge) -> Router {
         .route("/recall", post(recall))
         .route("/identity", get(get_identity))
         .route("/identity", post(set_identity))
+        .route("/onboarding", get(get_onboarding))
+        .route("/onboarding", post(set_onboarding))
         .route("/end-session", post(end_session));
     #[cfg(feature = "trial-read")]
     let routes = routes.route("/trial/read", post(trial_read));

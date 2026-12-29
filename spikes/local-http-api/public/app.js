@@ -437,6 +437,15 @@
     }
   };
 
+  document.addEventListener('pneumeral:select-model', event => {
+    const model = providers.find(p => p.id === event.detail);
+    if (!model) return;
+    selected = model;
+    $('current-model-title').textContent = model.label;
+    renderModels();
+    sizeInput();
+  });
+
   request('/api/identity').then(setIdentity).catch(() => notify('Identity unavailable'));
   request('/api/providers').then(list => {
     providers = list;

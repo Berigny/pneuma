@@ -192,6 +192,7 @@ enum BridgeCommand {
 pub struct CaptureBridge {
     tx: std_mpsc::Sender<BridgeCommand>,
     vault_dir: PathBuf,
+    keys_dir: PathBuf,
 }
 
 impl CaptureBridge {
@@ -204,9 +205,10 @@ impl CaptureBridge {
         let (init_tx, init_rx) = std_mpsc::channel::<Result<(), BridgeError>>();
 
         let actor_vault_dir = vault_dir.clone();
+        let actor_keys_dir = keys_dir.clone();
         thread::Builder::new()
             .name("pneuma-chat-capture-bridge".into())
-            .spawn(move || run_actor(rx, actor_vault_dir, keys_dir, init_tx))
+            .spawn(move || run_actor(rx, actor_vault_dir, actor_keys_dir, init_tx))
             .map_err(|e| BridgeError::Io(e.to_string()))?;
 
         init_rx
@@ -215,6 +217,7 @@ impl CaptureBridge {
         Ok(Self {
             tx,
             vault_dir: vault_dir.clone(),
+            keys_dir: keys_dir.clone(),
         })
     }
 
@@ -384,9 +387,14 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
         OsEntropy
             .fill(&mut seed)
             .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
-        let recovery = RecoverySecret::draw(&mut OsEntropy)
+        let mut recovery_seed = [0u8; 32];
+        OsEntropy
+            .fill(&mut recovery_seed)
+            .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
+        let recovery = RecoverySecret::new(&recovery_seed)
             .map_err(|e| BridgeError::Capture(e.code().to_string()))?
             .public();
+        write_recovery_key(keys_dir, &recovery_seed)?;
         Vault::init(
             vault_dir,
             seams,
@@ -749,5 +757,99 @@ impl CaptureBridge {
             serde_json::to_string_pretty(&id).map_err(|e| BridgeError::Io(e.to_string()))?;
         fs::write(&path, bytes)?;
         Ok(id)
+    }
+}
+
+/// Onboarding progress for the first-run wizard, stored beside the vault.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct OnboardingState {
+    #[serde(default)]
+    pub completed: bool,
+    #[serde(default)]
+    pub lock_enabled: bool,
+    #[serde(default)]
+    pub recovery_acknowledged: bool,
+    #[serde(default)]
+    pub provider: Option<String>,
+}
+
+/// What the first-run wizard needs: vault location, progress, and the
+/// recovery key while it has not been acknowledged.
+#[derive(Clone, Debug, Serialize)]
+pub struct OnboardingResponse {
+    pub vault_dir: String,
+    pub recovery_key: Option<String>,
+    pub state: OnboardingState,
+}
+
+/// A partial update from the wizard. Only the fields it sends change.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct OnboardingUpdate {
+    pub completed: Option<bool>,
+    pub lock_enabled: Option<bool>,
+    pub recovery_acknowledged: Option<bool>,
+    pub provider: Option<String>,
+}
+
+const RECOVERY_FILE: &str = "recovery.key";
+
+fn hex32(bytes: &[u8; 32]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn write_recovery_key(keys_dir: &Path, seed: &[u8; 32]) -> Result<(), BridgeError> {
+    fs::create_dir_all(keys_dir)?;
+    let path = keys_dir.join(RECOVERY_FILE);
+    fs::write(&path, hex32(seed))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(())
+}
+
+impl CaptureBridge {
+    /// Read the wizard's progress, exposing the recovery key only until it
+    /// has been acknowledged. Vaults created before onboarding have no
+    /// retained key and report `recovery_key: null`.
+    pub fn onboarding(&self) -> Result<OnboardingResponse, BridgeError> {
+        let path = self.vault_dir.join("onboarding.json");
+        let state: OnboardingState = fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        let recovery_key = if state.recovery_acknowledged {
+            None
+        } else {
+            fs::read_to_string(self.keys_dir.join(RECOVERY_FILE))
+                .ok()
+                .map(|s| s.trim().to_string())
+        };
+        Ok(OnboardingResponse {
+            vault_dir: self.vault_dir.display().to_string(),
+            recovery_key,
+            state,
+        })
+    }
+
+    /// Merge a wizard update into the stored progress.
+    pub fn set_onboarding(&self, update: OnboardingUpdate) -> Result<OnboardingResponse, BridgeError> {
+        let mut state = self.onboarding()?.state;
+        if let Some(v) = update.completed {
+            state.completed = v;
+        }
+        if let Some(v) = update.lock_enabled {
+            state.lock_enabled = v;
+        }
+        if let Some(v) = update.recovery_acknowledged {
+            state.recovery_acknowledged = v;
+        }
+        if update.provider.is_some() {
+            state.provider = update.provider;
+        }
+        let bytes = serde_json::to_string_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
+        fs::write(self.vault_dir.join("onboarding.json"), bytes)?;
+        self.onboarding()
     }
 }

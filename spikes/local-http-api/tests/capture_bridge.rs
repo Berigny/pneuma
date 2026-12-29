@@ -102,3 +102,45 @@ async fn later_turn_links_to_previous() -> Result<(), BridgeError> {
     bridge.shutdown()?;
     Ok(())
 }
+
+#[tokio::test]
+async fn onboarding_exposes_recovery_key_once_and_persists_progress() -> Result<(), BridgeError> {
+    use pneuma_local_http_api::OnboardingUpdate;
+
+    let (_root, vault, keys) = temp_dirs();
+    let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+
+    let first = bridge.onboarding()?;
+    assert!(!first.state.completed);
+    let key = first.recovery_key.expect("fresh vault has a recovery key");
+    assert_eq!(key.len(), 64);
+    assert!(key.chars().all(|c| c.is_ascii_hexdigit()));
+    let stored = std::fs::read_to_string(keys.join("recovery.key"))?;
+    assert_eq!(key, stored.trim());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(keys.join("recovery.key"))?
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    let updated = bridge.set_onboarding(OnboardingUpdate {
+        completed: Some(true),
+        lock_enabled: Some(true),
+        recovery_acknowledged: Some(true),
+        provider: Some("claude-api".into()),
+    })?;
+    assert!(updated.recovery_key.is_none());
+    assert!(updated.state.completed);
+    assert!(updated.state.lock_enabled);
+    assert!(updated.state.recovery_acknowledged);
+    assert_eq!(updated.state.provider.as_deref(), Some("claude-api"));
+
+    let after = bridge.set_onboarding(OnboardingUpdate::default())?;
+    assert_eq!(after.state, updated.state);
+
+    bridge.shutdown()?;
+    Ok(())
+}

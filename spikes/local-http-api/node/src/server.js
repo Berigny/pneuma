@@ -14,6 +14,7 @@ import { ClaudeApiProvider } from './providers/claudeApi.js';
 import { CaptureClient } from './captureClient.js';
 import { RecallClient } from './recallClient.js';
 import { IdentityClient } from './identityClient.js';
+import { OnboardingClient } from './onboardingClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -83,7 +84,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true } = {}) {
   const providerList = providers || defaultProviders();
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -240,6 +241,33 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
+      if (url.pathname === '/api/onboarding' && (req.method === 'GET' || req.method === 'POST')) {
+        if (!onboardingClient) {
+          sendJson(res, 200, { available: false });
+          return;
+        }
+        if (req.method === 'POST') {
+          const raw = await readBody(req);
+          const body = JSON.parse(raw || '{}');
+          const allowed = ['completed', 'lock_enabled', 'recovery_acknowledged', 'provider'];
+          const update = {};
+          for (const key of allowed) {
+            if (body[key] !== undefined) update[key] = body[key];
+          }
+          sendJson(res, 200, await onboardingClient.set(update));
+          return;
+        }
+        const data = await onboardingClient.get();
+        data.providers = providerList.map((p) => ({
+          id: p.id,
+          label: p.label,
+          kind: p.kind,
+          available: p.apiKey !== undefined ? Boolean(p.apiKey) : true,
+        }));
+        sendJson(res, 200, data);
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/session/end') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
@@ -278,7 +306,8 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
   const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
-  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, identityClient, publicDir });
+  const onboardingClient = captureBridgeUrl ? new OnboardingClient(captureBridgeUrl) : null;
+  const server = createServer({ providers: defaultProviders(cdpUrl, userDataDir, claudeApiKey), captureClient, recallClient, identityClient, onboardingClient, publicDir });
   return new Promise((resolve) => {
     server.listen(port, '127.0.0.1', () => {
       const addr = server.address();
