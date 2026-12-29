@@ -6,6 +6,7 @@
 //! kept as each batch lands, which gives a capture's grade at once.
 
 mod adapt;
+mod continuity;
 mod gaps;
 mod taint;
 
@@ -316,6 +317,26 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         capturer.fold()?;
         capturer.started();
         Ok(capturer)
+    }
+
+    /// Select the trial or original view. If the mode changes, rebuild
+    /// from the vault before switching. Never expose a partially replayed
+    /// view when the fold refuses an item.
+    pub fn set_use_recount(&mut self, enabled: bool) -> Result<(), CaptureError> {
+        if self.state.recounts_uses() != enabled {
+            let mut replay = if enabled {
+                State::recounting(self.shipped)
+            } else {
+                State::new(self.shipped)
+            };
+            for item in self.vault.facts().items() {
+                replay
+                    .apply(item)
+                    .map_err(|r| CaptureError::from(r.error))?;
+            }
+            self.state = replay;
+        }
+        Ok(())
     }
 
     /// The capturer with these settings. `record` when the person's id is

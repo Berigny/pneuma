@@ -141,6 +141,8 @@ pub struct RecallResponse {
     pub records: Vec<RecalledRecord>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub receipt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_turn: Option<String>,
 }
 
 /// The complete ordered receipt cut and an ordered subset of its prompts.
@@ -186,16 +188,11 @@ struct Pending {
 }
 
 impl Pending {
-    fn take(self, req: &RecordTurnRequest, receipt: Option<String>) -> Vec<(RecordId, String)> {
-        if receipt.as_ref() == Some(&self.receipt)
+    fn matches(&self, req: &RecordTurnRequest, receipt: Option<&str>) -> bool {
+        receipt == Some(&self.receipt)
             && req.session_id == self.binding.session_id
             && req.turn_id == self.binding.turn_id
             && req.prompt == self.prompt
-        {
-            self.hits
-        } else {
-            Vec::new()
-        }
     }
 }
 
@@ -211,6 +208,7 @@ enum BridgeCommand {
         reply: std_mpsc::Sender<Result<Value, BridgeError>>,
     },
     Recall {
+        resume: bool,
         binding: Option<TurnBinding>,
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
@@ -312,10 +310,38 @@ impl CaptureBridge {
         req: RecallRequest,
         binding: Option<TurnBinding>,
     ) -> Result<RecallResponse, BridgeError> {
+        self.send_recall(req, binding, false).await
+    }
+
+    /// Reserve the next numbered turn of a local conversation. The
+    /// reservation is deliberately lost if either process restarts.
+    pub async fn recall_next(
+        &self,
+        req: RecallRequest,
+        session_id: String,
+    ) -> Result<RecallResponse, BridgeError> {
+        self.send_recall(
+            req,
+            Some(TurnBinding {
+                session_id,
+                turn_id: String::new(),
+            }),
+            true,
+        )
+        .await
+    }
+
+    async fn send_recall(
+        &self,
+        req: RecallRequest,
+        binding: Option<TurnBinding>,
+        resume: bool,
+    ) -> Result<RecallResponse, BridgeError> {
         let (tx, rx) = std_mpsc::channel();
         self.tx
             .send(BridgeCommand::Recall {
                 req,
+                resume,
                 binding,
                 reply: tx,
             })
@@ -416,8 +442,20 @@ fn run_actor(
                 receipt,
                 reply,
             } => {
-                let hits = previous.map(|p| p.take(&req, receipt)).unwrap_or_default();
-                let res = record_turn_inner(&mut capturer, req, &hits);
+                let managed = receipt
+                    .as_deref()
+                    .is_some_and(|token| token.starts_with("next-"));
+                let matched = previous.filter(|p| p.matches(&req, receipt.as_deref()));
+                if managed && matched.is_none() {
+                    let _ =
+                        reply.send(Err(BridgeError::Capture("expired turn reservation".into())));
+                    continue;
+                }
+                let hits = matched.map(|p| p.hits).unwrap_or_default();
+                let res = capturer
+                    .set_use_recount(managed)
+                    .map_err(BridgeError::from)
+                    .and_then(|()| record_turn_inner(&mut capturer, req, &hits));
                 let _ = reply.send(res);
             }
             BridgeCommand::EndSession { session_id, reply } => {
@@ -426,15 +464,32 @@ fn run_actor(
             }
             BridgeCommand::Recall {
                 req,
-                binding,
+                mut binding,
+                resume,
                 reply,
             } => {
-                let mut res = recall_inner(&mut capturer, req, binding.is_some());
+                if let Some(b) = binding.as_mut().filter(|_| resume) {
+                    let s = SessionRef {
+                        client: Client::Other,
+                        id: b.session_id.as_bytes().to_vec(),
+                    };
+                    match capturer.next_numbered_turn(&s) {
+                        Ok(n) => b.turn_id = format!("turn-{n}"),
+                        Err(err) => {
+                            let _ = reply.send(Err(err.into()));
+                            continue;
+                        }
+                    }
+                }
+                let mut res = capturer
+                    .set_use_recount(resume)
+                    .map_err(BridgeError::from)
+                    .and_then(|()| recall_inner(&mut capturer, req, binding.is_some()));
                 if let (Some(binding), Ok(response)) = (binding, &mut res) {
                     let mut nonce = [0u8; 16];
                     if !binding.session_id.is_empty()
                         && !binding.turn_id.is_empty()
-                        && !response.records.is_empty()
+                        && (resume || !response.records.is_empty())
                         && OsEntropy.fill(&mut nonce).is_ok()
                     {
                         let receipt: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
@@ -444,6 +499,12 @@ fn run_actor(
                             .map(|r| RecordId::parse(&r.id).map(|id| (id, r.text.clone())))
                             .collect::<Option<Vec<_>>>();
                         if let Some(hits) = hits {
+                            let receipt = if resume {
+                                response.next_turn = Some(binding.turn_id.clone());
+                                format!("next-{receipt}")
+                            } else {
+                                receipt
+                            };
                             response.receipt = Some(receipt.clone());
                             pending = Some(Pending {
                                 binding,
@@ -453,6 +514,9 @@ fn run_actor(
                             });
                         }
                     }
+                }
+                if resume && res.is_ok() && pending.is_none() {
+                    res = Err(BridgeError::Capture("missing turn reservation".into()));
                 }
                 if reply.send(res).is_err() {
                     pending = None;
@@ -671,6 +735,7 @@ fn recall_inner(
         query: req.query,
         records,
         receipt: None,
+        next_turn: None,
     })
 }
 
@@ -984,7 +1049,10 @@ impl CaptureBridge {
     }
 
     /// Merge a wizard update into the stored progress.
-    pub fn set_onboarding(&self, update: OnboardingUpdate) -> Result<OnboardingResponse, BridgeError> {
+    pub fn set_onboarding(
+        &self,
+        update: OnboardingUpdate,
+    ) -> Result<OnboardingResponse, BridgeError> {
         let mut state = self.onboarding()?.state;
         if let Some(v) = update.completed {
             state.completed = v;
@@ -998,7 +1066,8 @@ impl CaptureBridge {
         if update.provider.is_some() {
             state.provider = update.provider;
         }
-        let bytes = serde_json::to_string_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
+        let bytes =
+            serde_json::to_string_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
         fs::write(self.vault_dir.join("onboarding.json"), bytes)?;
         self.onboarding()
     }

@@ -334,8 +334,7 @@ async fn forged_or_consumed_receipts_cannot_be_used() {
     assert_eq!(inspect(&dir, &id)[4], 0);
 }
 
-#[test]
-fn a_removed_source_cannot_earn_new_credit() {
+fn erase_source(root: &TempDir, id: &RecordId) {
     struct TestSeal;
     impl pneuma_vault::RecoverySeal for TestSeal {
         fn seal(
@@ -348,16 +347,21 @@ fn a_removed_source_cannot_earn_new_credit() {
             Ok(generation.to_be_bytes().to_vec())
         }
     }
-    let root = TempDir::new().expect("temporary");
-    let id = seed(&root);
     let v = open_vault(&root.path().join("vault"), &root.path().join("keys")).expect("vault");
     let why = pneuma_vault::ErasureReason {
         by: DEFAULT_PERSON.into(),
         kept: None,
     };
-    let removed = v.erase(&id, &why, &TestSeal, &mut []);
+    let removed = v.erase(id, &why, &TestSeal, &mut []);
     removed.result.expect("erased");
     drop(removed.vault);
+}
+
+#[test]
+fn a_removed_source_cannot_earn_new_credit() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    erase_source(&root, &id);
     in_vault(&root, |c| {
         let hits = vec![(id.clone(), SOURCE.to_owned())];
         let rec = record_turn_inner(c, request("reader", "later", QUOTE), &hits).expect("written");
@@ -369,4 +373,380 @@ fn a_removed_source_cannot_earn_new_credit() {
             .iter()
             .all(|item| item.record.kind != Kind::Check));
     });
+}
+
+fn citation(
+    c: &mut Capturer<'_, SqliteLog>,
+    source: &RecordId,
+    session: &str,
+    turn: &str,
+    body: &str,
+) -> RecordId {
+    let hits = vec![(source.clone(), SOURCE.to_owned())];
+    let r = record_turn_inner(c, request(session, turn, body), &hits).expect("write observation");
+    RecordId::parse(&r.reply_id.expect("reply")).expect("id")
+}
+
+fn flag(c: &mut Capturer<'_, SqliteLog>, session: &str, id: &RecordId) {
+    c.on_event(HookEvent::TurnFlagged(pneuma_capture::Flag {
+        session: SessionRef {
+            client: Client::Other,
+            id: session.as_bytes().to_vec(),
+        },
+        record: id.clone(),
+    }))
+    .expect("flag own reply");
+}
+
+fn clear(c: &mut Capturer<'_, SqliteLog>, id: &RecordId, n: u8) {
+    c.on_act(pneuma_capture::Act {
+        session: SessionRef {
+            client: Client::Other,
+            id: b"person".to_vec(),
+        },
+        event: vec![n],
+        act: pneuma_capture::ActKind::TaintCleared,
+        record: id.clone(),
+        with: vec![],
+    })
+    .expect("person cleared one record");
+}
+
+fn factors(c: &Capturer<'_, SqliteLog>, id: &RecordId) -> [u32; 4] {
+    let view = c.view(id).expect("view");
+    let n = view.counts;
+    [n.linked, n.constraint, n.adaptation, u32::from(view.score)]
+}
+
+#[test]
+fn historical_recount_at_every_cut_and_after_reopen() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    let (reply, head, flagged, cleared) = in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        citation(c, &id, "one", "1", QUOTE);
+        citation(c, &id, "two", "2", QUOTE);
+        let third = citation(c, &id, "three", "3", QUOTE);
+        let head = c.state().head();
+        assert_eq!(factors(c, &id), [6, 4, 5, 336]);
+        assert_eq!(factors(c, &third)[1], 1);
+        flag(c, "three", &third);
+        let flagged = c.state().head();
+        assert!(c.view(&third).expect("third").tainted);
+        assert_eq!(factors(c, &id), [5, 3, 4, 192]);
+        assert_eq!(factors(c, &third)[1], 0);
+        clear(c, &third, 1);
+        let cleared = c.state().head();
+        assert_eq!(factors(c, &id), [6, 4, 5, 336]);
+        assert_eq!(factors(c, &third)[1], 1);
+        clear(c, &third, 1);
+        assert_eq!(c.state().head(), cleared);
+        (third, head, flagged, cleared)
+    });
+    in_vault(&root, |c| {
+        // Earlier cuts cannot see the future flag or its clearance.
+        let mut replay = pneuma_state::State::recounting(pneuma_decide::shipped().expect("rules"));
+        let mut cuts = Vec::new();
+        for item in c.vault().facts().items() {
+            replay.apply(item).expect("fold prefix");
+            if [head, flagged, cleared].contains(&item.seq) {
+                cuts.push((
+                    replay.record(&id).expect("source").score,
+                    replay.record(&reply).expect("third").tainted,
+                ));
+            }
+        }
+        assert_eq!(cuts, [(336, false), (192, true), (336, false)]);
+        c.set_use_recount(true).expect("cold replay");
+        assert_eq!(&replay, c.state());
+        assert_eq!(factors(c, &id), [6, 4, 5, 336]);
+    });
+}
+
+#[test]
+fn a_late_flag_without_clearance_survives_restart_and_rechecks_bound_recall() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    in_vault(&root, |c| {
+        citation(c, &id, "first", "q", QUOTE);
+        let reply = citation(c, &id, "next", "q", QUOTE);
+        flag(c, "next", &reply);
+        assert_eq!(factors(c, &id)[3], 192); // original fold
+    });
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("trial");
+        let got = recall_inner(
+            c,
+            RecallRequest {
+                query: "Beacon-one".into(),
+                limit: 1,
+            },
+            true,
+        )
+        .expect("replayed");
+        assert_eq!(got.records[0].id, id.as_str());
+        assert_eq!(got.records[0].score.as_deref(), Some("120"));
+        assert_eq!(factors(c, &id), [4, 2, 3, 120]);
+    });
+}
+
+#[test]
+fn match_observed_while_tainted_needs_its_own_clearance() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        let first = citation(c, &id, "reader", "a", "Unrelated.");
+        flag(c, "reader", &first);
+        let second = citation(c, &id, "reader", "b", QUOTE);
+        let third = citation(c, &id, "reader", "c", &format!("record://{}", id.as_str()));
+        assert_eq!(factors(c, &id), [3, 1, 2, 120]);
+        clear(c, &first, 1);
+        assert_eq!(factors(c, &id), [3, 1, 2, 120]);
+        assert!(c.view(&second).expect("tainted").tainted);
+        clear(c, &third, 2);
+        assert_eq!(factors(c, &id), [4, 1, 2, 120]);
+        assert_eq!(factors(c, &second)[1], 0);
+        // The earlier quote now wins this family's one source credit.
+        clear(c, &second, 3);
+        assert_eq!(factors(c, &id), [4, 2, 3, 120]);
+        assert_eq!(factors(c, &second)[1], 1);
+        assert_eq!(factors(c, &third)[1], 0);
+    });
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        assert_eq!(factors(c, &id), [4, 2, 3, 120]);
+    });
+}
+
+#[test]
+fn no_new_items_from_clearance_after_erasure() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    let reply = in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        citation(c, &id, "retained", "a", QUOTE);
+        let later = citation(c, &id, "later", "b", QUOTE);
+        flag(c, "later", &later);
+        assert_eq!(factors(c, &id), [4, 2, 3, 120]);
+        later
+    });
+    erase_source(&root, &id);
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        clear(c, &reply, 5);
+        assert_eq!(factors(c, &reply)[1], 0);
+        assert_eq!(factors(c, &id), [4, 2, 3, 120]);
+        assert!(c.view(&id).expect("source").erased);
+    });
+}
+
+async fn reserved(b: &CaptureBridge, session: &str, prompt: &str) -> (RecordTurnRequest, String) {
+    let res = b
+        .recall_next(
+            RecallRequest {
+                query: prompt.into(),
+                limit: 1,
+            },
+            session.into(),
+        )
+        .await
+        .expect("reserve");
+    let mut req = request(session, &res.next_turn.expect("turn number"), QUOTE);
+    req.prompt = prompt.to_owned();
+    (req, res.receipt.expect("bound receipt"))
+}
+
+#[tokio::test]
+async fn numbered_continuation_reuses_the_session_after_cold_opens() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    let mut ids = Vec::new();
+    for (number, word) in ["Beacon-one", "Beacon-two", "Beacon-three"]
+        .iter()
+        .enumerate()
+    {
+        let b = start(&root);
+        let (req, receipt) = reserved(&b, "reader", word).await;
+        assert_eq!(req.turn_id, format!("turn-{}", number + 1));
+        let row = b.record_bound(req, Some(receipt)).await.expect("capture");
+        let grade = row.reply_grade.expect("graded");
+        assert_eq!(grade["linked"], if number == 0 { "3" } else { "4" });
+        assert_eq!(grade["constraint"], "1");
+        ids.push(RecordId::parse(&row.reply_id.expect("reply")).expect("id"));
+        b.shutdown().expect("closed");
+        assert_eq!(&inspect(&root, &id)[..3], &[4, 2, 3]);
+    }
+    in_vault(&root, |c| {
+        let key = &c.view(&ids[0]).expect("first").session;
+        for rid in &ids {
+            assert_eq!(&c.view(rid).expect("stored").session, key);
+        }
+        assert_eq!(
+            c.vault()
+                .facts()
+                .items()
+                .iter()
+                .filter(|item| item.record.kind == Kind::Session)
+                .count(),
+            2
+        );
+    });
+    let b = start(&root);
+    let (req, receipt) = reserved(&b, "different", "Beacon-four").await;
+    assert_eq!(req.turn_id, "turn-1");
+    b.record_bound(req, Some(receipt)).await.expect("distinct");
+    b.shutdown().expect("closed");
+    // The original quote is now common. No extra credit.
+    assert_eq!(&inspect(&root, &id)[..3], &[4, 2, 3]);
+}
+
+#[tokio::test]
+async fn abandoned_reservations_and_concurrent_reads_cannot_bind_old_turns() {
+    let root = TempDir::new().expect("temporary");
+    let b = start(&root);
+    let (req, receipt) = reserved(&b, "reader", "no match").await;
+    b.shutdown().expect("closed");
+    let b = start(&root);
+    assert!(b.record_bound(req, Some(receipt)).await.is_err());
+    let (req, receipt) = reserved(&b, "reader", "no match").await;
+    let _ = reserved(&b, "reader", "changed request").await;
+    assert!(b.record_bound(req, Some(receipt)).await.is_err());
+    let (req, receipt) = reserved(&b, "reader", "third").await;
+    assert_eq!(req.turn_id, "turn-1");
+    b.record_bound(req, Some(receipt))
+        .await
+        .expect("one valid capture");
+    let (next, _) = reserved(&b, "reader", "fourth").await;
+    assert_eq!(next.turn_id, "turn-2");
+    b.shutdown().expect("closed");
+}
+
+#[tokio::test]
+async fn erased_or_gapped_history_refuses_resume() {
+    for hazard in ["gap", "split", "erased"] {
+        let root = TempDir::new().expect("temporary");
+        let b = start(&root);
+        let rid = b
+            .record_turn(request("reader", "turn-1", "First"))
+            .await
+            .expect("first")
+            .reply_id
+            .expect("reply");
+        let b = if hazard == "split" {
+            b.shutdown().expect("cold open");
+            start(&root)
+        } else {
+            b
+        };
+        if hazard != "erased" {
+            b.record_turn(request("reader", "turn-3", "Third"))
+                .await
+                .expect("third");
+        }
+        b.shutdown().expect("closed");
+        if hazard == "erased" {
+            erase_source(&root, &RecordId::parse(&rid).expect("id"));
+        }
+        let b = start(&root);
+        assert!(
+            b.recall_next(
+                RecallRequest {
+                    query: "test".into(),
+                    limit: 1
+                },
+                "reader".into()
+            )
+            .await
+            .is_err(),
+            "{hazard}"
+        );
+        b.shutdown().expect("closed");
+    }
+}
+
+#[test]
+fn losing_quote_never_inherits_an_erased_sources_credit() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    let first = in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        let first = citation(
+            c,
+            &id,
+            "reader",
+            "turn-1",
+            &format!("record://{}", id.as_str()),
+        );
+        let second = citation(c, &id, "reader", "turn-2", QUOTE);
+        flag(c, "reader", &second);
+        clear(c, &second, 1);
+        assert_eq!(factors(c, &id), [4, 1, 2, 120]);
+        first
+    });
+    erase_source(&root, &id);
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        let session = SessionRef {
+            client: Client::Other,
+            id: b"reader".to_vec(),
+        };
+        assert_eq!(c.next_numbered_turn(&session).expect("continued"), 3);
+        flag(c, "reader", &first);
+        assert_eq!(factors(c, &id), [4, 1, 2, 120]);
+    });
+    in_vault(&root, |c| {
+        c.set_use_recount(true).expect("replay");
+        assert_eq!(factors(c, &id), [4, 1, 2, 120]);
+    });
+}
+
+#[tokio::test]
+async fn numbered_recount_does_not_change_ordinary_read_scores() {
+    let dir = TempDir::new().expect("temporary");
+    let id = seed(&dir);
+    in_vault(&dir, |c| {
+        citation(c, &id, "first", "q", QUOTE);
+        let second = citation(c, &id, "next", "q", QUOTE);
+        flag(c, "next", &second);
+    });
+    let b = start(&dir);
+    let request = RecallRequest {
+        query: "Beacon-one".into(),
+        limit: 1,
+    };
+    for _ in 0..2 {
+        let verified = b
+            .recall_next(request.clone(), "new".into())
+            .await
+            .expect("trial read");
+        assert_eq!(verified.records[0].score.as_deref(), Some("120"));
+        let original = b.recall(request.clone()).await.expect("ordinary read");
+        assert_eq!(original.records[0].score.as_deref(), Some("192"));
+    }
+    b.shutdown().expect("closed");
+}
+
+#[tokio::test]
+async fn missing_first_numbered_turn_blocks_a_cold_resume() {
+    for number in [3, 47, 2048] {
+        let dir = TempDir::new().expect("temporary");
+        let b = start(&dir);
+        b.record_turn(request("reader", &format!("turn-{number}"), "Only."))
+            .await
+            .expect("record");
+        b.shutdown().expect("closed");
+        let b = start(&dir);
+        assert!(b
+            .recall_next(
+                RecallRequest {
+                    query: "test".into(),
+                    limit: 1
+                },
+                "reader".into()
+            )
+            .await
+            .is_err());
+        b.shutdown().expect("closed");
+    }
 }

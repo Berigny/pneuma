@@ -124,11 +124,17 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | Epic | Entry | Exit check |
 |---|---|---|
 | [73 · Onboarding and setup (Mac & Windows)](epic-73-onboarding-setup/README.md) | E73-T02 to T05 in the local spike. Production packaging waits for Epic 23 and the owner's signing identity. | Fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; feeds Epic 29. |
+
+## Cited answers and continuity
+
+| Epic | Entry | Exit check |
+|---|---|---|
 | [73 · Cited answers](epic-73-cited-answers/README.md) | E71 and paired chat | Measure verified delivery, relationships and interpretation. |
-| [74 · Scoped objections](epic-74-scoped-objections/README.md) | E73 control | Measure safe recovery around quantities and distinct subjects. |
+| [74 · Scoped objections](epic-74-scoped-objections/README.md) | E73 cited answers | Measure safe recovery around quantities and distinct subjects. |
 | [75 · Cross-model continuity](epic-75-model-continuity/README.md) | E74 control | Test rare recall, switching and cold restart in chat. |
 | [76 · Intent and continuity](epic-76-intent-continuity/README.md) | E75 control | Test earlier requests, four axes and longer handoffs. |
 | [77 · Conversational meaning](epic-77-conversational-meaning/README.md) | E76 control | Check turn intent and claim scope before answering. |
 | [78 · Goal evaluation](epic-78-goal-evaluation/README.md) | E77 control | Evaluate record quality and task selection independently. |
 | [79 · Domain performance](epic-79-domain-performance/README.md) | E78 control | Check verified use, foundation domains and provider histories. |
 | [80 · Verified maturation](epic-80-verified-maturation/README.md) | E79 control | Persist checked uses and measure property and source decisions. |
+| [81 · Recount and continuity](epic-81-recount-continuity/README.md) | E80 control | Recount verified uses, distinguish target roles and resume capture sessions. |

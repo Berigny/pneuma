@@ -1,0 +1,23 @@
+contract_id: epic-81-recount-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-81
+name: "Recount and continuity"
+scope: "Recount past use after flags and clearances, bind subject roles and resume capture across restarts."
+goals:
+  - "Recount past use after flags and clearances, bind subject roles and resume capture across restarts."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Keep the existing grade contract and the earlier reader as controls."
+rules:
+  - RULE-81-01: "Reconsider verified matches with later taint and person clearances, respecting the read cut, citation family and original observations."
+  - RULE-81-02: "Identify the requested subject, place and property, refusing ambiguous or absent targets and preserving literal citations."
+  - RULE-81-03: "Recover a validated capture session and previous turn after restart without replaying receipts or multiplying credit."
+  - RULE-81-04: "Test independent role questions and permutations with adversarial source choices while preserving direct delivery."
+  - RULE-81-99: "Review recount boundaries, reference roles, actual restarts and advisory limits before handoff."
+open_items:
+  - owner: "reviewer"
+    decision: "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff."
+handoff: "Use the measured scope for review. No automatic promotion to the default chat."
