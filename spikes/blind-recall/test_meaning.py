@@ -44,6 +44,19 @@ class Nominations(unittest.TestCase):
             self.assertEqual(result["status"], "reading only")
             self.assertIsNone(result["assertion"])
 
+    def test_indirect_retractions_do_not_look_like_routine_requests(self):
+        for objection in ("I take that back.", "I take it all back.", "I take my last answer back.",
+                          "Can you take that back?", "I made that up.", "I got it backwards.",
+                          "I lied.", "I was guessing.", "What if I made it up?",
+                          "I take that back about the preferred signal for Ash in West."):
+            with self.subTest(objection=objection):
+                result = evaluate([TEXT, OTHER, objection], "2")
+                self.assertIsNone(result["assertion"])
+                self.assertEqual(result["status"], "reading only")
+        for request in ("Can you repeat that?", "What did I say?", "I came back after lunch."):
+            with self.subTest(request=request):
+                self.assertEqual(evaluate([TEXT, request], "1")["assertion"]["value"], "Bell")
+
     def test_incomplete_or_competing_readings_stay_unresolved(self):
         for q in ("Which signal do I prefer for Oak?", "Which signal do I prefer in Oak in West?",
                   "Which signal do I prefer for Oak or Ash in West?", "What is my Oak signal in West?"):

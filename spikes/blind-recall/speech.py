@@ -38,14 +38,21 @@ _REPORT = re.compile(
 )
 _STOP = re.compile(r"\b(?:withdraw\w*|withdrew|retract\w*|revoke\w*|rescind\w*|"
                    r"disregard|forget|ignore|erase\w*|delete\w*|cancel\w*|scratch|"
-                   r"discard\w*|strike out|take back|no longer|invalid\w*|drop my)\b", re.I)
+                   r"discard\w*|strike out|no longer|invalid\w*|drop my|"
+                   r"(?:take|takes|taking|took|taken) (?:back|(?:it|that|this|those|these|"
+                   r"what I said|(?:my|the) (?:(?:last|previous|earlier) )?"
+                   r"(?:answer|statement|claim|choice|decision|comment|report)) (?:all )?back))\b", re.I)
 _CHANGE = re.compile(r"\b(?:chang(?:e|ed|es)|switched|switching|instead|replace\w*|supersed\w*|"
                      r"correction|corrected|actually|switch to|update\w*|amend\w*|now use|meant|"
                      r"from now on|make that|revise\w*|use .+ rather than)\b", re.I)
 _DOUBT = re.compile(r"\b(?:not|never|no|deny|denied|wrong|false|mistak\w*|unsure|"
                     r"uncertain\w*|unclear|possibly|perhaps|maybe|might|may|uncertain|"
                     r"mixed up|mix-up|confus\w*|cannot|doubt\w*|unconfirmed|tentative|"
-                    r"questionable|check whether|not sure|what if|contradict\w*)\b|n['’]t\b", re.I)
+                    r"questionable|check whether|not sure|what if|contradict\w*|"
+                    r"lied|lying|fabricat\w*|invented|guessing|guessed|out of date|"
+                    r"(?:got|had|have) (?:that|it|this|those|them) (?:all )?(?:backwards|backward|reversed)|"
+                    r"(?:made|making|make) (?:that|it|this|those|them|the answer|the story) (?:all )?up"
+                    r")\b|n['’]t\b", re.I)
 _ASK = re.compile(r"(?:what(?:['’]s)?|who|which|why|how|where|when|remind|tell|"
                   r"can you|could you|would you|for|in)\b", re.I)
 _COMMAND = re.compile(r"(?:please )?(?:put|leave|keep|place|arrange|lay|set|bring|return|"

@@ -72,6 +72,10 @@ def affects(act, key, known, values):
     shared = family(key.field) & tokens
     refers = any(set(speech.words(value)) <= tokens for value in values)
     if act.kind in ("withdrawal", "correction", "uncertainty"):
+        # A reference can point back beyond the named subject in this turn.
+        if re.search(r"\b(?:it|this|those|these|them|what I said|my last answer)\b|"
+                     r"\bthat (?:all )?(?:back|up|backwards|backward|reversed)\b", text, re.I):
+            return True
         if (act.kind == "uncertainty" and not (same_name or shared or refers)
                 and re.fullmatch(r"I haven't picked (?:a|an) [a-z]+ for that [a-z]+\.", text)):
             return False
