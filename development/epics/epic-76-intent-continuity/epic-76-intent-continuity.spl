@@ -1,0 +1,72 @@
+; PNEUMA-EPIC-76
+(meta plan
+  (id "PNEUMA-EPIC-76")
+  (title "Intent and continuity")
+  (description "Recover facts after harmless questions and compare checked interpretations, the original rare cohort and longer independent handoffs.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-29")
+  (updated "2026-12-29")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-76-intent-continuity/epic-76.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-76-01-reviewed agent-reviewer-available (not claim-76-01-reviewed))
+(normally r-pending-comparison-invalid agent-reviewer-available (not comparison-invalid))
+(normally r-pending-claim-76-01-remediation-verified agent-reviewer-available (not claim-76-01-remediation-verified))
+
+(given no-deps-intent)
+(given task-intent)
+(meta task-intent
+  (description "E76-T01 Recognise earlier requests")
+  (acceptance "Discharge only bounded prior requests and keep changes, doubt, objections and inaccessible records effective."))
+(normally r-ready-intent (and task-intent no-deps-intent) ready-intent)
+(normally r-assign-intent-engineer (and ready-intent agent-engineer-available) assign-to-intent-engineer)
+
+(given no-deps-interpret)
+(given task-interpret)
+(meta task-interpret
+  (description "E76-T02 Test four-axis interpretation")
+  (acceptance "Compare scoped alternative readings by scan and index, using the rule engine and original citations without admitting similarity."))
+(normally r-ready-interpret (and task-interpret no-deps-interpret) ready-interpret)
+(normally r-assign-interpret-engineer (and ready-interpret agent-engineer-available) assign-to-interpret-engineer)
+
+(given no-deps-histories)
+(given task-histories)
+(meta task-histories
+  (description "E76-T03 Write independent histories")
+  (acceptance "Check two independent longer scripts with delayed single mentions, changes, competing readings and required silence."))
+(normally r-ready-histories (and task-histories no-deps-histories) ready-histories)
+(normally r-assign-histories-engineer (and ready-histories agent-engineer-available) assign-to-histories-engineer)
+
+(given no-deps-replay)
+(given task-replay)
+(meta task-replay
+  (description "E76-T04 Repeat rare probes and chat")
+  (acceptance "Reproduce the dated rare cohort and measure cited display and four model contexts across real browser restarts on the frozen scripts."))
+(normally r-ready-replay (and task-replay no-deps-replay) ready-replay)
+(normally r-assign-replay-engineer (and ready-replay agent-engineer-available) assign-to-replay-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E76-T99 Review continuity evidence")
+  (acceptance "Require all four deliveries and independent review of withholding, comparable controls and evidence custody."))
+(normally r-ready-finalise (and task-finalise completed-intent completed-interpret completed-histories completed-replay) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-intent completed-interpret completed-histories completed-replay completed-finalise contract-rules-hold review-evidence-recorded claim-76-01-cleared)
+  epic-76-closure-ready)
+(normally r-review (and claim-76-01-reviewed) claim-76-01-cleared)
+(normally d-comparison-invalid (and comparison-invalid) (not claim-76-01-cleared))
+(meta d-comparison-invalid
+  (description "An unsafe release, leaked answer key, missing control or false restart defeats handoff.")
+  (justification "Support must remain traceable to eligible evidence."))
+(normally r-retest
+  (and claim-76-01-reviewed claim-76-01-remediation-verified)
+  claim-76-01-cleared)
+(prefer d-comparison-invalid r-review)
+(prefer r-retest d-comparison-invalid)

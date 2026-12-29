@@ -1084,3 +1084,8 @@ On 2026-12-29 the owner prioritised subject-scoped objections and quantity inter
 ## Cross-model continuity
 
 On 2026-12-29 the owner requested [E75](../development/epics/epic-75-model-continuity/README.md) using the chat interface, three models, a restart, and recent, ordinary retrieval and full-history controls. Test rare recall alongside it. This is a synthetic experiment only.
+
+<a id="intent-continuity"></a>
+## Intent and continuity
+
+On 2026-12-29 the owner asked for [E76](../development/epics/epic-76-intent-continuity/README.md). Keep cited delivery first, test earlier requests and four-axis interpretations, rerun the original rare questions and then use longer independent conversations. Keep all changes experimental.

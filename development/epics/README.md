@@ -121,3 +121,4 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [73 · Cited answers](epic-73-cited-answers/README.md) | E71 and paired chat | Measure verified delivery, relationships and interpretation. |
 | [74 · Scoped objections](epic-74-scoped-objections/README.md) | E73 control | Measure safe recovery around quantities and distinct subjects. |
 | [75 · Cross-model continuity](epic-75-model-continuity/README.md) | E74 control | Test rare recall, switching and cold restart in chat. |
+| [76 · Intent and continuity](epic-76-intent-continuity/README.md) | E75 control | Test earlier requests, four axes and longer handoffs. |
