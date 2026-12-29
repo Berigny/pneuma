@@ -10,7 +10,8 @@ finally:
     sys.path.pop(0)
 
 
-PLAN, = (Path(__file__).resolve().parents[1] / "epics").glob("epic-73-*/*.spl")
+PLAN = (Path(__file__).resolve().parents[1] / "epics" /
+        "epic-73-cited-answers" / "epic-73-cited-answers.spl")
 BUILD = {"completed-" + task for task in (
     "delivery", "relations", "histories", "generations", "comparison", "chat")}
 REVIEW = {"completed-finalise", "contract-rules-hold",
