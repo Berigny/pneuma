@@ -17,7 +17,9 @@ artifacts = [
   { path = "spikes/blind-recall/intent_panel.py" },
   { path = "spikes/blind-recall/test_intent_panel.py" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_intent_panel.py' -q", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +44,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_intent_panel.
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md). Frozen reader at `864cfbb`, runner at `cfb1d38`. These checks carry no CI support.

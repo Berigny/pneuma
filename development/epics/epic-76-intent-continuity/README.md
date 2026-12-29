@@ -11,3 +11,5 @@ Use the [protocol](../../../spikes/blind-recall/intent-continuity.md). The four 
 | [E76-T03 · Write independent histories](tickets/E76-T03-histories.md) | engineer | None |
 | [E76-T04 · Repeat rare probes and chat](tickets/E76-T04-replay.md) | engineer | None |
 | [E76-T99 · Review continuity evidence](tickets/E76-T99-finalise.md) | reviewer | T01 to T04 |
+
+[Local results and limits](findings/01-measurements.md)

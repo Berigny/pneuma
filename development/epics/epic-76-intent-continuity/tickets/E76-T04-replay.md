@@ -22,7 +22,13 @@ artifacts = [
   { path = "spikes/local-http-api/node/crossover-run.mjs" },
   { path = "spikes/assistant-eval/rare_audit.py" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_intent_run.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/assistant-eval/rare_audit.py <archive>/original", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/assistant-eval/paired_report.py <archive>/original", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/intent_run.py <archive> --bridge <trial-bridge> --manifest <local-manifest>", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/intent_run.py <archive> --score", by = "local" }
+]
 captured = []
 ```
 
@@ -47,4 +53,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_intent_run.py
 
 ## Result
 
-No measurements recorded yet.
+See [the local comparison](../findings/01-measurements.md). Frozen reader at `864cfbb`, runner at `cfb1d38`. These checks carry no CI support.
