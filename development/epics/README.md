@@ -122,3 +122,4 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 | [74 · Scoped objections](epic-74-scoped-objections/README.md) | E73 control | Measure safe recovery around quantities and distinct subjects. |
 | [75 · Cross-model continuity](epic-75-model-continuity/README.md) | E74 control | Test rare recall, switching and cold restart in chat. |
 | [76 · Intent and continuity](epic-76-intent-continuity/README.md) | E75 control | Test earlier requests, four axes and longer handoffs. |
+| [77 · Conversational meaning](epic-77-conversational-meaning/README.md) | E76 control | Check turn intent and claim scope before answering. |

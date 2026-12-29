@@ -1089,3 +1089,8 @@ On 2026-12-29 the owner requested [E75](../development/epics/epic-75-model-conti
 ## Intent and continuity
 
 On 2026-12-29 the owner asked for [E76](../development/epics/epic-76-intent-continuity/README.md). Keep cited delivery first, test earlier requests and four-axis interpretations, rerun the original rare questions and then use longer independent conversations. Keep all changes experimental.
+
+<a id="conversational-meaning"></a>
+## Conversational meaning
+
+On 2026-12-29 the owner requested [E77](../development/epics/epic-77-conversational-meaning/README.md). Test speech acts, scope and independent verification of model proposals. Keep direct cited factual replies in the isolated comparison and use new independent conversations.
