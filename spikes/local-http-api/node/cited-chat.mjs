@@ -8,18 +8,23 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 const [python, bridge, ...runtime] = process.argv.slice(2);
-if (!python || !bridge || ![0, 2].includes(runtime.length)) {
+const switching = runtime[0] === '--crossover';
+if (switching) runtime.shift();
+if (!python || !bridge || !(switching ? runtime.length === 2 : [0, 2].includes(runtime.length))) {
   throw new Error('Supply Python, the trial bridge and optionally a local entry module and weights.');
 }
-const worker = fileURLToPath(new URL('../../blind-recall/cited_chat.py', import.meta.url));
+const worker = fileURLToPath(new URL(switching ? '../../blind-recall/switch_chat.py'
+  : '../../blind-recall/cited_chat.py', import.meta.url));
 const allowed = new Set(['PATH','SYSTEMROOT','WINDIR','PATHEXT','TEMP','TMP','TMPDIR',
   'HOME','USERPROFILE','LANG','LC_ALL','APPDATA','LOCALAPPDATA']);
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => allowed.has(k.toUpperCase())));
 const child = spawn(python, ['-I', '-B', '-X', 'utf8', worker, resolve(bridge), ...runtime.map(f => resolve(f))],
   { env, stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
 const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-const models = [{ id: 'direct', label: 'Cited facts · synthetic', kind: 'mock' }];
-if (runtime.length) models.push({ id: 'interpret', label: 'Interpret · synthetic', kind: 'mock' });
+const models = switching ? ['a', 'b', 'c'].map(id => ({
+  id, label: 'Model ' + id.toUpperCase() + ' · cited trial', kind: 'mock'
+})) : [{ id: 'direct', label: 'Cited facts · synthetic', kind: 'mock' }];
+if (!switching && runtime.length) models.push({ id: 'interpret', label: 'Interpret · synthetic', kind: 'mock' });
 const page = new Map([['/', ['index.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']]]);
 let waiting = false;
@@ -74,7 +79,10 @@ const server = createServer(async (req, res) => {
     waiting = false;
   }
 });
-child.on('exit', () => server.close());
+child.on('exit', code => {
+  if (switching && code !== 0) process.exitCode = 1;
+  server.close();
+});
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => { server.close(); child.stdin.end(); });
 }

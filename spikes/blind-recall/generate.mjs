@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 
-const [entry, weights] = process.argv.slice(2);
+const [entry, weights, size = '1536'] = process.argv.slice(2);
 const { open } = await import(pathToFileURL(resolve(entry)).href);
 const backend = await open(resolve(weights), {
-  contextSize: 1536, threads: 4, temperature: 0, seed: 42, maxTokens: 24
+  contextSize: Number(size), threads: 4, temperature: 0, seed: 42, maxTokens: 24
 });
 try {
   process.stdout.write('ready\n');

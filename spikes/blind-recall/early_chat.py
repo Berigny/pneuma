@@ -1,7 +1,7 @@
 """Fresh synthetic sessions. The router sees no answer keys or body text at read time."""
 
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import cache
 from http.client import HTTPConnection
 import json
@@ -214,13 +214,14 @@ def read_once(post, arm, question, receipts, index):
 
 
 @contextmanager
-def vault(executable):
+def vault(executable, *, scratch=None):
     """Isolated synthetic loopback transport, no user vault or service credentials."""
     allowed = {"PATH", "SYSTEMROOT", "WINDIR", "PATHEXT", "TEMP", "TMP", "TMPDIR",
                "HOME", "USERPROFILE", "LANG", "LC_ALL", "APPDATA", "LOCALAPPDATA"}
     env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
     env["RAYON_NUM_THREADS"] = "2"
-    with tempfile.TemporaryDirectory(prefix="pneuma-early-") as tmp:
+    with (tempfile.TemporaryDirectory(prefix="pneuma-early-") if scratch is None
+          else nullcontext(scratch)) as tmp:
         root = Path(tmp)
         process = subprocess.Popen([executable, "--vault", root / "vault", "--keys", root / "keys"],
                                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,

@@ -19,7 +19,9 @@ artifacts = [
   { path = "spikes/blind-recall/early_chat.py" },
   { path = "spikes/blind-recall/provider_trial.py" },
   { path = "spikes/blind-recall/generate.mjs" },
-  { path = "spikes/local-http-api/node/cited-chat.mjs" }
+  { path = "spikes/local-http-api/node/cited-chat.mjs" },
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/tests/trial_read.rs" }
 ]
 checks = []
 captured = []
