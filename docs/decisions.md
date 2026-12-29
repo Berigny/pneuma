@@ -1094,3 +1094,7 @@ On 2026-12-29 the owner asked for [E76](../development/epics/epic-76-intent-cont
 ## Conversational meaning
 
 On 2026-12-29 the owner requested [E77](../development/epics/epic-77-conversational-meaning/README.md). Test speech acts, scope and independent verification of model proposals. Keep direct cited factual replies in the isolated comparison and use new independent conversations.
+
+## Goal evaluation
+
+On 2026-12-29 the owner requested [E78](../development/epics/epic-78-goal-evaluation/README.md). Use the existing full score of 6 × 7 × 8 for display. Trial per-task selection for complete model proposals. The application owns record integrity and checks. Keep the direct cited route, shipped grades and default provider unchanged.

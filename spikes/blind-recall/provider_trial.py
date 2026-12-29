@@ -33,11 +33,13 @@ def load(path):
 
 
 @contextmanager
-def provider(runtime, weights, *, context_size=1536):
+def provider(runtime, weights, *, context_size=1536, max_tokens=24):
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 64:
+        raise ValueError("invalid trial output budget")
     allowed = {"PATH", "SYSTEMROOT", "WINDIR", "PATHEXT", "TEMP", "TMP", "TMPDIR",
                "HOME", "USERPROFILE", "LANG", "LC_ALL", "APPDATA", "LOCALAPPDATA"}
     env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
-    with subprocess.Popen(["node", HERE / "generate.mjs", runtime, weights, str(context_size)], env=env,
+    with subprocess.Popen(["node", HERE / "generate.mjs", runtime, weights, str(context_size), str(max_tokens)], env=env,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf8") as child:
         try:
             if child.stdout.readline().strip() != "ready":
