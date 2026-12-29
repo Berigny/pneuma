@@ -15,7 +15,7 @@ rules:
   - RULE-78-01: "Recount observed write receipts, report missing evidence for the target and keep display scores separate from utility."
   - RULE-78-02: "Compare grounded objections and handling instructions against the frozen reader while preserving exact cited answers and unresolved objections."
   - RULE-78-03: "Capture matched proposals as real records and evaluate the task, literal, subject, field, place, prior value and source independently."
-  - RULE-78-04: "Freeze task choices on calibration only, selection against fixed providers on new cases and abstain on inadequate or unsafe evidence."
+  - RULE-78-04: "Freeze task choices on calibration only, compare against fixed providers on new cases and abstain on inadequate or unsafe evidence."
   - RULE-78-99: "Review the held-out outcomes, cold reads, full record evidence, unsafe proposals and abstentions before any handoff."
 open_items:
   - owner: "reviewer"

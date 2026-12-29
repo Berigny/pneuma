@@ -46,7 +46,7 @@
 (given task-selection)
 (meta task-selection
   (description "E78-T04 Select a provider on earlier evidence")
-  (acceptance "Freeze task choices on calibration only, selection against fixed providers on new cases and abstain on inadequate or unsafe evidence."))
+  (acceptance "Freeze task choices on calibration only, compare against fixed providers on new cases and abstain on inadequate or unsafe evidence."))
 (normally r-ready-selection (and task-selection no-deps-selection) ready-selection)
 (normally r-assign-selection-engineer (and ready-selection agent-engineer-available) assign-to-selection-engineer)
 

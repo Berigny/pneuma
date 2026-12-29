@@ -16,7 +16,8 @@ artifacts = [
   { path = "spikes/blind-recall/goal-evaluation.md" },
   { path = "development/tools/test_goal_evaluation.py" },
   { path = "development/epics/epic-78-goal-evaluation/claim-register.yaml" },
-  { path = "development/epics/epic-78-goal-evaluation/epic-78.contract.yaml" }
+  { path = "development/epics/epic-78-goal-evaluation/epic-78.contract.yaml" },
+  { path = "development/epics/epic-78-goal-evaluation/findings/01-measurements.md" }
 ]
 checks = []
 captured = []
@@ -43,4 +44,4 @@ python3 -I -B -m unittest discover -s development/tools -p 'test_goal_evaluation
 
 ## Result
 
-No measurements recorded yet.
+Review pending. Check the [local comparison](../findings/01-measurements.md), the zero-coverage result and the cold receipts. Recheck indirect withdrawals on new wording. Confirm that a poor or missing score cannot suppress a checked fact or allow an unsupported one.

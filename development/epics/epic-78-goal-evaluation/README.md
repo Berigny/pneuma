@@ -11,3 +11,5 @@ Use the [protocol](../../../spikes/blind-recall/goal-evaluation.md). The four en
 | [E78-T03 · Compare complete proposals by task](tickets/E78-T03-records.md) | engineer | None |
 | [E78-T04 · Select a provider on earlier evidence](tickets/E78-T04-selection.md) | engineer | None |
 | [E78-T99 · Review safety and transfer](tickets/E78-T99-finalise.md) | reviewer | T01 to T04 |
+
+[Local results and limits](findings/01-measurements.md)

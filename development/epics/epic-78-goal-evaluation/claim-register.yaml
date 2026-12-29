@@ -5,6 +5,7 @@ claims:
     text: "The comparison separates a record grade from goal attainment and checks task selection on unseen examples."
     evidence_refs:
       - findings/SYNTHESIS.md
+      - findings/01-measurements.md
     overturn_conditions:
       - text: "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff."
         mitigating_ticket: E78-T99

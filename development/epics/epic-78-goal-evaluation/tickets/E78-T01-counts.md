@@ -15,9 +15,12 @@ says = "Recount observed write receipts, report missing evidence for the target 
 artifacts = [
   { path = "spikes/blind-recall/goal-evaluation.md" },
   { path = "spikes/blind-recall/goal_scores.py" },
-  { path = "spikes/blind-recall/test_goal_scores.py" }
+  { path = "spikes/blind-recall/test_goal_scores.py" },
+  { path = "development/epics/epic-78-goal-evaluation/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_scores.py' -q", by = "local" }
+]
 captured = []
 ```
 
@@ -42,4 +45,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_scores.p
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md) at implementation revision `bbaf733`. No CI support is claimed.

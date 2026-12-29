@@ -16,9 +16,13 @@ artifacts = [
   { path = "spikes/blind-recall/goal-evaluation.md" },
   { path = "spikes/blind-recall/goal_scope.py" },
   { path = "spikes/blind-recall/goal_stress.py" },
-  { path = "spikes/blind-recall/test_goal_scope.py" }
+  { path = "spikes/blind-recall/test_goal_scope.py" },
+  { path = "development/epics/epic-78-goal-evaluation/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_scope.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_stress.py <archive>", by = "local" }
+]
 captured = []
 ```
 
@@ -43,4 +47,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_scope.py
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md) at implementation revision `bbaf733`. No CI support is claimed.

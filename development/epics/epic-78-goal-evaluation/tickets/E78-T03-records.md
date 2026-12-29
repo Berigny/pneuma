@@ -19,9 +19,16 @@ artifacts = [
   { path = "spikes/blind-recall/goal_options.py" },
   { path = "spikes/blind-recall/test_goal_capture.py" },
   { path = "spikes/blind-recall/provider_trial.py" },
-  { path = "spikes/blind-recall/generate.mjs" }
+  { path = "spikes/blind-recall/generate.mjs" },
+  { path = "development/epics/epic-78-goal-evaluation/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_capture.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_capture.py <archive> calibration <bridge> <manifest> --mode free", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_capture.py <archive>/choice calibration <bridge> <manifest> --mode choice", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_capture.py <archive> evaluation <bridge> <manifest> --mode free", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_capture.py <archive>/choice evaluation <bridge> <manifest> --mode choice", by = "local" }
+]
 captured = []
 ```
 
@@ -46,4 +53,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_capture.
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md) at implementation revision `bbaf733`. No CI support is claimed.

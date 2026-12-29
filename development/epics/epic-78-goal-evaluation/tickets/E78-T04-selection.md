@@ -11,14 +11,19 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-78-04"
-says = "Freeze task choices on calibration only, selection against fixed providers on new cases and abstain on inadequate or unsafe evidence."
+says = "Freeze task choices on calibration only, compare against fixed providers on new cases and abstain on inadequate or unsafe evidence."
 artifacts = [
   { path = "spikes/blind-recall/goal-evaluation.md" },
   { path = "spikes/blind-recall/goal_select.py" },
   { path = "spikes/blind-recall/goal_run.py" },
-  { path = "spikes/blind-recall/test_goal_select.py" }
+  { path = "spikes/blind-recall/test_goal_select.py" },
+  { path = "development/epics/epic-78-goal-evaluation/findings/01-measurements.md" }
 ]
-checks = []
+checks = [
+  { command = "python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_select.py' -q", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_run.py <archive> <manifest> <previous> --calibrate", by = "local" },
+  { command = "python3 -I -B -X utf8 spikes/blind-recall/goal_run.py <archive> <manifest> <previous> --verify", by = "local" }
+]
 captured = []
 ```
 
@@ -32,7 +37,7 @@ Follow the [protocol](../../../../spikes/blind-recall/goal-evaluation.md) for th
 
 ## Acceptance criteria
 
-- [ ] RULE-78-04. Freeze task choices on calibration only, selection against fixed providers on new cases and abstain on inadequate or unsafe evidence.
+- [ ] RULE-78-04. Freeze task choices on calibration only, compare against fixed providers on new cases and abstain on inadequate or unsafe evidence.
 
 ## Verification
 
@@ -43,4 +48,4 @@ python3 -I -B -m unittest discover -s spikes/blind-recall -p 'test_goal_select.p
 
 ## Result
 
-No measurements recorded yet.
+See the [local comparison](../findings/01-measurements.md) at implementation revision `bbaf733`. No CI support is claimed.
