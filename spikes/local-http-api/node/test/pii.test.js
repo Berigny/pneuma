@@ -2,6 +2,8 @@
 
 import { assertPrivate } from './privateFile.js';
 import { test } from 'node:test';
+import { once } from 'node:events';
+import { Worker } from 'node:worker_threads';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,6 +13,33 @@ import { PiiVault } from '../src/pii.js';
 import { RedactingProvider } from '../src/redactingProvider.js';
 import { MockProvider } from '../src/providers/mock.js';
 import { createServer } from '../src/server.js';
+
+test('simultaneous first opens agree without exposing a partial key', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pii-first-open-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const url = new URL('../src/pii.js', import.meta.url).href;
+  const code = `
+    import { parentPort, workerData } from 'node:worker_threads';
+    import { PiiVault } from '${url}';
+    parentPort.once('message', () => {
+      const vault = new PiiVault({ dir: workerData });
+      parentPort.postMessage(vault.tokenize('same@example.org').text);
+    });
+    parentPort.postMessage('ready');
+  `;
+  const workers = Array.from({ length: 3 }, () =>
+    new Worker(new URL('data:text/javascript,' + encodeURIComponent(code)), { workerData: dir }));
+  t.after(async () => Promise.all(workers.map(w => w.terminate())));
+  await Promise.all(workers.map(w => once(w, 'message')));
+  const tokens = await Promise.all(workers.map(async w => {
+    const result = once(w, 'message');
+    w.postMessage('open');
+    return (await result)[0];
+  }));
+  assert.equal(new Set(tokens).size, 1);
+  assert.match(tokens[0], /^\[PII-EMAIL-/);
+  assert.deepEqual(fs.readdirSync(dir), ['pii.key']);
+});
 
 function tempVault(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pneumeral-pii-test-'));

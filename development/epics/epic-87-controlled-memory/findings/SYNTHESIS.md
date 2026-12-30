@@ -18,7 +18,7 @@ A separate reader identified a gap between the last source check and the registr
 
 ## Evidence and exclusions
 
-The local run passed 48 default Rust tests, 65 with the trial feature, and 128 Node tests. The Rust totals overlap. The two live-provider browser tests were skipped. Formatting, lint and plan checks are local evidence only. No ticket has a CI pin here.
+The local run passed 48 default Rust tests, 65 with the trial feature, and 129 Node tests. Two full Node reruns with separate empty data directories passed after a concurrent key creation fix. The Rust totals overlap. The two live-provider browser tests were skipped. Formatting, lint and plan checks are local evidence only. No ticket has a CI pin here.
 
 The view is derived from authenticated person prompts each time. It creates no new store format, signed anchor event or model-authored claim. Each completed turn stores a source instruction and a short acknowledgement. Detailed model attribution and verified-use credit for released material remain outside this trial. The host must supply checked baselines and source-specific grants. Heuristic privacy screening is limited. The listener is local and unauthenticated. Replay is bounded and has no performance claim for lifelong histories.
 

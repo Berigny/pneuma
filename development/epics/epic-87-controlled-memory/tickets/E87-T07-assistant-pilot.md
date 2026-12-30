@@ -23,7 +23,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/test/persistentAssistant.test.js" },
   { path = "spikes/local-http-api/README.md" }
 ]
-checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
+checks = [{ command = "node --test spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 

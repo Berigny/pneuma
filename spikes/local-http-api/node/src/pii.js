@@ -40,13 +40,25 @@ export class PiiVault {
 
   _load() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    if (fs.existsSync(this.keyPath)) {
-      this.key = fs.readFileSync(this.keyPath, 'utf8').trim();
-      if (!this.key) throw new Error('Empty pseudonymisation key');
-    } else {
-      this.key = crypto.randomBytes(32).toString('hex');
-      writePrivate(this.keyPath, this.key, true);
+    if (!fs.existsSync(this.keyPath)) {
+      // Publish a completely written, private file. A competing first
+      // opener may win, but can never replace or observe a partial key.
+      const stage = fs.mkdtempSync(path.join(this.dir, '.pii-'));
+      const candidate = path.join(stage, 'key');
+      try {
+        writePrivate(candidate, crypto.randomBytes(32).toString('hex'), true);
+        try {
+          fs.linkSync(candidate, this.keyPath);
+        } catch (err) {
+          if (err.code !== 'EEXIST') throw err;
+        }
+      } finally {
+        fs.rmSync(candidate, { force: true });
+        fs.rmdirSync(stage);
+      }
     }
+    this.key = fs.readFileSync(this.keyPath, 'utf8').trim();
+    if (!this.key) throw new Error('Empty pseudonymisation key');
     if (fs.existsSync(this.mapPath)) {
       try {
         const saved = JSON.parse(fs.readFileSync(this.mapPath, 'utf8'));

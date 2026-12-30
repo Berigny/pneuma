@@ -13,6 +13,8 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-84-04"
 says = "External providers receive only HMAC-pseudonymised PII, with the key and map held locally; replies are rebuilt with the original values before display and capture, and unmatched tokens stay redacted."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/privateFile.js" },
+  { path = "spikes/local-http-api/node/test/privateFile.js" },
   { path = "spikes/local-http-api/node/src/pii.js" },
   { path = "spikes/local-http-api/node/src/redactingProvider.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
@@ -47,3 +49,5 @@ cd spikes/local-http-api/node && npm test
 ## Result
 
 In the spike, unclosed. `node/src/pii.js` holds the HMAC key and map at mode 0600 outside the repository, tokenizes email, phone, secret and registered-term classes deterministically, and restores replies with unknown tokens left redacted. `node/src/redactingProvider.js` decorates external providers only; `mock` and `ollama` bypass. Five tests prove determinism, permissions, roundtrip, no PII in any provider field, rebuild in UI and ledger, and the local bypass. Detection is plain code over listed classes and registered terms, not a complete PII guarantee. No CI captures are claimed.
+
+The local integration also checked concurrent first opens. Three independent workers agreed on the same pseudonym from an empty directory. The persistent key is published only after private creation and a complete write, using a local filesystem that supports hard links. New files use an owner-only Windows access list or mode 0600. Existing file permissions are unchanged. The controlled memory trial instead uses a fresh in-memory map per response. These local observations carry no CI pin.
