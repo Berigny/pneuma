@@ -11,8 +11,15 @@ The [provider registry](tickets/E84-T01-provider-registry.md) extends the spike'
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
 | [E84-T01 · Provider registry with capabilities and costs](tickets/E84-T01-provider-registry.md) | engineer | None | Planned |
-| [E84-T02 · Deterministic routing policies per task](tickets/E84-T02-routing-policies.md) | engineer | E84-T01 | Planned |
+| [E84-T02 · Global inference preferences and task routing](tickets/E84-T02-routing-policies.md) | engineer | E84-T01 | Planned |
 | [E84-T03 · Session rehydration and model attribution](tickets/E84-T03-rehydration-attribution.md) | engineer | E84-T01 and the E83-T01 signed identity handoff | In the spike |
+| [E84-T04 · Pseudonymisation](tickets/E84-T04-pii-redaction.md) | engineer | None | See record |
+| [E84-T05 · Leaderboards](tickets/E84-T05-leaderboard.md) | engineer | None | See record |
+| [E84-T06 · Preference trial](tickets/E84-T06-preference-trial.md) | engineer | Synthetic fixtures only | See record |
 | [E84-T99 · Finalise and hand off](tickets/E84-T99-finalise.md) | reviewer | E84-T01 to T03, E85-T01 to T04 | Planned |
 
 Use `identity-records-handoff-approved` only for a reviewed E83-T01 result. Record `routing-policy-approved` only after the owner specifies the per-task rules and permitted workers.
+
+## Preference-led inference
+
+The [owner direction](../../../docs/decisions.md#global-inference-preferences) defines T02's selection principles. An independent T06 trial can exercise them using synthetic credentials, catalogs and signed admissions. T02 activation still requires a verified registry and a deployment policy identifying allowed workers. T99 reviews both. No trial outcome creates an admission or spends money.

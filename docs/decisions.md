@@ -1121,3 +1121,9 @@ On 2026-12-30 the owner set Pneumeral's main value proposition: a standalone, lo
 - Model workers are admitted through [E84](../development/epics/epic-84-model-orchestration/README.md)'s registry only after a recorded eval baseline, signed by the sponsor.
 - No git forge holds canonical identity or vault state. A signed mirror for backup, audit or [E53](../development/epics/epic-53-durable-across-years/README.md) exchange is optional and subordinate to erasure; it is never the only copy. A local Forgejo adds no value the vault does not already provide.
 - The runtime track is [E82](../development/epics/epic-82-onboarding-setup/README.md) onboarding, [E83](../development/epics/epic-83-identity-core/README.md) identity core, [E84](../development/epics/epic-84-model-orchestration/README.md) orchestration and [E85](../development/epics/epic-85-continuity-validation/README.md) continuity validation. The foundation's gates are unchanged.
+
+## Global inference preferences
+
+2026-12-30. The owner chose one automatic inference entry point and preferences shared across connected libraries. Keep manual selection available. Prefer direct cited delivery where the vault can answer. For inference, first enforce the exact deployment's signed admission, current task evidence, capabilities, context, privacy and cost limits. Use a deterministic ordering for eligible candidates. Recheck before dispatch. A higher rank never permits more memory. Keep personal context and selection metadata separate.
+
+The trial starts balanced, prefers local workers and responses within five seconds, and uses illustrative ceilings of USD 1 and USD 4 per million input and output tokens. Paid use starts disabled. Unknown cost is distinct from free. The host controls independent evaluation, permitted providers and the release of each source. No live provider, paid benchmark, production rollout or new store format is approved by this decision.

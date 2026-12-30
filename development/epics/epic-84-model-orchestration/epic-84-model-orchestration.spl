@@ -35,8 +35,8 @@
 (normally r-pending-routing-policy-approved agent-reviewer-available (not routing-policy-approved))
 (given task-routing-policies)
 (meta task-routing-policies
-  (description "E84-T02 Deterministic routing policies per task")
-  (acceptance "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."))
+  (description "E84-T02 Global inference preferences and task routing")
+  (acceptance "Select eligible workers by global preferences and task evidence through one endpoint. The rule engine checks hard constraints, and neither similarity nor a worker can admit a route."))
 (normally r-ready-routing-policies (and task-routing-policies completed-provider-registry routing-policy-approved) ready-routing-policies)
 (normally r-assign-routing-policies-engineer (and ready-routing-policies agent-engineer-available) assign-to-routing-policies-engineer)
 
@@ -64,15 +64,23 @@
 (normally r-ready-leaderboard (and task-leaderboard no-deps-leaderboard) ready-leaderboard)
 (normally r-assign-leaderboard-engineer (and ready-leaderboard agent-engineer-available) assign-to-leaderboard-engineer)
 
+(given no-deps-preference-trial)
+(given task-preference-trial)
+(meta task-preference-trial
+  (description "E84-T06 Preference trial")
+  (acceptance "Exercise model discovery, persistent preferences, signed worker checks, task ranking, spending limits and restricted memory in an isolated local trial."))
+(normally r-ready-preference-trial (and task-preference-trial no-deps-preference-trial) ready-preference-trial)
+(normally r-assign-preference-trial-engineer (and ready-preference-trial agent-engineer-available) assign-to-preference-trial-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E84-T99 Review the model orchestration")
   (acceptance "Review the registry and rehydration against Epic 85's continuity scenarios and record every exclusion."))
-(normally r-ready-finalise (and task-finalise completed-provider-registry completed-routing-policies completed-rehydration-attribution) ready-finalise)
+(normally r-ready-finalise (and task-finalise completed-preference-trial completed-pii-redaction completed-leaderboard completed-provider-registry completed-routing-policies completed-rehydration-attribution) ready-finalise)
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-pii-redaction completed-leaderboard completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared claim-84-02-cleared claim-84-03-cleared)
+  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-pii-redaction completed-leaderboard completed-preference-trial completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared claim-84-02-cleared claim-84-03-cleared)
   epic-84-closure-ready)
 (normally r-review-01 (and claim-84-01-reviewed) claim-84-01-cleared)
 (normally r-review-02 (and claim-84-02-reviewed) claim-84-02-cleared)

@@ -6,10 +6,10 @@ claims:
     evidence_refs:
       - findings/SYNTHESIS.md
     overturn_conditions:
-      - text: "Core code calls a provider SDK directly, a session depends on a server's memory, or a reply cannot be attributed to its provider."
+      - text: "Core code calls a provider SDK directly, a session depends on a server's memory, or a reply cannot be attributed to its provider, or an unverified, over-budget or out-of-scope choice reaches dispatch."
         mitigating_ticket: E84-T99
     spl_overturn_rule: d-orchestration-broken
-    tickets: [E84-T01, E84-T02, E84-T03, E84-T99]
+    tickets: [E84-T01, E84-T02, E84-T03, E84-T06, E84-T99]
   - id: CLAIM-84-02
     epic: PNEUMA-EPIC-84
     kind: default
