@@ -30,6 +30,15 @@ use serde_json::{json, Value};
 mod identity;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
+#[cfg(feature = "trial-read")]
+pub mod restore;
+#[cfg(feature = "trial-read")]
+mod session_read;
+#[cfg(feature = "trial-read")]
+pub use session_read::{
+    TrialSessionRequest, TrialSessionResponse, TrialSessionTurn, TrialSessionWrite,
+};
+
 #[cfg(test)]
 mod verified_use;
 
@@ -230,6 +239,16 @@ enum BridgeCommand {
     TrialRead {
         req: TrialReadRequest,
         reply: std_mpsc::Sender<Result<TrialReadResponse, BridgeError>>,
+    },
+    #[cfg(feature = "trial-read")]
+    TrialSession {
+        req: TrialSessionRequest,
+        reply: std_mpsc::Sender<Result<TrialSessionResponse, BridgeError>>,
+    },
+    #[cfg(feature = "trial-read")]
+    TrialSessionWrite {
+        req: TrialSessionWrite,
+        reply: std_mpsc::Sender<Result<RecordTurnResponse, BridgeError>>,
     },
     Shutdown {
         reply: std_mpsc::Sender<Result<(), BridgeError>>,
@@ -438,6 +457,38 @@ impl CaptureBridge {
             .map_err(|e| BridgeError::Io(e.to_string()))?
     }
 
+    /// Read an already signed identity and one verified numbered prompt history.
+    #[cfg(feature = "trial-read")]
+    pub async fn trial_session(
+        &self,
+        req: TrialSessionRequest,
+    ) -> Result<TrialSessionResponse, BridgeError> {
+        let (reply, response) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::TrialSession { req, reply })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || response.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    /// Append only at the exact identity version and next numbered turn checked by the actor.
+    #[cfg(feature = "trial-read")]
+    pub async fn record_trial_session(
+        &self,
+        req: TrialSessionWrite,
+    ) -> Result<RecordTurnResponse, BridgeError> {
+        let (reply, response) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::TrialSessionWrite { req, reply })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || response.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
     /// Close the actor thread cleanly.
     pub fn shutdown(self) -> Result<(), BridgeError> {
         let (tx, rx) = std_mpsc::channel();
@@ -503,19 +554,18 @@ fn run_actor(
 
     let mut pending: Option<Pending> = None;
     for cmd in rx {
-        // Identity reads and scoped searches do not consume the next capture.
-        let previous = if matches!(
+        // Identity reads and scoped searches leave outstanding reservations intact.
+        let observing = matches!(
             &cmd,
             BridgeCommand::Search { .. }
                 | BridgeCommand::Identity {
                     req: identity::Request::Read,
                     ..
                 }
-        ) {
-            None
-        } else {
-            pending.take()
-        };
+        );
+        #[cfg(feature = "trial-read")]
+        let observing = observing || matches!(&cmd, BridgeCommand::TrialSession { .. });
+        let previous = if observing { None } else { pending.take() };
         match cmd {
             BridgeCommand::RecordTurn {
                 req,
@@ -646,6 +696,14 @@ fn run_actor(
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {
                 let _ = reply.send(trial_read_inner(capturer.vault(), req, initial_len));
+            }
+            #[cfg(feature = "trial-read")]
+            BridgeCommand::TrialSession { req, reply } => {
+                let _ = reply.send(session_read::snapshot(&mut capturer, req.session_id));
+            }
+            #[cfg(feature = "trial-read")]
+            BridgeCommand::TrialSessionWrite { req, reply } => {
+                let _ = reply.send(session_read::append(&mut capturer, req));
             }
             BridgeCommand::Shutdown { reply } => {
                 drop(capturer);

@@ -12,11 +12,11 @@ use axum::{
     Router,
 };
 use clap::Parser;
-#[cfg(feature = "trial-read")]
-use pneuma_local_http_api::TrialReadRequest;
 use pneuma_local_http_api::{
     BridgeError, CaptureBridge, IdentityUpdate, OnboardingUpdate, RecallRequest, RecordTurnRequest,
 };
+#[cfg(feature = "trial-read")]
+use pneuma_local_http_api::{TrialReadRequest, TrialSessionRequest, TrialSessionWrite};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -115,6 +115,33 @@ async fn trial_read(
     }
 }
 
+#[cfg(feature = "trial-read")]
+async fn trial_session(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<TrialSessionRequest>,
+) -> axum::response::Response {
+    let mut response = match state.bridge.trial_session(req).await {
+        Ok(resp) => Json(resp).into_response(),
+        Err(e) => error_response(e),
+    };
+    response.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
+}
+
+#[cfg(feature = "trial-read")]
+async fn record_trial_session(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<TrialSessionWrite>,
+) -> axum::response::Response {
+    match state.bridge.record_trial_session(req).await {
+        Ok(resp) => Json(resp).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn get_identity(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     identity_response(move || state.bridge.identity()).await
 }
@@ -203,7 +230,10 @@ fn app(bridge: CaptureBridge) -> Router {
         .route("/onboarding", post(set_onboarding))
         .route("/end-session", post(end_session));
     #[cfg(feature = "trial-read")]
-    let routes = routes.route("/trial/read", post(trial_read));
+    let routes = routes
+        .route("/trial/read", post(trial_read))
+        .route("/trial/session", post(trial_session))
+        .route("/trial/session/turn", post(record_trial_session));
     routes.with_state(state)
 }
 

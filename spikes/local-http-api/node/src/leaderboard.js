@@ -16,7 +16,7 @@ export function scoreOf(grade) {
 }
 
 export class Leaderboard {
-  constructor({ dir = path.join(os.homedir(), '.pneumeral', 'leaderboard'), now = () => new Date() } = {}) {
+  constructor({ dir = process.env.PNEUMA_LEADERBOARD_DIR || path.join(os.homedir(), '.pneumeral', 'leaderboard'), now = () => new Date() } = {}) {
     this.dir = dir;
     this.file = path.join(dir, 'leaderboard.json');
     this.now = now;
