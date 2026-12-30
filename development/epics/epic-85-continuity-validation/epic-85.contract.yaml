@@ -1,0 +1,22 @@
+contract_id: epic-85-continuity-validation
+version: 0.1.0
+epic: PNEUMA-EPIC-85
+name: "Identity-continuity validation"
+scope: "Measured scenarios for identity continuity across model swaps, context overflow, offline operation and device migration."
+goals:
+  - "Continuity is demonstrated by rerunnable scenarios with losses and exclusions recorded, never asserted from a prompt template."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Synthetic sessions in the isolated spike and the E47/E67 harnesses."
+rules:
+  - RULE-85-01: "A mid-session model swap presents byte-identical identity inputs to each provider, recalls the shared session across the swap, and attributes each reply to its provider in the signed event."
+  - RULE-85-02: "After a context-window overflow, the identity core and current facts are re-injected from the vault, and no identity claim is sourced only from the surviving context."
+  - RULE-85-03: "With no network, recall and explanation work without generation; the degraded mode is labelled, and the local-generation limit from E71 is recorded."
+  - RULE-85-04: "A restore or sealed exchange to another device reopens the same instance UUID and anchors, and the continuity scenario passes there."
+  - RULE-85-99: "Review every scenario, loss and exclusion and feed Epic 29's acceptance."
+open_items:
+  - owner: "reviewer"
+    decision: "Which persona and task checks count as continuity failures rather than acceptable model variation."
+handoff: "Feed Epic 74, Epic 75 and Epic 29's acceptance with measured results."

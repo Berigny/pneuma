@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-83-01
+    epic: PNEUMA-EPIC-83
+    kind: default
+    text: "The assistant's identity and memory anchors are signed, replayable records independent of any model."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Identity lives only in a sidecar file or a model's context, an anchor survives its withdrawal or erasure, or a restore changes the instance UUID."
+        mitigating_ticket: E83-T99
+    spl_overturn_rule: d-identity-broken
+    tickets: [E83-T01, E83-T02, E83-T03, E83-T99]

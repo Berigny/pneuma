@@ -1,0 +1,60 @@
+; PNEUMA-EPIC-84
+(meta plan
+  (id "PNEUMA-EPIC-84")
+  (title "Model abstraction and orchestration")
+  (description "A uniform provider registry, deterministic per-task routing, session rehydration from the vault, and per-output model attribution in the signed log.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-30")
+  (updated "2026-12-30")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-84-model-orchestration/epic-84.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-84-01-reviewed agent-reviewer-available (not claim-84-01-reviewed))
+(normally r-pending-orchestration-broken agent-reviewer-available (not orchestration-broken))
+(normally r-pending-claim-84-01-remediation-verified agent-reviewer-available (not claim-84-01-remediation-verified))
+
+(given no-deps-provider-registry)
+(given task-provider-registry)
+(meta task-provider-registry
+  (description "E84-T01 Provider registry with capabilities and costs")
+  (acceptance "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."))
+(normally r-ready-provider-registry (and task-provider-registry no-deps-provider-registry) ready-provider-registry)
+(normally r-assign-provider-registry-engineer (and ready-provider-registry agent-engineer-available) assign-to-provider-registry-engineer)
+
+(given task-routing-policies)
+(meta task-routing-policies
+  (description "E84-T02 Deterministic routing policies per task")
+  (acceptance "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."))
+(normally r-ready-routing-policies (and task-routing-policies completed-provider-registry) ready-routing-policies)
+(normally r-assign-routing-policies-engineer (and ready-routing-policies agent-engineer-available) assign-to-routing-policies-engineer)
+
+(given task-rehydration-attribution)
+(meta task-rehydration-attribution
+  (description "E84-T03 Session rehydration and model attribution")
+  (acceptance "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."))
+(normally r-ready-rehydration-attribution (and task-rehydration-attribution completed-provider-registry) ready-rehydration-attribution)
+(normally r-assign-rehydration-attribution-engineer (and ready-rehydration-attribution agent-engineer-available) assign-to-rehydration-attribution-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E84-T99 Review the model orchestration")
+  (acceptance "Review the registry and rehydration against Epic 76's continuity scenarios and record every exclusion."))
+(normally r-ready-finalise (and task-finalise completed-provider-registry completed-routing-policies completed-rehydration-attribution) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared)
+  epic-84-closure-ready)
+(normally r-review-01 (and claim-84-01-reviewed) claim-84-01-cleared)
+(normally d-orchestration-broken (and orchestration-broken) (not claim-84-01-cleared))
+(meta d-orchestration-broken
+  (description "Core code calls a provider SDK directly, a session depends on a server's memory, or a reply cannot be attributed to its provider.")
+  (justification "Inference must be a pluggable component under a persistent identity."))
+(normally r-retest-01 (and claim-84-01-reviewed claim-84-01-remediation-verified) claim-84-01-cleared)
+(prefer d-orchestration-broken r-review-01)
+(prefer r-retest-01 d-orchestration-broken)

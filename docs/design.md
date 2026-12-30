@@ -847,3 +847,25 @@ The key, anchor and snapshot readers refuse unknown format ids. These versions d
 10. **Category budgets** (phase 2). Does the 12 count categories ever opened or open now, kinds included? Does a retired, aliased, dormant or probation-retired category free a place, how large is the period's budget for automatic openings, and what else does dormancy change? Does a refusal or an idle-pass candidate use the daily budget? Does the cooldown cover one address or the vault? May the person tune budgets?
 11. **Motion and Measurements formats.** Should defaults read listed formats, such as GPX or GeoJSON as Motion and JUnit XML as Measurements? Until then only placements reach them.
 
+
+## 13. The identity core
+
+Decided 2026-12-30. Pneumeral is a standalone, long-lived assistant: its identity and state live in this suite, and inference is a pluggable component. The assistant's self is evidence, not a sidecar file or a model's context.
+
+### Records
+
+| Record | What it carries |
+| --- | --- |
+| `identity/0` | The instance UUID, a `supersedes` link to the previous version or null, the writer, the sponsor, and the fields: name, values, personality and operating principles. Current identity is the latest version not withdrawn, folded by log seq. |
+| `anchor/0` | An instance, a class (fact, preference or relationship), text, a source record and a grade. Sourcing follows the lasting-facts source rules; a model-written anchor is a model-written record (section 5). |
+| `anchor-withdrawal/0` | The anchor withdrawn and why. A tainted, withdrawn or erased anchor supports nothing, on replay as on first read. |
+
+The read model of who the assistant is now is derived and rebuildable, never canonical. Identity changes are retractable events, not approvals (section 12).
+
+### Identifiers and the sponsor
+
+Identifiers are DID-shaped aliases with no network dependency: `did:pneuma:local:<32 lowercase hex>` for the instance, the existing `human:` id for the person, `agent:` for a model worker and the client ids for surfaces. The vault owner's signer sponsors the identity's genesis and every identity change. A model may propose an anchor but never sponsor one. A model worker is admitted by a registry record naming its eval baseline, when it passed and the sponsor. If a hosted alias is ever wanted, the account service's DID ([auth.md](auth.md)) maps to the instance by signed challenge; no wallet and no DID the person brings.
+
+### No forge as canonical store
+
+No git forge holds canonical identity or vault state. A signed mirror for backup, audit or exchange (Epic 53) is optional and always subordinate to erasure (section 6): a mirror is never the only copy, and an anchor file's erasures are re-applied on restore. The versioned, immutable, signed ledger is the one in this document.

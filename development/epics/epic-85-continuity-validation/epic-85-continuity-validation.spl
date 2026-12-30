@@ -1,0 +1,67 @@
+; PNEUMA-EPIC-85
+(meta plan
+  (id "PNEUMA-EPIC-85")
+  (title "Identity-continuity validation")
+  (description "Measured scenarios for identity continuity across model swaps, context overflow, offline operation and device migration.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-30")
+  (updated "2026-12-30")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-85-continuity-validation/epic-85.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-85-01-reviewed agent-reviewer-available (not claim-85-01-reviewed))
+(normally r-pending-continuity-broken agent-reviewer-available (not continuity-broken))
+(normally r-pending-claim-85-01-remediation-verified agent-reviewer-available (not claim-85-01-remediation-verified))
+
+(given no-deps-model-swap-continuity)
+(given task-model-swap-continuity)
+(meta task-model-swap-continuity
+  (description "E85-T01 Mid-session model-swap continuity")
+  (acceptance "A mid-session model swap presents byte-identical identity inputs to each provider, recalls the shared session across the swap, and attributes each reply to its provider in the signed event."))
+(normally r-ready-model-swap-continuity (and task-model-swap-continuity no-deps-model-swap-continuity) ready-model-swap-continuity)
+(normally r-assign-model-swap-continuity-engineer (and ready-model-swap-continuity agent-engineer-available) assign-to-model-swap-continuity-engineer)
+
+(given task-overflow-reinjection)
+(meta task-overflow-reinjection
+  (description "E85-T02 Overflow re-injection")
+  (acceptance "After a context-window overflow, the identity core and current facts are re-injected from the vault, and no identity claim is sourced only from the surviving context."))
+(normally r-ready-overflow-reinjection (and task-overflow-reinjection completed-model-swap-continuity) ready-overflow-reinjection)
+(normally r-assign-overflow-reinjection-engineer (and ready-overflow-reinjection agent-engineer-available) assign-to-overflow-reinjection-engineer)
+
+(given task-offline-degraded)
+(meta task-offline-degraded
+  (description "E85-T03 Offline recall and degraded mode")
+  (acceptance "With no network, recall and explanation work without generation; the degraded mode is labelled, and the local-generation limit from E71 is recorded."))
+(normally r-ready-offline-degraded (and task-offline-degraded completed-model-swap-continuity) ready-offline-degraded)
+(normally r-assign-offline-degraded-engineer (and ready-offline-degraded agent-engineer-available) assign-to-offline-degraded-engineer)
+
+(given task-cross-device-continuity)
+(meta task-cross-device-continuity
+  (description "E85-T04 Cross-device identity continuity")
+  (acceptance "A restore or sealed exchange to another device reopens the same instance UUID and anchors, and the continuity scenario passes there."))
+(normally r-ready-cross-device-continuity (and task-cross-device-continuity completed-model-swap-continuity) ready-cross-device-continuity)
+(normally r-assign-cross-device-continuity-engineer (and ready-cross-device-continuity agent-engineer-available) assign-to-cross-device-continuity-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E85-T99 Review the continuity scenarios")
+  (acceptance "Review every scenario, loss and exclusion and feed Epic 29's acceptance."))
+(normally r-ready-finalise (and task-finalise completed-model-swap-continuity completed-overflow-reinjection completed-offline-degraded completed-cross-device-continuity) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-model-swap-continuity completed-overflow-reinjection completed-offline-degraded completed-cross-device-continuity completed-finalise contract-rules-hold review-evidence-recorded claim-85-01-cleared)
+  epic-85-closure-ready)
+(normally r-review-01 (and claim-85-01-reviewed) claim-85-01-cleared)
+(normally d-continuity-broken (and continuity-broken) (not claim-85-01-cleared))
+(meta d-continuity-broken
+  (description "A swap changes the identity inputs or loses the session, an overflow leaves identity only in the old context, offline recall fails silently, or a restore changes the instance UUID.")
+  (justification "Continuity must be measured, not asserted from a prompt template."))
+(normally r-retest-01 (and claim-85-01-reviewed claim-85-01-remediation-verified) claim-85-01-cleared)
+(prefer d-continuity-broken r-review-01)
+(prefer r-retest-01 d-continuity-broken)

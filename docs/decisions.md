@@ -1110,3 +1110,14 @@ On 2026-12-29 the owner requested [E80](../development/epics/epic-80-verified-ma
 ## Recount and continuity
 
 On 2026-12-30 the owner requested [E81](../development/epics/epic-81-recount-continuity/README.md). Trial historical recount after taint or clearance, stronger subject-role interpretation and continuity across application restarts. Keep cited answers direct and model proposals advisory. E80 remains opt-in.
+
+<a id="model-agnostic-runtime"></a>
+## The model-agnostic runtime and the identity core
+
+On 2026-12-30 the owner set Pneumeral's main value proposition: a standalone, long-lived assistant whose identity and state live in the Pneuma suite, with inference as a pluggable component. After a review of AyvaDashboard's DID and ledger model, the owner decided:
+
+- The identity core is a version chain of signed `identity/0` records (instance UUID, supersedes link, writer, fields, sponsor) with a derived read model, plus `anchor/0` records and withdrawal events ([design section 13](design.md#13-the-identity-core)). [E83](../development/epics/epic-83-identity-core/README.md) implements it.
+- Identifiers are DID-shaped aliases with no network dependency. The vault owner's signer sponsors genesis and every identity change; a model may propose an anchor but never sponsor one.
+- Model workers are admitted through [E84](../development/epics/epic-84-model-orchestration/README.md)'s registry only after a recorded eval baseline, signed by the sponsor.
+- No git forge holds canonical identity or vault state. A signed mirror for backup, audit or [E53](../development/epics/epic-53-durable-across-years/README.md) exchange is optional and subordinate to erasure; it is never the only copy. A local Forgejo adds no value the vault does not already provide.
+- The runtime track is [E82](../development/epics/epic-82-onboarding-setup/README.md) onboarding, [E83](../development/epics/epic-83-identity-core/README.md) identity core, [E84](../development/epics/epic-84-model-orchestration/README.md) orchestration and [E85](../development/epics/epic-85-continuity-validation/README.md) continuity validation. The foundation's gates are unchanged.

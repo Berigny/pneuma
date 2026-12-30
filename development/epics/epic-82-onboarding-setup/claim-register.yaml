@@ -1,0 +1,34 @@
+claims:
+  - id: CLAIM-82-01
+    epic: PNEUMA-EPIC-82
+    kind: default
+    text: "A person can create a vault, hold its recovery key once, and make a guided first record without a terminal."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Setup requires a terminal, the recovery key is served after acknowledgment, or the guided turn is not captured."
+        mitigating_ticket: E82-T99
+    spl_overturn_rule: d-first-run-broken
+    tickets: [E82-T02, E82-T05, E82-T99]
+  - id: CLAIM-82-02
+    epic: PNEUMA-EPIC-82
+    kind: default
+    text: "Tools connect with an honest health check, and provider secrets stay in platform key custody."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A secret is written to the repository, the vault's plain files or the UI, or a health check reports a state that was not measured."
+        mitigating_ticket: E82-T99
+    spl_overturn_rule: d-custody-broken
+    tickets: [E82-T03, E82-T04, E82-T07, E82-T99]
+  - id: CLAIM-82-03
+    epic: PNEUMA-EPIC-82
+    kind: default
+    text: "Installation and updates preserve the person's records and the trust of the release."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "An update or reinstall loses records or onboarding state, or an unsigned build is presented as trusted."
+        mitigating_ticket: E82-T99
+    spl_overturn_rule: d-distribution-broken
+    tickets: [E82-T01, E82-T06, E82-T99]

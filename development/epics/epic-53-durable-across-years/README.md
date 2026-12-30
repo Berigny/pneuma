@@ -2,6 +2,8 @@
 
 Explore an external timestamp for checkpoints and sync across devices without a hosted service, by the owner's decision, keeping the vault itself free of network code.
 
+**Owner decision of 2026-12-30** ([decisions](../../../docs/decisions.md#model-agnostic-runtime)): no git forge holds canonical vault state. A signed mirror for backup, audit or exchange is optional and always subordinate to erasure; it is never the only copy. Sealed folder exchange stays the portability path.
+
 **Priority** From the [second audit's disposition](../../roadmap.md#0-priority-work-from-the-second-audit), planned 2026-12-21. Its decision tickets need the owner. A declined decision withdraws the tickets that wait on it, by its entry in `docs/decisions.md`.
 
 **Entry** E53-T01 is the owner's decision. Both spikes are synthetic and live outside the vault.

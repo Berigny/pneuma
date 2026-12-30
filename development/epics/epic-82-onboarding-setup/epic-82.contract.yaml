@@ -1,0 +1,28 @@
+contract_id: epic-82-onboarding-setup
+version: 0.1.0
+epic: PNEUMA-EPIC-82
+name: "Onboarding and setup (Mac & Windows)"
+scope: "A first-run path into the local app that needs no terminal: install, vault, recovery key, tool connection, inference, and a first record the person can check."
+goals:
+  - "A person on a fresh Mac or Windows machine reaches a working, governed first record without using a terminal."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Prototype in the isolated local HTTP spike with synthetic data only."
+  - "Production packaging waits for the Epic 23 app binary and the owner's signing identity."
+rules:
+  - RULE-82-01: "A signed, notarized installer exists for Mac and a signed installer for Windows, and a fresh machine trusts the release identity or records exactly why it does not."
+  - RULE-82-02: "The first run creates the vault, shows its location, offers an optional device lock, and presents the recovery key once with a confirmation step; after acknowledgment the key is never served again."
+  - RULE-82-03: "The connection step detects supported clients, reports their state honestly, and proves the chat and capture bridge with a live health check; it never answers a client's approvals for the person."
+  - RULE-82-04: "Provider secrets are stored in the macOS Keychain, or DPAPI on Windows, never in the repository, the vault's plain files or the UI; an unavailable provider says what it needs."
+  - RULE-82-05: "The empty state and the guided first record teach underlined source links, the records drawer and identity, and a sample prompt leads to a real captured turn."
+  - RULE-82-06: "An update or reinstall preserves the vault and its onboarding state, and a migration check proves records open after the update."
+  - RULE-82-07: "Windows key custody uses DPAPI behind the same KeyStore seam, with Windows Hello as the optional lock, and its limits are recorded until measured on Windows."
+  - RULE-82-99: "Scripted fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; every exclusion is recorded."
+open_items:
+  - owner: "owner"
+    decision: "The distribution signing identity for Mac and Windows, and the update channel."
+  - owner: "reviewer"
+    decision: "Whether the spike's wizard screens carry into the Epic 23 app unchanged or are rebuilt there."
+handoff: "Feed the acceptance drill and each platform's evidence to Epic 29. Keep the spike's isolation and the foundation's gates unchanged."

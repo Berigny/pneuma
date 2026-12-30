@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-85-01
+    epic: PNEUMA-EPIC-85
+    kind: default
+    text: "The assistant keeps one continuous identity and memory across model swaps, overflow, offline use and device migration."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A swap changes the identity inputs or loses the session, an overflow leaves identity only in the old context, offline recall fails silently, or a restore changes the instance UUID."
+        mitigating_ticket: E85-T99
+    spl_overturn_rule: d-continuity-broken
+    tickets: [E85-T01, E85-T02, E85-T03, E85-T04, E85-T99]
