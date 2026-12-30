@@ -14,6 +14,8 @@ Start with the [handover](handover.md) for the direction, remaining work and non
 
 Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Start the [signed identity prototype](epics/epic-83-identity-core/README.md) and [provider registry](epics/epic-84-model-orchestration/README.md) together. Rehydrate sessions after the registry and the signed identity handoff. See the [handover](handover.md) for the independent checks.
 
+[Epic 87](epics/epic-87-controlled-memory/README.md) tests the local prototypes together on synthetic vaults. The selector proposes workers. The assistant checks admission and limits each disclosure.
+
 ## Earlier selection and inference
 
 The [E71 comparison](epics/epic-71-early-selection/findings/07-measurements.md) recovered four answers and preserved all 13 required holds on new synthetic histories. Early selection saved 5.2% of body opens. The local model reproduced only four of 17 cleared answers. Keep the experiment separate from product behaviour.

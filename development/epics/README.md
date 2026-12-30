@@ -134,6 +134,7 @@ Owner direction of 2026-12-30: Pneumeral is a standalone, long-lived assistant w
 | [83 · Persistent identity core](epic-83-identity-core/README.md) | Owner decision on a new signed identity record kind and a design amendment. | Identity records with a stable instance UUID and governed anchors replay, retract, restore and travel to another device. |
 | [84 · Model abstraction and orchestration](epic-84-model-orchestration/README.md) | The spike's provider interface. E84-T03 also needs E83-T01. | Deterministic routing per task, session rehydrated from the vault on every turn, and each output attributed to its model in the signed event. |
 | [85 · Identity-continuity validation](epic-85-continuity-validation/README.md) | E85-T01's proof landed on 2026-12-30. | Measured continuity across model swaps, overflow, offline use and device migration, with losses and exclusions recorded; feeds Epic 29. |
+| [87 · Controlled memory](epic-87-controlled-memory/README.md) | Independent local trials. | Session replay, source controls, portable identity and worker privacy. |
 
 ## Cited answers and continuity
 

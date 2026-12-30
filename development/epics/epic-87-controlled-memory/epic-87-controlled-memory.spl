@@ -1,0 +1,94 @@
+; PNEUMA-EPIC-87
+(meta plan
+  (id "PNEUMA-EPIC-87")
+  (title "Controlled memory for a persistent assistant")
+  (description "Test bounded memory release across restarts, workers and local interfaces in isolated synthetic vaults.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-30")
+  (updated "2026-12-30")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-87-controlled-memory/epic-87.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-87-01-reviewed agent-reviewer-available (not claim-87-01-reviewed))
+(normally r-pending-release-unsafe agent-reviewer-available (not release-unsafe))
+(normally r-pending-claim-87-01-remediation-verified agent-reviewer-available (not claim-87-01-remediation-verified))
+
+(given no-deps-session-snapshot)
+(given task-session-snapshot)
+(meta task-session-snapshot
+  (description "E87-T01 Verified session replay")
+  (acceptance "Read only the requested numbered turns from the current vault with their prompt sources, reject incomplete or unsafe history and resume numbering across restarts."))
+(normally r-ready-session-snapshot (and task-session-snapshot no-deps-session-snapshot) ready-session-snapshot)
+(normally r-assign-session-snapshot-engineer (and ready-session-snapshot agent-engineer-available) assign-to-session-snapshot-engineer)
+
+(given no-deps-restore-checkpoint)
+(given task-restore-checkpoint)
+(meta task-restore-checkpoint
+  (description "E87-T02 Portable identity and rollback protection")
+  (acceptance "Check a restored vault against an independently retained trusted position and identity, reject stale or divergent histories and demonstrate recovery with a current copy."))
+(normally r-ready-restore-checkpoint (and task-restore-checkpoint no-deps-restore-checkpoint) ready-restore-checkpoint)
+(normally r-assign-restore-checkpoint-engineer (and ready-restore-checkpoint agent-engineer-available) assign-to-restore-checkpoint-engineer)
+
+(given no-deps-memory-projection)
+(given task-memory-projection)
+(meta task-memory-projection
+  (description "E87-T03 Source-bound memory and open work")
+  (acceptance "Rebuild facts, preferences, relationships, commitments and work from explicit human instructions, preserving corrections, conflict, withdrawal and closure without reviving invalid sources."))
+(normally r-ready-memory-projection (and task-memory-projection no-deps-memory-projection) ready-memory-projection)
+(normally r-assign-memory-projection-engineer (and ready-memory-projection agent-engineer-available) assign-to-memory-projection-engineer)
+
+(given no-deps-surface-continuity)
+(given task-surface-continuity)
+(meta task-surface-continuity
+  (description "E87-T04 Continuity across interfaces")
+  (acceptance "Compare independent text and simulated device clients across restarts and task changes, checking the same cited current state and the absence of withdrawn material or device actions."))
+(normally r-ready-surface-continuity (and task-surface-continuity no-deps-surface-continuity) ready-surface-continuity)
+(normally r-assign-surface-continuity-engineer (and ready-surface-continuity agent-engineer-available) assign-to-surface-continuity-engineer)
+
+(given no-deps-release-policy)
+(given task-release-policy)
+(meta task-release-policy
+  (description "E87-T05 Worker disclosure policy")
+  (acceptance "Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority."))
+(normally r-ready-release-policy (and task-release-policy no-deps-release-policy) ready-release-policy)
+(normally r-assign-release-policy-engineer (and ready-release-policy agent-engineer-available) assign-to-release-policy-engineer)
+
+(given no-deps-selection-boundary)
+(given task-selection-boundary)
+(meta task-selection-boundary
+  (description "E87-T06 Single selection endpoint")
+  (acceptance "Use the shared chat entry with one replaceable selector accepting only bounded task metadata, reject malformed or unavailable selections and grant no authority from rank alone."))
+(normally r-ready-selection-boundary (and task-selection-boundary no-deps-selection-boundary) ready-selection-boundary)
+(normally r-assign-selection-boundary-engineer (and ready-selection-boundary agent-engineer-available) assign-to-selection-boundary-engineer)
+
+(given no-deps-assistant-pilot)
+(given task-assistant-pilot)
+(meta task-assistant-pilot
+  (description "E87-T07 Local assistant integration")
+  (acceptance "Demonstrate local cited answers and scoped worker requests on the synthetic bridge with fresh evidence and admission checks, refusing stale or unbound releases."))
+(normally r-ready-assistant-pilot (and task-assistant-pilot no-deps-assistant-pilot) ready-assistant-pilot)
+(normally r-assign-assistant-pilot-engineer (and ready-assistant-pilot agent-engineer-available) assign-to-assistant-pilot-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E87-T99 Independent review")
+  (acceptance "Review the trial evidence and exclusions against the approved design before proposing any runtime adoption."))
+(normally r-ready-finalise (and task-finalise completed-session-snapshot completed-restore-checkpoint completed-memory-projection completed-surface-continuity completed-release-policy completed-selection-boundary completed-assistant-pilot) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-session-snapshot completed-restore-checkpoint completed-memory-projection completed-surface-continuity completed-release-policy completed-selection-boundary completed-assistant-pilot completed-finalise contract-rules-hold review-evidence-recorded claim-87-01-cleared)
+  epic-87-closure-ready)
+(normally r-review-01 (and claim-87-01-reviewed) claim-87-01-cleared)
+(normally d-release-unsafe (and release-unsafe) (not claim-87-01-cleared))
+(meta d-release-unsafe
+  (description "A source crosses a scope, stale history returns, a worker receives excess context or a client loses the current commitment.")
+  (justification "Recheck source validity at disclosure."))
+(normally r-retest-01 (and claim-87-01-reviewed claim-87-01-remediation-verified) claim-87-01-cleared)
+(prefer d-release-unsafe r-review-01)
+(prefer r-retest-01 d-release-unsafe)

@@ -1,0 +1,42 @@
+# E87-T05 · Worker disclosure policy
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:release-policy"
+context = "epic-87"
+goal = "Owner request for a persistent assistant with controlled memory release. Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-87-05"
+says = "Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority."
+artifacts = [
+  { path = "spikes/local-http-api/node/src/memoryRelease.js" },
+  { path = "spikes/local-http-api/node/test/memoryRelease.test.js" }
+]
+checks = []
+captured = []
+```
+
+## Summary
+
+**Role** engineer. Only the synthetic local HTTP spike participates. Replay explicit instructions from verified person prompts. Derive a disposable view of anchors with source references. Preserve the existing store and grade rules. The trial creates no new canonical anchor format, general language understanding, production routing policy or device authority. Formal E83–E85 handoffs remain subject to their own CI and review requirements.
+
+## Tasks
+
+1. Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority.
+2. Run the focused Node tests with synthetic inputs and inspect what each interface receives. Document failure behaviour and remaining limitations.
+
+## Acceptance criteria
+
+- [ ] RULE-87-05. Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority.
+
+## Verification
+
+Run the focused Node tests with synthetic inputs and inspect what each interface receives. Follow [the initiation guide](../../../INITIATION.md) and [design section 13](../../../../docs/design.md#13-the-identity-core).
+
+## Result
+
+Awaiting evidence.
