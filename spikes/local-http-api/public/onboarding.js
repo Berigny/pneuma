@@ -274,6 +274,22 @@
     const current = providers.find(x => x.id === selectedProvider);
     if (current) showConnectForm(current);
 
+    const addDetails = el('details', 'ob-add');
+    addDetails.append(el('summary', null, 'Add OpenAI-compatible provider'));
+    const formHost = el('div');
+    addDetails.append(formHost);
+    content.append(addDetails);
+    if (window.createProviderForm) {
+      window.createProviderForm(formHost, {
+        onSaved: async (created) => {
+          data = await request('/api/onboarding');
+          selectedProvider = created.id;
+          render();
+          notify(created.label + ' added and selected');
+        },
+      });
+    }
+
     async function showKeyForm(p) {
       keyArea.replaceChildren(el('p', 'ob-note', 'Checking key custody…'));
       let info;
