@@ -577,39 +577,40 @@ fn run_actor(
                 }
             }
             BridgeCommand::Identity { req, reply } => {
-                let identity::Prepared { current, write } =
-                    match identity::prepare(capturer.vault(), req) {
-                        Ok(prepared) => prepared,
-                        Err(e) => {
-                            let _ = reply.send(Err(e));
-                            continue;
-                        }
-                    };
-                if let Some(write) = write {
-                    // The application lane uses a native object and author
-                    // attestation in one store transaction. Hand off the
-                    // writer lease and restore the capturer's in-flight state.
-                    let memory = capturer.detach();
-                    drop(vault);
-                    let written = write.commit(&vault_dir);
-                    vault = match open_vault(&vault_dir, &keys_dir) {
-                        Ok(vault) => vault,
-                        Err(e) => {
-                            let _ = reply.send(Err(e));
-                            break;
-                        }
-                    };
-                    capturer = match Capturer::resume(&mut vault, memory) {
-                        Ok(capturer) => capturer,
-                        Err(e) => {
-                            let _ = reply.send(Err(e.into()));
-                            break;
-                        }
-                    };
-                    let _ = reply.send(written.map(|()| current));
-                } else {
-                    let _ = reply.send(Ok(current));
-                }
+                let write = match identity::prepare(capturer.vault(), req) {
+                    Ok(identity::Prepared::Write(write)) => write,
+                    Ok(identity::Prepared::Read(current)) => {
+                        let _ = reply.send(Ok(current));
+                        continue;
+                    }
+                    Err(e) => {
+                        let _ = reply.send(Err(e));
+                        continue;
+                    }
+                };
+                // The native store transaction needs the writer lease. Resume
+                // only against a checked extension of the detached history.
+                let memory = capturer.detach();
+                drop(vault);
+                let written = write.commit(&vault_dir);
+                let current = match write.reopen(&vault_dir, &keys_dir, written.as_ref().ok()) {
+                    Ok((reopened, current)) => {
+                        vault = reopened;
+                        current
+                    }
+                    Err(e) => {
+                        let _ = reply.send(Err(e));
+                        break;
+                    }
+                };
+                capturer = match Capturer::resume(&mut vault, memory) {
+                    Ok(capturer) => capturer,
+                    Err(e) => {
+                        let _ = reply.send(Err(e.into()));
+                        break;
+                    }
+                };
+                let _ = reply.send(written.map(|_| current));
             }
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {

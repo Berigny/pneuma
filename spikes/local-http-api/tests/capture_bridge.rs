@@ -220,6 +220,7 @@ fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
     let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
     let first = bridge.identity()?;
     assert_eq!(first.origin, IdentityOrigin::Default);
+    assert!(first.operating_principles.is_empty());
     assert!(first.instance_id.starts_with("did:pneuma:local:"));
     assert!(!vault.join("identity.json").exists());
     assert_eq!(bridge.identity()?, first);
@@ -228,7 +229,7 @@ fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
         purpose: "Observe carefully.".into(),
         personality: "Direct".into(),
         values: Some(vec!["Care".into(), "Accuracy".into()]),
-        operating_principles: Some(vec!["Check the original.".into()]),
+        operating_principles: Some(vec!["Observe carefully.".into()]),
     })?;
     assert_eq!(second.instance_id, first.instance_id);
     assert_eq!(second.supersedes.as_ref(), Some(&first.record_id));
@@ -236,6 +237,7 @@ fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
     assert_eq!(second.sponsor, first.sponsor);
     let mut legacy_edit = second.profile.clone();
     legacy_edit.name = "Record Helper".into();
+    legacy_edit.purpose = "Describe the record.".into();
     bridge.set_identity(legacy_edit.clone())?;
     let third = bridge.identity()?;
     assert_eq!(third.profile, legacy_edit);
@@ -279,7 +281,7 @@ fn legacy_identity_migrates_once_and_the_sidecar_cannot_override_or_revive_it(
     let migrated = bridge.identity()?;
     assert_eq!(migrated.profile, original);
     assert_eq!(migrated.origin, IdentityOrigin::Legacy);
-    assert_eq!(migrated.operating_principles, vec![original.purpose]);
+    assert!(migrated.operating_principles.is_empty());
     std::fs::write(&path, b"no longer valid JSON")?;
     assert_eq!(bridge.identity()?, migrated);
     bridge.withdraw_identity(migrated.record_id)?;

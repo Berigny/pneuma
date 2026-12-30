@@ -3,17 +3,21 @@
 //! Each application event is an evidence/0 object followed in the same
 //! transaction by an author attestation from the vault's genesis key.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use pneuma_profile::{deterministic_at, RecordId, SERVICE};
 use pneuma_store::{
-    open_for_sync, Clock, Head, Item, LogRead, LogWrite, SeedSigner, Signer, SqliteLog, StoreError,
-    SystemClock,
+    open_for_sync, Clock, Head, Item, LogRead, LogWrite, SeedSigner, Signer, SqliteLog,
+    SqliteReader, StoreError, SystemClock,
 };
-use pneuma_vault::{content_hash, sync_durable, Entropy, OsEntropy, Vault, STORE};
+use pneuma_vault::{
+    content_hash, sync_durable, Entropy, FileKeyStore, Key, KeyStore, NoFaults, OsEntropy, Seams,
+    SyncDurable, Vault, VaultError, STORE,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -164,11 +168,19 @@ impl History {
             return Err(refuse("identity-writer"));
         }
         match event.change {
-            IdentityChange::Version(version) => {
+            IdentityChange::Version(mut version) => {
                 if version.supersedes.as_ref() != self.versions.last().map(|v| &v.record_id)
                     || (version.origin != IdentityOrigin::LocalEdit && self.head.is_some())
                 {
                     return Err(refuse("identity-version"));
+                }
+                // Early default and legacy records copied purpose into this
+                // list. Neither origin accepted an explicit list from the user.
+                if version.origin != IdentityOrigin::LocalEdit
+                    && version.operating_principles.as_slice()
+                        == std::slice::from_ref(&version.purpose)
+                {
+                    version.operating_principles.clear();
                 }
                 self.versions.push(VerifiedIdentity {
                     profile: IdentityRecord {
@@ -206,9 +218,9 @@ pub(crate) enum Request {
     Withdraw(String),
 }
 
-pub(crate) struct Prepared {
-    pub(crate) current: Option<VerifiedIdentity>,
-    pub(crate) write: Option<Write>,
+pub(crate) enum Prepared {
+    Read(Option<VerifiedIdentity>),
+    Write(Write),
 }
 
 struct SignedEvent {
@@ -224,7 +236,7 @@ pub(crate) struct Write {
 }
 
 impl Write {
-    pub(crate) fn commit(self, vault_dir: &Path) -> Result<(), BridgeError> {
+    pub(crate) fn commit(&self, vault_dir: &Path) -> Result<Head, BridgeError> {
         let dir = vault_dir.join(STORE);
         let mut log = SqliteLog::open(&dir, Box::new(SystemClock)).map_err(store_error)?;
         if log.log_id() != self.log_id || log.head().map_err(store_error)? != self.expected_head {
@@ -247,20 +259,98 @@ impl Write {
             .collect();
         log.commit(&items).map_err(store_error)?;
         sync_durable(&open_for_sync(&dir.join(WAL))?)?;
-        Ok(())
+        log.head().map_err(store_error)
+    }
+
+    pub(crate) fn reopen(
+        &self,
+        vault_dir: &Path,
+        keys_dir: &Path,
+        committed: Option<&Head>,
+    ) -> Result<(Vault<SqliteLog>, Option<VerifiedIdentity>), BridgeError> {
+        // A successful commit already compared its pre-write head against
+        // expected_head. Its receipt therefore pins both the detached
+        // prefix and the acknowledged write.
+        let boundary = committed.unwrap_or(&self.expected_head);
+        let keys = ReopenKeys {
+            inner: FileKeyStore::open(keys_dir, &[vault_dir], SyncDurable)?,
+            store_dir: vault_dir.join(STORE),
+            log_id: self.log_id.clone(),
+            boundary: boundary.clone(),
+            checked: Cell::new(false),
+        };
+        let shipped = pneuma_decide::shipped().map_err(|e| refuse(e.code()))?;
+        let seams = Seams {
+            keys: Box::new(keys),
+            entropy: Box::new(OsEntropy),
+            durable: Box::new(SyncDurable),
+            faults: Box::new(NoFaults),
+        };
+        let vault =
+            Vault::<SqliteLog>::open(vault_dir, seams, Box::new(SystemClock), &|seq, at| {
+                shipped.records(seq, at)
+            })
+            .map_err(|e| match e {
+                VaultError::Store(code) => refuse(code),
+                _ => e.into(),
+            })?;
+        sponsor(&vault)?;
+        let log = vault.log();
+        let (_, history) = history(log, Some((&self.log_id, boundary)))?;
+        Ok((vault, history.live().cloned()))
     }
 }
 
-pub(crate) fn prepare(vault: &Vault<SqliteLog>, req: Request) -> Result<Prepared, BridgeError> {
-    let log = vault.log();
+// Vault::open holds the writer lease before its first key-store call.
+// Check the pinned log before startup recovery can sweep any blobs.
+struct ReopenKeys {
+    inner: FileKeyStore<SyncDurable>,
+    store_dir: PathBuf,
+    log_id: String,
+    boundary: Head,
+    checked: Cell<bool>,
+}
+
+impl KeyStore for ReopenKeys {
+    fn generations(&self) -> Result<Vec<u64>, VaultError> {
+        if !self.checked.get() {
+            let log =
+                SqliteReader::open(&self.store_dir).map_err(|e| VaultError::Store(e.code_str()))?;
+            let tip = verified_head(&log).map_err(VaultError::Store)?;
+            check_prefix(&log, &tip, &self.log_id, &self.boundary).map_err(VaultError::Store)?;
+            self.checked.set(true);
+        }
+        self.inner.generations()
+    }
+
+    fn get(&self, generation: u64) -> Result<Option<Key>, VaultError> {
+        self.inner.get(generation)
+    }
+
+    fn put(&mut self, generation: u64, key: Key) -> Result<(), VaultError> {
+        self.inner.put(generation, key)
+    }
+
+    fn delete(&mut self, generation: u64) -> Result<(), VaultError> {
+        self.inner.delete(generation)
+    }
+}
+
+fn sponsor(vault: &Vault<SqliteLog>) -> Result<SeedSigner, BridgeError> {
     // Anchor trust in the sealed signer held by this vault, even for reads.
     let signer = vault
         .store_signer()?
         .ok_or_else(|| refuse("identity-sponsor-unavailable"))?;
-    if signer.public_key() != log.genesis().key {
+    if signer.public_key() != vault.log().genesis().key {
         return Err(refuse("identity-sponsor"));
     }
-    let (tip, mut history) = history(log)?;
+    Ok(signer)
+}
+
+pub(crate) fn prepare(vault: &Vault<SqliteLog>, req: Request) -> Result<Prepared, BridgeError> {
+    let log = vault.log();
+    let signer = sponsor(vault)?;
+    let (tip, mut history) = history(log, None)?;
     let bootstrap = if history.instance_id.is_none() && !matches!(req, Request::Withdraw(_)) {
         if let Some(legacy) = legacy_identity(vault.dir())? {
             Some(initial(legacy, IdentityOrigin::Legacy))
@@ -275,10 +365,7 @@ pub(crate) fn prepare(vault: &Vault<SqliteLog>, req: Request) -> Result<Prepared
     if (bootstrap.is_none() && matches!(req, Request::Read))
         || matches!(&req, Request::Withdraw(target) if history.withdrawn.contains(target))
     {
-        return Ok(Prepared {
-            current: history.live().cloned(),
-            write: None,
-        });
+        return Ok(Prepared::Read(history.live().cloned()));
     }
     let mut write = Write {
         log_id: log.log_id().into(),
@@ -315,10 +402,7 @@ pub(crate) fn prepare(vault: &Vault<SqliteLog>, req: Request) -> Result<Prepared
             action,
         )?;
     }
-    Ok(Prepared {
-        current: history.live().cloned(),
-        write: Some(write),
-    })
+    Ok(Prepared::Write(write))
 }
 
 fn stage(
@@ -368,14 +452,49 @@ fn stage(
     Ok(())
 }
 
-fn history(log: &SqliteLog) -> Result<(Head, History), BridgeError> {
-    let report = pneuma_store::verify_log(log, Default::default()).map_err(store_error)?;
-    let tip = log.head().map_err(store_error)?;
+fn verified_head(log: &dyn LogRead) -> Result<Head, &'static str> {
+    let report = pneuma_store::verify_log(log, Default::default()).map_err(|e| e.code_str())?;
+    let tip = log.head().map_err(|e| e.code_str())?;
     if !report.ok()
         || report.log.as_deref() != Some(log.log_id())
         || report.head != Some((tip.seq, tip.entry_hash.clone()))
     {
-        return Err(refuse("identity-log-unverified"));
+        return Err("identity-log-unverified");
+    }
+    Ok(tip)
+}
+
+fn check_prefix(
+    log: &dyn LogRead,
+    tip: &Head,
+    log_id: &str,
+    prefix: &Head,
+) -> Result<(), &'static str> {
+    const CHANGED: &str = "identity-log-prefix";
+    if log.log_id() != log_id || tip.seq < prefix.seq {
+        return Err(CHANGED);
+    }
+    if tip.seq == prefix.seq {
+        return if tip == prefix { Ok(()) } else { Err(CHANGED) };
+    }
+    // The store verifier has checked this contiguous chain. The next entry
+    // names the exact hash at the pinned position.
+    let next = prefix.seq + 1;
+    let lines = log.lines(next, 1).map_err(|e| e.code_str())?;
+    let [(seq, raw)] = lines.as_slice() else {
+        return Err(CHANGED);
+    };
+    let line: Value = serde_json::from_str(raw).map_err(|_| CHANGED)?;
+    if *seq != next || line["entry"]["prev"].as_str() != Some(&prefix.entry_hash) {
+        return Err(CHANGED);
+    }
+    Ok(())
+}
+
+fn history(log: &SqliteLog, prefix: Option<(&str, &Head)>) -> Result<(Head, History), BridgeError> {
+    let tip = verified_head(log).map_err(refuse)?;
+    if let Some((log_id, head)) = prefix {
+        check_prefix(log, &tip, log_id, head).map_err(refuse)?;
     }
     let mut history = History::default();
     let mut awaiting: Option<(String, Event, Value)> = None;
@@ -452,18 +571,13 @@ fn legacy_identity(vault: &Path) -> Result<Option<IdentityRecord>, BridgeError> 
 }
 
 fn initial(profile: IdentityRecord, origin: IdentityOrigin) -> Version {
-    let operating_principles = if profile.purpose.is_empty() {
-        Vec::new()
-    } else {
-        vec![profile.purpose.clone()]
-    };
     Version {
         supersedes: None,
         name: profile.name,
         purpose: profile.purpose,
         personality: profile.personality,
         values: Vec::new(),
-        operating_principles,
+        operating_principles: Vec::new(),
         origin,
     }
 }
@@ -481,13 +595,7 @@ fn updated(update: IdentityUpdate, history: &History) -> Version {
         operating_principles: update
             .operating_principles
             .or_else(|| live.map(|v| v.operating_principles.clone()))
-            .unwrap_or_else(|| {
-                if update.purpose.is_empty() {
-                    Vec::new()
-                } else {
-                    vec![update.purpose.clone()]
-                }
-            }),
+            .unwrap_or_default(),
         purpose: update.purpose,
         origin: IdentityOrigin::LocalEdit,
     }
@@ -531,4 +639,190 @@ fn store_error(e: StoreError) -> BridgeError {
 
 fn refuse(code: &str) -> BridgeError {
     BridgeError::Capture(code.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{open_vault, CaptureBridge, RecordTurnRequest, LOG};
+
+    fn planned(vault: &Path, keys: &Path, req: Request) -> Result<Write, BridgeError> {
+        let opened = open_vault(vault, keys)?;
+        let Prepared::Write(write) = prepare(&opened, req)? else {
+            panic!("fixture should prepare a write");
+        };
+        Ok(write)
+    }
+
+    fn edit(purpose: &str) -> Request {
+        Request::Set(
+            IdentityRecord {
+                purpose: purpose.into(),
+                ..IdentityRecord::default()
+            }
+            .into(),
+        )
+    }
+
+    #[tokio::test]
+    async fn identity_reopen_refuses_a_shorter_detached_log_before_blob_sweep(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let vault = dir.path().join("vault");
+        let keys = dir.path().join("keys");
+        let log_file = vault.join(STORE).join(LOG);
+        let older = dir.path().join("older.db");
+        let intact = dir.path().join("intact.db");
+
+        let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+        bridge.identity()?;
+        bridge.shutdown()?;
+        fs::copy(&log_file, &older)?;
+
+        let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+        let capture = bridge
+            .record_turn(RecordTurnRequest {
+                session_id: "prefix-check".into(),
+                turn_id: "first".into(),
+                model: "fixture-worker".into(),
+                prompt: "Keep this record.".into(),
+                reply: "The record stays readable.".into(),
+            })
+            .await?;
+        let id = RecordId::parse(&capture.prompt_id.expect("captured prompt")).expect("record id");
+        bridge.shutdown()?;
+        fs::copy(&log_file, &intact)?;
+        let write = planned(&vault, &keys, edit("Revise the purpose."))?;
+
+        fs::copy(&older, &log_file)?;
+        let result = write.commit(&vault);
+        assert!(
+            matches!(result, Err(BridgeError::Capture(code)) if code == "identity-log-advanced")
+        );
+        assert!(matches!(write.reopen(&vault, &keys, None),
+            Err(BridgeError::Capture(code)) if code == "identity-log-prefix"));
+
+        fs::copy(&intact, &log_file)?;
+        let restored = open_vault(&vault, &keys)?;
+        assert_eq!(restored.open_blob(&id)?.0, pneuma_vault::BlobState::Live);
+        Ok(())
+    }
+
+    #[test]
+    fn identity_reopen_refuses_a_missing_or_replaced_committed_tail(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let vault = dir.path().join("vault");
+        let keys = dir.path().join("keys");
+        let log_file = vault.join(STORE).join(LOG);
+        let previous = dir.path().join("previous.db");
+        drop(open_vault(&vault, &keys)?);
+        let first = planned(&vault, &keys, Request::Read)?;
+        first.commit(&vault)?;
+        fs::copy(&log_file, &previous)?;
+
+        let edit_a = planned(&vault, &keys, edit("Check the original."))?;
+        let committed_a = edit_a.commit(&vault)?;
+        fs::copy(&previous, &log_file)?;
+        assert!(matches!(edit_a.reopen(&vault, &keys, Some(&committed_a)),
+            Err(BridgeError::Capture(code)) if code == "identity-log-prefix"));
+
+        let edit_b = planned(&vault, &keys, edit("Describe what is visible."))?;
+        let committed_b = edit_b.commit(&vault)?;
+        assert_eq!(committed_a.seq, committed_b.seq);
+        assert_ne!(committed_a.entry_hash, committed_b.entry_hash);
+        assert!(matches!(edit_a.reopen(&vault, &keys, Some(&committed_a)),
+            Err(BridgeError::Capture(code)) if code == "identity-log-prefix"));
+        let (reopened, current) = edit_b.reopen(&vault, &keys, Some(&committed_b))?;
+        assert_eq!(
+            current.expect("checked identity").profile.purpose,
+            "Describe what is visible."
+        );
+        drop(reopened);
+        let next = planned(&vault, &keys, edit("Add another version."))?;
+        next.commit(&vault)?;
+        assert!(matches!(edit_a.reopen(&vault, &keys, Some(&committed_a)),
+            Err(BridgeError::Capture(code)) if code == "identity-log-prefix"));
+        Ok(())
+    }
+
+    #[test]
+    fn identity_reopen_replays_another_writers_valid_extension(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let vault = dir.path().join("vault");
+        let keys = dir.path().join("keys");
+        drop(open_vault(&vault, &keys)?);
+        let first = planned(&vault, &keys, edit("First version."))?;
+        let first_commit = first.commit(&vault)?;
+        let later = planned(&vault, &keys, edit("Later version."))?;
+        later.commit(&vault)?;
+
+        let (_, current) = first.reopen(&vault, &keys, Some(&first_commit))?;
+        let current = current.expect("checked identity");
+        assert_eq!(current.profile.purpose, "Later version.");
+        assert!(current.supersedes.is_some());
+        assert!(current.operating_principles.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn identity_reopen_refuses_an_unsigned_identity_in_the_extension(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let vault = dir.path().join("vault");
+        let keys = dir.path().join("keys");
+        drop(open_vault(&vault, &keys)?);
+        let first = planned(&vault, &keys, edit("First version."))?;
+        let committed = first.commit(&vault)?;
+        let later = planned(&vault, &keys, edit("Missing its author."))?;
+        let mut log = SqliteLog::open(&vault.join(STORE), Box::new(SystemClock))?;
+        let event = later.events.first().expect("planned event");
+        log.commit(&[Item::Object {
+            bytes: &event.bytes,
+            if_heads: Some(&event.prev),
+        }])?;
+        assert!(pneuma_store::verify_log(&log, Default::default())?.ok());
+        drop(log);
+
+        assert!(matches!(first.reopen(&vault, &keys, Some(&committed)),
+            Err(BridgeError::Capture(code)) if code == "identity-attestation"));
+        Ok(())
+    }
+
+    #[test]
+    fn identity_replay_drops_the_derived_principle_from_older_default_and_legacy_versions(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        for origin in [IdentityOrigin::Default, IdentityOrigin::Legacy] {
+            let dir = tempfile::tempdir()?;
+            let vault = dir.path().join("vault");
+            let keys = dir.path().join("keys");
+            let opened = open_vault(&vault, &keys)?;
+            let mut historical = Write {
+                log_id: opened.log().log_id().into(),
+                expected_head: opened.log().head()?,
+                events: Vec::new(),
+            };
+            let mut version = initial(IdentityRecord::default(), origin);
+            version.operating_principles.push(version.purpose.clone());
+            stage(
+                &opened,
+                &mut History::default(),
+                &mut historical,
+                &sponsor(&opened)?,
+                &new_instance()?,
+                IdentityChange::Version(version),
+            )?;
+            drop(opened);
+            historical.commit(&vault)?;
+
+            let change = planned(&vault, &keys, edit("The new purpose."))?;
+            let committed = change.commit(&vault)?;
+            let (_, current) = change.reopen(&vault, &keys, Some(&committed))?;
+            let current = current.expect("checked identity");
+            assert_eq!(current.profile.purpose, "The new purpose.");
+            assert!(current.operating_principles.is_empty());
+        }
+        Ok(())
+    }
 }
