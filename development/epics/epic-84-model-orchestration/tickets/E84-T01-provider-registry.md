@@ -19,7 +19,9 @@ artifacts = [
   { path = "spikes/local-http-api/node/src/server.js" }
 ]
 checks = [
-  { command = "node --test spikes/local-http-api/node/test/providers.test.js", by = "local" },{ command = "cd spikes/local-http-api/node && npm test", by = "local" }]
+  { command = "node --test spikes/local-http-api/node/test/providers.test.js", by = "local" },
+  { command = "cd spikes/local-http-api/node && npm test", by = "local" }
+]
 captured = []
 ```
 
@@ -47,3 +49,5 @@ node --test spikes/local-http-api/node/test/providers.test.js
 ## Result
 
 Local registry tests covered the exact deployment, signed baseline, sponsor and instance. The switcher can pass a provider identifier where only one worker exists. HTTP checks refused unknown workers and stopped a retry after a changed admission. The application host must still supply a trusted registry with real admission records and a baseline verifier. Manual selection in the standalone spike remains a separate mode. This does not authorise automated routing.
+
+A registered worker must match the current identity and vault sponsor. Only the current request reaches this trial path. Keep the existing manual harness separate. The capture key distinguishes deployments but readable attribution remains open in E84-T03.

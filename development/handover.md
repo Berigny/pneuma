@@ -18,7 +18,7 @@ Decided 2026-12-30 ([decisions](../docs/decisions.md#model-agnostic-runtime), [d
 
 - Paired chat UI (E72) with API, browser and offline providers behind one `complete` interface; per-turn provider selection; provider connection via one-click browser sign-in or macOS Keychain key entry (E82-T04).
 - Five-step onboarding wizard: vault creation, real recovery-key ceremony with confirmation, live client health checks (E82-T03), provider setup, guided first record.
-- Reply capture events carry the provider id in the signed log, dedup still keyed on turn id.
+- Reply capture uses the provider selection and turn id in its event key. Readable attribution from the log remains open. See [runtime evidence and remaining tests](epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).
 - `node/test/continuity.test.js` (E85-T01): mid-session model swap with byte-identical identity inputs, turn 1 recalled for model B, capture attributed `mock-a` then `mock-b`.
 - `npm run acceptance:macos` (E82-T99): 11 checks including offline-only traffic and the restore-from-recovery-key and migration drills. `recovery_key_restores_vault_into_an_empty_key_store` proves restore into an empty key store.
 

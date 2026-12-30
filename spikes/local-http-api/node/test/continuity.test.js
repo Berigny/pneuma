@@ -1,7 +1,7 @@
 // E85 first proof: identity continuity across a mid-session model swap.
 // Same vault and session, turn 1 with model A, turn 2 with model B. The
 // identity inputs must be identical, model B must receive model A's turn as
-// recalled context, and the signed capture calls must attribute each reply
+// recalled context, and the capture calls must attribute each reply
 // to the provider that produced it.
 
 import { test } from 'node:test';

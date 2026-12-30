@@ -83,3 +83,22 @@ For the quantity check, use a new session. Enter the four lines below individual
 4. What is my mug capacity for Crane in Loft?
 
 The first answer should cite “Jade” and the second should quote “seven litres” as written. A second incompatible capacity should block the capacity answer.
+
+## Runtime checks
+
+Keep the local bridge in a throwaway project. See [what the runtime tests establish](../../development/epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).
+
+- The bridge imports a valid legacy profile once and keeps its subsequent signed history in the vault. A read refusal stops chat when the bridge supplies identity. Acknowledging recovery ends wizard display for that vault. Older vaults without a known display binding keep their key private.
+- **Recall only** sends the query to the local server and its loopback bridge. It explains text matches. It issues no reservation, writes no turn and invokes no worker. An older bridge without `/search` reports an unavailable search.
+- The registered path in `createServer` and `startServer` requires a host-supplied `ProviderRegistry` and matching vault identity. The registry takes trusted admission and baseline readers. Only the current request goes to a registered worker. The existing manual harness retains its earlier context behaviour. Neither path should receive personal data in this trial.
+
+Run from the repository root. Build the bridge with `trial-read`, set `PNEUMA_VERIFIED_BRIDGE` to its absolute executable path and set `PNEUMA_UI_BROWSER` to an installed browser channel. Keep the external provider tests off.
+
+~~~sh
+cargo test --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml
+cargo build --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml
+npm ci --ignore-scripts --no-audit --no-fund --prefix spikes/local-http-api/node
+node --test spikes/local-http-api/node/test/*.test.js
+~~~
+
+For the optional combined CI run select `selective_chat` and `early_selection` together on the same revision. The `vectors` job runs the browser and local bridge together. Inspect named Node results in its log and the Rust cases in `test-report-vectors`. Local runs do not close tickets.
