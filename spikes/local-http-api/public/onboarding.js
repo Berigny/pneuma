@@ -233,7 +233,7 @@
     content.append(
       kicker('04 · Inference'),
       headline('Choose how<br>you want to think.'),
-      el('p', 'ob-lead', 'Replies come from the provider you pick. Prompts and replies are written to your local vault either way. Claude Code and Codex connect separately through the desktop trial plugin.'),
+      el('p', 'ob-lead', 'Replies come from the provider you pick. PII is pseudonymised before external inference and rebuilt on this machine. Prompts and replies are written to your local vault either way. Claude Code and Codex connect separately through the desktop trial plugin.'),
     );
     const list = el('div', 'ob-providers');
     const providers = (data.providers || []).slice().sort((a, b) => {

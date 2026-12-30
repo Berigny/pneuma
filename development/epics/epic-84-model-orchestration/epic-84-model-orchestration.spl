@@ -17,6 +17,12 @@
 (normally r-pending-claim-84-01-reviewed agent-reviewer-available (not claim-84-01-reviewed))
 (normally r-pending-orchestration-broken agent-reviewer-available (not orchestration-broken))
 (normally r-pending-claim-84-01-remediation-verified agent-reviewer-available (not claim-84-01-remediation-verified))
+(normally r-pending-claim-84-02-reviewed agent-reviewer-available (not claim-84-02-reviewed))
+(normally r-pending-claim-84-03-reviewed agent-reviewer-available (not claim-84-03-reviewed))
+(normally r-pending-claim-84-02-remediation-verified agent-reviewer-available (not claim-84-02-remediation-verified))
+(normally r-pending-claim-84-03-remediation-verified agent-reviewer-available (not claim-84-03-remediation-verified))
+(normally r-pending-pii-broken agent-reviewer-available (not pii-broken))
+(normally r-pending-board-broken agent-reviewer-available (not board-broken))
 
 (given no-deps-provider-registry)
 (given task-provider-registry)
@@ -42,6 +48,22 @@
 (normally r-ready-rehydration-attribution (and task-rehydration-attribution completed-provider-registry identity-records-handoff-approved) ready-rehydration-attribution)
 (normally r-assign-rehydration-attribution-engineer (and ready-rehydration-attribution agent-engineer-available) assign-to-rehydration-attribution-engineer)
 
+(given no-deps-pii-redaction)
+(given task-pii-redaction)
+(meta task-pii-redaction
+  (description "E84-T04 PII pseudonymisation and rebuild at the provider boundary")
+  (acceptance "External providers receive only HMAC-pseudonymised PII, with the key and map held locally; replies are rebuilt with the original values before display and capture, and unmatched tokens stay redacted."))
+(normally r-ready-pii-redaction (and task-pii-redaction no-deps-pii-redaction) ready-pii-redaction)
+(normally r-assign-pii-redaction-engineer (and ready-pii-redaction agent-engineer-available) assign-to-pii-redaction-engineer)
+
+(given no-deps-leaderboard)
+(given task-leaderboard)
+(meta task-leaderboard
+  (description "E84-T05 Provider and 336 entries leaderboards")
+  (acceptance "The provider board is computed from captured turns with full-score 336 compliance, and the entries board lists only the turns whose recorded grade reaches 336, with inputs and outputs."))
+(normally r-ready-leaderboard (and task-leaderboard no-deps-leaderboard) ready-leaderboard)
+(normally r-assign-leaderboard-engineer (and ready-leaderboard agent-engineer-available) assign-to-leaderboard-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E84-T99 Review the model orchestration")
@@ -50,9 +72,25 @@
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared)
+  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-pii-redaction completed-leaderboard completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared claim-84-02-cleared claim-84-03-cleared)
   epic-84-closure-ready)
 (normally r-review-01 (and claim-84-01-reviewed) claim-84-01-cleared)
+(normally r-review-02 (and claim-84-02-reviewed) claim-84-02-cleared)
+(normally r-review-03 (and claim-84-03-reviewed) claim-84-03-cleared)
+(normally d-pii-broken (and pii-broken) (not claim-84-02-cleared))
+(meta d-pii-broken
+  (description "An original value reaches an external provider, the key or map leaves the machine, or an unmatched token is rebuilt.")
+  (justification "External inference must only see pseudonyms."))
+(normally d-board-broken (and board-broken) (not claim-84-03-cleared))
+(meta d-board-broken
+  (description "A leaderboard row is hand-entered or an entry below 336 is listed as compliant.")
+  (justification "Leaderboards are computed from captured turns only."))
+(normally r-retest-02 (and claim-84-02-reviewed claim-84-02-remediation-verified) claim-84-02-cleared)
+(normally r-retest-03 (and claim-84-03-reviewed claim-84-03-remediation-verified) claim-84-03-cleared)
+(prefer d-pii-broken r-review-02)
+(prefer d-board-broken r-review-03)
+(prefer r-retest-02 d-pii-broken)
+(prefer r-retest-03 d-board-broken)
 (normally d-orchestration-broken (and orchestration-broken) (not claim-84-01-cleared))
 (meta d-orchestration-broken
   (description "Core code calls a provider SDK directly, a session depends on a server's memory, or a reply cannot be attributed to its provider.")

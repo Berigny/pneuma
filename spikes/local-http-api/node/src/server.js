@@ -19,6 +19,9 @@ import { OnboardingClient } from './onboardingClient.js';
 import { detectClients } from './clients.js';
 import { KeychainStore } from './keychain.js';
 import { BrowserConnections, defaultProfileRoot } from './connections.js';
+import { RedactingProvider } from './redactingProvider.js';
+import { PiiVault } from './pii.js';
+import { Leaderboard } from './leaderboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -95,12 +98,15 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
   if (providerRegistry !== undefined
     && (typeof providerRegistry?.list !== 'function' || typeof providerRegistry?.resolve !== 'function')) {
     throw new TypeError('Expected a provider registry');
   }
-  const providerList = providers ?? (providerRegistry ? [] : defaultProviders());
+  const rawList = providers ?? (providerRegistry ? [] : defaultProviders());
+  const providerList = rawList.map((p) => (
+    piiProtection && p.kind !== 'mock' && p.id !== 'ollama' ? new RedactingProvider(p, { vault: piiVault }) : p
+  ));
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
   const recall = recallClient;
@@ -300,7 +306,10 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           priorSummary,
           authoritativeRecord,
         };
-        const result = await completeWithRetry(provider, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
+        // A registry admission does not exempt a worker from pseudonymisation.
+        const worker = providerRegistry && piiProtection
+          ? new RedactingProvider(provider, { vault: piiVault }) : provider;
+        const result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -316,6 +325,15 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           });
         }
 
+        leaderboard.recordTurn({
+          provider: provider.id,
+          turnId,
+          prompt,
+          reply: result.text,
+          grade: record && record.reply_grade ? record.reply_grade : null,
+          pii: result.pii || null,
+        });
+
         // Update session history for context continuity.
         const hist = histories.get(sessionId) || [];
         hist.push({ role: 'user', text: prompt }, { role: 'assistant', text: result.text });
@@ -330,6 +348,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           attempt: result.attempt,
           strategy: result.strategy,
           record,
+          pii: result.pii || null,
           contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score, text: (r.text || '').slice(0, 400) })),
         });
         return;
@@ -395,6 +414,16 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         await keychain.set(providerId, secret);
         provider.apiKey = secret;
         sendJson(res, 200, { provider: providerId, backend: keychain.backend, stored: true });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
+        sendJson(res, 200, leaderboard.report());
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/leaderboard/entries') {
+        sendJson(res, 200, { fullScore: 336, entries: leaderboard.entriesBoard() });
         return;
       }
 

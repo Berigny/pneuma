@@ -36,6 +36,7 @@ async function client(t, handler, reduce = false, options = {}) {
       { id: 'second', label: 'Second', kind: 'api' },
     ]);
     if (path === '/api/identity' && !data) return ok({ name: 'Mira' });
+    if (path === '/api/leaderboard') return ok({ fullScore: 336, providers: [], entries: [] });
     calls.push([path, data]);
     return handler(path, data);
   };
