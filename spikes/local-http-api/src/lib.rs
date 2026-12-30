@@ -21,8 +21,8 @@ use pneuma_place::PartKind;
 use pneuma_profile::{Content, FactLog, Kind, RecordId, Seq, Timestamp};
 use pneuma_store::{open_for_sync, Clock, SqliteLog, SystemClock};
 use pneuma_vault::{
-    Entropy, FileKeyStore, Key, NoFaults, OsEntropy, RecoverySecret, Seams, SyncDurable, Vault,
-    Written, STORE,
+    open_keys, restore, Entropy, FileKeyStore, Key, KeyStore, MemKeyStore, NoFaults, OsEntropy,
+    RecoverySecret, Seams, SyncDurable, Vault, Written, STORE,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -544,41 +544,42 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
     let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
 
     fs::create_dir_all(vault_dir)?;
-    let store = FileKeyStore::open(keys_dir, &[vault_dir], SyncDurable)
-        .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
+    let store = FileKeyStore::open(keys_dir, &[vault_dir], SyncDurable)?;
+    let database = vault_dir.join(STORE).join(LOG);
+    // Key creation precedes the log's writer lease. Recheck after claiming both
+    // directories, since different vaults may be pointed at the same key store.
+    let initializing = if database.try_exists()? {
+        None
+    } else {
+        Some((
+            lock_recovery_init(vault_dir)?,
+            lock_recovery_init(keys_dir)?,
+        ))
+    };
+    let prepared = if initializing.is_some() && !database.try_exists()? {
+        Some(prepare_recovery(vault_dir, keys_dir, &store)?)
+    } else {
+        None
+    };
     let seams = Seams {
         keys: Box::new(store),
         entropy: Box::new(OsEntropy),
         durable: Box::new(SyncDurable),
         faults: Box::new(NoFaults),
     };
-
-    if vault_dir.join(STORE).join(LOG).try_exists()? {
-        Vault::open(vault_dir, seams, Box::new(SystemClock), &rules).map_err(BridgeError::from)
-    } else {
-        let mut seed = [0u8; 32];
-        OsEntropy
-            .fill(&mut seed)
-            .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
-        let mut recovery_seed = [0u8; 32];
-        OsEntropy
-            .fill(&mut recovery_seed)
-            .map_err(|e| BridgeError::Capture(e.code().to_string()))?;
-        let recovery = RecoverySecret::new(&recovery_seed)
-            .map_err(|e| BridgeError::Capture(e.code().to_string()))?
-            .public();
-        write_recovery_key(keys_dir, &recovery_seed)?;
-        let vault = Vault::init(
+    match prepared {
+        Some((seed, recovery)) => Ok(Vault::init(
             vault_dir,
             seams,
             Box::new(SystemClock),
             "pneuma-local-http-api",
-            &Key::new(&seed).map_err(|e| BridgeError::Capture(e.code().to_string()))?,
+            &seed,
             recovery,
             &rules,
-        )?;
-        offer_recovery_display(keys_dir)?;
-        Ok(vault)
+        )?),
+        None => {
+            Vault::open(vault_dir, seams, Box::new(SystemClock), &rules).map_err(BridgeError::from)
+        }
     }
 }
 
@@ -1025,54 +1026,158 @@ pub struct OnboardingUpdate {
 const ONBOARDING_FILE: &str = "onboarding.json";
 const RECOVERY_FILE: &str = "recovery.key";
 const RECOVERY_DISPLAY_FILE: &str = "recovery-display";
-const DISPLAY_PENDING: &[u8] = b"pending\n";
-const DISPLAY_ACKNOWLEDGED: &[u8] = b"acknowledged\n";
+const RECOVERY_BINDING_FILE: &str = "recovery-binding.json";
+const RECOVERY_INIT_LOCK: &str = ".recovery-init.lock";
 
-#[derive(PartialEq, Eq)]
-enum RecoveryDisplay {
-    Unavailable,
-    Pending,
-    Acknowledged,
+// A vault-side receipt survives moves and holds acknowledgment independently
+// of wizard progress and of any restored or copied private key directory.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct RecoveryBinding {
+    id: [u8; 32],
+    public: Option<[u8; 32]>,
+    acknowledged: bool,
 }
 
 fn hex32(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn write_recovery_key(keys_dir: &Path, seed: &[u8; 32]) -> Result<(), BridgeError> {
-    fs::create_dir_all(keys_dir)?;
-    let path = keys_dir.join(RECOVERY_FILE);
-    fs::write(&path, hex32(seed))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
-    }
-    open_for_sync(&path)?.sync_all()?;
-    Ok(())
+fn lock_recovery_init(dir: &Path) -> Result<fs::File, BridgeError> {
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(dir.join(RECOVERY_INIT_LOCK))?;
+    lock.try_lock().map_err(|err| match err {
+        fs::TryLockError::WouldBlock => {
+            BridgeError::Capture("recovery setup already in progress".into())
+        }
+        fs::TryLockError::Error(err) => err.into(),
+    })?;
+    Ok(lock)
 }
 
-/// An existing vault without this file has no reliable display history.
-fn offer_recovery_display(keys_dir: &Path) -> Result<(), BridgeError> {
-    let mut file = match fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(keys_dir.join(RECOVERY_DISPLAY_FILE))
-    {
-        Ok(file) => file,
-        Err(err) if err.kind() == ErrorKind::AlreadyExists => return Ok(()),
+fn read_recovery_file(path: &Path) -> Result<Option<String>, BridgeError> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(Some(fs::read_to_string(path)?)),
+        Ok(_) => Err(BridgeError::Capture(
+            "recovery setup file is not a regular file".into(),
+        )),
+        Err(err) if err.kind() == ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err.into()),
+    }
+}
+
+fn read_recovery_binding(dir: &Path) -> Result<Option<RecoveryBinding>, BridgeError> {
+    read_recovery_file(&dir.join(RECOVERY_BINDING_FILE))?
+        .map(|text| {
+            serde_json::from_str(&text)
+                .map_err(|_| BridgeError::Capture("recovery binding unreadable".into()))
+        })
+        .transpose()
+}
+
+fn save_recovery_binding(dir: &Path, binding: &RecoveryBinding) -> Result<(), BridgeError> {
+    let bytes = serde_json::to_vec(binding).map_err(|err| BridgeError::Io(err.to_string()))?;
+    write_onboarding_file(dir, RECOVERY_BINDING_FILE, &bytes)
+}
+
+fn recovery_secret(text: &str) -> Result<RecoverySecret, BridgeError> {
+    let invalid = || BridgeError::Capture("recovery key unreadable".into());
+    let digits = text.trim();
+    if digits.len() != 64 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    let mut bytes = [0; 32];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&digits[index * 2..index * 2 + 2], 16).map_err(|_| invalid())?;
+    }
+    Ok(RecoverySecret::new(&bytes)?)
+}
+
+fn prepare_recovery(
+    vault_dir: &Path,
+    keys_dir: &Path,
+    store: &FileKeyStore<SyncDurable>,
+) -> Result<(Key, [u8; 32]), BridgeError> {
+    let mismatch =
+        || BridgeError::Capture("recovery key directory belongs to another vault or setup".into());
+    let claim = read_recovery_file(&keys_dir.join(RECOVERY_DISPLAY_FILE))?;
+    let key_path = keys_dir.join(RECOVERY_FILE);
+    let has_key = match fs::symlink_metadata(&key_path) {
+        Ok(_) => true,
+        Err(err) if err.kind() == ErrorKind::NotFound => false,
         Err(err) => return Err(err.into()),
     };
-    file.write_all(DISPLAY_PENDING)?;
-    file.sync_all()?;
-    open_for_sync(keys_dir)?.sync_all()?;
-    Ok(())
+    let has_generation = !store.generations()?.is_empty();
+    let unclaimed = claim.is_none() && !has_key && !has_generation;
+    let mut binding = match read_recovery_binding(vault_dir)? {
+        Some(binding) if !binding.acknowledged => binding,
+        None if unclaimed => {
+            let mut id = [0; 32];
+            OsEntropy.fill(&mut id)?;
+            let binding = RecoveryBinding {
+                id,
+                public: None,
+                acknowledged: false,
+            };
+            save_recovery_binding(vault_dir, &binding)?;
+            binding
+        }
+        _ => return Err(mismatch()),
+    };
+    let id = hex32(&binding.id);
+    if claim.as_deref() != Some(id.as_str()) {
+        if !unclaimed || binding.public.is_some() {
+            return Err(mismatch());
+        }
+        write_onboarding_file(keys_dir, RECOVERY_DISPLAY_FILE, id.as_bytes())?;
+    }
+    // Never redraw a bound secret, even if the database has not been created.
+    let recovery = match read_recovery_file(&key_path)? {
+        Some(text) => recovery_secret(&text)?,
+        None if binding.public.is_none() && !has_generation => {
+            let seed = Key::draw(&mut OsEntropy)?;
+            write_onboarding_file(keys_dir, RECOVERY_FILE, hex32(seed.as_bytes()).as_bytes())?;
+            RecoverySecret::new(seed.as_bytes())?
+        }
+        None => return Err(mismatch()),
+    }
+    .public();
+
+    match binding.public {
+        Some(public) if public == recovery => {}
+        None if !has_generation => {
+            // Commit pending display before the vault can finish initialising.
+            binding.public = Some(recovery);
+            save_recovery_binding(vault_dir, &binding)?;
+        }
+        _ => return Err(mismatch()),
+    }
+    let seed = if has_generation {
+        let keys = open_keys(vault_dir, store)?;
+        if keys.recovery != recovery {
+            return Err(mismatch());
+        }
+        keys.store.ok_or_else(mismatch)?
+    } else {
+        Key::draw(&mut OsEntropy)?
+    };
+    Ok((seed, recovery))
 }
 
 fn write_onboarding_file(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), BridgeError> {
     let temp = dir.join(format!(".{name}.tmp"));
+    let removed = fs::remove_file(&temp); // DELETE-OK(onboarding: replace only this operation's staging name)
+    match removed {
+        Ok(()) => (),
+        Err(err) if err.kind() == ErrorKind::NotFound => (),
+        Err(err) => return Err(err.into()),
+    }
     let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let mut file = options.open(&temp)?;
@@ -1091,7 +1196,7 @@ impl CaptureBridge {
             .map_err(|_| BridgeError::Io("onboarding lock unavailable".into()))
     }
 
-    fn read_onboarding(&self) -> Result<(OnboardingState, RecoveryDisplay), BridgeError> {
+    fn read_onboarding(&self) -> Result<(OnboardingState, Option<RecoveryBinding>), BridgeError> {
         let unreadable = || BridgeError::Capture("onboarding state unreadable".into());
         let mut state: OnboardingState =
             match fs::read_to_string(self.vault_dir.join(ONBOARDING_FILE)) {
@@ -1102,40 +1207,44 @@ impl CaptureBridge {
                 Err(err) if err.kind() == ErrorKind::NotFound => OnboardingState::default(),
                 Err(err) => return Err(err.into()),
             };
-        let display = match fs::read(self.keys_dir.join(RECOVERY_DISPLAY_FILE)) {
-            Ok(bytes) if bytes.as_slice() == DISPLAY_PENDING => RecoveryDisplay::Pending,
-            Ok(bytes) if bytes.as_slice() == DISPLAY_ACKNOWLEDGED => RecoveryDisplay::Acknowledged,
-            Ok(_) => {
-                return Err(BridgeError::Capture(
-                    "recovery display state unreadable".into(),
-                ))
-            }
-            Err(err) if err.kind() == ErrorKind::NotFound => RecoveryDisplay::Unavailable,
-            Err(err) => return Err(err.into()),
+        let binding = read_recovery_binding(&self.vault_dir)?;
+        state.recovery_acknowledged |= binding.as_ref().is_some_and(|saved| saved.acknowledged);
+        Ok((state, binding))
+    }
+
+    fn pending_recovery_key(
+        &self,
+        binding: &RecoveryBinding,
+    ) -> Result<Option<String>, BridgeError> {
+        let Some(public) = binding.public else {
+            return Ok(None);
         };
-        state.recovery_acknowledged |= display == RecoveryDisplay::Acknowledged;
-        Ok((state, display))
+        let claim = read_recovery_file(&self.keys_dir.join(RECOVERY_DISPLAY_FILE))?;
+        if claim.as_deref() != Some(hex32(&binding.id).as_str()) {
+            return Ok(None);
+        }
+        let Some(text) = read_recovery_file(&self.keys_dir.join(RECOVERY_FILE))? else {
+            return Ok(None);
+        };
+        let secret = recovery_secret(&text)?;
+        // Prove that these bytes restore the opened vault's sealed keys using
+        // a throwaway in-memory key store. A matching receipt alone is insufficient.
+        if secret.public() != public
+            || restore(&self.vault_dir, &secret, &mut MemKeyStore::default()).is_err()
+        {
+            return Ok(None);
+        }
+        Ok(Some(text.trim().to_owned()))
     }
 
     fn onboarding_response(
         &self,
         state: OnboardingState,
-        display: RecoveryDisplay,
+        binding: Option<&RecoveryBinding>,
     ) -> Result<OnboardingResponse, BridgeError> {
-        let recovery_key = if !state.recovery_acknowledged && display == RecoveryDisplay::Pending {
-            match fs::read_to_string(self.keys_dir.join(RECOVERY_FILE)) {
-                Ok(text) => {
-                    let key = text.trim();
-                    if key.len() != 64 || !key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                        return Err(BridgeError::Capture("recovery key unreadable".into()));
-                    }
-                    Some(key.to_owned())
-                }
-                Err(err) if err.kind() == ErrorKind::NotFound => None,
-                Err(err) => return Err(err.into()),
-            }
-        } else {
-            None
+        let recovery_key = match binding {
+            Some(binding) if !state.recovery_acknowledged => self.pending_recovery_key(binding)?,
+            _ => None,
         };
         Ok(OnboardingResponse {
             vault_dir: self.vault_dir.display().to_string(),
@@ -1147,8 +1256,8 @@ impl CaptureBridge {
     /// Read wizard progress and the key if the fresh-vault display is still pending.
     pub fn onboarding(&self) -> Result<OnboardingResponse, BridgeError> {
         let _guard = self.lock_onboarding()?;
-        let (state, display) = self.read_onboarding()?;
-        self.onboarding_response(state, display)
+        let (state, binding) = self.read_onboarding()?;
+        self.onboarding_response(state, binding.as_ref())
     }
 
     /// Merge a wizard update into the stored progress.
@@ -1157,7 +1266,7 @@ impl CaptureBridge {
         update: OnboardingUpdate,
     ) -> Result<OnboardingResponse, BridgeError> {
         let _guard = self.lock_onboarding()?;
-        let (mut state, mut display) = self.read_onboarding()?;
+        let (mut state, mut binding) = self.read_onboarding()?;
         if let Some(v) = update.completed {
             state.completed = v;
         }
@@ -1167,17 +1276,17 @@ impl CaptureBridge {
         if update.provider.is_some() {
             state.provider = update.provider;
         }
-        if update.recovery_acknowledged == Some(true)
-            || (state.recovery_acknowledged && display != RecoveryDisplay::Acknowledged)
-        {
-            // Consume display permission before saving ordinary wizard progress.
-            write_onboarding_file(&self.keys_dir, RECOVERY_DISPLAY_FILE, DISPLAY_ACKNOWLEDGED)?;
-            display = RecoveryDisplay::Acknowledged;
-            state.recovery_acknowledged = true;
+        state.recovery_acknowledged |= update.recovery_acknowledged == Some(true);
+        if state.recovery_acknowledged {
+            if let Some(saved) = binding.as_mut().filter(|saved| !saved.acknowledged) {
+                // Consume display permission before saving ordinary wizard progress.
+                saved.acknowledged = true;
+                save_recovery_binding(&self.vault_dir, saved)?;
+            }
         }
         let bytes =
             serde_json::to_vec_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
         write_onboarding_file(&self.vault_dir, ONBOARDING_FILE, &bytes)?;
-        self.onboarding_response(state, display)
+        self.onboarding_response(state, binding.as_ref())
     }
 }
