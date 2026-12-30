@@ -7,8 +7,10 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc as std_mpsc;
+use std::sync::{Mutex, MutexGuard};
 use std::thread;
 
 use pneuma_capture::{
@@ -17,7 +19,7 @@ use pneuma_capture::{
 };
 use pneuma_place::PartKind;
 use pneuma_profile::{Content, FactLog, Kind, RecordId, Seq, Timestamp};
-use pneuma_store::{Clock, SqliteLog, SystemClock};
+use pneuma_store::{open_for_sync, Clock, SqliteLog, SystemClock};
 use pneuma_vault::{
     Entropy, FileKeyStore, Key, NoFaults, OsEntropy, RecoverySecret, Seams, SyncDurable, Vault,
     Written, STORE,
@@ -228,6 +230,7 @@ pub struct CaptureBridge {
     tx: std_mpsc::Sender<BridgeCommand>,
     vault_dir: PathBuf,
     keys_dir: PathBuf,
+    onboarding_lock: Mutex<()>,
 }
 
 impl CaptureBridge {
@@ -253,6 +256,7 @@ impl CaptureBridge {
             tx,
             vault_dir: vault_dir.clone(),
             keys_dir: keys_dir.clone(),
+            onboarding_lock: Mutex::new(()),
         })
     }
 
@@ -550,7 +554,7 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
     };
 
     if vault_dir.join(STORE).join(LOG).try_exists()? {
-        Vault::open(vault_dir, seams, Box::new(SystemClock), &rules)
+        Vault::open(vault_dir, seams, Box::new(SystemClock), &rules).map_err(BridgeError::from)
     } else {
         let mut seed = [0u8; 32];
         OsEntropy
@@ -564,7 +568,7 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
             .map_err(|e| BridgeError::Capture(e.code().to_string()))?
             .public();
         write_recovery_key(keys_dir, &recovery_seed)?;
-        Vault::init(
+        let vault = Vault::init(
             vault_dir,
             seams,
             Box::new(SystemClock),
@@ -572,9 +576,10 @@ fn open_vault(vault_dir: &Path, keys_dir: &Path) -> Result<Vault<SqliteLog>, Bri
             &Key::new(&seed).map_err(|e| BridgeError::Capture(e.code().to_string()))?,
             recovery,
             &rules,
-        )
+        )?;
+        offer_recovery_display(keys_dir)?;
+        Ok(vault)
     }
-    .map_err(|e| BridgeError::Capture(e.code().to_string()))
 }
 
 fn record_turn_inner(
@@ -985,22 +990,30 @@ pub struct OnboardingState {
     pub completed: bool,
     #[serde(default)]
     pub lock_enabled: bool,
-    #[serde(default)]
     pub recovery_acknowledged: bool,
     #[serde(default)]
     pub provider: Option<String>,
 }
 
 /// What the first-run wizard needs: vault location, progress, and the
-/// recovery key while it has not been acknowledged.
-#[derive(Clone, Debug, Serialize)]
+/// recovery key while its display is permitted.
+#[derive(Clone, Serialize)]
 pub struct OnboardingResponse {
     pub vault_dir: String,
     pub recovery_key: Option<String>,
     pub state: OnboardingState,
 }
 
-/// A partial update from the wizard. Only the fields it sends change.
+impl std::fmt::Debug for OnboardingResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OnboardingResponse")
+            .field("vault_dir", &self.vault_dir)
+            .field("state", &self.state)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A partial update from the wizard. A recovery acknowledgment can only be set.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct OnboardingUpdate {
     pub completed: Option<bool>,
@@ -1009,7 +1022,18 @@ pub struct OnboardingUpdate {
     pub provider: Option<String>,
 }
 
+const ONBOARDING_FILE: &str = "onboarding.json";
 const RECOVERY_FILE: &str = "recovery.key";
+const RECOVERY_DISPLAY_FILE: &str = "recovery-display";
+const DISPLAY_PENDING: &[u8] = b"pending\n";
+const DISPLAY_ACKNOWLEDGED: &[u8] = b"acknowledged\n";
+
+#[derive(PartialEq, Eq)]
+enum RecoveryDisplay {
+    Unavailable,
+    Pending,
+    Acknowledged,
+}
 
 fn hex32(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -1024,28 +1048,94 @@ fn write_recovery_key(keys_dir: &Path, seed: &[u8; 32]) -> Result<(), BridgeErro
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
     }
+    open_for_sync(&path)?.sync_all()?;
+    Ok(())
+}
+
+/// An existing vault without this file has no reliable display history.
+fn offer_recovery_display(keys_dir: &Path) -> Result<(), BridgeError> {
+    let mut file = match fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(keys_dir.join(RECOVERY_DISPLAY_FILE))
+    {
+        Ok(file) => file,
+        Err(err) if err.kind() == ErrorKind::AlreadyExists => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    file.write_all(DISPLAY_PENDING)?;
+    file.sync_all()?;
+    open_for_sync(keys_dir)?.sync_all()?;
+    Ok(())
+}
+
+fn write_onboarding_file(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), BridgeError> {
+    let temp = dir.join(format!(".{name}.tmp"));
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options.open(&temp)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temp, dir.join(name))?;
+    open_for_sync(dir)?.sync_all()?;
     Ok(())
 }
 
 impl CaptureBridge {
-    /// Read the wizard's progress, exposing the recovery key only until it
-    /// has been acknowledged. Vaults created before onboarding have no
-    /// retained key and report `recovery_key: null`.
-    pub fn onboarding(&self) -> Result<OnboardingResponse, BridgeError> {
-        let path = self.vault_dir.join("onboarding.json");
-        let state: OnboardingState = match fs::read_to_string(&path) {
-            Ok(s) => serde_json::from_str(&s).map_err(|e| {
-                BridgeError::Capture(format!("onboarding state unreadable: {e}"))
-            })?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => OnboardingState::default(),
-            Err(e) => return Err(e.into()),
+    fn lock_onboarding(&self) -> Result<MutexGuard<'_, ()>, BridgeError> {
+        self.onboarding_lock
+            .lock()
+            .map_err(|_| BridgeError::Io("onboarding lock unavailable".into()))
+    }
+
+    fn read_onboarding(&self) -> Result<(OnboardingState, RecoveryDisplay), BridgeError> {
+        let unreadable = || BridgeError::Capture("onboarding state unreadable".into());
+        let mut state: OnboardingState =
+            match fs::read_to_string(self.vault_dir.join(ONBOARDING_FILE)) {
+                Ok(text) if text.trim_start().starts_with('{') => {
+                    serde_json::from_str(&text).map_err(|_| unreadable())?
+                }
+                Ok(_) => return Err(unreadable()),
+                Err(err) if err.kind() == ErrorKind::NotFound => OnboardingState::default(),
+                Err(err) => return Err(err.into()),
+            };
+        let display = match fs::read(self.keys_dir.join(RECOVERY_DISPLAY_FILE)) {
+            Ok(bytes) if bytes.as_slice() == DISPLAY_PENDING => RecoveryDisplay::Pending,
+            Ok(bytes) if bytes.as_slice() == DISPLAY_ACKNOWLEDGED => RecoveryDisplay::Acknowledged,
+            Ok(_) => {
+                return Err(BridgeError::Capture(
+                    "recovery display state unreadable".into(),
+                ))
+            }
+            Err(err) if err.kind() == ErrorKind::NotFound => RecoveryDisplay::Unavailable,
+            Err(err) => return Err(err.into()),
         };
-        let recovery_key = if state.recovery_acknowledged {
-            None
+        state.recovery_acknowledged |= display == RecoveryDisplay::Acknowledged;
+        Ok((state, display))
+    }
+
+    fn onboarding_response(
+        &self,
+        state: OnboardingState,
+        display: RecoveryDisplay,
+    ) -> Result<OnboardingResponse, BridgeError> {
+        let recovery_key = if !state.recovery_acknowledged && display == RecoveryDisplay::Pending {
+            match fs::read_to_string(self.keys_dir.join(RECOVERY_FILE)) {
+                Ok(text) => {
+                    let key = text.trim();
+                    if key.len() != 64 || !key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                        return Err(BridgeError::Capture("recovery key unreadable".into()));
+                    }
+                    Some(key.to_owned())
+                }
+                Err(err) if err.kind() == ErrorKind::NotFound => None,
+                Err(err) => return Err(err.into()),
+            }
         } else {
-            fs::read_to_string(self.keys_dir.join(RECOVERY_FILE))
-                .ok()
-                .map(|s| s.trim().to_string())
+            None
         };
         Ok(OnboardingResponse {
             vault_dir: self.vault_dir.display().to_string(),
@@ -1054,27 +1144,40 @@ impl CaptureBridge {
         })
     }
 
+    /// Read wizard progress and the key if the fresh-vault display is still pending.
+    pub fn onboarding(&self) -> Result<OnboardingResponse, BridgeError> {
+        let _guard = self.lock_onboarding()?;
+        let (state, display) = self.read_onboarding()?;
+        self.onboarding_response(state, display)
+    }
+
     /// Merge a wizard update into the stored progress.
     pub fn set_onboarding(
         &self,
         update: OnboardingUpdate,
     ) -> Result<OnboardingResponse, BridgeError> {
-        let mut state = self.onboarding()?.state;
+        let _guard = self.lock_onboarding()?;
+        let (mut state, mut display) = self.read_onboarding()?;
         if let Some(v) = update.completed {
             state.completed = v;
         }
         if let Some(v) = update.lock_enabled {
             state.lock_enabled = v;
         }
-        if let Some(v) = update.recovery_acknowledged {
-            state.recovery_acknowledged = v;
-        }
         if update.provider.is_some() {
             state.provider = update.provider;
         }
+        if update.recovery_acknowledged == Some(true)
+            || (state.recovery_acknowledged && display != RecoveryDisplay::Acknowledged)
+        {
+            // Consume display permission before saving ordinary wizard progress.
+            write_onboarding_file(&self.keys_dir, RECOVERY_DISPLAY_FILE, DISPLAY_ACKNOWLEDGED)?;
+            display = RecoveryDisplay::Acknowledged;
+            state.recovery_acknowledged = true;
+        }
         let bytes =
-            serde_json::to_string_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
-        fs::write(self.vault_dir.join("onboarding.json"), bytes)?;
-        self.onboarding()
+            serde_json::to_vec_pretty(&state).map_err(|e| BridgeError::Io(e.to_string()))?;
+        write_onboarding_file(&self.vault_dir, ONBOARDING_FILE, &bytes)?;
+        self.onboarding_response(state, display)
     }
 }

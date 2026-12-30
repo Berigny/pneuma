@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-82-02"
 says = "The first run creates the vault, shows its location, offers an optional device lock, and presents the recovery key once with a confirmation step; after acknowledgment the key is never served again."
 artifacts = [
+  { path = "spikes/local-http-api/tests/onboarding_recovery.rs" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },
@@ -23,6 +24,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/test/onboarding.test.js" }
 ]
 checks = [
+  { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --test onboarding_recovery", by = "local" },
   { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" },
   { command = "cd spikes/local-http-api/node && npm test", by = "local" }
 ]
@@ -55,3 +57,5 @@ cd spikes/local-http-api/node && npm test
 ## Result
 
 In the spike, unclosed. `CaptureBridge::start` writes `recovery.key` with mode 0600 at vault creation; `/onboarding` returns the vault path, wizard progress and the key only until `recovery_acknowledged`. The wizard validates the last eight characters against the real key and refuses to continue otherwise. The bridge test checks permissions, one-time exposure and progress merging; the jsdom click-through checks the ceremony and a wrong confirmation. A live browser run on a fresh vault confirmed the flow. No CI captures are claimed.
+
+The isolated bridge now consumes display permission before updating wizard progress. Stale writes, restart, concurrent updates and lost progress are covered by six local Rust tests. Legacy vaults without a known pending display keep the key private. This can prevent an unfinished legacy wizard from showing it again. Recovery custody remains intact.

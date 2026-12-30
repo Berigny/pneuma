@@ -2,11 +2,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
+import { setImmediate as settle } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
+import { OnboardingClient } from '../src/onboardingClient.js';
 import { createServer } from '../src/server.js';
 import { MockProvider } from '../src/providers/mock.js';
 import { ClaudeApiProvider } from '../src/providers/claudeApi.js';
@@ -16,8 +20,14 @@ const PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
 
 const KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
-function stubOnboardingClient() {
-  const state = { completed: false, lock_enabled: false, recovery_acknowledged: false, provider: null };
+function stubOnboardingClient(saved = {}) {
+  const state = {
+    completed: false,
+    lock_enabled: false,
+    recovery_acknowledged: false,
+    provider: null,
+    ...saved,
+  };
   return {
     state,
     async get() {
@@ -34,6 +44,31 @@ function stubOnboardingClient() {
   };
 }
 
+async function listenOnLoopback(t, server) {
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+function wizardWindow(t) {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
+  t.after(() => dom.window.close());
+  return dom.window;
+}
+
+async function loadWizard(window) {
+  window.eval(fs.readFileSync(path.join(PUBLIC_DIR, 'onboarding.js'), 'utf8'));
+  await settle();
+}
+
+function assertRecoveryHidden(document) {
+  assert.equal(document.getElementById('ob-key'), null);
+  assert.equal(document.getElementById('ob-confirm-input'), null);
+  const content = document.getElementById('ob-content').textContent;
+  assert.ok(!content.replace(/\s/g, '').includes(KEY), 'the recovery key is absent from wizard text');
+}
+
 test('onboarding proxy returns vault state and provider availability', async (t) => {
   const onboardingClient = stubOnboardingClient();
   const server = createServer({
@@ -45,9 +80,7 @@ test('onboarding proxy returns vault state and provider availability', async (t)
     onboardingClient,
     publicDir: PUBLIC_DIR,
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  t.after(() => server.close());
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = await listenOnLoopback(t, server);
 
   const res = await fetch(`${base}/api/onboarding`);
   const data = await res.json();
@@ -68,23 +101,55 @@ test('onboarding proxy returns vault state and provider availability', async (t)
   assert.equal(saved.state.recovery_acknowledged, true);
   assert.equal(saved.recovery_key, null);
   assert.equal(saved.state.unexpected, undefined);
+
+  const reread = await fetch(`${base}/api/onboarding`);
+  assert.equal(reread.status, 200);
+  const after = await reread.json();
+  assert.equal(after.recovery_key, null);
+  assert.deepEqual(after.state, saved.state);
 });
 
 test('onboarding proxy reports unavailable without a capture bridge', async (t) => {
   const server = createServer({ providers: [new MockProvider({ id: 'mock' })], captureClient: null, publicDir: PUBLIC_DIR });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  t.after(() => server.close());
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = await listenOnLoopback(t, server);
   const data = await (await fetch(`${base}/api/onboarding`)).json();
   assert.deepEqual(data, { available: false });
 });
 
-test('wizard click-through: vault, recovery confirmation, provider, sample prompt', async () => {
-  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+test('onboarding proxy surfaces a bridge refusal for unreadable state', async (t) => {
+  const requests = [];
+  const bridge = createHttpServer((req, res) => {
+    requests.push([req.method, req.url]);
+    req.resume();
+    res.writeHead(422, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'onboarding state unreadable' }));
+  });
+  const bridgeUrl = await listenOnLoopback(t, bridge);
+  const base = await listenOnLoopback(t, createServer({
+    providers: [new MockProvider({ id: 'mock' })],
+    onboardingClient: new OnboardingClient(bridgeUrl),
+    publicDir: PUBLIC_DIR,
+  }));
+  const url = `${base}/api/onboarding`;
+  const get = await fetch(url);
+  assert.equal(get.status, 500);
+  assert.deepEqual(await get.json(), { error: 'onboarding fetch failed (422)' });
+
+  const post = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ lock_enabled: true }),
+  });
+  assert.equal(post.status, 500);
+  const error = await post.json();
+  assert.deepEqual(Object.keys(error), ['error']);
+  assert.match(error.error, /^onboarding save failed \(422\).*onboarding state unreadable/);
+  assert.deepEqual(requests, [['GET', '/onboarding'], ['POST', '/onboarding']]);
+});
+
+test('wizard click-through: vault, recovery confirmation, provider, sample prompt', async (t) => {
   const appJs = fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8');
-  const onboardingJs = fs.readFileSync(path.join(PUBLIC_DIR, 'onboarding.js'), 'utf8');
-  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/' });
-  const { window } = dom;
+  const window = wizardWindow(t);
   const { document } = window;
 
   const state = { completed: false, lock_enabled: false, recovery_acknowledged: false, provider: null };
@@ -135,8 +200,7 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   };
 
   window.eval(appJs);
-  window.eval(onboardingJs);
-  await new Promise((r) => setTimeout(r, 40));
+  await loadWizard(window);
 
   const dialog = document.getElementById('onboarding');
   assert.ok(dialog, 'wizard dialog exists');
@@ -145,9 +209,14 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   assert.ok(content().textContent.includes('A memory that stays'));
   assert.ok(content().textContent.includes('/tmp/pneumeral-test-vault'));
 
-  // Step 1: save lock preference and continue to the recovery key.
+  const lock = document.getElementById('ob-lock');
+  assert.equal(lock.checked, false, 'device lock is optional');
+  lock.click();
+
+  // Save the lock preference and continue to the recovery key.
   content().querySelector('.ob-primary').click();
-  await new Promise((r) => setTimeout(r, 20));
+  await settle();
+  assert.deepEqual(updates, [{ lock_enabled: true }]);
   assert.ok(content().textContent.includes('One key.'));
   assert.ok(document.getElementById('ob-key').textContent.replace(/\s+/g, '') === KEY);
   const next = document.getElementById('ob-recovery-next');
@@ -158,19 +227,33 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   confirmInput.value = 'deadbeef';
   confirmInput.dispatchEvent(new window.Event('input', { bubbles: true }));
   const safe = document.getElementById('ob-safe');
-  safe.checked = true;
-  safe.dispatchEvent(new window.Event('change', { bubbles: true }));
+  safe.click();
   assert.equal(next.disabled, true);
+  next.click();
+  assert.equal(updates.length, 1, 'a wrong suffix sends no acknowledgment');
 
-  // The real last 8 characters plus the safe-storage checkbox unlock it.
+  safe.click();
   confirmInput.value = KEY.slice(-8);
   confirmInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(next.disabled, true, 'a correct suffix still requires safe-storage confirmation');
+  next.click();
+  assert.equal(updates.length, 1, 'an unchecked confirmation sends no acknowledgment');
+
+  safe.click();
   assert.equal(next.disabled, false);
   next.click();
-  await new Promise((r) => setTimeout(r, 20));
+  await settle();
+  assert.deepEqual(updates[1], { recovery_acknowledged: true });
+  assertRecoveryHidden(document);
+
+  document.getElementById('ob-back').click();
+  assert.equal(document.getElementById('ob-step-count').textContent, '02 / 05');
+  assertRecoveryHidden(document);
+  content().querySelector('.ob-primary').click();
+  await settle();
+  assert.equal(updates.length, 2, 'revisiting recovery sends no additional acknowledgment');
 
   // Step 3: the connection step shows the live health report.
-  await new Promise((r) => setTimeout(r, 30));
   assert.ok(content().textContent.includes('Everything talks'));
   assert.ok(content().textContent.includes('Claude Code'));
   assert.ok(content().textContent.includes('Healthy'));
@@ -196,6 +279,87 @@ test('wizard click-through: vault, recovery confirmation, provider, sample promp
   assert.ok(!dialog.open && !dialog.hasAttribute('open'), 'wizard closes after completion');
   assert.ok(document.getElementById('stage-input').value.startsWith('Who are you'));
   assert.equal(state.recovery_acknowledged, true);
+});
+
+test('wizard resumes with saved lock and provider and leaves recovery hidden', async (t) => {
+  const onboarding = stubOnboardingClient({
+    lock_enabled: true, recovery_acknowledged: true, provider: 'reserve',
+  });
+  const providers = [
+    { id: 'mock', label: 'Mock', kind: 'mock', available: true },
+    { id: 'reserve', label: 'Reserve', kind: 'mock', available: true },
+  ];
+  const updates = [];
+  const window = wizardWindow(t);
+  const { document } = window;
+  window.fetch = async (url, options) => {
+    if (url === '/api/clients') return Response.json({ clients: [] });
+    assert.equal(url, '/api/onboarding');
+    if (options.method === 'POST') {
+      const update = JSON.parse(options.body);
+      updates.push(update);
+      return Response.json(await onboarding.set(update));
+    }
+    return Response.json({ ...await onboarding.get(), providers });
+  };
+  await loadWizard(window);
+
+  assert.equal(document.getElementById('onboarding').open, true);
+  assert.ok(document.querySelector('.ob-path').textContent.includes('/tmp/pneumeral-test-vault'));
+  assert.equal(document.getElementById('ob-lock').checked, true);
+  assert.deepEqual(updates, []);
+
+  const continueStep = () => document.querySelector('#ob-content .ob-primary').click();
+  continueStep();
+  await settle();
+  assert.equal(document.getElementById('ob-step-count').textContent, '02 / 05');
+  assertRecoveryHidden(document);
+  continueStep();
+  continueStep();
+  assert.equal(document.querySelector('.ob-provider.selected').dataset.provider, 'reserve');
+  assert.deepEqual(updates, [{ lock_enabled: true }]);
+
+  document.getElementById('ob-later').click();
+  document.getElementById('onboarding-open').click();
+  await settle();
+  assert.equal(document.getElementById('onboarding').open, true);
+  continueStep();
+  await settle();
+  assertRecoveryHidden(document);
+  assert.deepEqual(updates, [{ lock_enabled: true }, { lock_enabled: true }]);
+
+  await onboarding.set({ completed: true });
+  const reopened = wizardWindow(t);
+  reopened.fetch = window.fetch;
+  await loadWizard(reopened);
+  assert.equal(reopened.document.getElementById('onboarding').open, false);
+  assertRecoveryHidden(reopened.document);
+  assert.equal(updates.length, 2, 'completed setup performs no wizard updates on reload');
+});
+
+test('wizard stays closed when onboarding state cannot be read', async (t) => {
+  for (const [name, status, body] of [
+    ['bridge refusal', 500, '{"error":"onboarding fetch failed (422)"}'],
+    ['malformed JSON', 200, '{"state":'],
+    ['missing state', 200, JSON.stringify({ state: null, recovery_key: KEY })],
+  ]) {
+    await t.test(name, async (t) => {
+      const window = wizardWindow(t);
+      const { document } = window;
+      const requests = [];
+      window.fetch = async (url, options) => {
+        requests.push([url, options.method ?? 'GET']);
+        return new Response(body, { status });
+      };
+      await loadWizard(window);
+      assert.equal(document.getElementById('onboarding').open, false);
+      document.getElementById('onboarding-open').click();
+      await settle();
+      assert.equal(document.getElementById('onboarding').open, false);
+      assertRecoveryHidden(document);
+      assert.deepEqual(requests, [['/api/onboarding', 'GET'], ['/api/onboarding', 'GET']]);
+    });
+  }
 });
 
 test('wizard key entry stores an unavailable provider key in Keychain and enables it', async () => {

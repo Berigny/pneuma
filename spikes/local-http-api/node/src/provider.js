@@ -3,10 +3,17 @@
 import { renderPrompt, runChecks } from './promptFormatter.js';
 
 export class Provider {
-  constructor({ id, label, kind }) {
+  constructor({ id, label, kind, descriptor = null }) {
     this.id = id;
     this.label = label;
     this.kind = kind;
+    this.descriptor = descriptor;
+  }
+
+  // Registered adapters describe their configured deployment and models.
+  describe() {
+    if (this.descriptor === null) return null;
+    return { ...this.descriptor, id: this.id, label: this.label, kind: this.kind };
   }
 
   async complete(_sessionId, _input) {
@@ -23,6 +30,7 @@ export class Provider {
 }
 
 export { renderPrompt, runChecks };
+export { ProviderRegistry, providerAdmissionBytes, providerDescriptorDigest } from './providerRegistry.js';
 
 // Run a provider with deterministic checks and bounded itemised retries.
 // Each retry uses a fresh thread (1 reply per thread) and appends the retry
