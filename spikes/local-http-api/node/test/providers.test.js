@@ -138,8 +138,8 @@ test('Provider base class enforces complete implementation', async () => {
 });
 
 const instanceId = 'did:pneuma:local:' + '1'.repeat(32);
-const sponsorId = 'human:' + '2'.repeat(32);
 const sponsorKeys = generateKeyPairSync('ed25519');
+const sponsorId = 'ed25519:' + sponsorKeys.publicKey.export({ format: 'jwk' }).x;
 const quote = { currency: 'USD', inputMicrosPerMillionTokens: 11, outputMicrosPerMillionTokens: 22 };
 
 function scriptedProvider(id = 'scripted') {
@@ -237,6 +237,10 @@ test('provider registry refuses ambiguous or undeclared inventory', () => {
   assert.throws(() => new ProviderRegistry({
     ...config, providers: [new Provider({ id: 'bare', label: 'Bare', kind: 'mock' })],
   }), /requires model descriptors/);
+  assert.throws(() => new ProviderRegistry({
+    ...config, providers: [provider],
+    sponsor: { id: sponsorId, publicKey: generateKeyPairSync('ed25519').publicKey },
+  }), /does not match the pinned key/);
   provider.descriptor.models.push(provider.descriptor.models[0]);
   assert.throws(() => new ProviderRegistry({ ...config, providers: [provider] }), /Duplicate model/);
 });

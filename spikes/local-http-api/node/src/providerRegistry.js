@@ -122,7 +122,13 @@ export class ProviderRegistry {
       || sponsor.publicKey.type !== 'public' || sponsor.publicKey.asymmetricKeyType !== 'ed25519') {
       throw new TypeError('Expected a pinned Ed25519 sponsor public key');
     }
-    this.#publicKey = sponsor.publicKey;
+    // The identity record names the vault's key using its evidence/0
+    // public representation. A separate host label cannot replace that pin.
+    const publicKey = sponsor.publicKey;
+    if (this.#sponsorId !== 'ed25519:' + publicKey.export({ format: 'jwk' }).x) {
+      throw new TypeError('Sponsor identifier does not match the pinned key');
+    }
+    this.#publicKey = publicKey;
     if (typeof readAdmission !== 'function' || typeof verifyBaseline !== 'function') {
       throw new TypeError('Expected trusted admission and baseline readers');
     }
