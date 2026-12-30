@@ -1,5 +1,6 @@
 // Tests for PII pseudonymisation and rebuild at the provider boundary (E84-T04).
 
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,10 +27,23 @@ test('tokenization is deterministic, keyed and permissioned', async (t) => {
   assert.ok(!first.text.includes('alice@example.com'));
   assert.notEqual(vault.tokenize('bob@example.com').text, first.text);
 
-  const keyMode = fs.statSync(vault.keyPath).mode & 0o777;
-  assert.equal(keyMode, 0o600, 'HMAC key is owner-only');
   vault.restore(first.text);
-  assert.equal(fs.statSync(vault.mapPath).mode & 0o777, 0o600, 'token map is owner-only');
+  if (process.platform === 'win32') {
+    // Check the actual ACL. Node reports writable NTFS files as 0666.
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
+      $ErrorActionPreference = 'Stop'
+      foreach ($file in @($env:TEST_PII_KEY, $env:TEST_PII_MAP)) {
+        $acl = [System.IO.File]::GetAccessControl($file)
+        $sid = [System.Security.Principal.SecurityIdentifier]
+        if ($acl.GetOwner($sid).Value -ne [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value) { exit 1 }
+        $rules = $acl.GetAccessRules($true, $true, $sid)
+        if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or
+            $rules[0].IdentityReference.Value -ne $acl.GetOwner($sid).Value -or $rules[0].AccessControlType -ne 'Allow') { exit 1 }
+      }
+    `], { windowsHide: true, env: { ...process.env, TEST_PII_KEY: vault.keyPath, TEST_PII_MAP: vault.mapPath } });
+  } else {
+    for (const file of [vault.keyPath, vault.mapPath]) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  }
 });
 
 test('roundtrip restores originals and keeps unmatched tokens redacted', async (t) => {
