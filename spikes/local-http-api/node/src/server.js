@@ -99,6 +99,9 @@ export function createServer({ providers, captureClient, recallClient, identityC
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     try {
       if (req.method === 'GET' && url.pathname === '/api/providers') {
+        if (verifiedUse && client && typeof recall?.next === 'function') {
+          res.setHeader('Pneuma-Resume', 'numbered');
+        }
         sendJson(
           res,
           200,
@@ -158,10 +161,20 @@ export function createServer({ providers, captureClient, recallClient, identityC
           sessions.set(sessionId, turnCount);
           return `turn-${turnCount}`;
         };
-        const binding = verifiedUse ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
+        const managed = verifiedUse && typeof recall?.next === 'function';
+        const binding = verifiedUse && !managed ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
+        let reserved;
         let receipt;
         let recalled = [];
-        if (recall) {
+        if (managed) {
+          const r = await recall.next(prompt, 6, sessionId);
+          if (!r.receipt?.startsWith('next-') || !/^turn-[1-9]\d*$/.test(r.next_turn)) {
+            throw new Error('No verified turn reservation from the capture bridge.');
+          }
+          reserved = r.next_turn;
+          receipt = r.receipt;
+          recalled = r.records || [];
+        } else if (recall) {
           try {
             const r = await recall.recall(prompt, 6, binding);
             if (verifiedUse) receipt = r.receipt;
@@ -199,7 +212,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
         };
         const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
 
-        const turnId = binding?.turn_id ?? nextTurn();
+        const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
         if (client) {
           record = await client.recordTurn({

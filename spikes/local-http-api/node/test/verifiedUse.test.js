@@ -88,3 +88,107 @@ test('scripted chat earns a verified citation through both HTTP layers',
     assert.equal(result.record.reply_grade.adaptation, '0');
     assert.equal(result.record.reply_grade.score, '0');
   });
+
+test('two chat servers and two bridge processes resume the same conversation',
+  { skip: !binary, timeout: 30000 }, async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'resume-chat-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const results = [];
+    for (let pass = 0; pass < 2; pass++) {
+      const child = spawn(binary, ['--vault', join(dir, 'vault'), '--keys', join(dir, 'keys')],
+        { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      try {
+        const [line] = await once(createInterface({ input: child.stderr }), 'line');
+        assert.match(line, /^bridge listening at http:\/\/127\.0\.0\.1:\d+$/);
+        const url = line.split(' ').at(-1);
+        const captureClient = new CaptureClient(url);
+        const recallClient = new RecallClient(url);
+        if (pass === 0) {
+          await captureClient.recordTurn({ sessionId: 'origin', turnId: '1', model: 'mock',
+            prompt: 'Describe the panels', reply: prompt + '. ' + quote });
+        }
+        const result = await chat(t, { captureClient, recallClient, verifiedUse: true });
+        results.push(result.record);
+        assert.equal(result.record.written, 'new');
+        assert.equal(result.record.reply_grade.linked, pass ? '4' : '3');
+        assert.equal(result.record.reply_grade.constraint, '1');
+      } finally {
+        if (child.exitCode === null && child.signalCode === null) {
+          const closed = once(child, 'exit');
+          child.kill();
+          await closed;
+        }
+      }
+    }
+    assert.notEqual(results[0].prompt_id, results[1].prompt_id);
+    assert.notEqual(results[0].reply_id, results[1].reply_id);
+  });
+
+test('the opt-in page resumes on a cold browser, server and bridge with only a label', {
+  skip: !binary || !process.env.PNEUMA_UI_BROWSER, timeout: 60000,
+}, async (t) => {
+  const { chromium } = await import('playwright');
+  const dir = await mkdtemp(join(tmpdir(), 'resume-page-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }));
+  let port = 0;
+  let label;
+  for (const pass of [0, 1]) {
+    const child = spawn(binary, ['--vault', join(dir, 'vault'), '--keys', join(dir, 'keys')],
+      { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    let context;
+    let server;
+    try {
+      const [line] = await once(createInterface({ input: child.stderr }), 'line');
+      assert.match(line, /^bridge listening at http:\/\/127\.0\.0\.1:\d+$/);
+      const url = line.split(' ').at(-1);
+      const captureClient = new CaptureClient(url);
+      if (!pass) {
+        await captureClient.recordTurn({ sessionId: 'seed', turnId: 'seed', model: 'mock',
+          prompt: 'Describe the panels', reply: prompt + '. ' + quote });
+      }
+      server = createServer({ providers: [provider()], captureClient,
+        recallClient: new RecallClient(url), verifiedUse: true });
+      server.listen(port, '127.0.0.1');
+      await once(server, 'listening');
+      port = server.address().port;
+      const origin = 'http://127.0.0.1:' + port;
+      context = await chromium.launchPersistentContext(join(dir, 'profile'), {
+        channel: process.env.PNEUMA_UI_BROWSER, headless: true,
+      });
+      const page = await context.newPage();
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin
+        ? route.continue() : route.abort());
+      await page.goto(origin);
+      await page.waitForFunction(() => document.getElementById('current-model-title').textContent === 'Mock');
+      const result = page.waitForResponse(origin + '/api/chat');
+      await page.locator('#stage-input').fill(prompt);
+      await page.keyboard.press('Control+Enter');
+      const response = await result;
+      const sent = response.request().postDataJSON();
+      if (!pass) label = sent.session_id;
+      assert.equal(sent.session_id, label);
+      assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'pneuma.trial.conversation': label });
+      const data = await response.json();
+      assert.equal(response.status(), 200, JSON.stringify(data));
+      assert.equal(data.record.written, 'new');
+      assert.equal(data.record.reply_grade.linked, pass ? '4' : '3');
+      assert.ok(data.contextUsed.some(item => item.text.includes(quote)));
+      if (pass) {
+        await page.locator('#new-chat-btn').click();
+        const fresh = await page.evaluate(() => localStorage.getItem('pneuma.trial.conversation'));
+        assert.ok(fresh && fresh !== label);
+        await page.locator('#menu-btn').click();
+        await page.locator('#end-session-btn').click();
+        await page.waitForFunction(id => localStorage.getItem('pneuma.trial.conversation') !== id, fresh);
+      }
+    } finally {
+      await context?.close();
+      if (server) await new Promise(resolve => server.close(resolve));
+      if (child.exitCode === null && child.signalCode === null) {
+        const closed = once(child, 'exit');
+        child.kill();
+        await closed;
+      }
+    }
+  }
+});

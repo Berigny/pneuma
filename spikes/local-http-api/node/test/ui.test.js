@@ -231,6 +231,7 @@ test('native paired scrolling, record focus and mobile reading order', {
     await page.locator('.turn:first-child:not(.busy) .conn-underline').waitFor();
     assert.equal(await page.locator('.prompt').first().textContent(), question);
   }
+  assert.equal(await page.evaluate(() => localStorage.getItem('pneuma.trial.conversation')), null);
   const divider = () => page.locator('.answer').first().evaluate(node => node.getBoundingClientRect().left);
   const initial = await divider();
   assert.ok(initial > 740);

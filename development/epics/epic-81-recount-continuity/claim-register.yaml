@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-81-01
+    epic: PNEUMA-EPIC-81
+    kind: default
+    text: "The comparison preserves the independence of source verification, subject placement and model selection."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A score overriding an objection, a missing reference, unequal tasks or test leakage defeats handoff."
+        mitigating_ticket: E81-T99
+    spl_overturn_rule: d-comparison-invalid
+    tickets: [E81-T01, E81-T02, E81-T03, E81-T04, E81-T99]

@@ -10,6 +10,26 @@
   const root = document.documentElement;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let session = crypto.randomUUID();
+  const resumeKey = 'pneuma.trial.conversation';
+  let resume = false;
+
+  // Local scripted trial only. Keep a conversation label across page
+  // restarts. The bridge independently checks every turn and receipt.
+  function selectSession(restore) {
+    if (!resume) return;
+    try {
+      const saved = restore && localStorage.getItem(resumeKey);
+      if (saved && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(saved)) {
+        session = saved;
+        notify('Resuming the trial conversation. Earlier turns are in the vault.');
+      } else {
+        localStorage.setItem(resumeKey, session);
+      }
+    } catch {
+      resume = false;
+      notify('Browser storage unavailable. This session will only last until reload.');
+    }
+  }
   let providers = [];
   let selected = null;
   let busy = false;
@@ -33,6 +53,10 @@
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Request failed');
+    if (path === '/api/providers' && res.headers?.get?.('Pneuma-Resume') === 'numbered') {
+      resume = true;
+      selectSession(true);
+    }
     return json;
   }
 
@@ -342,6 +366,7 @@
 
   function newSession() {
     session = crypto.randomUUID();
+    selectSession(false);
     history.replaceChildren();
     $('source-cards').replaceChildren();
     $('turn-details').replaceChildren();
@@ -401,7 +426,7 @@
     $('edit-identity-btn').hidden = false;
     $('settings-error').textContent = '';
     const count = history.childElementCount;
-    $('session-summary').textContent = count + (count === 1 ? ' turn' : ' turns') + ' · ' + session;
+    $('session-summary').textContent = count + (count === 1 ? ' turn' : ' turns') + (resume ? ' on this page' : '') + ' · ' + session;
     filter.value = '';
     renderModels();
     settings.showModal();

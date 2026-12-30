@@ -11,8 +11,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use pneuma_decide::{
-    Admissions, Decision, How, Outcome, Places, Shipped, Standings, Stands, COPY_GROUP, COPY_PATHS,
-    COUNTS,
+    Admission, Admissions, Decision, How, Outcome, Places, Shipped, Standings, Stands, COPY_GROUP,
+    COPY_PATHS, COUNTS,
 };
 use pneuma_evidence::canon;
 use pneuma_evidence::json::Value;
@@ -258,6 +258,7 @@ pub(crate) type Decided = (Admissions, Vec<(String, String)>);
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Evidence {
     pub batches: BTreeMap<usize, (u64, Admissions)>,
+    frozen: BTreeMap<String, Vec<Admission>>,
     naming: BTreeMap<String, BTreeSet<usize>>,
     counted: BTreeMap<String, Vec<(u64, String)>>,
     added: BTreeMap<usize, Vec<(String, u64)>>,
@@ -265,6 +266,49 @@ pub(crate) struct Evidence {
 }
 
 impl Evidence {
+    /// Use the admission that was in force just before either participant
+    /// was erased. Reconsidering its old match could otherwise create new
+    /// items after a later flag displaced a family's first citation.
+    pub fn effective<'a>(&'a self, u: &'a Admission) -> &'a Admission {
+        self.frozen
+            .get(&u.reply)
+            .and_then(|list| {
+                list.iter()
+                    .find(|old| old.record == u.record && old.how == u.how)
+            })
+            .unwrap_or(u)
+    }
+
+    fn preserve(&mut self, log: &Log, recs: &BTreeMap<String, Rec>, prior: &Evidence) {
+        for (last, got) in prior.batches.values() {
+            let families = Families { log, upto: *last };
+            for raw in &got.uses {
+                let u = prior.effective(raw);
+                if erased_at(log, &u.reply).is_none() && erased_at(log, &u.record).is_none() {
+                    continue;
+                }
+                self.frozen
+                    .entry(u.reply.clone())
+                    .or_default()
+                    .push(u.clone());
+                // A previously counted erased reply still occupies its
+                // slot, even if a newly cleared sibling was written first.
+                if u.later_citation.state == Outcome::Admitted {
+                    if let Some(session) = recs.get(&u.reply).and_then(|r| r.session.as_ref()) {
+                        let family = families.family(session);
+                        if !self.has_counted(&u.record, &family) {
+                            self.counted
+                                .entry(u.record.clone())
+                                .or_default()
+                                .push((self.next, family));
+                            self.next += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// The records a decision names.
     pub fn named(got: &Admissions) -> BTreeSet<String> {
         let mut out = BTreeSet::new();
@@ -575,6 +619,9 @@ pub(crate) struct Fold<'a> {
     pub without: Option<Counted>,
     pub order: Option<Order>,
     pub scratch: bool,
+    /// Keep the original match and family cut. Only the evidence about
+    /// which uses count can come from a later prefix.
+    pub recount_uses: bool,
 }
 
 impl Fold<'_> {
@@ -582,7 +629,7 @@ impl Fold<'_> {
     /// refusal of the first run or builder that refuses: the evidence runs
     /// in batch order, each as of its own last seq, then each record's
     /// place run, then each record's own items, then the standing run.
-    pub fn derive(&self, runs: &mut Runs) -> Result<Derived, Refusal> {
+    pub fn derive(&self, runs: &mut Runs, previous: Option<&Evidence>) -> Result<Derived, Refusal> {
         runs.work = Work::default();
         let head = self.log.head();
         let mut d = Derived::default();
@@ -595,7 +642,12 @@ impl Fold<'_> {
             d.order.push(e.id.clone());
             d.recs.insert(e.id.clone(), Rec::of(e));
         }
-        // The evidence runs, in batch order, each as of its own last seq.
+        if self.recount_uses && self.log.of(Kind::Erasure).next().is_some() {
+            if let Some(prior) = previous {
+                d.evidence.preserve(self.log, &d.recs, prior);
+            }
+        }
+        // Matches, family and copy groups come from the original batch.
         let mut owned: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
         for rid in &d.order {
             owned.entry(d.recs[rid].batch).or_default().push(rid);
@@ -825,6 +877,7 @@ impl Fold<'_> {
         };
         let mut added: Vec<(String, String)> = Vec::new();
         for u in &got.uses {
+            let u = ev.effective(u);
             if u.later_citation.state != Outcome::Admitted {
                 continue;
             }
@@ -941,13 +994,18 @@ impl Fold<'_> {
         earlier.sort_by_key(|v| recs[*v].seq);
         let mut known: BTreeSet<&String> = named.clone();
         known.extend(own.iter().copied());
+        let read = if self.recount_uses && !uses.is_empty() {
+            self.log.head()
+        } else {
+            last
+        };
         let mut cleared: Vec<(u64, &String)> = known
             .iter()
-            .flat_map(|x| self.cleared(x, last).map(move |seq| (seq, *x)))
+            .flat_map(|x| self.cleared(x, read).map(move |seq| (seq, *x)))
             .collect();
         cleared.sort_unstable();
         Ok(Some(obj([
-            ("read_seq", n(last)),
+            ("read_seq", n(read)),
             ("records", list(own.iter().map(|rid| entry(rid)))),
             ("earlier", list(earlier.into_iter().map(entry))),
             (
@@ -972,7 +1030,7 @@ impl Fold<'_> {
                         .map(|(y, session)| obj([("record", s(y)), ("session", s(session))])),
                 ),
             ),
-            ("taints", self.taints(Some(last))),
+            ("taints", self.taints(Some(read))),
             (
                 "cleared",
                 list(
@@ -1077,6 +1135,7 @@ impl Fold<'_> {
         }
         for (_, read, got) in ev.naming(rid) {
             for u in &got.uses {
+                let u = ev.effective(u);
                 let quote = u.how == How::Quote;
                 if u.reply == rid && u.citation.state == Outcome::Admitted {
                     t.add(rid, Counted::Citation, read);

@@ -94,6 +94,8 @@ pub struct State {
     /// between seqs: the scratch side of T17. Otherwise the fold is
     /// layered: each item derives only what it can change (reading 61).
     pub(crate) scratch: bool,
+    /// Opt-in replay. Ordinary decisions stay at their original cut.
+    pub(crate) recount_uses: bool,
     pub(crate) log: Log,
     /// Each record's final grade at each seq where it changed, with that
     /// seq's period.
@@ -129,6 +131,7 @@ impl fmt::Debug for State {
 impl PartialEq for State {
     fn eq(&self, other: &State) -> bool {
         std::ptr::eq(self.shipped, other.shipped)
+            && self.recount_uses == other.recount_uses
             && (
                 self.without,
                 self.order,
@@ -157,6 +160,7 @@ impl State {
             without: None,
             order: None,
             scratch: false,
+            recount_uses: false,
             log: Log::default(),
             timeline: BTreeMap::new(),
             moves: Vec::new(),
@@ -199,6 +203,22 @@ impl State {
         }
     }
 
+    /// Experimental use replay. Once a taint exists every subsequent
+    /// prefix is independently derived in batch order. This allows an
+    /// older decision to change which later citation in a family counts.
+    /// The normal fold and stored history are never mutated by replay.
+    pub fn recounting(shipped: &'static Shipped) -> State {
+        State {
+            recount_uses: true,
+            ..State::new(shipped)
+        }
+    }
+
+    /// Whether the application opted into historical use replay.
+    pub fn recounts_uses(&self) -> bool {
+        self.recount_uses
+    }
+
     /// The fold of a log's items up to seq `at`, one at a time, or the
     /// refusal of the first item refused.
     pub fn as_of(log: &dyn FactLog, at: Seq, shipped: &'static Shipped) -> Result<State, Refusal> {
@@ -222,11 +242,14 @@ impl State {
     pub(crate) fn fold_item(&mut self, item: &LogItem, own: bool) -> Result<(), Refusal> {
         let (entry, joins) = self.log.read(item, own)?;
         self.log.push(entry, joins);
-        if self.scratch {
+        if self.scratch || (self.recount_uses && self.log.of(Kind::Taint).next().is_some()) {
             if let Err(refusal) = self.commit() {
                 self.log.pop(joins);
                 return Err(refusal);
             }
+            // After switching to full replay, due work must consult the
+            // log too. The incremental layers describe the earlier head.
+            self.scratch = true;
         } else if let Err(refusal) = self.commit_layered() {
             // The layered fold kept what the item changed as it went, so
             // it folds the log without the item again: a refused item
@@ -247,6 +270,7 @@ impl State {
             without: self.without,
             order: self.order,
             runs: std::mem::take(&mut self.runs),
+            recount_uses: self.recount_uses,
             ..State::new(self.shipped)
         };
         let mut before: Option<&crate::log::Entry> = None;
@@ -359,6 +383,7 @@ impl State {
             without: self.without,
             order: self.order,
             scratch: false,
+            recount_uses: false,
         };
         let sups: Vec<String> = d
             .order
@@ -381,9 +406,10 @@ impl State {
             shipped: self.shipped,
             without: self.without,
             order: self.order,
-            scratch: self.scratch,
+            scratch: true,
+            recount_uses: self.recount_uses,
         };
-        let d = fold.derive(&mut self.runs)?;
+        let d = fold.derive(&mut self.runs, self.derived.as_ref().map(|d| &d.evidence))?;
         let head = self.log.head();
         let period = self.head_period().unwrap_or(Period(0));
         // The new grades and moves go onto what is kept, and come off again

@@ -392,6 +392,7 @@ impl State {
                 continue;
             };
             for u in &got.uses {
+                let u = d.evidence.effective(u);
                 let pair = (u.reply.as_str(), u.record.as_str());
                 if verified(u) && inside(pair.0) && inside(pair.1) && !uses.contains(&pair) {
                     uses.push(pair);
@@ -424,6 +425,7 @@ impl State {
             without: self.without,
             order: self.order,
             scratch: self.scratch,
+            recount_uses: false,
         };
         let batch = obj([
             ("read_seq", n(head)),

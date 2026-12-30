@@ -107,7 +107,13 @@ pub(crate) fn checks<L: Ledger>(
     }
     for item in vault.facts().items() {
         let record = &item.record;
-        if record.kind == Kind::Taint && record.subject.key == turn.session {
+        // Under recount a match is an observation, even when the evidence
+        // rules currently refuse the citation. A later human clearance
+        // can reconsider it. A missing match can never be manufactured.
+        if !capturer.state().recounts_uses()
+            && record.kind == Kind::Taint
+            && record.subject.key == turn.session
+        {
             return Vec::new();
         }
         if !matches!(record.content, Content::Blob { .. }) {

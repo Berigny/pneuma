@@ -58,6 +58,8 @@ struct RecallInput {
     request: RecallRequest,
     #[cfg(feature = "trial-read")]
     binding: Option<pneuma_local_http_api::TurnBinding>,
+    #[cfg(feature = "trial-read")]
+    next_session: Option<String>,
 }
 
 async fn record_turn(
@@ -79,7 +81,11 @@ async fn recall(
     Json(req): Json<RecallInput>,
 ) -> impl IntoResponse {
     #[cfg(feature = "trial-read")]
-    let result = state.bridge.recall_bound(req.request, req.binding).await;
+    let result = match (req.next_session, req.binding) {
+        (Some(_), Some(_)) => Err(BridgeError::Capture("ambiguous turn request".into())),
+        (Some(s), None) => state.bridge.recall_next(req.request, s).await,
+        (None, binding) => state.bridge.recall_bound(req.request, binding).await,
+    };
     #[cfg(not(feature = "trial-read"))]
     let result = state.bridge.recall(req.request).await;
     match result {
