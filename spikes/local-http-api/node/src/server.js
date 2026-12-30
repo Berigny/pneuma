@@ -21,6 +21,13 @@ import { BrowserConnections, defaultProfileRoot } from './connections.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
+const PROVIDER_REFUSALS = new Map([
+  ['unknown-provider', 404], ['unknown-model', 404],
+  ['uncheckable-admission', 503], ['uncheckable-baseline', 503],
+  ['missing-admission', 403], ['invalid-admission', 403], ['admission-mismatch', 403],
+  ['bad-admission-signature', 403], ['unverified-baseline', 403],
+  ['admission-changed', 403], ['provider-changed', 403],
+]);
 
 export function defaultProviders(cdpUrl = process.env.PNEUMA_CDP_URL || null, userDataDir = process.env.PNEUMA_USER_DATA_DIR || null, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null) {
   return [
@@ -87,8 +94,12 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
-  const providerList = providers || defaultProviders();
+export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+  if (providerRegistry !== undefined
+    && (typeof providerRegistry?.list !== 'function' || typeof providerRegistry?.resolve !== 'function')) {
+    throw new TypeError('Expected a provider registry');
+  }
+  const providerList = providers ?? (providerRegistry ? [] : defaultProviders());
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
   const recall = recallClient;
@@ -105,7 +116,8 @@ export function createServer({ providers, captureClient, recallClient, identityC
         sendJson(
           res,
           200,
-          providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
+          providerRegistry ? providerRegistry.list()
+            : providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
         );
         return;
       }
@@ -114,14 +126,46 @@ export function createServer({ providers, captureClient, recallClient, identityC
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
         const sessionId = String(body.session_id || body.sessionId || '').trim();
-        const model = String(body.model || 'mock').trim();
+        // The manual harness permits an omitted selection for its offline mock.
+        const model = !providerRegistry && body.model === undefined ? 'mock' : body.model;
         const prompt = String(body.prompt || '').trim();
         if (!sessionId || !prompt) {
           sendJson(res, 400, { error: 'session_id and prompt are required' });
           return;
         }
 
-        const provider = providerMap.get(model) || providerList[0];
+        if (typeof model !== 'string' || !model.trim()) {
+          sendJson(res, 400, { error: 'model must name a provider', code: 'missing-provider' });
+          return;
+        }
+
+        let provider;
+        if (providerRegistry) {
+          const descriptor = providerRegistry.list().find(({ id }) => id === model);
+          if (!descriptor) {
+            sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
+            return;
+          }
+          // The existing switcher sends a provider id. Multi-model deployments
+          // require an explicit worker selection.
+          const modelId = body.model_id === undefined && descriptor.models.length === 1
+            ? descriptor.models[0].id : body.model_id;
+          if (typeof modelId !== 'string' || !modelId.trim()) {
+            sendJson(res, 400, { error: 'model_id must name a worker', code: 'missing-model' });
+            return;
+          }
+          provider = await providerRegistry.resolve(model, modelId);
+        } else {
+          provider = providerMap.get(model);
+          if (!provider) {
+            sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
+            return;
+          }
+          if (body.model_id !== undefined) {
+            sendJson(res, 400, { error: 'model_id requires a provider registry' });
+            return;
+          }
+        }
 
         // Fetch identity record from the vault.
         let identityRecord = null;
@@ -383,20 +427,28 @@ export function createServer({ providers, captureClient, recallClient, identityC
       res.writeHead(404);
       res.end('Not found');
     } catch (err) {
+      if (providerRegistry && req.method === 'POST' && url.pathname === '/api/chat') {
+        const status = PROVIDER_REFUSALS.get(err?.code);
+        if (status) {
+          sendJson(res, status, { error: 'Selected worker is unavailable', code: err.code });
+          return;
+        }
+      }
       const msg = err instanceof Error ? err.message : String(err);
       sendJson(res, 500, { error: escapeHtml(msg) });
     }
   });
 }
 
-export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null } = {}) {
+export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null, providerRegistry, providers: configuredProviders } = {}) {
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
   const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
   const onboardingClient = captureBridgeUrl ? new OnboardingClient(captureBridgeUrl) : null;
-  const providers = defaultProviders(cdpUrl, userDataDir, claudeApiKey);
+  const providers = configuredProviders ?? (providerRegistry === undefined
+    ? defaultProviders(cdpUrl, userDataDir, claudeApiKey) : []);
   const keychain = new KeychainStore();
-  const server = createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
+  const server = createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
     verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {
     if (!claudeApiKey && keychain.available()) {
