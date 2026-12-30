@@ -16,6 +16,8 @@ The [provider registry](tickets/E84-T01-provider-registry.md) extends the spike'
 | [E84-T04 · Pseudonymisation](tickets/E84-T04-pii-redaction.md) | engineer | None | See record |
 | [E84-T05 · Leaderboards](tickets/E84-T05-leaderboard.md) | engineer | None | See record |
 | [E84-T06 · Preference trial](tickets/E84-T06-preference-trial.md) | engineer | Synthetic fixtures only | See record |
+| [E84-T07 · Independent live task evaluations](tickets/E84-T07-live-evaluations.md) | engineer | Local trial | See record |
+| [E84-T08 · Private rebuild and provider continuity](tickets/E84-T08-provider-continuity.md) | engineer | Local trial | See record |
 | [E84-T99 · Finalise and hand off](tickets/E84-T99-finalise.md) | reviewer | E84-T01 to T03, E85-T01 to T04 | Planned |
 
 Use `identity-records-handoff-approved` only for a reviewed E83-T01 result. Record `routing-policy-approved` only after the owner specifies the per-task rules and permitted workers.
