@@ -221,6 +221,22 @@ dialog.ob[open] { display: block; }
 }
 #ob-api-key:focus { outline: 2px solid #101010; outline-offset: 1px; }
 
+.ob-add { margin-top: 14px; font-size: 13px; }
+.ob-add summary { cursor: pointer; color: #4a4a4a; }
+.ob-add summary:hover { color: #101010; }
+.provider-add-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.provider-add-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #767676; }
+.provider-add-form input, .provider-add-form select {
+  font: inherit;
+  font-size: 13px;
+  color: #101010;
+  padding: 8px 10px;
+  border: 1px solid #c9c9c9;
+  background: #fff;
+}
+.provider-add-form input:focus, .provider-add-form select:focus { outline: 2px solid #101010; outline-offset: 1px; }
+.provider-add-form .ob-primary { align-self: flex-start; }
+
 .ob-tour { list-style: none; margin: 0; padding: 0; }
 .ob-tour li {
   font-size: 15px;

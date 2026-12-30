@@ -473,6 +473,22 @@
     loadLeaderboard();
     filter.value = '';
     renderModels();
+    if (window.createProviderForm) {
+      window.createProviderForm($('provider-form'), {
+        onSaved: async (created) => {
+          try {
+            providers = await request('/api/providers');
+            selected = providers.find(p => p.id === created.id) || selected;
+            if (selected) $('current-model-title').textContent = selected.label;
+            renderModels();
+            sizeInput();
+            notify(created.label + ' added and selected');
+          } catch (err) {
+            notify('Provider added: ' + err.message);
+          }
+        },
+      });
+    }
     settings.showModal();
     settings.scrollTop = 0;
     if (search) filter.focus();

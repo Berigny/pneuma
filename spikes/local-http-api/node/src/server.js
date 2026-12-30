@@ -21,6 +21,7 @@ import { BrowserConnections, defaultProfileRoot } from './connections.js';
 import { RedactingProvider } from './redactingProvider.js';
 import { PiiVault } from './pii.js';
 import { Leaderboard } from './leaderboard.js';
+import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -90,11 +91,24 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), customProviderStore = null, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+  const customProviders = customProviderStore || new CustomProviderStore({ keychain });
+  const server = createServerImpl(...arguments);
+  server.customProviders = customProviders;
+  return server;
+}
+
+function createServerImpl({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), customProviderStore = null, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+  const customProviders = customProviderStore || new CustomProviderStore({ keychain });
   const rawList = providers || defaultProviders();
-  const providerList = rawList.map((p) => (
-    piiProtection && p.kind !== 'mock' && p.id !== 'ollama' ? new RedactingProvider(p, { vault: piiVault }) : p
-  ));
+  const wrap = (p) => (
+    piiProtection && p.kind !== 'mock' && p.id !== 'ollama' && !isLocalUrl(p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p
+  );
+  const providerList = rawList.map(wrap);
+  for (const def of customProviders.list()) {
+    const provider = customProviders.provider(def.id);
+    if (provider) providerList.push(wrap(provider));
+  }
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
   const recall = recallClient;
@@ -372,6 +386,34 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
+      if (url.pathname === '/api/providers/custom' && req.method === 'GET') {
+        sendJson(res, 200, { providers: customProviders.list() });
+        return;
+      }
+
+      if (url.pathname === '/api/providers/custom' && req.method === 'POST') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const created = await customProviders.add(body);
+        const provider = customProviders.provider(created.id);
+        providerList.push(wrap(provider));
+        providerMap.set(created.id, providerList[providerList.length - 1]);
+        sendJson(res, 201, created);
+        return;
+      }
+
+      if (url.pathname === '/api/providers/custom/delete' && req.method === 'POST') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const id = String(body.id || '');
+        customProviders.remove(id);
+        const index = providerList.findIndex((p) => p.id === id);
+        if (index >= 0) providerList.splice(index, 1);
+        providerMap.delete(id);
+        sendJson(res, 200, { deleted: id });
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/connect') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
@@ -411,7 +453,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
           id: p.id,
           label: p.label,
           kind: p.kind,
-          available: p.apiKey !== undefined ? Boolean(p.apiKey) : true,
+          available: p.apiKey !== undefined ? Boolean(p.apiKey) || isLocalUrl(p.baseUrl) : true,
           connected: p.kind === 'playwright' ? connections.isConnected(p.id) : undefined,
         }));
         sendJson(res, 200, data);
@@ -469,6 +511,8 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
         if (provider) provider.apiKey = stored;
       }
     }
+    const customProviders = server && typeof server.customProviders !== 'undefined' ? server.customProviders : null;
+    if (customProviders) await customProviders.hydrateKeys();
     return new Promise((resolve) => {
       server.listen(port, '127.0.0.1', () => {
         const addr = server.address();
