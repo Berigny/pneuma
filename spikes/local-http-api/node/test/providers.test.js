@@ -327,6 +327,14 @@ test('provider registry checks admission again before a retry', async () => {
   assert.equal(calls.length, 1);
 });
 
+function signedProfile(fields) {
+  return { get: async () => ({
+    name: 'Private name', purpose: 'Private purpose', personality: 'Private manner',
+    values: ['Private values'], operating_principles: ['Private principles'],
+    instance_id: fields.instanceId, sponsor: fields.sponsorId,
+  }) };
+}
+
 async function providerServer(t, options) {
   const server = createServer(options);
   await new Promise((resolve, reject) => {
@@ -356,7 +364,7 @@ async function providerServer(t, options) {
 test('provider registry HTTP lists metadata and accepts the switcher id for a single model', async (t) => {
   const { provider, fields, calls, registry } = admissionFixture({ singleModel: true });
   const decoy = scriptedProvider(provider.id);
-  const { inventory, chat } = await providerServer(t, { providerRegistry: registry, providers: [decoy.provider] });
+  const { inventory, chat } = await providerServer(t, { providerRegistry: registry, providers: [decoy.provider], identityClient: signedProfile(fields) });
 
   assert.deepEqual(await inventory(), registry.list());
   const response = await chat({
@@ -425,7 +433,7 @@ test('provider registry HTTP withholds the draft when admission is lost before a
     return { text: 'rejected draft' };
   };
   const { chat } = await providerServer(t, {
-    providerRegistry: registry, providers: [decoy.provider],
+    providerRegistry: registry, providers: [decoy.provider], identityClient: signedProfile(fields),
     captureClient: { recordTurn: async () => { captured++; } },
     checkOptions: { maxAttempts: 2, baseDelayMs: 1, checks: { bannedTerms: ['rejected'] } },
   });
@@ -468,4 +476,35 @@ test('a registered worker must belong to the current signed identity and sponsor
   current = profile;
   assert.equal((await chat(selection)).status, 200);
   assert.equal(calls.length, 1);
+});
+
+test('worker admission alone cannot disclose the profile, transcript or vault evidence', async t => {
+  const { fields, calls, registry } = admissionFixture({ singleModel: true });
+  const missing = await providerServer(t, { providerRegistry: registry });
+  const selection = { model: fields.providerId, identity: 'spoof' };
+  assert.equal((await missing.chat(selection)).status, 503);
+  assert.equal(calls.length, 0);
+  let reads = 0;
+  const captures = [];
+  const { chat } = await providerServer(t, {
+    providerRegistry: registry, identityClient: signedProfile(fields),
+    recallClient: { async recall() { reads++; return { records: [] }; } },
+    captureClient: { async recordTurn(value) { captures.push(value); } },
+  });
+  for (const prompt of ['First request', 'Second request']) {
+    const response = await chat({ ...selection, prompt, posture: 'Private posture',
+      priorSummary: ['Private summary'], authoritativeRecord: ['Private fact'], rules: ['Private rule'] });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.model_id, fields.modelId);
+    assert.deepEqual(response.body.contextUsed, []);
+  }
+  assert.equal(reads, 0);
+  assert.equal(calls.length, 2);
+  assert.notEqual(calls[0].sessionId, calls[1].sessionId);
+  assert.doesNotMatch(JSON.stringify(calls), /Private|spoof|test-session/);
+  assert.doesNotMatch(JSON.stringify(calls[1]), /First request/);
+  assert.equal(calls[1].userPrompt, 'Second request');
+  assert.deepEqual(JSON.parse(captures[1].model),
+    [fields.providerId, fields.modelId, fields.descriptorDigest]);
+  assert.equal(captures[1].receipt, undefined);
 });

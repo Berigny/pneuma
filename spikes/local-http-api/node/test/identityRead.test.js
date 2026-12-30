@@ -39,8 +39,7 @@ test('chat refuses a missing vault identity and rereads its fields after edits',
   assert.equal((await chat()).status, 200);
   assert.match(calls[0].identity, /Workshop/);
   assert.doesNotMatch(calls[0].identity, /client replacement/);
-  assert.ok(calls[0].rules.includes('State uncertainty'));
-  assert.ok(calls[0].rules.includes('Values: Accuracy'));
+  assert.doesNotMatch(JSON.stringify(calls), /State uncertainty|Accuracy/);
   profile = null;
   assert.equal((await chat()).status, 503);
   assert.equal(calls.length, 1);

@@ -1,6 +1,7 @@
 // Chat server and model switcher API for the online inference chat bridge.
 
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,7 +111,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     try {
       if (req.method === 'GET' && url.pathname === '/api/providers') {
-        if (verifiedUse && client && typeof recall?.next === 'function') {
+        if (!providerRegistry && verifiedUse && client && typeof recall?.next === 'function') {
           res.setHeader('Pneuma-Resume', 'numbered');
         }
         sendJson(
@@ -119,6 +120,33 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           providerRegistry ? providerRegistry.list()
             : providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
         );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/recall') {
+        res.setHeader('Cache-Control', 'no-store');
+        let body;
+        try { body = JSON.parse(await readBody(req)); } catch { body = null; }
+        const query = typeof body?.query === 'string' ? body.query.trim() : '';
+        const limit = body?.limit ?? 6;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 12 || Buffer.byteLength(query) > 4096
+            || !query.split(/\s+/u).some(term => Buffer.byteLength(term) > 2)) {
+          sendJson(res, 400, { error: 'Enter a longer search term and choose up to 12 results.' });
+          return;
+        }
+        try {
+          const result = await recall.search(query, limit);
+          if (!Array.isArray(result.records) || result.records.length > limit
+              || result.receipt || result.next_turn) throw new Error();
+          const records = result.records.map(({ id, kind, text }) => {
+            if (typeof id !== 'string' || !id || !['prompt', 'turn'].includes(kind)
+                || typeof text !== 'string') throw new Error();
+            return { id, kind, text };
+          });
+          sendJson(res, 200, { records });
+        } catch {
+          sendJson(res, 503, { error: 'Local vault search unavailable.' });
+        }
         return;
       }
 
@@ -168,6 +196,10 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         }
 
         // Fetch identity record from the vault.
+        if (providerRegistry && !identityClient) {
+          sendJson(res, 503, { error: 'Vault identity unavailable' });
+          return;
+        }
         let identityRecord = null;
         if (identityClient) {
           try {
@@ -187,12 +219,6 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           }
         }
         const rules = Array.isArray(body.rules) ? [...body.rules] : [];
-        if (identityRecord?.operating_principles?.length) {
-          rules.unshift(...identityRecord.operating_principles);
-        }
-        if (identityRecord?.values?.length) {
-          rules.unshift('Values: ' + identityRecord.values.join(', '));
-        }
         if (identityRecord && identityRecord.name) {
           rules.unshift(`Always identify yourself as ${identityRecord.name}, not as the underlying model provider.`);
         }
@@ -221,8 +247,10 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           sessions.set(sessionId, turnCount);
           return `turn-${turnCount}`;
         };
-        const managed = verifiedUse && typeof recall?.next === 'function';
-        const binding = verifiedUse && !managed ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
+        // Registry admission establishes eligibility for this task only.
+        // Do not grant use credit for evidence the worker never received.
+        const managed = !providerRegistry && verifiedUse && typeof recall?.next === 'function';
+        const binding = !providerRegistry && verifiedUse && !managed ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
         let reserved;
         let receipt;
         let recalled = [];
@@ -234,7 +262,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           reserved = r.next_turn;
           receipt = r.receipt;
           recalled = r.records || [];
-        } else if (recall) {
+        } else if (!providerRegistry && recall) {
           try {
             const r = await recall.recall(prompt, 6, binding);
             if (verifiedUse) receipt = r.receipt;
@@ -258,7 +286,9 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           authoritativeRecord.push(`${label}: ${rec.text}`);
         }
 
-        const promptState = {
+        // Registered workers receive the current task under a fresh opaque
+        // session. A separate release decision is needed for vault context.
+        const promptState = providerRegistry ? { userPrompt: prompt } : {
           userPrompt: prompt,
           identity: identityRecord
             ? `You are ${identityRecord.name}, a ledger-backed assistant. Your foundation identity is ${identityRecord.name}.`
@@ -270,7 +300,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           priorSummary,
           authoritativeRecord,
         };
-        const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
+        const result = await completeWithRetry(provider, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -278,7 +308,8 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           record = await client.recordTurn({
             sessionId,
             turnId,
-            model: provider.id,
+            model: providerRegistry ? JSON.stringify([provider.id, provider.modelId,
+              provider.admission.descriptorDigest]) : provider.id,
             prompt,
             reply: result.text,
             ...(receipt ? { receipt } : {}),
@@ -294,6 +325,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           reply: result.text,
           provider: provider.id,
           providerLabel: provider.label,
+          ...(providerRegistry ? { model_id: provider.modelId } : {}),
           model,
           attempt: result.attempt,
           strategy: result.strategy,

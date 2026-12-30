@@ -5,6 +5,23 @@ export class RecallClient {
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
+  async search(query, limit) {
+    const target = new URL(this.baseUrl + '/search');
+    if (target.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(target.hostname)
+        || target.username || target.password || target.search || target.hash) {
+      throw new Error('Vault search requires a local bridge');
+    }
+    const res = await fetch(target, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query, limit }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error('Local search unavailable');
+    return res.json();
+  }
+
   async next(query, limit, sessionId) {
     return this.recall(query, limit, undefined, sessionId);
   }

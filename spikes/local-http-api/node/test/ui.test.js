@@ -11,7 +11,7 @@ import { preview } from '../paired-preview.mjs';
 const read = file => readFileSync(new URL('../../public/' + file, import.meta.url), 'utf8');
 const ok = payload => ({ ok: true, json: async () => payload });
 
-async function client(t, handler, reduce = false) {
+async function client(t, handler, reduce = false, options = {}) {
   const dom = new JSDOM(read('index.html'), { runScripts: 'outside-only', url: 'http://localhost/' });
   t.after(() => dom.window.close());
   const win = dom.window;
@@ -28,9 +28,10 @@ async function client(t, handler, reduce = false) {
   t.after(() => assert.deepEqual(errors, []));
   win.requestAnimationFrame = cb => cb();
   win.matchMedia = () => ({ matches: reduce, addEventListener() {} });
-  win.fetch = async (path, options) => {
-    const data = options?.body && JSON.parse(options.body);
-    if (path === '/api/providers') return ok([
+  if (options.offline) Object.defineProperty(win.navigator, 'onLine', { value: false });
+  win.fetch = async (path, init) => {
+    const data = init?.body && JSON.parse(init.body);
+    if (path === '/api/providers') return options.providerResponse ?? ok([
       { id: 'mock', label: 'Mock', kind: 'mock' },
       { id: 'second', label: 'Second', kind: 'api' },
     ]);
@@ -39,6 +40,7 @@ async function client(t, handler, reduce = false) {
     return handler(path, data);
   };
   win.eval(read('app.js'));
+  if (options.onboarding) win.eval(read('onboarding.js'));
   await settle();
   async function send(text) {
     get('stage-input').value = text;
@@ -251,6 +253,10 @@ test('native paired scrolling, record focus and mobile reading order', {
     assert.ok(aligned, 'expected paired layout at ' + width);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Restoring a desktop grid can leave the document at its mobile scroll
+  // anchor. Enter the collapsed state again before clicking its Write button.
+  await page.evaluate(() => scrollTo(0, 450));
+  await page.waitForFunction(() => scrollY >= 240 && !document.getElementById('compose').hidden);
   await page.locator('#compose').click();
   await page.waitForFunction(() => scrollY === 0);
   assert.equal(await divider(), initial);
@@ -290,4 +296,103 @@ test('a malformed checked response is withheld instead of becoming an ordinary r
   await send('What is my badge colour?');
   assert.equal(doc.querySelector('.reply'), null);
   assert.match(doc.querySelector('#toast').textContent, /Missing citation/);
+});
+
+test('recall only searches local excerpts with plain-text sources and keeps chat separate', async t => {
+  const excerpt = 'Use the cedar ramp. <img src="https://example.invalid/fixture">';
+  const reply = ok({
+    records: [{ id: 'record-fixture', kind: 'prompt', text: excerpt }],
+    reply: 'This is not a search result.',
+    receipt: 'fixture-receipt',
+  });
+  const { doc, get, win, send, calls } = await client(t, path =>
+    path === '/api/recall' ? reply : ok({ reply: 'Chat reply' }));
+  await send('Chat first');
+  calls.length = 0;
+  get('recall-only').click();
+  assert.equal(get('recall-only').getAttribute('aria-pressed'), 'true');
+  assert.equal(get('model-btn').hidden, true);
+  assert.equal(get('send').getAttribute('aria-label'), 'Search vault');
+  assert.match(get('recall-mode-note').textContent, /Degraded mode.*4 of 17/);
+  assert.equal(win.localStorage.getItem('pneuma.recall-only'), 'true');
+  await send('Cedar');
+  assert.deepEqual(calls, [['/api/recall', { query: 'Cedar', limit: 6 }]]);
+  assert.equal(doc.querySelector('#recall-excerpts code').textContent, 'record-fixture');
+  assert.equal(doc.querySelector('#recall-excerpts blockquote').textContent, excerpt);
+  assert.match(get('recall-excerpts').textContent, /matches “cedar”/);
+  assert.match(get('recall-status').textContent, /1 unverified excerpt/);
+  assert.doesNotMatch(get('recall-results').textContent, /fixture-receipt|not a search result/);
+  assert.equal(doc.querySelectorAll('#recall-excerpts img, #recall-excerpts a').length, 0);
+  assert.equal(get('history').childElementCount, 1);
+  get('recall-only').click();
+  assert.equal(get('recall-results').hidden, true);
+  assert.equal(get('stage-input').value, '');
+  assert.equal(win.localStorage.getItem('pneuma.recall-only'), null);
+  await send('Chat again');
+  assert.equal(calls[1][0], '/api/chat');
+  assert.equal(get('history').childElementCount, 2);
+});
+
+test('without providers recall distinguishes empty results from errors and keeps the query for retry', async t => {
+  const notReady = { ok: false, json: async () => ({ error: 'Bridge unavailable' }) };
+  const replies = [ok({ records: [] }), notReady, ok({ records: [{ text: 'No source' }] }),
+    ok({ records: [{ id: 'record-demo', kind: 'prompt', text: 'Revised cedar route.' }] })];
+  const { get, send, calls } = await client(t, () => replies.shift(), false, { providerResponse: ok([]) });
+  assert.equal(get('recall-only').getAttribute('aria-pressed'), 'true');
+  await send('   ');
+  assert.equal(calls.length, 0);
+  await send('Cedar');
+  assert.match(get('recall-status').textContent, /No excerpts found/);
+  for (let retry = 0; retry < 2; retry++) {
+    get('input-form').requestSubmit();
+    await settle();
+    assert.match(get('recall-status').textContent, /Vault recall is unavailable/);
+    assert.equal(get('stage-input').value, 'Cedar');
+    assert.equal(get('recall-excerpts').childElementCount, 0);
+  }
+  get('input-form').requestSubmit();
+  await settle();
+  assert.match(get('recall-status').textContent, /1 unverified excerpt/);
+  assert.deepEqual(calls.map(([path]) => path), Array(4).fill('/api/recall'));
+  assert.equal(get('history').childElementCount, 0);
+});
+
+test('offline startup and network recovery leave recall selected without generating', async t => {
+  const { get, win, send, calls } = await client(t, () => ok({ records: [] }), false, { offline: true });
+  assert.equal(get('recall-only').getAttribute('aria-pressed'), 'true');
+  win.dispatchEvent(new win.Event('online'));
+  await send('Find the cedar route');
+  assert.deepEqual(calls, [['/api/recall', { query: 'Find the cedar route', limit: 6 }]]);
+  assert.equal(get('history').childElementCount, 0);
+});
+
+test('the wizard can finish in recall-only mode without choosing a provider', async t => {
+  const updates = [];
+  const state = { completed: false };
+  const { get, send, calls } = await client(t, (path, body) => {
+    if (path === '/api/onboarding') {
+      if (body) {
+        updates.push(body);
+        Object.assign(state, body);
+      }
+      return ok({ available: true, state, providers: [] });
+    }
+    if (path === '/api/clients') return ok({});
+    assert.equal(path, '/api/recall');
+    return ok({ records: [] });
+  }, false, { onboarding: true, providerResponse: ok([]) });
+  assert.equal(get('onboarding').open, true);
+  for (let step = 0; step < 3; step++) {
+    get('ob-content').querySelector('.ob-primary').click();
+    await settle();
+  }
+  assert.equal(get('ob-provider-next').disabled, true);
+  get('ob-recall-only').click();
+  await settle();
+  assert.equal(get('onboarding').open, false);
+  assert.equal(get('recall-only').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(updates, [{ lock_enabled: false }, { completed: true }]);
+  await send('Cedar');
+  assert.equal(calls.at(-1)[0], '/api/recall');
+  assert.ok(calls.every(([path]) => ['/api/onboarding', '/api/clients', '/api/recall'].includes(path)));
 });

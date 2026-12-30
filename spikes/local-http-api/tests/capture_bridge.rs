@@ -188,7 +188,10 @@ async fn reopen_preserves_records_identity_and_onboarding_state(
         })
         .await?;
     assert!(
-        recalled.records.iter().any(|r| r.text.contains("must survive an update")),
+        recalled
+            .records
+            .iter()
+            .any(|r| r.text.contains("must survive an update")),
         "recorded turn survives the reopen"
     );
     assert_eq!(reopened.identity()?.profile.name, "Mira");
@@ -477,7 +480,10 @@ async fn recovery_key_restores_vault_into_an_empty_key_store(
         .collect::<Result<_, _>>()?;
     let secret = RecoverySecret::new(&secret_bytes)?;
 
-    let restored_keys = vault.parent().expect("vault has a parent").join("keys-restored");
+    let restored_keys = vault
+        .parent()
+        .expect("vault has a parent")
+        .join("keys-restored");
     let mut store = FileKeyStore::open(&restored_keys, &[vault.as_path()], SyncDurable)?;
     let restored = restore(&vault, &secret, &mut store)?;
     assert_eq!(restored.generation, 1);
@@ -490,7 +496,10 @@ async fn recovery_key_restores_vault_into_an_empty_key_store(
         })
         .await?;
     assert!(
-        recalled.records.iter().any(|r| r.text.contains("lighthouse inspection")),
+        recalled
+            .records
+            .iter()
+            .any(|r| r.text.contains("lighthouse inspection")),
         "every surviving record opens from the recovery key alone"
     );
     reopened.shutdown()?;

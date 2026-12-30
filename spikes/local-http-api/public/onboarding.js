@@ -355,7 +355,22 @@
     });
     next.id = 'ob-provider-next';
     next.disabled = !selectedProvider;
-    content.append(next);
+    const recallOnly = el('button', 'ob-ghost', 'Use recall only');
+    recallOnly.type = 'button';
+    recallOnly.id = 'ob-recall-only';
+    recallOnly.addEventListener('click', async () => {
+      recallOnly.disabled = true;
+      document.dispatchEvent(new Event('pneumeral:recall-only'));
+      try {
+        await save({ completed: true });
+      } catch {
+        notify('Recall only is on. Setup progress could not be saved.');
+      } finally {
+        close();
+        $('stage-input')?.focus();
+      }
+    });
+    content.append(next, recallOnly);
   }
 
   function renderTour(content) {

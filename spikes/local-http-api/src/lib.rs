@@ -212,6 +212,10 @@ enum BridgeCommand {
         session_id: String,
         reply: std_mpsc::Sender<Result<Value, BridgeError>>,
     },
+    Search {
+        req: RecallRequest,
+        reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
+    },
     Recall {
         resume: bool,
         binding: Option<TurnBinding>,
@@ -313,6 +317,24 @@ impl CaptureBridge {
     /// Recall records from the vault whose text matches the query.
     pub async fn recall(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
         self.recall_bound(req, None).await
+    }
+
+    /// Scoped, read-only excerpts. No turn reservation or credit for a search.
+    pub async fn search(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        if !(1..=12).contains(&req.limit)
+            || req.query.len() > 4096
+            || !req.query.split_whitespace().any(|s| s.len() > 2)
+        {
+            return Err(BridgeError::Capture("invalid vault search".into()));
+        }
+        let (reply, response) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Search { req, reply })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || response.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
     }
 
     /// Bind an observed return to the next capture of this prompt.
@@ -481,14 +503,14 @@ fn run_actor(
 
     let mut pending: Option<Pending> = None;
     for cmd in rx {
-        // Identity reads preserve the reservation used by a subsequent
-        // capture. Other commands and a restart expire it.
+        // Identity reads and scoped searches do not consume the next capture.
         let previous = if matches!(
             &cmd,
-            BridgeCommand::Identity {
-                req: identity::Request::Read,
-                ..
-            }
+            BridgeCommand::Search { .. }
+                | BridgeCommand::Identity {
+                    req: identity::Request::Read,
+                    ..
+                }
         ) {
             None
         } else {
@@ -519,6 +541,11 @@ fn run_actor(
             BridgeCommand::EndSession { session_id, reply } => {
                 let res = end_session_inner(&mut capturer, &session_id);
                 let _ = reply.send(res);
+            }
+            BridgeCommand::Search { req, reply } => {
+                // Reuse the checked scope and evidence filters without touching
+                // pending receipts, the next turn or the current recount mode.
+                let _ = reply.send(read_matches(&mut capturer, req, true, true));
             }
             BridgeCommand::Recall {
                 req,
@@ -697,9 +724,8 @@ fn record_turn_inner(
     let reply_turn = Turn {
         session: session.clone(),
         turn: req.turn_id.as_bytes().to_vec(),
-        // Attribute the reply to its inference provider in the signed event;
-        // dedup still keys on the turn id as well, so repeated use of one
-        // provider cannot collapse distinct turns.
+        // The provider selection contributes to the event key. The signed
+        // record holds a digest, so this alone cannot report who answered.
         event: Some(req.model.as_bytes().to_vec()),
         bytes: req.reply.as_bytes().to_vec(),
         labels: all_labels,
@@ -763,6 +789,37 @@ fn recall_inner(
     req: RecallRequest,
     bound: bool,
 ) -> Result<RecallResponse, BridgeError> {
+    read_matches(capturer, req, bound, false)
+}
+
+// A search excerpt should show the match. Other reads keep the exact
+// historical prefix required by the capture receipt.
+fn search_excerpt(text: &str, lower: &str, terms: &[String]) -> String {
+    const WINDOW: usize = 1500;
+    let first = terms
+        .iter()
+        .filter_map(|t| lower.find(t))
+        .min()
+        .unwrap_or(0);
+    let mut offset = 0;
+    let mut before = 0;
+    for c in text.chars() {
+        if offset >= first {
+            break;
+        }
+        offset += c.to_lowercase().map(char::len_utf8).sum::<usize>();
+        before += 1usize;
+    }
+    let start = if before < WINDOW / 2 { 0 } else { before - 120 };
+    text.chars().skip(start).take(WINDOW).collect()
+}
+
+fn read_matches(
+    capturer: &mut Capturer<'_, SqliteLog>,
+    req: RecallRequest,
+    bound: bool,
+    search: bool,
+) -> Result<RecallResponse, BridgeError> {
     let query_terms: Vec<String> = req
         .query
         .split_whitespace()
@@ -817,7 +874,11 @@ fn recall_inner(
                 Kind::Turn => "turn".into(),
                 _ => format!("{:?}", item.record.kind),
             },
-            text: text.chars().take(1500).collect(),
+            text: if search {
+                search_excerpt(&text, &lower, &query_terms)
+            } else {
+                text.chars().take(1500).collect()
+            },
             grade: view.map(|v| v.graded.grade.name().to_string()),
             score: view.map(|v| v.score.to_string()),
         };
