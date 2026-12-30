@@ -29,7 +29,7 @@ captured = []
 1. Extend the recovery drill: after a restore from the recovery key alone into an empty key store, the instance UUID and every surviving anchor open.
 2. Carry the identity core through E53's sealed folder exchange to a second device with the same UUID.
 3. Prove withdrawn and erased anchors stay gone after both paths.
-4. Record the continuity scenario in Epic 76-T04.
+4. Record the continuity scenario in Epic 85-T04.
 
 ## Acceptance criteria
 

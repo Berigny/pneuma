@@ -28,7 +28,7 @@ captured = []
 
 1. Check the contract, claim register and each ticket's evidence at its pinned commit.
 2. Decide with the owner which persona and task checks count as continuity failures rather than acceptable model variation.
-3. Feed Epic 74, Epic 75 and Epic 29's acceptance with measured results.
+3. Feed Epic 83, Epic 84 and Epic 29's acceptance with measured results.
 
 ## Acceptance criteria
 

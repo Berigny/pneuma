@@ -420,6 +420,46 @@
     if (!list.childElementCount) list.textContent = term ? 'No matching models' : 'No models available';
   }
 
+  async function loadLeaderboard() {
+    const body = $('leaderboard-body');
+    body.replaceChildren(element('small', 'Computing from captured turns…'));
+    try {
+      const report = await request('/api/leaderboard');
+      body.replaceChildren();
+      if (!report.providers.length) {
+        body.append(element('small', 'No captured turns yet. Full score is 336 (6 × 7 × 8).'));
+        return;
+      }
+      const table = element('table', 'board-table');
+      table.innerHTML = '<thead><tr><th>Provider</th><th>Turns</th><th>336</th><th>Rate</th><th>Avg</th><th>PII</th></tr></thead>';
+      const tbody = element('tbody');
+      for (const p of report.providers) {
+        const row = element('tr');
+        for (const value of [p.id, p.turns, p.fullScoreTurns, Math.round(p.complianceRate * 100) + '%', p.averageScore, p.redactions]) {
+          row.append(element('td', value));
+        }
+        tbody.append(row);
+      }
+      table.append(tbody);
+      body.append(table);
+      const list = element('div', 'board-entries');
+      for (const entry of report.entries.slice(0, 10)) {
+        const card = element('article', 'board-entry');
+        card.append(element('small', entry.provider + ' · ' + entry.score + ' · ' + new Date(entry.at).toLocaleString()));
+        const prompt = element('p', entry.prompt);
+        prompt.className = 'board-prompt';
+        card.append(prompt);
+        const reply = element('p', entry.reply.length > 200 ? entry.reply.slice(0, 200) + '…' : entry.reply);
+        reply.className = 'board-reply';
+        card.append(reply);
+        list.append(card);
+      }
+      body.append(list);
+    } catch (err) {
+      body.replaceChildren(element('small', 'Leaderboard unavailable: ' + err.message));
+    }
+  }
+
   function openSettings(search) {
     if (busy || sources.open || settings.open) return;
     $('identity-form').hidden = true;
@@ -427,6 +467,7 @@
     $('settings-error').textContent = '';
     const count = history.childElementCount;
     $('session-summary').textContent = count + (count === 1 ? ' turn' : ' turns') + (resume ? ' on this page' : '') + ' · ' + session;
+    loadLeaderboard();
     filter.value = '';
     renderModels();
     settings.showModal();

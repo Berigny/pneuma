@@ -10,3 +10,25 @@ claims:
         mitigating_ticket: E84-T99
     spl_overturn_rule: d-orchestration-broken
     tickets: [E84-T01, E84-T02, E84-T03, E84-T99]
+  - id: CLAIM-84-02
+    epic: PNEUMA-EPIC-84
+    kind: default
+    text: "External inference receives pseudonymised PII only, and replies are rebuilt locally."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "An original value reaches an external provider, the key or map leaves the machine, or an unmatched token is rebuilt."
+        mitigating_ticket: E84-T99
+    spl_overturn_rule: d-pii-broken
+    tickets: [E84-T04, E84-T99]
+  - id: CLAIM-84-03
+    epic: PNEUMA-EPIC-84
+    kind: default
+    text: "The leaderboards are computed from captured turns, with only full-score 336 entries listed."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A leaderboard row is hand-entered or an entry below 336 is listed as compliant."
+        mitigating_ticket: E84-T99
+    spl_overturn_rule: d-board-broken
+    tickets: [E84-T05, E84-T99]

@@ -29,7 +29,7 @@ captured = []
 1. Define the anchor record shape: fact, preference or relationship note, with its source and grade.
 2. Source anchors only by E59-T08's rules; a model-written anchor follows E14-T05's verified-use path.
 3. Prove a tainted, withdrawn or erased anchor supports nothing, including on replay.
-4. Feed anchors into Epic 75's rehydration and Epic 76's continuity scenarios.
+4. Feed anchors into Epic 84's rehydration and Epic 85's continuity scenarios.
 
 ## Acceptance criteria
 

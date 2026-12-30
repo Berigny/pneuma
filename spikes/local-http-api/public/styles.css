@@ -200,3 +200,12 @@ dialog button { padding-block: 8px; text-align: left; }
 @media (prefers-reduced-motion: reduce) {
   #send { transition: none; }
 }
+
+.board-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.board-table th, .board-table td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid #e6e6e6; font-weight: 400; }
+.board-table th { color: #767676; font-size: 11px; }
+.board-entries { margin-top: 10px; }
+.board-entry { border-top: 1px solid #e6e6e6; padding: 8px 0; }
+.board-entry small { color: #767676; }
+.board-prompt { font-size: 12px; color: #767676; margin-top: 4px; }
+.board-reply { font-size: 13px; margin-top: 2px; }

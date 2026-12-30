@@ -1,4 +1,4 @@
-# Epic 73 · Onboarding and setup (Mac & Windows)
+# Epic 82 · Onboarding and setup (Mac & Windows)
 
 Give a person a first-run path into the local app that needs no terminal: install, create the vault, hold the recovery key once, connect their tools, choose inference, and make a first record they can check.
 

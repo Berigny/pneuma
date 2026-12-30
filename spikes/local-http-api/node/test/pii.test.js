@@ -1,0 +1,136 @@
+// Tests for PII pseudonymisation and rebuild at the provider boundary (E84-T04).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { PiiVault } from '../src/pii.js';
+import { RedactingProvider } from '../src/redactingProvider.js';
+import { MockProvider } from '../src/providers/mock.js';
+import { createServer } from '../src/server.js';
+
+function tempVault(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pneumeral-pii-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return new PiiVault({ dir });
+}
+
+test('tokenization is deterministic, keyed and permissioned', async (t) => {
+  const vault = tempVault(t);
+  const first = vault.tokenize('alice@example.com');
+  const second = vault.tokenize('alice@example.com');
+  assert.equal(first.text, second.text, 'same value gives the same token across turns');
+  assert.ok(first.text.includes('[PII-EMAIL-'));
+  assert.ok(!first.text.includes('alice@example.com'));
+  assert.notEqual(vault.tokenize('bob@example.com').text, first.text);
+
+  const keyMode = fs.statSync(vault.keyPath).mode & 0o777;
+  assert.equal(keyMode, 0o600, 'HMAC key is owner-only');
+  vault.restore(first.text);
+  assert.equal(fs.statSync(vault.mapPath).mode & 0o777, 0o600, 'token map is owner-only');
+});
+
+test('roundtrip restores originals and keeps unmatched tokens redacted', async (t) => {
+  const vault = tempVault(t);
+  const { text } = vault.tokenize('Email alice@example.com or call +61 400 123 456.');
+  assert.ok(!text.includes('alice@example.com'));
+  const restored = vault.restore(text + ' and [PII-EMAIL-ffffffff]');
+  assert.ok(restored.text.includes('alice@example.com'));
+  assert.ok(restored.text.includes('[PII-EMAIL-ffffffff]'), 'unknown token stays redacted');
+  assert.equal(restored.unmatched.length, 1);
+});
+
+test('registered terms are pseudonymised like detected classes', async (t) => {
+  const vault = tempVault(t);
+  vault.registerTerm('North Quay', 'place');
+  const { text, counts } = vault.tokenize('Meet at North Quay tomorrow.');
+  assert.ok(!text.includes('North Quay'));
+  assert.ok(text.includes('[PII-PLACE-'));
+  assert.equal(counts.place, 1);
+  assert.ok(vault.restore(text).text.includes('North Quay'));
+});
+
+test('RedactingProvider hides PII from the inner provider and restores its reply', async (t) => {
+  const vault = tempVault(t);
+  const inner = new MockProvider({ id: 'external-api', label: 'External', responses: [] });
+  inner.kind = 'api';
+  const seen = [];
+  inner.complete = async (_session, input) => {
+    seen.push(input);
+    return { text: `Response to: ${input.userPrompt}`, providerId: inner.id };
+  };
+  const provider = new RedactingProvider(inner, { vault });
+  const result = await provider.complete('s1', {
+    userPrompt: 'Email alice@example.com about the ledger',
+    rules: ['Reply to alice@example.com only.'],
+  });
+  const wire = JSON.stringify(seen[0]);
+  assert.ok(!wire.includes('alice@example.com'), 'no PII reaches the provider in any field');
+  assert.ok(wire.includes('[PII-EMAIL-'));
+  assert.ok(result.text.includes('alice@example.com'), 'reply is rebuilt locally');
+  assert.ok(result.pii.redacted.email >= 2);
+  assert.equal(result.pii.unmatched, 0);
+});
+
+test('server redacts external providers end to end and bypasses local ones', async (t) => {
+  const vault = tempVault(t);
+  const seenExternal = [];
+  const seenLocal = [];
+  const external = new MockProvider({ id: 'external-api', label: 'External', responses: [] });
+  external.kind = 'api';
+  external.complete = async (_s, input) => {
+    seenExternal.push(input);
+    return { text: `Response to: ${input.userPrompt}`, providerId: 'external-api' };
+  };
+  const local = new MockProvider({ id: 'mock', label: 'Mock', responses: [] });
+  local.complete = async (_s, input) => {
+    seenLocal.push(input);
+    return { text: `Response to: ${input.userPrompt}`, providerId: 'mock' };
+  };
+  const recorded = [];
+  const captureClient = {
+    async recordTurn(req) {
+      recorded.push(req);
+      return { written: 'new', prompt_id: 'sha256:p1', reply_id: 'sha256:r1', reply_grade: { grade: 'collapsed' } };
+    },
+    async endSession() { return {}; },
+  };
+  const recallClient = {
+    async recall(prompt) {
+      return { query: prompt, records: [{ id: 'sha256:old1', kind: 'turn', grade: 'thin', score: '60', text: 'Earlier note for alice@example.com' }] };
+    },
+  };
+  const server = createServer({
+    providers: [external, local],
+    captureClient,
+    recallClient,
+    identityClient: { get: async () => ({ name: 'Mira', purpose: 'Test', personality: 'Calm' }) },
+    piiVault: vault,
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  async function chat(model) {
+    const res = await fetch(`${base}/api/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ session_id: 'pii-1', model, prompt: 'Email alice@example.com about the ledger' }),
+    });
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+
+  const externalReply = await chat('external-api');
+  const wire = JSON.stringify(seenExternal[0]);
+  assert.ok(!wire.includes('alice@example.com'), 'prompt, rules and recalled context are all redacted');
+  assert.ok(wire.includes('[PII-EMAIL-'));
+  assert.ok(externalReply.reply.includes('alice@example.com'), 'UI reply is rebuilt');
+  assert.ok(recorded[0].reply.includes('alice@example.com'), 'ledger keeps the original text');
+  assert.ok(externalReply.pii.redacted.email >= 2);
+
+  await chat('mock');
+  assert.ok(JSON.stringify(seenLocal[0]).includes('alice@example.com'), 'local provider is not redacted');
+});

@@ -18,6 +18,9 @@ import { OnboardingClient } from './onboardingClient.js';
 import { detectClients } from './clients.js';
 import { KeychainStore } from './keychain.js';
 import { BrowserConnections, defaultProfileRoot } from './connections.js';
+import { RedactingProvider } from './redactingProvider.js';
+import { PiiVault } from './pii.js';
+import { Leaderboard } from './leaderboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -87,8 +90,11 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
-  const providerList = providers || defaultProviders();
+export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+  const rawList = providers || defaultProviders();
+  const providerList = rawList.map((p) => (
+    piiProtection && p.kind !== 'mock' && p.id !== 'ollama' ? new RedactingProvider(p, { vault: piiVault }) : p
+  ));
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
   const recall = recallClient;
@@ -225,6 +231,15 @@ export function createServer({ providers, captureClient, recallClient, identityC
           });
         }
 
+        leaderboard.recordTurn({
+          provider: provider.id,
+          turnId,
+          prompt,
+          reply: result.text,
+          grade: record && record.reply_grade ? record.reply_grade : null,
+          pii: result.pii || null,
+        });
+
         // Update session history for context continuity.
         const hist = histories.get(sessionId) || [];
         hist.push({ role: 'user', text: prompt }, { role: 'assistant', text: result.text });
@@ -238,6 +253,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
           attempt: result.attempt,
           strategy: result.strategy,
           record,
+          pii: result.pii || null,
           contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score, text: (r.text || '').slice(0, 400) })),
         });
         return;
@@ -301,6 +317,16 @@ export function createServer({ providers, captureClient, recallClient, identityC
         await keychain.set(providerId, secret);
         provider.apiKey = secret;
         sendJson(res, 200, { provider: providerId, backend: keychain.backend, stored: true });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
+        sendJson(res, 200, leaderboard.report());
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/leaderboard/entries') {
+        sendJson(res, 200, { fullScore: 336, entries: leaderboard.entriesBoard() });
         return;
       }
 
