@@ -21,6 +21,7 @@ import { KeychainStore } from './keychain.js';
 import { BrowserConnections, defaultProfileRoot } from './connections.js';
 import { RedactingProvider } from './redactingProvider.js';
 import { PiiVault } from './pii.js';
+import { createPersistentAssistant } from './persistentAssistant.js';
 import { Leaderboard } from './leaderboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -98,12 +99,18 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault, piiProtection = true, leaderboard, persistentAssistant, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
   if (providerRegistry !== undefined
     && (typeof providerRegistry?.list !== 'function' || typeof providerRegistry?.resolve !== 'function')) {
     throw new TypeError('Expected a provider registry');
   }
-  const rawList = providers ?? (providerRegistry ? [] : defaultProviders());
+  const pilot = persistentAssistant === undefined ? null
+    : createPersistentAssistant(persistentAssistant, providerRegistry);
+  if (!pilot) {
+    piiVault ??= new PiiVault();
+    leaderboard ??= new Leaderboard();
+  }
+  const rawList = pilot ? [] : providers ?? (providerRegistry ? [] : defaultProviders());
   const providerList = rawList.map((p) => (
     piiProtection && p.kind !== 'mock' && p.id !== 'ollama' ? new RedactingProvider(p, { vault: piiVault }) : p
   ));
@@ -116,6 +123,20 @@ export function createServer({ providers, providerRegistry, captureClient, recal
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     try {
+      if (pilot) {
+        res.setHeader('Cache-Control', 'no-store');
+        const compat = url.pathname === '/v1/chat/completions';
+        if (req.method !== 'POST' || (!compat && url.pathname !== '/api/chat')) {
+          return sendJson(res, 404, { error: 'Unavailable on the trial listener' });
+        }
+        // A separate loopback listener for one trusted local client. No
+        // browser origins, management routes, search, keychain or history.
+        if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.origin !== undefined
+          || req.headers.host !== '127.0.0.1:' + req.socket.localPort
+          || req.headers['content-type']?.split(';')[0] !== 'application/json') {
+          return sendJson(res, 403, { error: 'Local JSON client required' });
+        }
+      }
       if (req.method === 'GET' && url.pathname === '/api/providers') {
         if (!providerRegistry && verifiedUse && client && typeof recall?.next === 'function') {
           res.setHeader('Pneuma-Resume', 'numbered');
@@ -156,7 +177,15 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         return;
       }
 
-      async function chatCompletion(body) {
+      async function chatCompletion(body, compat = false) {
+        if (pilot) {
+          const result = await pilot(body, compat);
+          if (result.status !== 200) {
+            sendJson(res, result.status, { error: result.error });
+            return;
+          }
+          return result.payload;
+        }
         const sessionId = String(body.session_id || body.sessionId || '').trim();
         // The manual harness permits an omitted selection for its offline mock.
         const model = !providerRegistry && body.model === undefined ? 'mock' : body.model;
@@ -374,7 +403,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           return;
         }
         const systemText = messages.filter((m) => m.role === 'system' || m.role === 'developer').map(textOf).filter(Boolean);
-        const payload = await chatCompletion({
+        const payload = pilot ? await chatCompletion(body, true) : await chatCompletion({
           session_id: body.session_id || body.user || 'openai-compat',
           model: providerRegistry ? body.model : body.model || 'mock',
           model_id: body.model_id,
@@ -545,13 +574,16 @@ export function createServer({ providers, providerRegistry, captureClient, recal
       res.writeHead(404);
       res.end('Not found');
     } catch (err) {
-      if (providerRegistry && req.method === 'POST' && url.pathname === '/api/chat') {
+      if (pilot) return sendJson(res, 503, { error: 'Trial request refused' });
+      if (providerRegistry && req.method === 'POST' &&
+          ['/api/chat', '/v1/chat/completions'].includes(url.pathname)) {
         const status = PROVIDER_REFUSALS.get(err?.code);
         if (status) {
           sendJson(res, status, { error: 'Selected worker is unavailable', code: err.code });
           return;
         }
       }
+      if (providerRegistry) return sendJson(res, 503, { error: 'Worker unavailable' });
       const msg = err instanceof Error ? err.message : String(err);
       sendJson(res, 500, { error: escapeHtml(msg) });
     }

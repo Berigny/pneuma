@@ -6,6 +6,7 @@
 // explicitly registered terms. It is not a guarantee that all PII is found;
 // every turn reports what was redacted, and unmatched tokens stay redacted.
 
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,24 +22,48 @@ function tokenPattern() {
   return /\[PII-[A-Z]+-[0-9a-f]{8}\]/g;
 }
 
+// Node's creation mode cannot set a Windows ACL. Restrict a new, empty
+// file to its owner before writing any key or mapping. Leave an existing
+// file's permissions alone.
+function writePrivate(file, text, fresh) {
+  if (process.platform === 'win32' && fresh) {
+    const fd = fs.openSync(file, 'wx');
+    try {
+      execFileSync(path.join(process.env.SystemRoot, 'System32', 'icacls.exe'),
+        [file, '/inheritance:r', '/grant:r', '*S-1-3-4:F'], { windowsHide: true, stdio: 'pipe' });
+      fs.writeFileSync(fd, text);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return;
+  }
+  fs.writeFileSync(file, text, { mode: 0o600, flag: fresh ? 'wx' : 'w' });
+}
+
 export class PiiVault {
-  constructor({ dir = path.join(os.homedir(), '.pneumeral', 'pii') } = {}) {
+  constructor({ dir = process.env.PNEUMA_PII_DIR || path.join(os.homedir(), '.pneumeral', 'pii') } = {}) {
     this.dir = dir;
-    this.keyPath = path.join(dir, 'pii.key');
-    this.mapPath = path.join(dir, 'pii-map.json');
     this.terms = [];
     this.map = new Map();
     this.reverse = new Map();
-    this._load();
+    // A single disclosure may use an isolated, memory-only token table.
+    if (dir === null) {
+      this.key = crypto.randomBytes(32).toString('hex');
+    } else {
+      this.keyPath = path.join(dir, 'pii.key');
+      this.mapPath = path.join(dir, 'pii-map.json');
+      this._load();
+    }
   }
 
   _load() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     if (fs.existsSync(this.keyPath)) {
       this.key = fs.readFileSync(this.keyPath, 'utf8').trim();
+      if (!this.key) throw new Error('Empty pseudonymisation key');
     } else {
       this.key = crypto.randomBytes(32).toString('hex');
-      fs.writeFileSync(this.keyPath, this.key, { mode: 0o600 });
+      writePrivate(this.keyPath, this.key, true);
     }
     if (fs.existsSync(this.mapPath)) {
       try {
@@ -55,7 +80,8 @@ export class PiiVault {
   }
 
   _save() {
-    fs.writeFileSync(this.mapPath, JSON.stringify(Object.fromEntries(this.map), null, 2), { mode: 0o600 });
+    if (this.dir === null) return;
+    writePrivate(this.mapPath, JSON.stringify(Object.fromEntries(this.map), null, 2), !fs.existsSync(this.mapPath));
   }
 
   registerTerm(value, piiClass = 'term') {
