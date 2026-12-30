@@ -128,11 +128,20 @@ export function createServer({ providers, captureClient, recallClient, identityC
         if (identityClient) {
           try {
             identityRecord = await identityClient.get();
-          } catch (_err) {
-            identityRecord = null;
+            if (!identityRecord?.name) throw new Error();
+          } catch {
+            // A missing or withdrawn identity cannot be replaced by request data.
+            sendJson(res, 503, { error: 'Vault identity unavailable' });
+            return;
           }
         }
         const rules = Array.isArray(body.rules) ? [...body.rules] : [];
+        if (identityRecord?.operating_principles?.length) {
+          rules.unshift(...identityRecord.operating_principles);
+        }
+        if (identityRecord?.values?.length) {
+          rules.unshift('Values: ' + identityRecord.values.join(', '));
+        }
         if (identityRecord && identityRecord.name) {
           rules.unshift(`Always identify yourself as ${identityRecord.name}, not as the underlying model provider.`);
         }
@@ -264,6 +273,8 @@ export function createServer({ providers, captureClient, recallClient, identityC
           name: String(body.name || 'Pneumeral'),
           purpose: String(body.purpose || ''),
           personality: String(body.personality || ''),
+          values: body.values,
+          operating_principles: body.operating_principles,
         });
         sendJson(res, 200, saved);
         return;

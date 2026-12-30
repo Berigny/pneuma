@@ -25,6 +25,9 @@ use pneuma_vault::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod identity;
+pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
+
 #[cfg(test)]
 mod verified_use;
 
@@ -213,6 +216,10 @@ enum BridgeCommand {
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
     },
+    Identity {
+        req: identity::Request,
+        reply: std_mpsc::Sender<Result<Option<VerifiedIdentity>, BridgeError>>,
+    },
     #[cfg(feature = "trial-read")]
     TrialRead {
         req: TrialReadRequest,
@@ -352,6 +359,43 @@ impl CaptureBridge {
             .map_err(|e| BridgeError::Io(e.to_string()))?
     }
 
+    /// Replay and authenticate the current identity, importing a legacy
+    /// profile or creating a default version on first use.
+    pub fn identity(&self) -> Result<VerifiedIdentity, BridgeError> {
+        self.identity_command(identity::Request::Read)?
+            .ok_or_else(|| BridgeError::Capture("identity-withdrawn".into()))
+    }
+
+    /// Save the fields used by the original local profile editor.
+    pub fn set_identity(&self, id: IdentityRecord) -> Result<IdentityRecord, BridgeError> {
+        Ok(self.update_identity(id.into())?.profile)
+    }
+
+    /// Append a sponsored version, retaining any omitted collections from
+    /// the current identity.
+    pub fn update_identity(&self, update: IdentityUpdate) -> Result<VerifiedIdentity, BridgeError> {
+        self.identity_command(identity::Request::Set(update))?
+            .ok_or_else(|| BridgeError::Capture("identity-write-missing".into()))
+    }
+
+    /// Withdraw one signed version. Repeating a recorded withdrawal succeeds.
+    pub fn withdraw_identity(&self, record_id: String) -> Result<(), BridgeError> {
+        identity::withdrawal_target(&record_id)?;
+        self.identity_command(identity::Request::Withdraw(record_id))?;
+        Ok(())
+    }
+
+    fn identity_command(
+        &self,
+        req: identity::Request,
+    ) -> Result<Option<VerifiedIdentity>, BridgeError> {
+        let (tx, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Identity { req, reply: tx })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        rx.recv().map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
     /// Validate and open selected prompt bodies in one actor operation.
     #[cfg(feature = "trial-read")]
     pub async fn trial_read(
@@ -433,9 +477,19 @@ fn run_actor(
 
     let mut pending: Option<Pending> = None;
     for cmd in rx {
-        // One actor, one outstanding return. Any intervening command or
-        // restart expires it. The caller cannot supply source ids or text.
-        let previous = pending.take();
+        // Identity reads preserve the reservation used by a subsequent
+        // capture. Other commands and a restart expire it.
+        let previous = if matches!(
+            &cmd,
+            BridgeCommand::Identity {
+                req: identity::Request::Read,
+                ..
+            }
+        ) {
+            None
+        } else {
+            pending.take()
+        };
         match cmd {
             BridgeCommand::RecordTurn {
                 req,
@@ -522,11 +576,48 @@ fn run_actor(
                     pending = None;
                 }
             }
+            BridgeCommand::Identity { req, reply } => {
+                let identity::Prepared { current, write } =
+                    match identity::prepare(capturer.vault(), req) {
+                        Ok(prepared) => prepared,
+                        Err(e) => {
+                            let _ = reply.send(Err(e));
+                            continue;
+                        }
+                    };
+                if let Some(write) = write {
+                    // The application lane uses a native object and author
+                    // attestation in one store transaction. Hand off the
+                    // writer lease and restore the capturer's in-flight state.
+                    let memory = capturer.detach();
+                    drop(vault);
+                    let written = write.commit(&vault_dir);
+                    vault = match open_vault(&vault_dir, &keys_dir) {
+                        Ok(vault) => vault,
+                        Err(e) => {
+                            let _ = reply.send(Err(e));
+                            break;
+                        }
+                    };
+                    capturer = match Capturer::resume(&mut vault, memory) {
+                        Ok(capturer) => capturer,
+                        Err(e) => {
+                            let _ = reply.send(Err(e.into()));
+                            break;
+                        }
+                    };
+                    let _ = reply.send(written.map(|()| current));
+                } else {
+                    let _ = reply.send(Ok(current));
+                }
+            }
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {
                 let _ = reply.send(trial_read_inner(capturer.vault(), req, initial_len));
             }
             BridgeCommand::Shutdown { reply } => {
+                drop(capturer);
+                drop(vault);
                 let _ = reply.send(Ok(()));
                 break;
             }
@@ -936,45 +1027,6 @@ fn resolved_path(path: &Path) -> std::io::Result<PathBuf> {
             }
             _ => return Ok(absolute),
         }
-    }
-}
-
-/// An identity record stored alongside the vault and used to give the model
-/// a governed identity from the ledger, as in Ayva Chat.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-pub struct IdentityRecord {
-    pub name: String,
-    pub purpose: String,
-    pub personality: String,
-}
-
-impl Default for IdentityRecord {
-    fn default() -> Self {
-        Self {
-            name: "Pneumeral".into(),
-            purpose: "A local assistant grounded in a personal ledger.".into(),
-            personality: "Calm, precise and honest about what the record holds.".into(),
-        }
-    }
-}
-
-impl CaptureBridge {
-    /// Read the identity record from the vault directory.
-    pub fn identity(&self) -> IdentityRecord {
-        let path = self.vault_dir.join("identity.json");
-        fs::read_to_string(&path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
-    }
-
-    /// Write a new identity record to the vault directory.
-    pub fn set_identity(&self, id: IdentityRecord) -> Result<IdentityRecord, BridgeError> {
-        let path = self.vault_dir.join("identity.json");
-        let bytes =
-            serde_json::to_string_pretty(&id).map_err(|e| BridgeError::Io(e.to_string()))?;
-        fs::write(&path, bytes)?;
-        Ok(id)
     }
 }
 

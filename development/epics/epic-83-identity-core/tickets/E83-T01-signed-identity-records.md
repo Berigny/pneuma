@@ -13,11 +13,21 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-83-01"
 says = "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
 artifacts = [
+  { path = "spikes/local-http-api/node/test/identityRead.test.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/src/identityClient.js" },
+  { path = "spikes/local-http-api/tests/capture_bridge.rs" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/src/identity.rs" },
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },
   { path = "docs/design.md" },
   { path = "docs/decisions.md" }
 ]
-checks = [{ command = "Not run: the record kind and design amendment are the owner's decision", by = "local" }]
+checks = [
+  { command = "node --test spikes/local-http-api/node/test/identityRead.test.js", by = "local" },
+  { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read", by = "local" }
+]
 captured = []
 ```
 
@@ -38,10 +48,13 @@ captured = []
 
 ## Verification
 
-```sh
-HENCE_AGENT=engineer hence task complete signed-identity-records development/epics/epic-83-identity-core/epic-83-identity-core.spl --agent engineer
-```
+~~~sh
+cargo test --offline --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml
+node --test spikes/local-http-api/node/test/identityRead.test.js
+~~~
 
 ## Result
 
-Decided on 2026-12-30 ([decisions](../../../../docs/decisions.md#model-agnostic-runtime), [design section 13](../../../../docs/design.md#13-the-identity-core)): a version chain of signed `identity/0` records with a derived read model, DID-shaped aliases, the vault owner's signer as sponsor, and no git forge as canonical store. Implementation not started; the spike's `identity.json` remains a prototype.
+Decided on 2026-12-30 ([decisions](../../../../docs/decisions.md#model-agnostic-runtime), [design section 13](../../../../docs/design.md#13-the-identity-core)): a version chain of signed `identity/0` records with a derived read model, DID-shaped aliases, the vault owner's signer as sponsor, and no git forge as canonical store.
+
+In the isolated bridge, the vault signer attests version and withdrawal events. A verified replay returns the instance, editable fields, author and sponsor. The first read can import a legacy profile. Subsequent reads use the log. The chat endpoint refuses an unavailable identity before inference. Local tests exercised edits, withdrawal, restart, malformed lineage and the signed history. Identity fields are inline in the test log. Withdrawal hides a version from the current read but preserves its history. Keep this trial synthetic. Restore, anchor use and adoption outside the spike require separate evidence.
