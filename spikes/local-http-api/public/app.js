@@ -455,6 +455,9 @@
         list.append(card);
       }
       body.append(list);
+      if (!report.entries.length) {
+        body.append(element('small', 'No full-score entries yet. Only turns whose recorded grade reaches 336 are listed.'));
+      }
     } catch (err) {
       body.replaceChildren(element('small', 'Leaderboard unavailable: ' + err.message));
     }
