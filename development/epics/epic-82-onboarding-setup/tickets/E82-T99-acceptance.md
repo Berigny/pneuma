@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. Scripted fresh-Mac and fresh-Windows onboar
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-99"
+id = "rule-82-99"
 says = "Scripted fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; every exclusion is recorded."
 artifacts = [
   { path = "spikes/local-http-api/node/acceptance-macos.mjs" },

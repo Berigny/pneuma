@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. A restore or sealed exchange to another d
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-04"
+id = "rule-85-04"
 says = "A restore or sealed exchange to another device reopens the same instance UUID and anchors, and the continuity scenario passes there."
 artifacts = [
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },

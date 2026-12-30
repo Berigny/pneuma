@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. With no network, recall and explanation w
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-03"
+id = "rule-85-03"
 says = "With no network, recall and explanation work without generation; the degraded mode is labelled, and the local-generation limit from E71 is recorded."
 artifacts = [
   { path = "spikes/local-http-api/node/acceptance-macos.mjs" },

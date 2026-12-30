@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. Routing per task is deterministic configu
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-02"
+id = "rule-84-02"
 says = "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."
 artifacts = [
   { path = "development/epics/epic-84-model-orchestration/epic-84.contract.yaml" },

@@ -43,7 +43,7 @@
 (given task-finalise)
 (meta task-finalise
   (description "E83-T99 Review the identity core")
-  (acceptance "Review the core against Epic 76's continuity scenarios and record every exclusion."))
+  (acceptance "Review the core against Epic 85's continuity scenarios and record every exclusion."))
 (normally r-ready-finalise (and task-finalise completed-signed-identity-records completed-memory-anchors completed-identity-restore) ready-finalise)
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 

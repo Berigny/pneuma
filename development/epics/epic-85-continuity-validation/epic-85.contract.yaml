@@ -19,4 +19,4 @@ rules:
 open_items:
   - owner: "reviewer"
     decision: "Which persona and task checks count as continuity failures rather than acceptable model variation."
-handoff: "Feed Epic 74, Epic 75 and Epic 29's acceptance with measured results."
+handoff: "Feed Epic 83, Epic 84 and Epic 29's acceptance with measured results."

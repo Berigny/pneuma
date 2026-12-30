@@ -33,6 +33,14 @@ Decided 2026-12-30 ([decisions](../docs/decisions.md#model-agnostic-runtime), [d
 
 Foundation track, independent: the E09 Gate C rerun, E54-T04 sealed pieces, E49-T02–T04 host rerun, E59-T04–T07 index measurement, E51-T03 early trial after E09 (pair it with E82 onboarding).
 
+## Integration order after the plan review
+
+The batches below allocate files. Each ticket still follows its plan. The first pass of A proves E85-T01 and characterises what a restarted server loses. E84-T03 needs both the provider registry and the reviewed signed identity interface. C first checks E82-T02 and the recovery acknowledgement across restarts. Keep T06 and the full acceptance review separate. D can exercise offline recall independently of generation. The integration lead owns the shared server and bridge changes for read-only recall and recovery. Coordinate them with B and keep a separate branch for each ticket.
+
+The design amendment and the signed identity fields are recorded in [design section 13](../docs/design.md#13-the-identity-core). A provider needs a verified sponsor and a passed baseline for its exact deployment. Registry admission alone does not decide task routing. Keep the routing decision and persona assessment with their named owners.
+
+For F, inspect the existing records before scheduling anything. E09-T03 is pinned, with later timing misses under review at T99. E54-T04 and the E59 layout measurements already have records. Start with the [recall recheck](epics/epic-09-scale-and-gate-c/findings/10-recall-recheck.md) and E59-T99. Do not repeat a scale job just to mark these tasks complete.
+
 ## Parallel batches (non-colliding file scopes)
 
 One ticket per branch; open record blocks before code; close on CI. Keep every batch inside its file scope; if a needed edit falls outside it, coordinate rather than widening.
@@ -48,11 +56,11 @@ One ticket per branch; open record blocks before code; close on CI. Keep every b
 
 Sequencing inside and across batches:
 
-1. Start **A, B, C, D, E, F in parallel** now. B owns `tests/capture_bridge.rs`; C must not add tests there.
+1. Start the ready work in A through F together, following the integration order above. B owns `tests/capture_bridge.rs`. Keep C in its own files.
 2. **E85-T02 (overflow re-injection)** starts after A lands, because it extends rehydration; it shares A's scope.
 3. **E83-T03 (identity restore)** starts after B lands, reusing B's record shapes and the existing restore drill.
 4. **E84-T02 (routing policies)** starts after E lands and the owner records the routing rules.
-5. **E82-T01/T07 and the full E82-T99** wait for the signing identity and a Windows machine. **E85-T04** waits for B and E53's sealed exchange.
+5. E82-T01 needs the app binary and signing identity. E82-T07 needs the provider storage handoff and a Windows custody drill. E82-T99 needs both platforms. E85-T04 waits for E83-T03, including E53's sealed exchange.
 6. **E85-T99** reviews all scenarios after A–E land; persona-failure criteria are decided there with the owner.
 
 ## Working rules for this track

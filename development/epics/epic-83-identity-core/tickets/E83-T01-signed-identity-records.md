@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. The assistant's self is signed, replayabl
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-01"
+id = "rule-83-01"
 says = "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
 artifacts = [
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },

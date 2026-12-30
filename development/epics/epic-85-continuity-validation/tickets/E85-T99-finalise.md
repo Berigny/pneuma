@@ -10,7 +10,7 @@ goal = "Review every continuity scenario, loss and exclusion and feed Epic 29's 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-99"
+id = "rule-85-99"
 says = "The review checks every scenario, loss and exclusion and feeds Epic 29's acceptance with measured results."
 artifacts = [
   { path = "development/epics/epic-85-continuity-validation/epic-85.contract.yaml" },
@@ -28,7 +28,7 @@ captured = []
 
 1. Check the contract, claim register and each ticket's evidence at its pinned commit.
 2. Decide with the owner which persona and task checks count as continuity failures rather than acceptable model variation.
-3. Feed Epic 74, Epic 75 and Epic 29's acceptance with measured results.
+3. Feed Epic 83, Epic 84 and Epic 29's acceptance with measured results.
 
 ## Acceptance criteria
 

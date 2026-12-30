@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. One session crosses a model swap with ide
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-01"
+id = "rule-85-01"
 says = "A mid-session model swap presents byte-identical identity inputs to each provider, recalls the shared session across the swap, and attributes each reply to its provider in the signed event."
 artifacts = [
   { path = "spikes/local-http-api/node/test/continuity.test.js" },

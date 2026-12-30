@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. A person installs the local app on a fresh 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-01"
+id = "rule-82-01"
 says = "A signed, notarized installer exists for Mac and a signed installer for Windows, and a fresh machine trusts the release identity or records exactly why it does not."
 artifacts = [
   { path = "development/epics/epic-82-onboarding-setup/epic-82.contract.yaml" },

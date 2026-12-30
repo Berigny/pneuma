@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. Every inference provider is described by 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-01"
+id = "rule-84-01"
 says = "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."
 artifacts = [
   { path = "spikes/local-http-api/node/src/provider.js" },

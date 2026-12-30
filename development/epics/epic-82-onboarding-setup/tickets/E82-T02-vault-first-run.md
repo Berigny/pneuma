@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. The first run creates the vault, shows its 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-02"
+id = "rule-82-02"
 says = "The first run creates the vault, shows its location, offers an optional device lock, and presents the recovery key once with a confirmation step; after acknowledgment the key is never served again."
 artifacts = [
   { path = "spikes/local-http-api/src/lib.rs" },

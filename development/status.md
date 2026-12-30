@@ -6,13 +6,13 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## Onboarding and setup
 
-[Epic 73](epics/epic-82-onboarding-setup/README.md) drafts the local Mac and Windows first-run experience, requested by the owner on 2026-12-29. In the spike: [E82-T02](epics/epic-82-onboarding-setup/tickets/E82-T02-vault-first-run.md) vault and recovery ceremony, [E82-T03](epics/epic-82-onboarding-setup/tickets/E82-T03-client-connection.md) client connection with a health check, [E82-T04](epics/epic-82-onboarding-setup/tickets/E82-T04-provider-key-storage.md) provider key custody on the Mac, and [E82-T05](epics/epic-82-onboarding-setup/tickets/E82-T05-guided-first-record.md) the guided first record. Production packaging, updates, Windows custody and the fresh-machine acceptance drill stay planned.
+[Epic 82](epics/epic-82-onboarding-setup/README.md) drafts the local Mac and Windows first-run experience, requested by the owner on 2026-12-29. In the spike: [E82-T02](epics/epic-82-onboarding-setup/tickets/E82-T02-vault-first-run.md) vault and recovery ceremony, [E82-T03](epics/epic-82-onboarding-setup/tickets/E82-T03-client-connection.md) client connection with a health check, [E82-T04](epics/epic-82-onboarding-setup/tickets/E82-T04-provider-key-storage.md) provider key custody on the Mac, and [E82-T05](epics/epic-82-onboarding-setup/tickets/E82-T05-guided-first-record.md) the guided first record. Production packaging, updates, Windows custody and the fresh-machine acceptance drill stay planned.
 
 ## The model-agnostic assistant runtime
 
 Start with the [handover](handover.md) for the direction, remaining work and non-colliding parallel batches.
 
-Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Next: [E84-T03](epics/epic-84-model-orchestration/tickets/E84-T03-rehydration-attribution.md) vault rehydration instead of in-memory history, and [E83-T01](epics/epic-83-identity-core/tickets/E83-T01-signed-identity-records.md), whose signed identity record kind is an owner decision with a design amendment. Continuity scenarios and their exclusions are in [Epic 76](epics/epic-85-continuity-validation/README.md).
+Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Start the [signed identity prototype](epics/epic-83-identity-core/README.md) and [provider registry](epics/epic-84-model-orchestration/README.md) together. Rehydrate sessions after the registry and the signed identity handoff. See the [handover](handover.md) for the independent checks.
 
 ## Earlier selection and inference
 

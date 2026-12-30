@@ -6,12 +6,12 @@
 trace = "ticket-walk/0"
 subject = "task:finalise"
 context = "epic-84"
-goal = "Review the registry and rehydration against Epic 76's continuity scenarios and record every exclusion."
+goal = "Review the registry and rehydration against Epic 85's continuity scenarios and record every exclusion."
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-99"
-says = "The review checks the registry, routing and rehydration against Epic 76's scenarios, with every exclusion recorded."
+id = "rule-84-99"
+says = "The review checks the registry, routing and rehydration against Epic 85's scenarios, with every exclusion recorded."
 artifacts = [
   { path = "development/epics/epic-84-model-orchestration/epic-84.contract.yaml" },
   { path = "development/epics/epic-84-model-orchestration/findings/SYNTHESIS.md" }
@@ -27,12 +27,12 @@ captured = []
 ## Tasks
 
 1. Check the contract, claim register and each ticket's evidence at its pinned commit.
-2. Re-run Epic 76's scenarios across the registry and record every exclusion.
+2. Re-run Epic 85's scenarios across the registry and record every exclusion.
 3. Assert the closure facts only after the checks support them.
 
 ## Acceptance criteria
 
-- [ ] RULE-84-99. The review checks the registry, routing and rehydration against Epic 76's scenarios, with every exclusion recorded.
+- [ ] RULE-84-99. The review checks the registry, routing and rehydration against Epic 85's scenarios, with every exclusion recorded.
 
 ## Verification
 

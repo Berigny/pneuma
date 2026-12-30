@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. Key facts, preferences and relationship h
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-02"
+id = "rule-83-02"
 says = "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
 artifacts = [
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },
@@ -29,7 +29,7 @@ captured = []
 1. Define the anchor record shape: fact, preference or relationship note, with its source and grade.
 2. Source anchors only by E59-T08's rules; a model-written anchor follows E14-T05's verified-use path.
 3. Prove a tainted, withdrawn or erased anchor supports nothing, including on replay.
-4. Feed anchors into Epic 75's rehydration and Epic 76's continuity scenarios.
+4. Feed anchors into Epic 84's rehydration and Epic 85's continuity scenarios.
 
 ## Acceptance criteria
 

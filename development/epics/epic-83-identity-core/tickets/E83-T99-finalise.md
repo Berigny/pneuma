@@ -6,12 +6,12 @@
 trace = "ticket-walk/0"
 subject = "task:finalise"
 context = "epic-83"
-goal = "Review the identity core against Epic 76's continuity scenarios and record every exclusion."
+goal = "Review the identity core against Epic 85's continuity scenarios and record every exclusion."
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-99"
-says = "The review checks the signed identity records, anchors and restore paths against Epic 76's scenarios, with every exclusion recorded."
+id = "rule-83-99"
+says = "The review checks the signed identity records, anchors and restore paths against Epic 85's scenarios, with every exclusion recorded."
 artifacts = [
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },
   { path = "development/epics/epic-83-identity-core/findings/SYNTHESIS.md" }
@@ -22,17 +22,17 @@ captured = []
 
 ## Summary
 
-**Role** reviewer. **Target** the identity-core review that hands to Epic 75, Epic 76 and Epic 29. **Depends on** E83-T01 to T03 and E85-T01 to T04.
+**Role** reviewer. **Target** the identity-core review that hands to Epic 84, Epic 85 and Epic 29. **Depends on** E83-T01 to T03 and E85-T01 to T04.
 
 ## Tasks
 
 1. Check the contract, claim register and each ticket's evidence at its pinned commit.
-2. Re-run Epic 76's continuity scenarios against the identity core and record every exclusion.
+2. Re-run Epic 85's continuity scenarios against the identity core and record every exclusion.
 3. Assert the closure facts only after the checks support them.
 
 ## Acceptance criteria
 
-- [ ] RULE-83-99. The review checks the signed identity records, anchors and restore paths against Epic 76's scenarios, with every exclusion recorded.
+- [ ] RULE-83-99. The review checks the signed identity records, anchors and restore paths against Epic 85's scenarios, with every exclusion recorded.
 
 ## Verification
 

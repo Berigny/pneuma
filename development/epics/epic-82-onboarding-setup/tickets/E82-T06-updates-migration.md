@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. An update or reinstall preserves the vault 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-06"
+id = "rule-82-06"
 says = "An update or reinstall preserves the vault and its onboarding state, and a migration check proves records open after the update."
 artifacts = [
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },
