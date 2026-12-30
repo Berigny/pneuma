@@ -13,10 +13,24 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-85-03"
 says = "With no network, recall and explanation work without generation; the degraded mode is labelled, and the local-generation limit from E71 is recorded."
 artifacts = [
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/public/onboarding.css" },
+  { path = "spikes/local-http-api/public/onboarding.js" },
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/public/index.html" },
+  { path = "spikes/local-http-api/node/test/offlineSearch.test.js" },
+  { path = "spikes/local-http-api/node/test/ui.test.js" },
+  { path = "spikes/local-http-api/node/src/recallClient.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/acceptance-macos.mjs" },
   { path = "development/epics/epic-71-early-selection/findings/07-measurements.md" }
 ]
-checks = [{ command = "cd spikes/local-http-api/node && npm run acceptance:macos", by = "local" }]
+checks = [
+  { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read", by = "local" },
+  { command = "node --test spikes/local-http-api/node/test/offlineSearch.test.js spikes/local-http-api/node/test/ui.test.js", by = "local" }
+]
 captured = []
 ```
 
@@ -36,10 +50,13 @@ captured = []
 
 ## Verification
 
-```sh
-HENCE_AGENT=engineer hence task complete offline-degraded development/epics/epic-85-continuity-validation/epic-85-continuity-validation.spl --agent engineer
-```
+~~~sh
+cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read
+cargo build --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read
+# Set PNEUMA_VERIFIED_BRIDGE to the built binary and PNEUMA_UI_BROWSER to the browser channel.
+node --test spikes/local-http-api/node/test/offlineSearch.test.js spikes/local-http-api/node/test/ui.test.js
+~~~
 
 ## Result
 
-Not started. The macOS acceptance script already aborts any non-loopback request and proves the offline mock path; the recall-only degraded UI is open.
+The local browser searched a synthetic vault through the scoped bridge, displayed the matching text, identifier and search term, and left the conversation empty. The browser test permits only the local server and records every attempted external request. This is a browser traffic check. A process-wide disconnected drill and the separate macOS acceptance run remain open. Search has no generation fallback, issues no receipt and leaves a pending numbered turn usable. Excerpts can include past claims or replies. Present them as unverified history. The prior local generation result was four of seventeen cleared answers.

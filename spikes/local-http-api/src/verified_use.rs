@@ -750,3 +750,27 @@ async fn missing_first_numbered_turn_blocks_a_cold_resume() {
         b.shutdown().expect("closed");
     }
 }
+
+#[tokio::test]
+async fn read_only_search_leaves_a_reserved_turn_intact() {
+    let root = TempDir::new().expect("temporary");
+    let source = seed(&root);
+    let bridge = start(&root);
+    let (write, receipt) = reserved(&bridge, "reader", "Beacon-one").await;
+    let search = bridge
+        .search(RecallRequest {
+            query: "Beacon".into(),
+            limit: 6,
+        })
+        .await
+        .expect("read-only search");
+    assert!(search.receipt.is_none() && search.next_turn.is_none());
+    assert!(search.records.iter().any(|r| r.id == source.as_str()));
+    bridge
+        .record_bound(write, Some(receipt))
+        .await
+        .expect("same reservation");
+    let (next, _) = reserved(&bridge, "reader", "Beacon-two").await;
+    assert_eq!(next.turn_id, "turn-2");
+    bridge.shutdown().expect("closed");
+}

@@ -76,6 +76,16 @@ async fn record_turn(
     }
 }
 
+async fn search(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<RecallRequest>,
+) -> impl IntoResponse {
+    match state.bridge.search(req).await {
+        Ok(resp) => (StatusCode::OK, Json(json!(resp))).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn recall(
     State(state): State<Arc<AppState>>,
     Json(req): Json<RecallInput>,
@@ -166,6 +176,7 @@ fn app(bridge: CaptureBridge) -> Router {
         .route("/health", get(health))
         .route("/record-turn", post(record_turn))
         .route("/recall", post(recall))
+        .route("/search", post(search))
         .route("/identity", get(get_identity))
         .route("/identity", post(set_identity))
         .route("/onboarding", get(get_onboarding))

@@ -207,6 +207,10 @@ enum BridgeCommand {
         session_id: String,
         reply: std_mpsc::Sender<Result<Value, BridgeError>>,
     },
+    Search {
+        req: RecallRequest,
+        reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
+    },
     Recall {
         resume: bool,
         binding: Option<TurnBinding>,
@@ -302,6 +306,24 @@ impl CaptureBridge {
     /// Recall records from the vault whose text matches the query.
     pub async fn recall(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
         self.recall_bound(req, None).await
+    }
+
+    /// Scoped, read-only excerpts. No turn reservation or credit for a search.
+    pub async fn search(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        if !(1..=12).contains(&req.limit)
+            || req.query.len() > 4096
+            || !req.query.split_whitespace().any(|s| s.len() > 2)
+        {
+            return Err(BridgeError::Capture("invalid vault search".into()));
+        }
+        let (reply, response) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Search { req, reply })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        tokio::task::spawn_blocking(move || response.recv())
+            .await
+            .map_err(|e| BridgeError::Io(e.to_string()))?
+            .map_err(|e| BridgeError::Io(e.to_string()))?
     }
 
     /// Bind an observed return to the next capture of this prompt.
@@ -433,9 +455,12 @@ fn run_actor(
 
     let mut pending: Option<Pending> = None;
     for cmd in rx {
-        // One actor, one outstanding return. Any intervening command or
-        // restart expires it. The caller cannot supply source ids or text.
-        let previous = pending.take();
+        // A read-only search never opens or consumes a capture reservation.
+        let previous = if matches!(&cmd, BridgeCommand::Search { .. }) {
+            None
+        } else {
+            pending.take()
+        };
         match cmd {
             BridgeCommand::RecordTurn {
                 req,
@@ -461,6 +486,11 @@ fn run_actor(
             BridgeCommand::EndSession { session_id, reply } => {
                 let res = end_session_inner(&mut capturer, &session_id);
                 let _ = reply.send(res);
+            }
+            BridgeCommand::Search { req, reply } => {
+                // Reuse the checked scope and evidence filters without touching
+                // pending receipts, the next turn or the current recount mode.
+                let _ = reply.send(recall_inner(&mut capturer, req, true));
             }
             BridgeCommand::Recall {
                 req,

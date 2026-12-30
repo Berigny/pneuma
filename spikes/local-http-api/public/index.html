@@ -36,15 +36,22 @@
             <span id="current-model-title">Choose model</span>
             <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="m2 2 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
           </button>
+          <button id="recall-only" type="button" aria-pressed="false">Recall only</button>
           <button id="clear" type="button" hidden>Clear</button>
           <button id="send" class="up-arrow-btn" type="submit" aria-label="Send prompt" title="Send (Ctrl or ⌘ Enter)" disabled>
             <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M 14 25V3M 4 13 14 3l10 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </button>
         </div>
+        <p id="recall-mode-note" hidden><strong>Degraded mode.</strong> Search the local vault for unverified excerpts. Generation requires a provider. One local generation trial reproduced 4 of 17 checked answers.</p>
       </form>
       <div class="night figure" aria-hidden="true">
         <svg id="wave" viewBox="-200 -130 400 260" fill="none" stroke="currentColor" stroke-width=".8"></svg>
       </div>
+    </section>
+    <section id="recall-results" aria-labelledby="recall-title" hidden>
+      <h2 id="recall-title">Vault excerpts</h2>
+      <p id="recall-status" role="status"></p>
+      <ol id="recall-excerpts"></ol>
     </section>
     <section id="history" aria-label="Conversation, newest first"></section>
   </main>

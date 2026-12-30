@@ -110,6 +110,33 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/recall') {
+        res.setHeader('Cache-Control', 'no-store');
+        let body;
+        try { body = JSON.parse(await readBody(req)); } catch { body = null; }
+        const query = typeof body?.query === 'string' ? body.query.trim() : '';
+        const limit = body?.limit ?? 6;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 12 || Buffer.byteLength(query) > 4096
+            || !query.split(/\s+/u).some(term => Buffer.byteLength(term) > 2)) {
+          sendJson(res, 400, { error: 'Enter a longer search term and choose up to 12 results.' });
+          return;
+        }
+        try {
+          const result = await recall.search(query, limit);
+          if (!Array.isArray(result.records) || result.records.length > limit
+              || result.receipt || result.next_turn) throw new Error();
+          const records = result.records.map(({ id, kind, text }) => {
+            if (typeof id !== 'string' || !id || !['prompt', 'turn'].includes(kind)
+                || typeof text !== 'string') throw new Error();
+            return { id, kind, text };
+          });
+          sendJson(res, 200, { records });
+        } catch {
+          sendJson(res, 503, { error: 'Local vault search unavailable.' });
+        }
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/chat') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');

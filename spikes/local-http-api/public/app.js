@@ -32,6 +32,8 @@
   }
   let providers = [];
   let selected = null;
+  let recallOnly = false;
+  const recallModeKey = 'pneuma.recall-only';
   let busy = false;
   let noticeTimer;
 
@@ -114,7 +116,7 @@
     input.style.height = '';
     if (input.value) input.style.height = input.scrollHeight + 2 + 'px';
     $('clear').hidden = !input.value;
-    $('send').disabled = busy || !selected || !input.value.trim();
+    $('send').disabled = busy || (!recallOnly && !selected) || !input.value.trim();
   }
   input.addEventListener('input', sizeInput);
   if (window.ResizeObserver) {
@@ -297,9 +299,89 @@
     segment(node, cursor, text.length);
   }
 
+  function resetRecall() {
+    $('recall-results').hidden = true;
+    $('recall-status').textContent = '';
+    $('recall-excerpts').replaceChildren();
+  }
+
+  function setRecallOnly(value, remember = false) {
+    if (recallOnly && !value) {
+      input.value = '';
+      resetRecall();
+    }
+    recallOnly = value;
+    if (remember) {
+      try {
+        if (value) localStorage.setItem(recallModeKey, 'true');
+        else localStorage.removeItem(recallModeKey);
+      } catch {
+        // The mode still works for this page when storage is unavailable.
+      }
+    }
+    $('recall-only').setAttribute('aria-pressed', String(value));
+    $('recall-mode-note').hidden = !value;
+    $('model-btn').hidden = value;
+    input.placeholder = value ? 'Search the vault' : 'Ask anything';
+    input.setAttribute('aria-label', value ? 'Vault search' : 'Prompt');
+    if (value) input.setAttribute('aria-describedby', 'recall-mode-note');
+    else input.removeAttribute('aria-describedby');
+    const label = value ? 'Search vault' : 'Send prompt';
+    $('send').setAttribute('aria-label', label);
+    $('send').title = label + ' (Ctrl or ⌘ Enter)';
+    sizeInput();
+  }
+
+  function recallExplanation(text, query) {
+    const excerpt = text.toLowerCase();
+    const terms = [...new Set(query.toLowerCase().split(/\s+/))];
+    const matches = terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
+    return matches.length
+      ? 'This excerpt matches ' + matches.map(term => '“' + term + '”').join(', ') + '.'
+      : 'Returned by the vault search. The excerpt shows no matching search term.';
+  }
+
+  async function searchVault(query) {
+    const status = $('recall-status');
+    const excerpts = $('recall-excerpts');
+    $('recall-results').hidden = false;
+    excerpts.replaceChildren();
+    status.textContent = 'Searching the local vault…';
+    try {
+      const { records } = await request('/api/recall', { query, limit: 6 });
+      if (!Array.isArray(records) || records.some(record =>
+        !record || ['id', 'kind', 'text'].some(key => typeof record[key] !== 'string' || !record[key].trim())
+      )) throw new Error('Invalid recall results');
+      for (const { id, kind, text } of records) {
+        const row = element('li');
+        const source = element('p', kind + ' · ');
+        source.append(element('code', id));
+        const quote = element('blockquote', text);
+        row.append(source, quote, element('p', recallExplanation(text, query)));
+        excerpts.append(row);
+      }
+      status.textContent = records.length
+        ? records.length + (records.length === 1 ? ' unverified excerpt.' : ' unverified excerpts.')
+        : 'No excerpts found. Try a different search.';
+    } catch {
+      status.textContent = 'Vault recall is unavailable. Check the local bridge and try again.';
+    }
+  }
+
+  let savedRecallOnly = false;
+  try {
+    savedRecallOnly = localStorage.getItem(recallModeKey) === 'true';
+  } catch {
+    // Storage is optional for recall.
+  }
+  setRecallOnly(savedRecallOnly || navigator.onLine === false);
+  $('recall-only').onclick = () => setRecallOnly(!recallOnly, true);
+  document.addEventListener('pneumeral:recall-only', () => setRecallOnly(true, true));
+  window.addEventListener('offline', () => setRecallOnly(true));
+
   function toggleBusy(value) {
     busy = value;
-    for (const id of ['end-session-btn', 'new-chat-btn', 'model-btn', 'menu-btn', 'clear']) $(id).disabled = value;
+    for (const id of ['end-session-btn', 'new-chat-btn', 'model-btn', 'menu-btn', 'clear', 'recall-only']) $(id).disabled = value;
     input.readOnly = value;
     sizeInput();
   }
@@ -307,8 +389,16 @@
   $('input-form').addEventListener('submit', async event => {
     event.preventDefault();
     const prompt = input.value.trim();
-    if (busy || !selected || !prompt) return;
+    if (busy || (!recallOnly && !selected) || !prompt) return;
     toggleBusy(true);
+    if (recallOnly) {
+      try {
+        await searchVault(prompt);
+      } finally {
+        toggleBusy(false);
+      }
+      return;
+    }
     const row = $('pair').content.firstElementChild.cloneNode(true);
     const now = new Date();
     const time = row.querySelector('time');
@@ -368,6 +458,7 @@
     session = crypto.randomUUID();
     selectSession(false);
     history.replaceChildren();
+    resetRecall();
     $('source-cards').replaceChildren();
     $('turn-details').replaceChildren();
     input.value = '';
@@ -490,10 +581,16 @@
 
   request('/api/identity').then(setIdentity).catch(() => notify('Identity unavailable'));
   request('/api/providers').then(list => {
+    if (!Array.isArray(list)) throw new Error('Invalid provider list');
     providers = list;
     selected = list.find(p => p.id === 'claude-api') || list.find(p => p.id === 'mock') || list[0];
     $('current-model-title').textContent = selected?.label || 'No model';
     renderModels();
+    if (!selected) setRecallOnly(true);
     sizeInput();
-  }).catch(() => notify('Models unavailable. Reload to try again.'));
+  }).catch(() => {
+    $('current-model-title').textContent = 'No model';
+    setRecallOnly(true);
+    notify('Providers unavailable. Switched to recall only.');
+  });
 })();
