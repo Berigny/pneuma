@@ -257,8 +257,16 @@ test('native paired scrolling, record focus and mobile reading order', {
   // anchor. Enter the collapsed state again before clicking its Write button.
   await page.evaluate(() => scrollTo(0, 450));
   await page.waitForFunction(() => scrollY >= 240 && !document.getElementById('compose').hidden);
-  await page.locator('#compose').click();
-  await page.waitForFunction(() => scrollY === 0);
+  // The sticky header lives inside scroll-padding. Asking the driver to
+  // scroll its button into view can itself scroll back to the composer.
+  const point = await page.locator('#compose').evaluate(button => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const x = left + width / 2, y = top + height / 2;
+    return { x, y, visible: document.elementFromPoint(x, y) === button };
+  });
+  assert.ok(point.visible);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => scrollY === 0 && document.getElementById('compose').hidden);
   assert.equal(await divider(), initial);
   const link = page.locator('.conn-underline').last();
   await link.focus();
