@@ -209,3 +209,17 @@ dialog button { padding-block: 8px; text-align: left; }
 .board-entry small { color: #767676; }
 .board-prompt { font-size: 12px; color: #767676; margin-top: 4px; }
 .board-reply { font-size: 13px; margin-top: 2px; }
+
+#inference-preferences { margin: 22px 0; border-block: 1px solid #dedede; padding: 14px 0; }
+#settings summary { cursor: pointer; padding: 5px 0; }
+#inference-form fieldset { min-width: 0; margin: 0; padding: 4px 0; border: none; }
+#inference-form select { display: block; background: white; color: #141414; border: 0;
+  border-bottom: 1px solid #ddd; width: 100%; font: inherit; font-size: 16px; padding: 10px 0; margin-bottom: 14px; }
+#inference-form .toggle { display: flex; align-items: center; gap: 9px; margin: 17px 0; font-size: 15px; }
+#inference-form .toggle input { width: 16px; height: 16px; margin: 0; accent-color: #161616; }
+#inference-form .preference-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+#inference-form .preference-grid label { min-width: 0; }
+#inference-form p { font-size: 14px; }
+#inference-form button { font-size: 14px; margin-right: 16px; text-decoration: underline; text-underline-offset: 4px; }
+#inference-preferences small, #inference-status { display: block; font-size: 13px; line-height: 1.5; color: #545454; }
+#inference-history small { margin-top: 6px; }

@@ -37,7 +37,7 @@ function localReply(command, entries) {
 
 // The selector can suggest several candidates. A grant binds a single source,
 // signed identity version and worker revision. No fallback after disclosure.
-async function choose({ select, grants, registry }, snapshot, entries, command) {
+async function choose({ select, grants, registry, router }, snapshot, entries, command) {
   if (!(registry instanceof ProviderRegistry) || !Array.isArray(grants)) return null;
   const task = command.action;
   const entry = entries.find(e => matches(command, e));
@@ -45,7 +45,11 @@ async function choose({ select, grants, registry }, snapshot, entries, command) 
   const scoped = grants.filter(g => g.identityId === snapshot.identity_id
     && g.sourceId === entry.sourceId && g.rule?.task === task && matches(command, g.rule));
   if (scoped.length === 0) return null;
-  for (const { providerId, modelId } of await selectWorkers(select, task)) {
+  const candidates = router
+    ? await router.rank(task, { localOnly: ['preference', 'relationship', 'commitment'].includes(command.kind) })
+    : await selectWorkers(select, task);
+  for (const candidate of candidates) {
+    const { providerId, modelId } = candidate;
     const allowed = scoped.filter(g => g.rule.providerId === providerId && g.rule.modelId === modelId);
     if (allowed.length !== 1) continue;
     const { descriptorDigest, rule } = allowed[0];
@@ -57,19 +61,19 @@ async function choose({ select, grants, registry }, snapshot, entries, command) 
       continue;
     }
     if (release.sourceId !== entry.sourceId) return null;
-    const worker = await registry.resolve(providerId, modelId);
+    const worker = router ? candidate.worker : await registry.resolve(providerId, modelId);
     const a = worker.admission;
     if (!a || a.instanceId !== snapshot.instance_id || a.sponsorId !== snapshot.sponsor
         || a.providerId !== providerId || a.modelId !== modelId || worker.id !== providerId
         || worker.modelId !== modelId || !present(descriptorDigest)
         || descriptorDigest !== a.descriptorDigest) return null;
     if (rule.zone === 'local' && !worker.local) return null;
-    return { worker, release, descriptorDigest, rule: { ...rule } };
+    return { worker, release, descriptorDigest, rule: { ...rule }, candidate };
   }
   return null;
 }
 
-export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants = [] }, registry) {
+export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants = [] }, registry, router) {
   const url = new URL(bridgeUrl);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port
       || url.href !== url.origin + '/' || !present(sessionId) || !/^[a-z0-9-]{1,64}$/.test(sessionId)) {
@@ -109,7 +113,7 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
     let pii = null;
     let advisory = false;
     if (command.action === 'draft' || command.action === 'summarise') {
-      const selected = await choose({ select, grants, registry }, snapshot, entries, command);
+      const selected = await choose({ select, grants, registry, router }, snapshot, entries, command);
       if (!selected) return denied();
       const { worker, release, descriptorDigest, rule } = selected;
       const privacy = new PiiVault({ dir: null });
@@ -125,9 +129,12 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
         return matching.length === 1 && matching[0].descriptorDigest === descriptorDigest
           && isDeepStrictEqual(matching[0].rule, rule);
       };
-      const result = await worker.complete(randomUUID(), { userPrompt: request.text }, async () => {
+      const guard = async () => {
         if (!await stillCurrent()) throw new Error('Stale release');
-      });
+      };
+      const result = router
+        ? await router.complete(selected.candidate, { userPrompt: request.text }, guard)
+        : await worker.complete(randomUUID(), { userPrompt: request.text }, guard);
       if (!present(result.text) || Buffer.byteLength(result.text) > 8192 || !await stillCurrent()) return unavailable();
       const restored = privacy.restore(result.text);
       if (Buffer.byteLength(restored.text) > 8192) return unavailable();

@@ -2155,3 +2155,10 @@ file = "crates/pneuma-state/src/layers.rs"
 old = "multiple_from(start.max(1).max(age.saturating_add(1)), every)"
 new = "multiple_from(start.max(1), every)"
 test = { package = "pneuma-state", target = "layered", name = "e44_t03_mixed_history_matches_fresh_recount_at_every_prefix" }
+
+[[mutant]]
+name = "Automatic routing ignores the remaining monthly budget (E84-T06)"
+file = "spikes/local-http-api/src/routing.toml"
+old = '["within-budget"],["fits-context"]'
+new = '["fits-context"]'
+test = { package = "pneuma-rules", target = "routing_trial", name = "only_a_complete_set_of_checked_constraints_allows_a_route" }

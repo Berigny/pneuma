@@ -1,0 +1,48 @@
+id = "pneuma-rules-routing-trial/0"
+engine = "pneuma-reason/0"
+
+[limits]
+max_facts = 32
+max_candidates = 32
+max_held = 32
+
+[[predicate]]
+name = "admitted"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "verified-task"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "within-rates"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "within-budget"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "fits-context"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "allows-disclosure"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "eligible"
+args = []
+origin = "derived"
+
+[[rule]]
+id = "eligible-worker"
+kind = "fixed"
+head = ["eligible"]
+body = [["admitted"],["verified-task"],["within-rates"],["within-budget"],["fits-context"],["allows-disclosure"]]

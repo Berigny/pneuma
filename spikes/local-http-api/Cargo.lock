@@ -734,6 +734,7 @@ dependencies = [
  "pneuma-match",
  "pneuma-place",
  "pneuma-profile",
+ "pneuma-rules",
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",

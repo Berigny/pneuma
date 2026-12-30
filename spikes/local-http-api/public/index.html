@@ -72,10 +72,39 @@
   </template>
   <dialog id="settings" aria-labelledby="settings-title">
     <div class="panel-head"><h2 id="settings-title">Chat settings</h2><button class="close" type="button" aria-label="Close settings">×</button></div>
-    <h3>Model</h3>
+    <details id="inference-preferences">
+      <summary>Inference preferences</summary>
+      <form id="inference-form">
+        <fieldset disabled>
+          <label class="toggle"><input type="checkbox" name="automatic"> Choose a worker automatically</label>
+          <label>Priority<select name="mode">
+            <option value="balanced">Balanced</option><option value="quality">Accuracy</option>
+            <option value="cost">Lower cost</option><option value="speed">Faster response</option>
+          </select></label>
+          <label>Privacy<select name="privacy">
+            <option value="prefer-local">Prefer local</option><option value="local-only">Local only</option>
+            <option value="permitted">All permitted workers</option>
+          </select></label>
+          <p>Maximum USD per million tokens</p>
+          <div class="preference-grid">
+            <label>Input<input type="number" name="maxInput" min="0" max="1000000" step="0.000001" required></label>
+            <label>Output<input type="number" name="maxOutput" min="0" max="1000000" step="0.000001" required></label>
+            <label>Monthly USD<input type="number" name="monthly" min="0" max="1000000" step="0.000001" required></label>
+            <label>Target seconds<input type="number" name="targetMs" min="0.001" max="600" step="0.001" required></label>
+          </div>
+          <small>Zero monthly spend allows verified free options only. Limits apply to automatic calls.</small>
+          <label class="toggle"><input type="checkbox" name="discover"> Refresh connected libraries</label>
+          <button type="submit">Save preferences</button>
+          <button type="button" id="refresh-catalog">Refresh now</button>
+        </fieldset>
+      </form>
+      <p id="inference-status" role="status"></p>
+      <div id="inference-history"></div>
+    </details>
+    <h3>Choose manually</h3>
     <input type="search" id="model-filter" aria-label="Filter models" placeholder="Search models">
     <div id="model-groups"></div>
-    <h3>Add provider</h3>
+    <h3>Connect a library</h3>
     <div id="provider-form"></div>
     <h3>Identity</h3>
     <button type="button" id="edit-identity-btn"><span id="identity-name">Pneumeral</span><span>Edit ↗</span></button>

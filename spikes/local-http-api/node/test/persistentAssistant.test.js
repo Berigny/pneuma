@@ -1,3 +1,5 @@
+import { checker } from './routingBridge.js';
+import { InferencePolicy, defaultPreferences } from '../src/inferencePolicy.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
@@ -19,7 +21,7 @@ async function listen(t, server) {
 
 // This fixture separates the registry's real signature checks from the
 // bridge tests, which own their own independently generated vault signer.
-async function setup(t, local = true) {
+async function setup(t, local = true, autoRouting) {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const identity = { record_id: 'version-a', instance_id: 'did:pneuma:local:' + 'a'.repeat(32),
     sponsor: 'ed25519:' + publicKey.export({ format: 'jwk' }).x };
@@ -52,7 +54,9 @@ async function setup(t, local = true) {
   const provider = new MockProvider({ id: main.providerId });
   provider.descriptor = { revision: 'b'.repeat(64), capabilities: ['text'], cost: null,
     latency: { timeoutMs: 500 }, models: [main.modelId, 'reviewer'].map((id, i) => ({
-      id, revision: (i ? 'e' : 'c').repeat(64), capabilities: ['text'], cost: null, latency: { timeoutMs: 500 },
+      id, revision: (i ? 'e' : 'c').repeat(64), capabilities: ['text'],
+      cost: { currency: 'USD', inputMicrosPerMillionTokens: 0, outputMicrosPerMillionTokens: 0 },
+      latency: { timeoutMs: 500 },
     })) };
   provider.complete = async (id, state) => {
     calls.push({ id, state });
@@ -78,7 +82,7 @@ async function setup(t, local = true) {
     if (fixture.onSelect) return fixture.onSelect();
     return [{ providerId: 'unapproved', modelId: 'other' }, main];
   };
-  const base = await listen(t, createServer({ providerRegistry, persistentAssistant: {
+  const base = await listen(t, createServer({ providerRegistry, autoRouting, persistentAssistant: {
     sessionId: session, bridgeUrl, select, grants,
   } }));
   fixture.chat = async (prompt, extra = {}, route = '/api/chat') => {
@@ -231,4 +235,37 @@ test('switch workers through one endpoint without inheriting another grant or pr
   assert.match(f.calls[1].state.userPrompt, /Copper/);
   assert.doesNotMatch(f.calls[1].state.userPrompt, /glass/);
   assert.notEqual(f.calls[0].id, f.calls[1].id);
+});
+
+test('automatic ranking respects source-specific permissions and local recall never pays', {
+  skip: !process.env.PNEUMA_VERIFIED_BRIDGE, timeout: 30000,
+}, async t => {
+  const policy = new InferencePolicy({ file: ':memory:' });
+  t.after(() => policy.close());
+  policy.save({ ...defaultPreferences, automatic: true, privacy: 'local-only' });
+  const assessments = [];
+  const f = await setup(t, true, {
+    policy, bridgeUrl: await checker(t),
+    assess: target => {
+      assessments.push(target);
+      return { ...target, context: 4096, validUntil: 4102444800000, passed: true,
+        cases: 20, correct: target.modelId === 'reviewer' ? 20 : 18, correctSilence: 4,
+        silenceCases: 4, meanGrade: 310, latencyMs: 300 };
+    },
+  });
+  await f.chat('remember work lantern = Check the glass');
+  const read = await f.chat('recall work lantern');
+  assert.match(read.body.reply, /record:\/\/source-1/);
+  assert.equal(assessments.length, 0);
+  f.grant('source-1');
+  // The higher-ranked reviewer has no grant for this source.
+  assert.equal((await f.chat('draft work lantern')).status, 200);
+  assert.equal(f.calls[0].state.modelName, 'editor');
+  assert.ok(assessments.every(a => a.task === 'draft'));
+  assert.doesNotMatch(JSON.stringify(assessments), /glass|source-1|lantern/);
+  assert.equal(policy.summary().history[0].calls, 1);
+  assert.equal(policy.used(), 0);
+  await f.chat('correct work lantern = Inspect the frame');
+  assert.equal((await f.chat('draft work lantern')).status, 403);
+  assert.equal(f.calls.length, 1);
 });

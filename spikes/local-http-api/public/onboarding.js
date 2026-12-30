@@ -233,7 +233,7 @@
     content.append(
       kicker('04 · Inference'),
       headline('Choose how<br>you want to think.'),
-      el('p', 'ob-lead', 'Replies come from the provider you pick. PII is pseudonymised before external inference and rebuilt on this machine. Prompts and replies are written to your local vault either way. Claude Code and Codex connect separately through the desktop trial plugin.'),
+      el('p', 'ob-lead', 'Connect a library to set global preferences, choose a provider manually or use local recall. PII is pseudonymised before external inference and rebuilt on this machine. Prompts and replies are written to your local vault either way. Claude Code and Codex connect separately through the desktop trial plugin.'),
     );
     const list = el('div', 'ob-providers');
     const providers = (data.providers || []).slice().sort((a, b) => {
@@ -275,7 +275,7 @@
     if (current) showConnectForm(current);
 
     const addDetails = el('details', 'ob-add');
-    addDetails.append(el('summary', null, 'Add OpenAI-compatible provider'));
+    addDetails.append(el('summary', null, 'Connect a model library or add a provider'));
     const formHost = el('div');
     addDetails.append(formHost);
     content.append(addDetails);
@@ -283,6 +283,12 @@
       window.createProviderForm(formHost, {
         onSaved: async (created) => {
           data = await request('/api/onboarding');
+          if (created.library) {
+            await save({ completed: true });
+            close();
+            document.dispatchEvent(new Event('pneumeral:inference-preferences'));
+            return;
+          }
           selectedProvider = created.id;
           render();
           notify(created.label + ' added and selected');

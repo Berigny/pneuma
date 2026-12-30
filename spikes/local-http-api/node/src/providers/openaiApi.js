@@ -6,7 +6,7 @@ export class OpenAiApiProvider extends Provider {
   constructor(options = {}) {
     super({ id: options.id || 'openai-api', label: options.label || 'OpenAI-compatible API', kind: 'api' });
     this.baseUrl = (options.baseUrl || process.env.OPENAI_API_BASE || 'http://localhost:11434/v1').replace(/\/$/, '');
-    this.apiKey = options.apiKey || process.env.OPENAI_API_KEY || '';
+    this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY ?? '';
     this.model = options.model || process.env.OPENAI_MODEL || 'lfm25-trial:latest';
   }
 
@@ -29,12 +29,13 @@ export class OpenAiApiProvider extends Provider {
     }
 
     const res = await fetch(`${this.baseUrl}/chat/completions`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       headers,
       body: JSON.stringify({
         model: input?.modelName || this.model,
         messages,
         stream: false,
+        ...(input?.maxTokens && { max_tokens: input.maxTokens }),
       }),
     });
     if (!res.ok) {
@@ -45,7 +46,8 @@ export class OpenAiApiProvider extends Provider {
     const content = data.choices?.[0]?.message?.content || '';
     return {
       text: content.trim(),
-      model: data.model || this.model,
+      model: data.model || input?.modelName || this.model,
+      usage: data.usage,
       captureMethod: 'openai-compatible-http',
       providerId: this.id,
     };

@@ -1,5 +1,7 @@
 //! HTTP server wrapper around the capture bridge.
 
+mod routing;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -220,6 +222,7 @@ fn app(bridge: CaptureBridge) -> Router {
     let state = Arc::new(AppState { bridge });
     let routes = Router::new()
         .route("/health", get(health))
+        .route("/routing/check", post(routing::check))
         .route("/record-turn", post(record_turn))
         .route("/recall", post(recall))
         .route("/search", post(search))

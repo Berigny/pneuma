@@ -489,7 +489,7 @@
     const groups = new Map();
     for (const model of providers) {
       if (!(model.label + ' ' + model.id).toLowerCase().includes(term)) continue;
-      const kind = model.kind === 'api' ? 'API' : model.kind === 'playwright' ? 'Browser' : 'Offline';
+      const kind = model.kind === 'automatic' ? 'Global preferences' : model.kind === 'api' ? 'API' : model.kind === 'playwright' ? 'Browser' : 'Offline';
       if (!groups.has(kind)) groups.set(kind, []);
       groups.get(kind).push(model);
     }
@@ -554,6 +554,67 @@
     }
   }
 
+  const routingForm = $('inference-form');
+  const control = key => routingForm.elements.namedItem(key);
+  const rates = { maxInput: 1e6, maxOutput: 1e6, monthly: 1e6, targetMs: 1000 };
+
+  async function updatePreferences(path = '/api/inference', data) {
+    const status = $('inference-status');
+    const fieldset = routingForm.querySelector('fieldset');
+    fieldset.disabled = true;
+    try {
+      const report = await request(path, data);
+      const p = report.preferences;
+      for (const [key, unit] of Object.entries(rates)) control(key).value = String(p[key] / unit);
+      for (const key of ['mode', 'privacy']) control(key).value = p[key];
+      for (const key of ['discover', 'automatic']) control(key).checked = p[key];
+      $('refresh-catalog').disabled = !p.discover;
+      const count = report.libraries.reduce((n, d) => n + d.count, 0);
+      status.textContent = (data && path === '/api/inference' ? 'Saved. ' : '')
+        + count + ' discovered · $' + (report.used / 1e6).toFixed(6) + ' spent or reserved this month. '
+        + (report.ready ? 'Only verified workers qualify.' : 'Automatic calls need a signed registry and task evaluations.');
+      const history = $('inference-history');
+      history.replaceChildren();
+      for (const library of report.libraries) {
+        history.append(element('small', library.label + ' · ' + library.count + ' candidates'));
+      }
+      for (const row of report.history.slice(0, 8)) {
+        history.append(element('small', [row.task, row.provider, row.model, row.revision.slice(0, 8),
+          row.calls + ' calls', row.failures + ' failed', row.latencyMs + ' ms',
+          '$' + (row.chargedOrReserved / 1e6).toFixed(6) + ' spent or reserved',
+          ...(row.cases ? [row.correct + '/' + row.cases + ' correct',
+            row.abstentions + '/' + row.expected + ' appropriate silences', row.grade + '/336 mean score'] : []),
+        ].join(' · ')));
+      }
+      if (path === '/api/inference' && data) {
+        providers = await request('/api/providers');
+        selected = providers.find(item => item.id === (p.automatic ? 'auto' : selected?.id))
+          || providers.find(item => item.id === 'mock');
+        $('current-model-title').textContent = selected?.label || 'Choose a worker';
+        renderModels();
+        if (!selected) setRecallOnly(true);
+        else if (p.automatic && selected.id === 'auto') setRecallOnly(false);
+        sizeInput();
+      }
+      fieldset.disabled = false;
+    } catch {
+      status.textContent = 'Inference settings unavailable. Reopen settings to retry.';
+    }
+  }
+
+  $('inference-preferences').ontoggle = () => {
+    if ($('inference-preferences').open) updatePreferences();
+  };
+  routingForm.onsubmit = event => {
+    event.preventDefault();
+    const next = {};
+    for (const key of ['mode', 'privacy']) next[key] = control(key).value;
+    for (const key of ['automatic', 'discover']) next[key] = control(key).checked;
+    for (const [key, unit] of Object.entries(rates)) next[key] = Math.round(control(key).valueAsNumber * unit);
+    updatePreferences('/api/inference', next);
+  };
+  $('refresh-catalog').onclick = () => updatePreferences('/api/inference/refresh', {});
+
   function openSettings(search) {
     if (busy || sources.open || settings.open) return;
     $('identity-form').hidden = true;
@@ -562,12 +623,18 @@
     const count = history.childElementCount;
     $('session-summary').textContent = count + (count === 1 ? ' turn' : ' turns') + (resume ? ' on this page' : '') + ' · ' + session;
     loadLeaderboard();
+    if ($('inference-preferences').open) updatePreferences();
     filter.value = '';
     renderModels();
     if (window.createProviderForm) {
       window.createProviderForm($('provider-form'), {
         onSaved: async (created) => {
           try {
+            if (created.library) {
+              if ($('inference-preferences').open) await updatePreferences();
+              else $('inference-preferences').open = true;
+              return;
+            }
             providers = await request('/api/providers');
             selected = providers.find(p => p.id === created.id) || selected;
             if (selected) $('current-model-title').textContent = selected.label;
@@ -584,6 +651,10 @@
     settings.scrollTop = 0;
     if (search) filter.focus();
   }
+  document.addEventListener('pneumeral:inference-preferences', () => {
+    openSettings(false);
+    $('inference-preferences').open = true;
+  });
   $('model-btn').onclick = () => openSettings(true);
   $('menu-btn').onclick = () => openSettings(false);
   document.addEventListener('keydown', e => {
@@ -643,7 +714,7 @@
   request('/api/providers').then(list => {
     if (!Array.isArray(list)) throw new Error('Invalid provider list');
     providers = list;
-    selected = list.find(p => p.id === 'claude-api') || list.find(p => p.id === 'mock') || list[0];
+    selected = list.find(p => p.id === 'auto') || list.find(p => p.id === 'claude-api') || list.find(p => p.id === 'mock') || list[0];
     $('current-model-title').textContent = selected?.label || 'No model';
     renderModels();
     if (!selected) setRecallOnly(true);
