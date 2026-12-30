@@ -125,6 +125,16 @@ Planned on 2026-12-25. See the roadmap's [section 0d](../roadmap.md#0d-work-from
 |---|---|---|
 | [73 · Onboarding and setup (Mac & Windows)](epic-73-onboarding-setup/README.md) | E73-T02 to T05 in the local spike. Production packaging waits for Epic 23 and the owner's signing identity. | Fresh-Mac and fresh-Windows onboarding needs no terminal, stays offline except opted-in providers, and includes a restore-from-recovery-key drill; feeds Epic 29. |
 
+## The model-agnostic assistant runtime
+
+Owner direction of 2026-12-30: Pneumeral is a standalone, long-lived assistant whose identity and state live in the Pneuma suite, with inference as a pluggable component. The substrate and its gates are unchanged.
+
+| Epic | Entry | Exit check |
+|---|---|---|
+| [74 · Persistent identity core](epic-74-identity-core/README.md) | Owner decision on a new signed identity record kind and a design amendment. | Identity records with a stable instance UUID and governed anchors replay, retract, restore and travel to another device. |
+| [75 · Model abstraction and orchestration](epic-75-model-orchestration/README.md) | The spike's provider interface. E75-T03 also needs E74-T01. | Deterministic routing per task, session rehydrated from the vault on every turn, and each output attributed to its model in the signed event. |
+| [76 · Identity-continuity validation](epic-76-continuity-validation/README.md) | E76-T01's proof landed on 2026-12-30. | Measured continuity across model swaps, overflow, offline use and device migration, with losses and exclusions recorded; feeds Epic 29. |
+
 ## Cited answers and continuity
 
 | Epic | Entry | Exit check |

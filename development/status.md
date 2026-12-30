@@ -8,6 +8,10 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 [Epic 73](epics/epic-73-onboarding-setup/README.md) drafts the local Mac and Windows first-run experience, requested by the owner on 2026-12-29. In the spike: [E73-T02](epics/epic-73-onboarding-setup/tickets/E73-T02-vault-first-run.md) vault and recovery ceremony, [E73-T03](epics/epic-73-onboarding-setup/tickets/E73-T03-client-connection.md) client connection with a health check, [E73-T04](epics/epic-73-onboarding-setup/tickets/E73-T04-provider-key-storage.md) provider key custody on the Mac, and [E73-T05](epics/epic-73-onboarding-setup/tickets/E73-T05-guided-first-record.md) the guided first record. Production packaging, updates, Windows custody and the fresh-machine acceptance drill stay planned.
 
+## The model-agnostic assistant runtime
+
+Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E76-T01](epics/epic-76-continuity-validation/tickets/E76-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Next: [E75-T03](epics/epic-75-model-orchestration/tickets/E75-T03-rehydration-attribution.md) vault rehydration instead of in-memory history, and [E74-T01](epics/epic-74-identity-core/tickets/E74-T01-signed-identity-records.md), whose signed identity record kind is an owner decision with a design amendment. Continuity scenarios and their exclusions are in [Epic 76](epics/epic-76-continuity-validation/README.md).
+
 ## Earlier selection and inference
 
 The [E71 comparison](epics/epic-71-early-selection/findings/07-measurements.md) recovered four answers and preserved all 13 required holds on new synthetic histories. Early selection saved 5.2% of body opens. The local model reproduced only four of 17 cleared answers. Keep the experiment separate from product behaviour.

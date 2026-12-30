@@ -4,6 +4,8 @@
 
 **Scope** Build a standalone local chat application in `spikes/chat-bridge/` with a custom chat UI and a model switcher. Prompts are sent to online inference providers through Playwright in the background; replies return to the UI and both prompt and reply are written to a Pneuma vault through `pneuma-capture`. Initial online providers are Duck.ai and Google Search AI; a `MockProvider` drives tests.
 
+**Scope amendment, owner direction of 2026-12-30.** The throwaway-vault scope is retired. The bridge becomes the seed of the model-agnostic assistant runtime: a persistent vault, session state rehydrated from the log rather than a server's memory, and identity from signed records instead of the sidecar `identity.json`. That work is planned in [Epic 74](../epic-74-identity-core/README.md), [Epic 75](../epic-75-model-orchestration/README.md) and [Epic 76](../epic-76-continuity-validation/README.md); the mid-session model-swap proof of 2026-12-30 is E76-T01.
+
 **Exit check** A user can open the chat UI, choose a provider, send a prompt, receive a reply, and verify in a throwaway vault that both prompt and reply were captured as linked turn records.
 
 **Entry** Owner agreement to the scope above. Does not depend on Epic 61's isolated spike.

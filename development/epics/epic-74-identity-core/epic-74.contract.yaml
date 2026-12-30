@@ -1,0 +1,23 @@
+contract_id: epic-74-identity-core
+version: 0.1.0
+epic: PNEUMA-EPIC-74
+name: "Persistent identity core"
+scope: "A signed, replayable identity for the assistant: instance UUID, values and principles, and long-term memory anchors, independent of any inference provider."
+goals:
+  - "The assistant's self survives model swaps, restarts, restores and device migration with its evidence intact."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "A new signed identity record kind is an owner decision with a design amendment; the spike may only prototype."
+rules:
+  - RULE-74-01: "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
+  - RULE-74-02: "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
+  - RULE-74-03: "A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor."
+  - RULE-74-99: "Review the core against Epic 76's continuity scenarios and record every exclusion."
+open_items:
+  - owner: "owner"
+    decision: "The signed identity record kind, its fields and its rule version, with the design amendment."
+  - owner: "reviewer"
+    decision: "Which anchors may be model-written, under E14-T05's verified-use rules."
+handoff: "Feed Epic 75's rehydration and Epic 76's continuity scenarios; feed Epic 29's acceptance when the runtime joins the app."

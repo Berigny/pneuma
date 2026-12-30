@@ -155,6 +155,10 @@ What each piece of this work closes or feeds among earlier tickets is listed in 
 
 [Epic 73](epics/epic-73-onboarding-setup/README.md) prototypes the local Mac and Windows first-run experience in the isolated local HTTP spike: vault creation and the recovery-key ceremony (T02), the guided first record (T05), client connection with a health check (T03) and provider key custody on the Mac (T04). Production packaging (T01), updates and migration (T06), Windows key custody (T07) and the fresh-machine acceptance drill (T99) follow their stated entry conditions and feed Epic 29's first-slice acceptance. The spike does not change the foundation's gates.
 
+## 5. The model-agnostic assistant runtime
+
+The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assistant: identity and state live in the Pneuma suite, and inference is a pluggable component. This adds a runtime track beside the foundation; it does not retire any gate. [Epic 74](epics/epic-74-identity-core/README.md) puts the identity core into signed records with an instance UUID and governed anchors, [Epic 75](epics/epic-75-model-orchestration/README.md) adds the provider registry, deterministic per-task routing and vault rehydration, and [Epic 76](epics/epic-76-continuity-validation/README.md) measures continuity across model swaps, overflow, offline use and device migration. E62's throwaway-vault scope is retired in favour of the persistent runtime. E76-T01's mid-session model-swap proof landed on 2026-12-30; E74-T01's record kind is an owner decision with a design amendment, and E75-T03 follows it.
+
 ## Work allocation
 
 Keep one ticket per branch. Give verification to the state and verifier contributor, contention to the timing contributor, and the initial conformance inventory to a third contributor. Reserve independent review for someone who did not produce the evidence. Coordinate shared contract sections, CI steps and the final scale run. The reviewer integrates evidence after changes land and records handoffs through Hence. A change of intent goes into the owning epic before implementation.

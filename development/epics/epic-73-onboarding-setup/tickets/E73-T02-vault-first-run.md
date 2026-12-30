@@ -31,7 +31,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** the first-run vault and recovery-key ceremony in the isolated spike. **Depends on** none. The prototype landed first as an owner-requested experiment on 2026-12-29; this record formalises it.
+**Role** engineer. **Target** the first-run vault and recovery-key ceremony in the isolated spike. **Depends on** none. The prototype landed first as an owner-requested experiment on 2026-12-29; this record formalises it. When E74-T01 lands, this step also creates the identity core as signed records with an instance UUID, replacing the sidecar `identity.json`.
 
 ## Tasks
 

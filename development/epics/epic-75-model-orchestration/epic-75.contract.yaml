@@ -1,0 +1,21 @@
+contract_id: epic-75-model-orchestration
+version: 0.1.0
+epic: PNEUMA-EPIC-75
+name: "Model abstraction and orchestration"
+scope: "A uniform provider registry, deterministic per-task routing, session rehydration from the vault, and per-output model attribution in the signed log."
+goals:
+  - "Any registered model can drive a turn with identical identity inputs and the same continuous session state."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Reuse the spike's provider interface; the signed identity core is E74-T01."
+rules:
+  - RULE-75-01: "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."
+  - RULE-75-02: "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."
+  - RULE-75-03: "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
+  - RULE-75-99: "Review the registry and rehydration against Epic 76's continuity scenarios and record every exclusion."
+open_items:
+  - owner: "owner"
+    decision: "The routing policy's declared rules and which providers may serve each task class."
+handoff: "Feed Epic 76's scenarios and the app's integration when the runtime leaves the spike."

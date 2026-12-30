@@ -1,0 +1,50 @@
+# E75-T03 · Session rehydration and model attribution
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:rehydration-attribution"
+context = "epic-75"
+goal = "Owner direction of 2026-12-30. Every turn's context is rebuilt from the vault, and each reply is attributed to its provider in the signed event."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-75-03"
+says = "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
+artifacts = [
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/test/continuity.test.js" }
+]
+checks = [
+  { command = "cd spikes/local-http-api/node && npm test", by = "local" },
+  { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" }
+]
+captured = []
+```
+
+## Summary
+
+**Role** engineer. **Target** vault-sourced session state and complete model attribution. **Depends on** E74-T01 for the signed identity core; the attribution half landed in the spike on 2026-12-30.
+
+## Tasks
+
+1. Replace the Node server's in-memory session history with turns read back from the log on each request.
+2. Rehydrate identity, relevant recall and session turns for whichever provider drives the turn.
+3. Attribute each reply's signed event to its provider, keeping dedup keyed on the turn id as well.
+4. Prove a restart loses no session state: after a server restart, the next turn recalls the same session.
+
+## Acceptance criteria
+
+- [ ] RULE-75-03. Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event.
+
+## Verification
+
+```sh
+HENCE_AGENT=engineer hence task complete rehydration-attribution development/epics/epic-75-model-orchestration/epic-75-model-orchestration.spl --agent engineer
+```
+
+## Result
+
+Partly in the spike, unclosed. The reply's capture event now carries the provider id, with dedup still keyed on the turn id, and `node/test/continuity.test.js` proves a mid-session swap: identical identity strings, posture and rules for two providers, turn 1 recalled for the second provider, and capture calls attributed `mock-a` then `mock-b`. In-memory history and read-back of attribution remain open.

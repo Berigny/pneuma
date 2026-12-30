@@ -25,7 +25,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** the wizard's guided-first-record step and the main empty state. **Depends on** none. The prototype landed with E73-T02's experiment on 2026-12-29.
+**Role** engineer. **Target** the wizard's guided-first-record step and the main empty state. **Depends on** none. The prototype landed with E73-T02's experiment on 2026-12-29. The identity it teaches is the persistent identity core of E74-T01 once that lands, so the tour explains that the same self continues across providers.
 
 ## Tasks
 

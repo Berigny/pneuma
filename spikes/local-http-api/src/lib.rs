@@ -601,7 +601,10 @@ fn record_turn_inner(
     let reply_turn = Turn {
         session: session.clone(),
         turn: req.turn_id.as_bytes().to_vec(),
-        event: None,
+        // Attribute the reply to its inference provider in the signed event;
+        // dedup still keys on the turn id as well, so repeated use of one
+        // provider cannot collapse distinct turns.
+        event: Some(req.model.as_bytes().to_vec()),
         bytes: req.reply.as_bytes().to_vec(),
         labels: all_labels,
         origin: Origin::Person,
