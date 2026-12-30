@@ -376,7 +376,10 @@ test('provider registry HTTP rejects missing, unknown and unadmitted selections 
   const { chat } = await providerServer(t, {
     providerRegistry: registry,
     providers: [manual.provider],
-    identityClient: { get: async () => { contextReads++; } },
+    identityClient: { get: async () => {
+      contextReads++;
+      return { name: 'Test', instance_id: fields.instanceId, sponsor: fields.sponsorId };
+    } },
     recallClient: { recall: async () => { contextReads++; return { records: [] }; } },
   });
   const { providerId, modelId } = fields;
@@ -448,4 +451,21 @@ test('manual provider HTTP harness preserves the offline mock and rejects unknow
   assert.equal(defaultReply.status, 200);
   assert.equal(defaultReply.body.provider, 'mock');
   assert.equal(calls.length, 2);
+});
+
+test('a registered worker must belong to the current signed identity and sponsor', async t => {
+  const { fields, calls, registry } = admissionFixture({ singleModel: true });
+  const profile = { name: 'Workshop', instance_id: fields.instanceId, sponsor: fields.sponsorId };
+  let current = { ...profile, instance_id: 'another-instance' };
+  const { chat } = await providerServer(t, {
+    providerRegistry: registry, identityClient: { get: async () => current },
+  });
+  const selection = { model: fields.providerId, instance_id: fields.instanceId };
+  assert.equal((await chat(selection)).status, 403);
+  current = { ...profile, sponsor: 'another-sponsor' };
+  assert.equal((await chat(selection)).status, 403);
+  assert.equal(calls.length, 0);
+  current = profile;
+  assert.equal((await chat(selection)).status, 200);
+  assert.equal(calls.length, 1);
 });

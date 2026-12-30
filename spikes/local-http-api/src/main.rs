@@ -15,9 +15,9 @@ use clap::Parser;
 #[cfg(feature = "trial-read")]
 use pneuma_local_http_api::TrialReadRequest;
 use pneuma_local_http_api::{
-    BridgeError, CaptureBridge, IdentityRecord, OnboardingUpdate, RecallRequest, RecordTurnRequest,
+    BridgeError, CaptureBridge, IdentityUpdate, OnboardingUpdate, RecallRequest, RecordTurnRequest,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 #[derive(Parser)]
@@ -106,17 +106,36 @@ async fn trial_read(
 }
 
 async fn get_identity(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let id = state.bridge.identity();
-    Json(json!(id)).into_response()
+    identity_response(move || state.bridge.identity()).await
 }
 
 async fn set_identity(
     State(state): State<Arc<AppState>>,
-    Json(req): Json<IdentityRecord>,
+    Json(req): Json<IdentityUpdate>,
 ) -> impl IntoResponse {
-    match state.bridge.set_identity(req) {
-        Ok(id) => (StatusCode::OK, Json(json!(id))).into_response(),
-        Err(e) => error_response(e),
+    identity_response(move || state.bridge.update_identity(req)).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IdentityWithdrawal {
+    record_id: String,
+}
+
+async fn withdraw_identity(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<IdentityWithdrawal>,
+) -> impl IntoResponse {
+    identity_response(move || state.bridge.withdraw_identity(req.record_id)).await
+}
+
+async fn identity_response<T: Serialize + Send + 'static>(
+    action: impl FnOnce() -> Result<T, BridgeError> + Send + 'static,
+) -> axum::response::Response {
+    match tokio::task::spawn_blocking(action).await {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(e)) => error_response(e),
+        Err(e) => error_response(BridgeError::Io(e.to_string())),
     }
 }
 
@@ -168,6 +187,7 @@ fn app(bridge: CaptureBridge) -> Router {
         .route("/recall", post(recall))
         .route("/identity", get(get_identity))
         .route("/identity", post(set_identity))
+        .route("/identity/withdraw", post(withdraw_identity))
         .route("/onboarding", get(get_onboarding))
         .route("/onboarding", post(set_onboarding))
         .route("/end-session", post(end_session));
