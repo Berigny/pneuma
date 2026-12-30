@@ -134,6 +134,7 @@ impl State {
             without: *without,
             order: *order,
             scratch: false,
+            recount_uses: false,
         };
         runs.work = Work::default();
         let d = derived.get_or_insert_with(Derived::default);

@@ -50,6 +50,10 @@ cd node && npm test
 
 For the optional local layout test, set `PNEUMA_UI_BROWSER` to an installed browser channel such as `msedge` before running the Node tests. It runs the actual chat page against a scripted loopback server. The separate live provider tests remain off by default.
 
+## Trial conversation recovery
+
+The [recount and continuity trial](../blind-recall/recount-continuity.md) uses the bridge built with `trial-read` and the chat server started with `PNEUMA_TRIAL_VERIFIED_USE=1`. Set a fixed `PORT` and keep the same disposable vault, keys, browser profile and loopback origin. Use a single tab. The trial stores one random conversation label in browser storage. It recovers the next linked turn and recalls relevant evidence. It does not restore the page transcript. New chat and ending the session rotate the label. Use scripted data only.
+
 ## Cited answers trial
 
 For a disposable, single-tab synthetic session, build from the repository root and then start the isolated loopback server. Supply an absolute path to the binary printed by the build.

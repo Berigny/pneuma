@@ -1106,3 +1106,7 @@ On 2026-12-29 the owner requested [E79](../development/epics/epic-79-domain-perf
 ## Verified maturation
 
 On 2026-12-29 the owner requested [E80](../development/epics/epic-80-verified-maturation/README.md). Persist verified-use maturation in application capture. Test property-level interpretation and model source suggestions checked by the reader. Compare larger local providers using independently randomised source order. Use scripted data only.
+
+## Recount and continuity
+
+On 2026-12-30 the owner requested [E81](../development/epics/epic-81-recount-continuity/README.md). Trial historical recount after taint or clearance, stronger subject-role interpretation and continuity across application restarts. Keep cited answers direct and model proposals advisory. E80 remains opt-in.

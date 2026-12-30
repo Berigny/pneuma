@@ -2,6 +2,8 @@
 
 Synthetic inputs only. The implemented readers here are experiments. They cannot grant standing to any product record. See [the plan](../../development/epics/epic-67-blind-recall/README.md).
 
+For the opt-in historical replay and independent subject-role comparisons see [Recount and continuity](recount-continuity.md).
+
 ## Interchange
 
 Use standard library Python 3.11+ modules side by side here, imported by stem. Keep modules free of import-time I/O. Run tests with `python3 -I -m unittest discover -s spikes/blind-recall -p 'test_*.py'`. The reader receives one question string and one chronological list of turn dictionaries, oldest first. A turn is a raw synthetic statement by a person.
