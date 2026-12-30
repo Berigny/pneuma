@@ -1,4 +1,4 @@
-# E84-T05 · Provider and 336 entries leaderboards
+# E84-T05 · Provider and full-score entries leaderboards
 
 ## Record
 

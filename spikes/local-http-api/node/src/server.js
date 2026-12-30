@@ -116,9 +116,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
         return;
       }
 
-      if (req.method === 'POST' && url.pathname === '/api/chat') {
-        const raw = await readBody(req);
-        const body = JSON.parse(raw || '{}');
+      async function chatCompletion(body) {
         const sessionId = String(body.session_id || body.sessionId || '').trim();
         const model = String(body.model || 'mock').trim();
         const prompt = String(body.prompt || '').trim();
@@ -245,7 +243,7 @@ export function createServer({ providers, captureClient, recallClient, identityC
         hist.push({ role: 'user', text: prompt }, { role: 'assistant', text: result.text });
         histories.set(sessionId, hist.slice(-40));
 
-        sendJson(res, 200, {
+        return {
           reply: result.text,
           provider: provider.id,
           providerLabel: provider.label,
@@ -255,6 +253,45 @@ export function createServer({ providers, captureClient, recallClient, identityC
           record,
           pii: result.pii || null,
           contextUsed: recalled.map((r) => ({ id: r.id, kind: r.kind, grade: r.grade, score: r.score, text: (r.text || '').slice(0, 400) })),
+        };
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/chat') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const payload = await chatCompletion(body);
+        if (payload) sendJson(res, 200, payload);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        if (body.stream === true) {
+          sendJson(res, 400, { error: { message: 'stream is not supported; send "stream": false', type: 'invalid_request_error' } });
+          return;
+        }
+        const messages = Array.isArray(body.messages) ? body.messages : [];
+        const textOf = (m) => typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map((p) => (p && p.text) || '').join('\n') : '';
+        const userText = messages.filter((m) => m.role === 'user').map(textOf).join('\n').trim();
+        if (!userText) {
+          sendJson(res, 400, { error: { message: 'messages must include a user message', type: 'invalid_request_error' } });
+          return;
+        }
+        const systemText = messages.filter((m) => m.role === 'system' || m.role === 'developer').map(textOf).filter(Boolean);
+        const payload = await chatCompletion({
+          session_id: body.session_id || body.user || 'openai-compat',
+          model: body.model || 'mock',
+          prompt: userText,
+          priorSummary: systemText,
+        });
+        sendJson(res, 200, {
+          id: 'chatcmpl-' + crypto.randomUUID(),
+          object: 'chat.completion',
+          created: Math.floor(Date.now() / 1000),
+          model: payload.model,
+          choices: [{ index: 0, message: { role: 'assistant', content: payload.reply }, finish_reason: 'stop' }],
+          pneuma: { record: payload.record, pii: payload.pii, contextUsed: payload.contextUsed },
         });
         return;
       }
