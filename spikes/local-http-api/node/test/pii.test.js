@@ -163,3 +163,38 @@ test('server redacts external providers end to end and bypasses local ones', asy
   await chat('mock');
   assert.ok(JSON.stringify(seenLocal[0]).includes('alice@example.com'), 'local provider is not redacted');
 });
+
+test('only values in this attempt can be rebuilt, including in nested retry feedback', async () => {
+  const vault = new PiiVault({ dir: null });
+  vault.registerTerm('North Quay', 'place');
+  vault.registerTerm('Unused place', 'place');
+  const seen = [];
+  const worker = new RedactingProvider({ id: 'remote', kind: 'api', async complete(_, state) {
+    seen.push(state);
+    return { text: [state.userPrompt, seen[0].userPrompt].join(' / ') };
+  } }, { vault });
+  const prompt = 'visitor@example.org';
+  await worker.complete('one', { userPrompt: prompt });
+  const result = await worker.complete('one', { userPrompt: prompt,
+    retryFeedback: { draft: 'North Quay', issues: ['+61 400 123 456'] } });
+  assert.notEqual(seen[0].userPrompt, seen[1].userPrompt);
+  assert.doesNotMatch(JSON.stringify(seen), /visitor|North Quay|400 123/);
+  assert.equal(result.text, prompt + ' / ' + seen[0].userPrompt);
+  assert.deepEqual(result.pii, { restored: 1, unmatched: 1, redacted: { email: 1, phone: 1, place: 1 } });
+  assert.equal(vault.map.size, 0);
+  const request = vault.forRequest();
+  request.registerTerm('Contact visitor@example.org');
+  const masked = request.tokenize('Contact visitor@example.org');
+  assert.deepEqual(masked.counts, { protected: 1 });
+  assert.equal(request.map.size, 1);
+  assert.equal(request.restore(masked.text).text, 'Contact visitor@example.org');
+});
+
+test('compact phone numbers and explicit secret assignments are masked separately', () => {
+  const vault = new PiiVault({ dir: null });
+  const sample = 'Reach +61400000000, password=example';
+  const masked = vault.tokenize(sample);
+  assert.deepEqual(masked.counts, { phone: 1, secret: 1 });
+  assert.doesNotMatch(masked.text, /61400000000|example/);
+  assert.equal(vault.restore(masked.text).text, sample);
+});

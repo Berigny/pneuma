@@ -1,6 +1,7 @@
 // Chat server and model switcher API for the online inference chat bridge.
 
 import http from 'node:http';
+import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -108,10 +109,11 @@ export function createServer({ providers, providerRegistry, captureClient, recal
     throw new TypeError('Expected a provider registry');
   }
   const policy = autoRouting?.policy ?? new InferencePolicy();
+  const cooldowns = new Map();
   const fixedRouter = autoRouting && providerRegistry
     ? new AutoRouter({ ...autoRouting, registry: providerRegistry, policy }) : null;
   const pilot = persistentAssistant === undefined ? null
-    : createPersistentAssistant(persistentAssistant, providerRegistry, fixedRouter);
+    : createPersistentAssistant(persistentAssistant, providerRegistry, fixedRouter, piiVault);
   if (!pilot) {
     piiVault ??= new PiiVault();
     leaderboard ??= new Leaderboard();
@@ -148,22 +150,29 @@ export function createServer({ providers, providerRegistry, captureClient, recal
     let router = fixedRouter;
     if (!router && autoRouting.library && customProviders && prefs.discover) {
       const registry = await customProviders.registry(autoRouting.library);
-      router = new AutoRouter({ ...autoRouting, registry, policy,
+      router = new AutoRouter({ ...autoRouting, registry, policy, cooldowns,
         catalog: candidate => customProviders.current(candidate) });
     }
     if (!router) throw new Error();
     // No automatic request inherits a manual thread, a transcript or a recall.
-    const privacy = new PiiVault({ dir: null });
+    const privacy = piiVault.forRequest();
     const request = privacy.tokenize(prompt);
-    const sensitive = /\b(?:private|confidential|do not share|local only)\b/i.test(prompt)
-      || Object.keys(request.counts).length > 0;
+    const sensitive = /\b(?:private|confidential|do not share|don['’]t share|local only)\b/i
+      .test(prompt.normalize('NFKC').replace(/[\s_-]+/g, ' '))
+      || Object.keys(request.counts).some(kind => !prefs.allowContactTokens || !['email', 'phone'].includes(kind));
     const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive });
-    const selected = choices.find(({ worker }) => worker.admission.instanceId === identity.instance_id
-      && worker.admission.sponsorId === identity.sponsor);
+    let selected;
+    let skipped = 0;
+    for (const choice of choices) {
+      if (choice.worker.admission.instanceId !== identity.instance_id
+          || choice.worker.admission.sponsorId !== identity.sponsor) continue;
+      if (await router.available(choice)) { selected = choice; break; }
+      skipped++;
+    }
     if (!selected) throw new Error();
     const guard = async () => {
       const current = await identityClient.get();
-      if (current.record_id !== identity.record_id || current.instance_id !== identity.instance_id
+      if (!isDeepStrictEqual(prefs, policy.preferences()) || current.record_id !== identity.record_id || current.instance_id !== identity.instance_id
           || current.sponsor !== identity.sponsor) throw new Error();
     };
     const result = await router.complete(selected, { userPrompt: request.text }, guard);
@@ -176,7 +185,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
     }) : null;
     return { reply: restored.text, provider: providerId, providerLabel: selected.worker.label,
       model: modelId, model_id: modelId, record, attempt: 1, strategy: prefs.mode,
-      route: { id: result.routeId, task: 'chat', revision: digest, reason: prefs.mode },
+      route: { id: result.routeId, task: 'chat', revision: digest, reason: prefs.mode, skipped },
       pii: { redacted: request.counts, restored: restored.restored, unmatched: restored.unmatched.length },
       contextUsed: [] };
   }
@@ -220,7 +229,8 @@ export function createServer({ providers, providerRegistry, captureClient, recal
             catch { return sendJson(res, 400, { error: 'Check routing preferences' }); }
           }
         }
-        return sendJson(res, 200, { ...policy.summary(), ready: Boolean(identityClient && (fixedRouter || autoRouting?.library)),
+        return sendJson(res, 200, { ...policy.summary(), ready: Boolean(identityClient && autoRouting?.evaluations
+          && (fixedRouter || autoRouting.library)),
           libraries: (customProviders?.list() ?? []).filter(d => d.library).map(({ id, label, count }) => ({ id, label, count })) });
       }
       if (req.method === 'GET' && url.pathname === '/api/providers') {
@@ -291,7 +301,11 @@ export function createServer({ providers, providerRegistry, captureClient, recal
             return;
           }
           try { return await automaticChat(prompt, sessionId); }
-          catch {
+          catch (error) {
+            if (error?.code === 'delivery-uncertain') {
+              sendJson(res, 503, { code: error.code, error: 'Delivery is uncertain. The prompt was not sent again.' });
+              return;
+            }
             sendJson(res, 503, { error: 'No verified automatic route available. Check the library, evaluations and spending limits.' });
             return;
           }

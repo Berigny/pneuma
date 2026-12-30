@@ -58,6 +58,7 @@ async function setup(t, local = true, autoRouting) {
       cost: { currency: 'USD', inputMicrosPerMillionTokens: 0, outputMicrosPerMillionTokens: 0 },
       latency: { timeoutMs: 500 },
     })) };
+  provider.available = async id => !fixture.offline?.includes(id);
   provider.complete = async (id, state) => {
     calls.push({ id, state });
     if (fixture.onSend) return fixture.onSend(state);
@@ -268,4 +269,27 @@ test('automatic ranking respects source-specific permissions and local recall ne
   await f.chat('correct work lantern = Inspect the frame');
   assert.equal((await f.chat('draft work lantern')).status, 403);
   assert.equal(f.calls.length, 1);
+});
+
+test('an offline worker never transfers a memory grant to its replacement', {
+  skip: !process.env.PNEUMA_VERIFIED_BRIDGE, timeout: 30000,
+}, async t => {
+  const policy = new InferencePolicy({ file: ':memory:' });
+  t.after(() => policy.close());
+  policy.save({ ...defaultPreferences, automatic: true });
+  const f = await setup(t, true, {
+    policy, bridgeUrl: await checker(t),
+    assess: target => ({ ...target, context: 4096, validUntil: 4102444800000, passed: true,
+      cases: 20, correct: target.modelId === 'editor' ? 20 : 18, correctSilence: 4,
+      silenceCases: 4, meanGrade: 310, latencyMs: 300 }),
+  });
+  await f.chat('remember work lantern = Check the glass');
+  f.grant('source-1');
+  f.offline = ['editor'];
+  assert.equal((await f.chat('draft work lantern')).status, 403);
+  assert.equal(f.calls.length, 0);
+  f.grant('source-1', { modelId: 'reviewer' });
+  assert.equal((await f.chat('draft work lantern')).status, 200);
+  assert.deepEqual(f.calls.map(call => call.state.modelName), ['reviewer']);
+  assert.match(f.calls[0].state.userPrompt, /glass/);
 });

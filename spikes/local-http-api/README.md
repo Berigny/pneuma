@@ -168,16 +168,49 @@ node --test node/test/persistentAssistant.test.js node/test/surfaceContinuity.te
 1. In **Chat settings → Connect a library**, choose a preset or URL. Supply a key only for the intended service. A library uses its own key and never inherits the default provider key. Open **Advanced** only to pin a manual choice.
 2. In **Inference preferences**, choose a priority, privacy mode, input and output rates in USD per million tokens, monthly limit and response target. Save once for the host. Paid automatic use starts at zero. The example rate ceilings are adjustable. Direct manual calls are outside this budget.
 3. Use **Refresh now** after a catalog change. A connection requests `GET /models` once. With discovery enabled the host refreshes inventory on demand after 15 minutes. No background polling, model downloads or paid probes run. Unavailable catalogs lose eligibility. This trial recognises `data[].id`, `context_length` and exact decimal strings in `pricing.prompt` and `pricing.completion` expressed in USD per token. Entries missing a rate or a context limit remain visible in the count and cannot qualify for automatic library use.
-4. Choose **Automatic** or send `model: "auto"` with one current user message to `POST /v1/chat/completions`. The same decision serves `/api/chat`. An unavailable selection returns 503. No manual worker is substituted. The automatic chat path excludes earlier messages and vault search results. It applies pseudonymisation and requires local handling of detected sensitive material. Detection has limits. Use local-only when remote disclosure is inappropriate.
+4. Choose **Automatic** or send `model: "auto"` with one current user message to `POST /v1/chat/completions`. The same decision serves `/api/chat`. An unavailable selection returns 503. No manual worker is substituted. The automatic chat path excludes earlier messages and vault search results. It keeps detected sensitive material local by default. Detection has limits. Use local-only when remote disclosure is inappropriate.
 
 ### Host and decision boundaries
 
 Use a Node version with built-in SQLite enabled. The host persists global preferences, reservations and per-task statistics in `~/.pneumeral/routing.sqlite` or `PNEUMA_ROUTING_FILE`. The settings API is restricted to the loopback listener. The ledger stores the worker, deployment digest, task, priority and privacy mode, evaluation counts, grade, elapsed time, estimated or metered cost and outcome. It contains no prompt, answer, key or memory reference. Settings show separate rows for each deployment, task and baseline. An independent evaluation measures correctness and appropriate silence. A score of 336 alone cannot make a worker eligible.
 
-Pass `autoRouting` to `createServer` or `startServer` with the loopback `bridgeUrl`, an independent `assess` reader and either the server's `providerRegistry` or a trusted `library` configuration. The [synthetic integration test](node/test/autoRouting.test.js) is an executable host example.
+Pass `autoRouting` to `createServer` or `startServer` with the loopback `bridgeUrl`, an independent `evaluations` reader and either the server's `providerRegistry` or a trusted `library` configuration. The [synthetic integration test](node/test/autoRouting.test.js) is an executable host example.
 
 - A library host supplies `evaluate`, `instanceId`, `sponsor`, `readAdmission` and `verifyBaseline`. Its evaluator maps each complete catalog entry to an independently tested deployment descriptor. A signed admission binds the endpoint revision, model revision, capabilities, rates, baseline and sponsor. Catalog metadata is an additional constraint. Library adapters default to external. Local privileges require a separately pinned adapter in a host registry.
-- The assessment reader gets only task, provider, model, descriptor digest and baseline digest. It must return those exact fields, a passing result, an expiry in milliseconds, verified context limit, case and correct counts, required and correct silences, latency and mean grade. It must return stable evidence for the same assessment. No generated reply self-scores. A missing result, missed required silence or expired assessment is ineligible.
+- The signed evaluation reader receives the task, provider, model, descriptor digest and baseline digest. A test-only `assess` callback can supply simulated results for mock workers. API workers always require signed observations.
 - The Rust rule engine requires all six inputs. Admission and task checks must pass, rates and remaining spend must fit, context must suffice and disclosure must be permitted. The host ranks the surviving workers by local preference and then the chosen priority. Balanced prefers meeting the response target, then accuracy. The target is a preference. Quality ties for capture use record quality. Costs use a byte-based input estimate and 512 output tokens. The monthly reservation is deliberately larger, using the entire verified combined context at the higher rate rounded up to a whole millionth of a dollar. Missing or invalid usage and failed calls retain the reservation. UTC calendar months are independent. This is a token budget, excluding taxes, other service fees and direct manual use.
 - The generic host ranks capture, interpretation, correction, retrieval, reasoning, chat, drafting and summarisation independently. The public chat route uses the chat task. The controlled memory listener determines its own drafting or summarisation task from the checked command. It rechecks grants immediately before dispatch and keeps direct recall local. No client chooses its own release policy. Only one worker receives data. No second worker is tried after dispatch.
 - A production evaluation service, paid benchmarks, provider-specific tariff adapters and formal deployment approval are outside this local trial. Use only synthetic inputs in a disposable project.
+
+### Independent evaluation and provider availability
+
+The [evaluation host](node/src/liveEvaluation.js) sends only generated probes. Keep its private key separate from both the chat service and the vault sponsor. The following are two different host configurations. All variables representing keys, custody, registry inputs and context limits come from the trusted deployment. Never accept them from the chat request.
+
+```js
+// Evaluation host. The selected deployment already passed a separate signed baseline.
+const registry = await store.registry(library);
+const { record, report } = await measureWorker({
+  registry, providerId, modelId, task, context, privateKey: evaluatorSigningKey,
+});
+await custody.replace(record.data.target, record);
+```
+
+The example allows zero cost. The evaluator checks the current model listing and refuses a priced deployment unless the host explicitly supplies an `allowance` in millionths of USD for this one trial. The bound charges every probe at the higher rate for the entire host-verified context. These evaluation calls are separate from the automatic chat budget. Keep failed results as the current result as well as in history. If setup fails, retire any prior result pending recheck. Do not search backward for a passing run.
+
+```js
+// Chat host. Only the public evaluation key and latest record reader are present.
+const autoRouting = {
+  policy, bridgeUrl, library,
+  evaluations: { publicKey: pinnedEvaluatorKey, read: target => custody.current(target) },
+};
+```
+
+A signed record covers one task, assistant instance, sponsor, deployment, baseline, context limit, challenge seed, issue time and six individual observations. The reader verifies the signature and recomputes results at ranking and before dispatch. It rejects future dates and expires results after 24 hours. The worker must return its exact identifier and all six answers, including both required silences. Compare case-insensitively after trimming whitespace. The worst observed latency enters ranking. Capture has no live suite yet. One-word label and summary checks are deliberately narrow. They do not measure complete writing performance or evidence maturation. The ledger stores the evaluation digest and leaves the capture grade empty.
+
+Automatic API routes request `GET /models` before submission without including the prompt. A missing worker, unreachable endpoint or changed library rate or context excludes that option. The next choice must qualify independently and, for controlled memory, have its own grant for that source. Static deployments can use host-verified metadata where a catalog omits rates or context. An endpoint without the listing cannot participate in automatic switching. Explicit manual choices never switch. After a failed submission the host keeps the reservation, stops that turn and skips the affected deployment for 60 seconds in that server process. No automatic replay occurs.
+
+### Personal details
+
+The provider boundary uses a new in-memory HMAC-SHA256 key per call. Repeated values have the same token within a call. Only tokens from that request can be rebuilt locally. Unknown tokens stay masked. The standalone vault still supports deterministic local mappings. Provider calls never consult its historical map. Detection includes email, common telephone formats, selected secret patterns and terms registered on the host, including in nested retry feedback.
+
+Masked email and phone tokens can reach an eligible external automatic chat worker only with the separate contact option enabled. Local-only policy, explicit privacy instructions, detected secrets, protected terms and controlled memory restrictions still apply. Manual external providers retain automatic masking by default. **Details** shows masking, rebuilding and skipped choices when applicable. Free text may identify people even after masking. Keep sensitive material local.

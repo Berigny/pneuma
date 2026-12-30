@@ -22,7 +22,9 @@ artifacts = [
   { path = "spikes/local-http-api/node/src/inferencePolicy.js" },
   { path = "spikes/local-http-api/README.md" }
 ]
-checks = []
+checks = [
+  { command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }
+]
 captured = []
 ```
 
@@ -45,4 +47,8 @@ Run the local Node suite with the Rust trial bridge. Keep synthetic live observa
 
 ## Result
 
-Awaiting checks.
+Two local CPU runs used one temporary worker, fresh challenges and seven tasks. Both scored 17/42 exact replies. Across the two runs it answered 8/56 supported questions correctly, returned HOLD unnecessarily 39 times and withheld 26/28 unsupported answers. No task passed all six probes in either run. Observed p95 was 265 ms across the 84 short responses excluding setup. The model file SHA-256 was `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. The forms repeat and the writing tests use single words. These results cannot establish general capability.
+
+Two preliminary exact-copy controls failed on punctuation and brackets. The diagnostic used a synthetic transport-only admission and separate temporary signing keys. It created no deployment authority. Separate local scripts verified the signatures and reconstructed expected outcomes from the seeds. A controlled API fixture also exercised a passing signed record, a missing record, revocation before dispatch and cost limits. The real worker remained ineligible. No paid or hosted evaluation ran.
+
+Keep production selection off pending independent deployment review and CI. The synthetic runtime check uses both selective chat and early selection in the same workflow run. It does not run a live worker.

@@ -141,6 +141,7 @@ export class ProviderRegistry {
       // The host pins a particular adapter and descriptor independently
       // of any disclosure rule or selection. Unclassified workers are remote.
       this.#entries.set(descriptor.id, { provider, descriptor, complete: provider.complete,
+        available: provider.available, baseUrl: provider.baseUrl,
         local: trustedLocalAdapters.includes(provider) });
     }
     this.#descriptors = Object.freeze([...this.#entries.values()].map((entry) => entry.descriptor).sort(byId));
@@ -166,7 +167,8 @@ export class ProviderRegistry {
       } catch {
         throw refusal('provider-changed');
       }
-      if (currentDigest !== expectedDigest || complete !== provider.complete) {
+      if (currentDigest !== expectedDigest || complete !== provider.complete
+          || entry.baseUrl !== provider.baseUrl || entry.available !== provider.available) {
         throw refusal('provider-changed');
       }
     };
@@ -178,6 +180,12 @@ export class ProviderRegistry {
     return Object.freeze({
       id: descriptor.id, label: descriptor.label, kind: descriptor.kind, modelId, admission,
       local: entry.local,
+      available: async limits => {
+        assertCurrent();
+        const ready = entry.available ? await entry.available.call(provider, modelId, limits) : descriptor.kind === 'mock';
+        assertCurrent();
+        return ready === true;
+      },
       complete: async (sessionId, input, beforeDispatch) => {
         const state = typeof input === 'string' ? { userPrompt: input } : { ...input };
         assertCurrent();

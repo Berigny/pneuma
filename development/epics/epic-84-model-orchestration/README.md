@@ -25,3 +25,5 @@ Use `identity-records-handoff-approved` only for a reviewed E83-T01 result. Reco
 ## Preference-led inference
 
 The [owner direction](../../../docs/decisions.md#global-inference-preferences) defines T02's selection principles. An independent T06 trial can exercise them using synthetic credentials, catalogs and signed admissions. T02 activation still requires a verified registry and a deployment policy identifying allowed workers. T99 reviews both. No trial outcome creates an admission or spends money.
+
+T07 evaluates individual tasks on admitted deployments. T08 tests private reconstruction and pre-dispatch switching. See the [host guide](../../../spikes/local-http-api/README.md#independent-evaluation-and-provider-availability). Both are opt-in trials. Independent task evidence cannot replace sponsor admission or a source grant.

@@ -86,6 +86,9 @@ test('global preferences convert displayed units and persist without a manual mo
   await tab.locator('[name="mode"]').selectOption('speed');
   await tab.locator('[name="privacy"]').selectOption('local-only');
   await tab.locator('[name="automatic"]').check();
+  const contacts = tab.locator('[name="allowContactTokens"]');
+  assert.equal(await contacts.isChecked(), false);
+  await contacts.check();
   await tab.locator('#inference-form [type="submit"]').click();
   await tab.getByText('Saved.', { exact: false }).first().waitFor();
   assert.equal(policy.preferences().maxInput, 125000);
@@ -94,6 +97,7 @@ test('global preferences convert displayed units and persist without a manual mo
   await tab.reload();
   await open();
   assert.equal(await monthly.inputValue(), '2.75');
+  assert.equal(await contacts.isChecked(), true);
   assert.equal(await tab.locator('[name="privacy"]').inputValue(), 'local-only');
   assert.equal(await tab.locator('#current-model-title').textContent(), 'Automatic');
   assert.ok(await tab.locator('#settings').evaluate(el => el.scrollWidth <= el.clientWidth));

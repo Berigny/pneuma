@@ -8,7 +8,7 @@ import { ProviderRegistry } from './providerRegistry.js';
 import { writePrivate } from './privateFile.js';
 import os from 'node:os';
 import path from 'node:path';
-import { OpenAiApiProvider } from './providers/openaiApi.js';
+import { OpenAiApiProvider, discover } from './providers/openaiApi.js';
 
 export function isLocalUrl(url) {
   if (!url) return false;
@@ -20,41 +20,6 @@ export function isLocalUrl(url) {
   } catch {
     return false;
   }
-}
-
-// The catalog is an inventory, never an admission. Unknown prices stay unknown.
-function tokenRate(value) {
-  if (typeof value !== 'string' || !/^\d{1,6}(?:\.\d{1,12})?$/.test(value)) return null;
-  const [whole, fraction = ''] = value.split('.');
-  const rate = Number(whole + fraction.padEnd(12, '0'));
-  return Number.isSafeInteger(rate) ? rate : null;
-}
-
-async function discover(provider) {
-  const headers = { accept: 'application/json' };
-  if (provider.apiKey) headers.authorization = 'Bearer ' + provider.apiKey;
-  const response = await fetch(provider.baseUrl + '/models', {
-    headers, redirect: 'error', signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error('Catalog unavailable');
-  let length = 0;
-  const chunks = [];
-  for await (const chunk of response.body) {
-    length += chunk.byteLength;
-    if (length > 4_000_000) throw new Error('Catalog too large');
-    chunks.push(chunk);
-  }
-  const { data } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  if (!Array.isArray(data) || data.length > 4096) throw new Error('Invalid catalog');
-  const seen = new Set();
-  return data.map(row => {
-    if (typeof row?.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,127}$/.test(row.id)
-        || seen.has(row.id)) throw new Error('Ambiguous catalog');
-    seen.add(row.id);
-    return Object.freeze({ id: row.id,
-      context: Number.isSafeInteger(row.context_length) && row.context_length > 0 ? row.context_length : null,
-      inputRate: tokenRate(row.pricing?.prompt), outputRate: tokenRate(row.pricing?.completion) });
-  });
 }
 
 function slugify(label) {
@@ -156,6 +121,7 @@ export class CustomProviderStore {
       if (!models.length || adapter !== this.providers.get(def.id)) continue;
       const worker = new OpenAiApiProvider({ id: def.id, label: def.label,
         apiKey: adapter.apiKey, baseUrl: def.base_url });
+      worker.library = true;
       worker.descriptor = { revision: createHash('sha256').update(def.base_url).digest('hex'),
         capabilities: ['text'], cost: null, latency: { timeoutMs: 30000 }, models };
       providers.push(worker);

@@ -50,10 +50,19 @@ test('a second host cannot overspend a reservation and a restart preserves unkno
 test('invalid preferences and an intervening policy change cannot grant work', () => {
   const p = new InferencePolicy({ file: ':memory:' });
   for (const invalid of [{ monthly: -1 }, { privacy: 'open' }, { mode: 'any' },
-    { maxInput: 1.1 }, { automatic: 'yes' }, { grant: true }]) {
+    { maxInput: 1.1 }, { automatic: 'yes' }, { allowContactTokens: 1 }, { grant: true }]) {
     assert.throws(() => p.save({ ...preferences, ...invalid }));
   }
   p.save({ ...preferences, privacy: 'local-only' });
   assert.throws(() => p.reserve(route));
   p.close();
+});
+
+test('existing settings retain their limits and default to local handling of contacts', () => {
+  const policy = new InferencePolicy({ file: ':memory:' });
+  const older = { ...preferences };
+  delete older.allowContactTokens;
+  policy.db.prepare('INSERT INTO preferences VALUES (1, ?)').run(JSON.stringify(older));
+  assert.deepEqual(policy.preferences(), preferences);
+  policy.close();
 });

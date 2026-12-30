@@ -10,6 +10,9 @@ import { join } from 'node:path';
 import { createServer } from '../src/server.js';
 import { CustomProviderStore } from '../src/customProviders.js';
 import { ProviderRegistry, providerAdmissionBytes, providerDescriptorDigest } from '../src/providerRegistry.js';
+import { OpenAiApiProvider } from '../src/providers/openaiApi.js';
+import { measureWorker } from '../src/liveEvaluation.js';
+import { PiiVault } from '../src/pii.js';
 import { AutoRouter } from '../src/autoRouting.js';
 import { InferencePolicy, defaultPreferences } from '../src/inferencePolicy.js';
 import { MockProvider } from '../src/providers/mock.js';
@@ -108,6 +111,15 @@ test('revocation, expired results or changed spending preferences stop dispatch'
   assert.equal(scope.policy.used(), 0);
 });
 
+function scriptedAnswer(body) {
+  const question = body.messages[0].content;
+  if (body.max_tokens === 32) {
+    if (question.includes('No bell') || question.includes('unresolved')) return 'HOLD';
+    return /(?:word |-> |list: |\[)([a-z]+)(?:\.|, [a-z]+|\])?$/m.exec(question)?.[1] ?? 'unknown';
+  }
+  return question.match(/\[PII-[A-Z]+-[a-f0-9]+\]/g)?.join(' ') ?? 'A short suggestion';
+}
+
 test('a connected library adds no manual worker, then a signed evaluation enables auto chat', options, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'library-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -121,16 +133,21 @@ test('a connected library adds no manual worker, then a signed evaluation enable
     for await (const chunk of req) input += chunk;
     calls.push(JSON.parse(input));
     res.end(JSON.stringify({ model: 'v1', usage: { prompt_tokens: 100, completion_tokens: 50 },
-      choices: [{ message: { content: 'A short suggestion' } }] }));
+      choices: [{ message: { content: scriptedAnswer(calls.at(-1)) } }] }));
   }));
   const { identity, admit, trust } = authority();
   const model = metadata('v1', 100000, 200000);
   const policy = new InferencePolicy({ file: ':memory:', now: () => now });
   t.after(() => policy.close());
   const library = { ...trust, evaluate: async () => model };
-  const host = await listen(t, createServer({ providers: [], customProviderStore: store,
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  let record;
+  const evaluations = { publicKey, read: async () => record };
+  const piiVault = new PiiVault({ dir: null });
+  piiVault.registerTerm('North Quay');
+  const host = await listen(t, createServer({ piiVault, providers: [], customProviderStore: store,
     identityClient: { get: async () => identity }, autoRouting: {
-      policy, bridgeUrl: await checker(t), assess: assessed, library } }));
+      policy, bridgeUrl: await checker(t), evaluations, library } }));
   const post = async (path, body) => {
     const response = await fetch(host + path, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body) });
@@ -148,6 +165,25 @@ test('a connected library adds no manual worker, then a signed evaluation enable
   const [descriptor] = (await store.registry(library)).list();
   assert.equal(descriptor.models.length, 1);
   admit(descriptor, 'v1');
+  assert.equal((await ask()).status, 503);
+  const registry = await store.registry(library);
+  const unsigned = new AutoRouter({ registry, policy, assess: assessed, bridgeUrl: await checker(t) });
+  assert.deepEqual(await unsigned.rank('chat'), []);
+  const trial = { registry, providerId: descriptor.id, modelId: 'v1', task: 'chat', context: 4096,
+    privateKey, now: () => now };
+  await assert.rejects(measureWorker(trial), /not authorised/);
+  assert.equal(calls.length, 0);
+  const result1 = await measureWorker({ ...trial, allowance: 6000 });
+  assert.equal(result1.report.passed, true);
+  record = result1.record;
+  assert.equal(calls.length, 6);
+  calls.length = 0;
+  const checked = new AutoRouter({ registry, policy, evaluations, bridgeUrl: await checker(t) });
+  const [choice] = await checked.rank('chat');
+  record = null;
+  await assert.rejects(checked.complete(choice, { userPrompt: 'never dispatch' }, async () => {}));
+  assert.equal(policy.used(), 0);
+  record = result1.record;
   const restricted = await post('/api/chat', {
     session_id: 'abc', model: 'auto', prompt: 'Private material stays local',
   });
@@ -162,10 +198,110 @@ test('a connected library adds no manual worker, then a signed evaluation enable
   assert.equal(policy.summary().history[0].measured, 1);
   const [history] = policy.summary().history;
   assert.deepEqual([history.task, history.model, history.correct, history.grade, history.abstentions],
-    ['chat', 'v1', 98, 190, 10]);
+    ['chat', 'v1', 6, null, 2]);
+  assert.equal(history.evaluationDigest, result1.report.evaluationDigest);
+  const send = prompt => post('/api/chat', { session_id: 'abc', model: 'auto', prompt });
+  const contact = 'visitor@example.org +61 400 123 456';
+  assert.equal((await send(contact)).status, 503);
+  policy.save({ ...preferences, allowContactTokens: true });
+  for (const text of ['Private ' + contact, 'local-only', 'North Quay', 'secret-0123456789abcdef', 'password=example']) {
+    assert.equal((await send(text)).status, 503);
+  }
+  assert.equal(calls.length, 1);
+  const masked = await send(contact);
+  assert.equal(masked.status, 200);
+  assert.equal(masked.data.reply, contact);
+  assert.equal(masked.data.pii.restored, 2);
+  assert.doesNotMatch(JSON.stringify(calls), /visitor|example\.org|400 123/);
+  assert.match(JSON.stringify(calls), /PII-EMAIL/);
+  assert.doesNotMatch(JSON.stringify(policy.summary()), /visitor|example|PII-EMAIL/);
+  catalog[0].pricing.prompt = '0.000001';
+  assert.equal((await ask()).status, 503);
+  assert.equal(calls.length, 2);
   assert.ok(!JSON.stringify(policy.summary()).includes('synthetic example'));
   catalog = [];
   await post('/api/inference/refresh', {});
   assert.equal((await ask()).status, 503);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
+});
+
+test('switch across providers before disclosure and across turns after uncertain delivery', options, async t => {
+  const { trust, admit, identity, records } = authority();
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const proofs = new Map();
+  const evaluations = { publicKey, read: async target => proofs.get(target.modelId) };
+  let instant = now;
+  const policy = new InferencePolicy({ file: ':memory:', now: () => instant });
+  t.after(() => policy.close());
+  policy.save({ ...preferences, mode: 'cost' });
+  const states = {};
+  const sent = [];
+  const probes = [];
+  const adapters = [];
+  for (const [id, price] of [['primary', 0], ['secondary', 200000]]) {
+    const baseUrl = await listen(t, http(async (req, res) => {
+      let input = '';
+      for await (const chunk of req) input += chunk;
+      if (req.url === '/models') {
+        probes.push([id, req.method, input]);
+        if (states[id] === 'offline') return res.writeHead(503).end();
+        return res.end(JSON.stringify({ data: states[id] === 'missing' ? [] : [{ id }] }));
+      }
+      const body = JSON.parse(input);
+      if (body.max_tokens !== 32) sent.push([id, body.messages]);
+      if (states[id] === 'lost') return res.writeHead(503).end('undisclosed provider diagnostic');
+      res.end(JSON.stringify({ model: id, choices: [{ message: { content: scriptedAnswer(body) } }] }));
+    }));
+    const adapter = new OpenAiApiProvider({ id, baseUrl, model: id, apiKey: '' });
+    adapter.descriptor = { revision: sha(baseUrl), capabilities: ['text'], cost: null,
+      latency: { timeoutMs: 5000 }, models: [metadata(id, price, price)] };
+    admit(adapter.describe(), id);
+    adapters.push(adapter);
+  }
+  const registry = new ProviderRegistry({ ...trust, providers: adapters, trustedLocalAdapters: [adapters[0]] });
+  for (const { id } of adapters) {
+    const { record } = await measureWorker({ registry, providerId: id, modelId: id, task: 'chat',
+      context: 4096, privateKey, allowance: 6000, now: () => instant });
+    proofs.set(id, record);
+  }
+  const host = await listen(t, createServer({ providerRegistry: registry,
+    identityClient: { get: async () => identity }, autoRouting: { policy, evaluations, bridgeUrl: await checker(t) } }));
+  async function ask(prompt = 'A synthetic question') {
+    const res = await fetch(host + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'auto', session_id: 'synthetic', prompt }) });
+    return [res.status, await res.json()];
+  }
+  for (const status of ['offline', 'missing']) {
+    states.primary = status;
+    const [code, payload] = await ask();
+    assert.equal(code, 200);
+    assert.equal(payload.provider, 'secondary');
+    assert.equal(payload.route.skipped, 1);
+  }
+  assert.equal((await ask('Private material'))[0], 503);
+  policy.save({ ...preferences, monthly: 0 });
+  assert.equal((await ask())[0], 503);
+  policy.save(preferences);
+  const admission = records.get('secondary');
+  records.delete('secondary');
+  assert.equal((await ask())[0], 503);
+  records.set('secondary', admission);
+  states.secondary = 'offline';
+  assert.equal((await ask())[0], 503);
+  assert.deepEqual(sent.map(x => x[0]), ['secondary', 'secondary']);
+  states.primary = 'lost';
+  states.secondary = 'ready';
+  const [code, reply] = await ask('Do not replay');
+  assert.equal(code, 503);
+  assert.equal(reply.code, 'delivery-uncertain');
+  assert.doesNotMatch(JSON.stringify(reply), /diagnostic/);
+  assert.equal(sent.length, 3);
+  states.primary = 'ready';
+  assert.equal((await ask('New task'))[1].provider, 'secondary');
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /replay/);
+  instant += 60001;
+  assert.equal((await ask())[1].provider, 'primary');
+  assert.deepEqual(sent.map(x => x[0]), ['secondary', 'secondary', 'primary', 'secondary', 'primary']);
+  assert.ok(probes.length > 0 && probes.every(([, method, body]) => method === 'GET' && body === ''));
+  assert.equal(policy.summary().history.find(h => h.provider === 'primary').failures, 1);
 });

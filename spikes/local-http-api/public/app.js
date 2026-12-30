@@ -230,6 +230,15 @@
     });
     const details = $('turn-details');
     details.replaceChildren(element('strong', turn.provider));
+    if (turn.route) {
+      details.append(element('div', 'Automatic · ' + turn.model));
+      if (turn.route.skipped) details.append(element('div', 'Unavailable choices skipped · ' + turn.route.skipped));
+    }
+    if (turn.pii) {
+      const hidden = Object.values(turn.pii.redacted).reduce((sum, count) => sum + count, 0);
+      if (hidden || turn.pii.unmatched) details.append(element('div',
+        hidden + ' masked · ' + turn.pii.restored + ' rebuilt · ' + turn.pii.unmatched + ' unmatched'));
+    }
     if (turn.record) {
       const { prompt_id, reply_id, reply_grade } = turn.record;
       if (prompt_id) details.append(element('div', 'Prompt'), element('code', prompt_id));
@@ -423,6 +432,7 @@
       const turn = {
         reply: String(data.reply || '(empty reply)'),
         provider: data.providerLabel || data.provider || selected.label,
+        model: data.model_id ?? data.model, route: data.route, pii: data.pii,
         context: Array.isArray(data.contextUsed) ? data.contextUsed.filter(Boolean) : [],
         record: data.record,
       };
@@ -567,7 +577,7 @@
       const p = report.preferences;
       for (const [key, unit] of Object.entries(rates)) control(key).value = String(p[key] / unit);
       for (const key of ['mode', 'privacy']) control(key).value = p[key];
-      for (const key of ['discover', 'automatic']) control(key).checked = p[key];
+      for (const key of ['discover', 'automatic', 'allowContactTokens']) control(key).checked = p[key];
       $('refresh-catalog').disabled = !p.discover;
       const count = report.libraries.reduce((n, d) => n + d.count, 0);
       status.textContent = (data && path === '/api/inference' ? 'Saved. ' : '')
@@ -583,7 +593,7 @@
           row.calls + ' calls', row.failures + ' failed', row.latencyMs + ' ms',
           '$' + (row.chargedOrReserved / 1e6).toFixed(6) + ' spent or reserved',
           ...(row.cases ? [row.correct + '/' + row.cases + ' correct',
-            row.abstentions + '/' + row.expected + ' appropriate silences', row.grade + '/336 mean score'] : []),
+            row.abstentions + '/' + row.expected + ' appropriate silences', row.grade == null ? 'No capture grade' : row.grade + '/336 mean score'] : []),
         ].join(' · ')));
       }
       if (path === '/api/inference' && data) {
@@ -609,7 +619,7 @@
     event.preventDefault();
     const next = {};
     for (const key of ['mode', 'privacy']) next[key] = control(key).value;
-    for (const key of ['automatic', 'discover']) next[key] = control(key).checked;
+    for (const key of ['automatic', 'discover', 'allowContactTokens']) next[key] = control(key).checked;
     for (const [key, unit] of Object.entries(rates)) next[key] = Math.round(control(key).valueAsNumber * unit);
     updatePreferences('/api/inference', next);
   };

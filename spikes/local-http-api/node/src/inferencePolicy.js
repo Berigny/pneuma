@@ -7,7 +7,7 @@ import os from 'node:os';
 export const defaultPreferences = Object.freeze({
   mode: 'balanced', privacy: 'prefer-local', targetMs: 5000,
   maxInput: 1_000_000, maxOutput: 4_000_000, monthly: 0,
-  discover: true, automatic: false,
+  discover: true, automatic: false, allowContactTokens: false,
 });
 
 export function validPreferences(p) {
@@ -16,7 +16,7 @@ export function validPreferences(p) {
     && ['prefer-local', 'local-only', 'permitted'].includes(p.privacy)
     && Number.isInteger(p.targetMs) && p.targetMs >= 1 && p.targetMs <= 600000
     && [p.maxInput, p.maxOutput, p.monthly].every(x => Number.isSafeInteger(x) && x >= 0 && x <= 1_000_000_000_000)
-    && typeof p.discover === 'boolean' && typeof p.automatic === 'boolean';
+    && typeof p.allowContactTokens === 'boolean' && typeof p.discover === 'boolean' && typeof p.automatic === 'boolean';
 }
 
 export function quote(input, output, rates) {
@@ -51,6 +51,9 @@ export class InferencePolicy {
         turn INTEGER PRIMARY KEY REFERENCES turns(id), baseline TEXT, cases INTEGER,
         correct INTEGER, abstentions INTEGER, expected INTEGER, grade INTEGER
       );
+      CREATE TABLE IF NOT EXISTS trial_records (
+        turn INTEGER PRIMARY KEY REFERENCES turns(id), evaluationDigest TEXT NOT NULL
+      );
       CREATE INDEX IF NOT EXISTS by_month ON turns(month);`);
     this.#db = db;
     return db;
@@ -63,6 +66,7 @@ export class InferencePolicy {
     if (!this.#db && this.file !== ':memory:' && !fs.existsSync(this.file)) return { ...defaultPreferences };
     const record = this.db.prepare('SELECT data FROM preferences WHERE id=1').get();
     const p = record ? JSON.parse(record.data) : { ...defaultPreferences };
+    if (p && !Object.hasOwn(p, 'allowContactTokens')) p.allowContactTokens = false;
     if (!validPreferences(p)) throw new Error('Invalid saved preferences');
     return p;
   }
@@ -82,9 +86,10 @@ export class InferencePolicy {
       history: this.db.prepare(`SELECT provider, model, revision, task, COUNT(*) AS calls,
         SUM(amount) AS chargedOrReserved, SUM(status='measured') AS measured,
         SUM(status='failed') AS failures, ROUND(AVG(elapsed)) AS latencyMs,
-        baseline, cases, correct, abstentions, expected, grade
-        FROM turns LEFT JOIN evaluations ON evaluations.turn=turns.id WHERE month=?
-        GROUP BY provider,model,revision,task,baseline,cases,correct,abstentions,expected,grade
+        baseline, cases, correct, abstentions, expected, grade, evaluationDigest
+        FROM turns LEFT JOIN evaluations ON evaluations.turn=turns.id
+        LEFT JOIN trial_records ON trial_records.turn=turns.id WHERE month=?
+        GROUP BY provider,model,revision,task,baseline,cases,correct,abstentions,expected,grade,evaluationDigest
         ORDER BY MAX(id) DESC LIMIT 100`).all(month) };
   }
 
@@ -104,6 +109,8 @@ export class InferencePolicy {
         const r = route.report;
         this.db.prepare('INSERT INTO evaluations VALUES (?,?,?,?,?,?,?)')
           .run(row.lastInsertRowid, r.baselineDigest, r.cases, r.correct, r.correctSilence, r.silenceCases, r.meanGrade);
+        if (r.evaluationDigest) this.db.prepare('INSERT INTO trial_records VALUES (?,?)')
+          .run(row.lastInsertRowid, r.evaluationDigest);
       }
       this.db.exec('COMMIT');
       return row.lastInsertRowid;

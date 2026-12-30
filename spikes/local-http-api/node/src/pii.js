@@ -1,6 +1,6 @@
 // PII pseudonymisation for external inference (E84-T04).
-// Deterministic HMAC-SHA256 tokens keyed by a vault-local secret, so the same
-// value maps to the same token across turns and models. The key and the
+// Provider calls use a fresh key per request. Values repeat within that
+// request only. The standalone vault retains its own key. The key and the
 // token map never leave this machine and are never sent to a provider.
 // Detection is deliberately plain code: email, phone and secret patterns plus
 // explicitly registered terms. It is not a guarantee that all PII is found;
@@ -15,11 +15,13 @@ import path from 'node:path';
 const DETECTORS = [
   { class: 'email', pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
   { class: 'phone', pattern: /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}[\s.-]?\d{3,4}/g },
+  { class: 'phone', pattern: /(?<![\w+])\+?\d{9,15}(?!\w)/g },
+  { class: 'secret', pattern: /\b(?:bearer\s+|(?:api[-_ ]?key|token|secret|password)\s*[:=]\s*)[^\s,;]+/gi },
   { class: 'secret', pattern: /\b(?:sk|api|key|token|secret|bearer)[-_][A-Za-z0-9_-]{12,}\b/gi },
 ];
 
 function tokenPattern() {
-  return /\[PII-[A-Z]+-[0-9a-f]{8}\]/g;
+  return /\[PII-[A-Z]+-(?:[0-9a-f]{8}|[0-9a-f]{32})\]/g;
 }
 
 export class PiiVault {
@@ -78,14 +80,21 @@ export class PiiVault {
     writePrivate(this.mapPath, JSON.stringify(Object.fromEntries(this.map), null, 2));
   }
 
+  forRequest() {
+    const request = new PiiVault({ dir: null });
+    request.terms = this.terms.slice();
+    return request;
+  }
+
   registerTerm(value, piiClass = 'term') {
+    if (typeof value !== 'string' || !/^[a-z]{1,32}$/.test(piiClass) || Object.hasOwn(Object.prototype, piiClass)) throw new TypeError('Invalid token class');
     if (value && value.length >= 3) this.terms.push({ class: piiClass, value });
   }
 
   token(piiClass, value) {
     const cacheKey = piiClass + '::' + value;
     if (this.reverse.has(cacheKey)) return this.reverse.get(cacheKey);
-    const digest = crypto.createHmac('sha256', this.key).update(cacheKey).digest('hex').slice(0, 8);
+    const digest = crypto.createHmac('sha256', this.key).update(cacheKey).digest('hex').slice(0, 32);
     const token = `[PII-${piiClass.toUpperCase()}-${digest}]`;
     this.map.set(token, { class: piiClass, value });
     this.reverse.set(cacheKey, token);
@@ -93,38 +102,54 @@ export class PiiVault {
   }
 
   tokenize(text) {
-    let output = String(text);
+    const source = String(text);
+    const spans = [];
+    for (const { class: kind, pattern } of DETECTORS) {
+      for (const match of source.matchAll(pattern)) {
+        spans.push({ start: match.index, end: match.index + match[0].length, kind });
+      }
+    }
+    for (const { class: kind, value } of this.terms) {
+      for (let i = source.indexOf(value); i >= 0; i = source.indexOf(value, i + 1)) {
+        spans.push({ start: i, end: i + value.length, kind });
+      }
+    }
+    // Merge overlaps before replacement. A contact embedded in a protected
+    // phrase must not hide the phrase or reduce its disclosure restrictions.
+    const merged = [];
+    for (const span of spans.sort((a, b) => a.start - b.start)) {
+      const last = merged.at(-1);
+      if (!last || last.end <= span.start) merged.push(span);
+      else {
+        last.end = Math.max(last.end, span.end);
+        if (last.kind !== span.kind) last.kind = 'protected';
+      }
+    }
     const counts = {};
-    const redact = (piiClass, value) => {
-      const token = this.token(piiClass, value);
-      counts[piiClass] = (counts[piiClass] || 0) + 1;
-      return token;
-    };
-    for (const { class: piiClass, pattern } of DETECTORS) {
-      output = output.replace(pattern, (match) => redact(piiClass, match));
+    let output = '';
+    let offset = 0;
+    for (const { start, end, kind } of merged) {
+      output += source.slice(offset, start) + this.token(kind, source.slice(start, end));
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      offset = end;
     }
-    for (const { class: piiClass, value } of this.terms) {
-      output = output.split(value).join(redact(piiClass, value));
-    }
-    return { text: output, counts };
+    return { text: output + source.slice(offset), counts };
   }
 
   restore(text) {
-    let output = String(text);
-    const restored = [];
+    let restored = 0;
     const unmatched = new Set();
-    for (const token of output.match(tokenPattern()) || []) {
-      if (this.map.has(token)) {
-        restored.push(token);
-      } else {
+    const output = String(text).replace(tokenPattern(), token => {
+      const entry = this.map.get(token);
+      if (!entry) {
         unmatched.add(token);
+        return token;
       }
-    }
-    for (const token of restored) {
-      output = output.split(token).join(this.map.get(token).value);
-    }
+      restored++;
+      return entry.value;
+    });
     this._save();
-    return { text: output, restored: restored.length, unmatched: [...unmatched] };
+    return { text: output, restored, unmatched: [...unmatched] };
   }
 
   redactState(input) {
@@ -138,6 +163,9 @@ export class PiiVault {
     };
     const redactValue = (value) => {
       if (Array.isArray(value)) return value.map(redactValue);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, redactValue(v)]));
+      }
       if (typeof value !== 'string') return value;
       const result = this.tokenize(value);
       merge(result.counts);

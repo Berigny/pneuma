@@ -68,12 +68,13 @@ async function choose({ select, grants, registry, router }, snapshot, entries, c
         || worker.modelId !== modelId || !present(descriptorDigest)
         || descriptorDigest !== a.descriptorDigest) return null;
     if (rule.zone === 'local' && !worker.local) return null;
+    if (router && !await router.available(candidate)) continue;
     return { worker, release, descriptorDigest, rule: { ...rule }, candidate };
   }
   return null;
 }
 
-export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants = [] }, registry, router) {
+export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants = [] }, registry, router, piiVault = new PiiVault({ dir: null })) {
   const url = new URL(bridgeUrl);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port
       || url.href !== url.origin + '/' || !present(sessionId) || !/^[a-z0-9-]{1,64}$/.test(sessionId)) {
@@ -116,7 +117,7 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
       const selected = await choose({ select, grants, registry, router }, snapshot, entries, command);
       if (!selected) return denied();
       const { worker, release, descriptorDigest, rule } = selected;
-      const privacy = new PiiVault({ dir: null });
+      const privacy = piiVault.forRequest();
       const request = privacy.tokenize(release.userPrompt);
       if (Buffer.byteLength(request.text) > rule.maxBytes) return denied();
       // Host configuration can change while the selector and registry run.

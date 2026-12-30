@@ -93,6 +93,8 @@
             <label>Target seconds<input type="number" name="targetMs" min="0.001" max="600" step="0.001" required></label>
           </div>
           <small>Zero monthly spend allows verified free options only. Limits apply to automatic calls.</small>
+          <label class="toggle"><input type="checkbox" name="allowContactTokens"> Allow automatic online chat with masked emails and phone numbers</label>
+          <small>Only detected values are replaced. Surrounding text is shared. Local-only rules still apply.</small>
           <label class="toggle"><input type="checkbox" name="discover"> Refresh connected libraries</label>
           <button type="submit">Save preferences</button>
           <button type="button" id="refresh-catalog">Refresh now</button>

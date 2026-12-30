@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { ProviderRegistry } from './providerRegistry.js';
+import { independentReader } from './liveEvaluation.js';
 import { quote } from './inferencePolicy.js';
 
 const tasks = new Set(['capture', 'interpretation', 'correction', 'retrieval', 'reasoning', 'chat', 'draft', 'summarise']);
@@ -17,7 +18,8 @@ function evidence(report, target, now) {
       || !unsigned(report.silenceCases) || !unsigned(report.correctSilence)
       || report.correctSilence !== report.silenceCases || report.silenceCases > report.correct
       || !unsigned(report.latencyMs) || !report.latencyMs || report.latencyMs > 600_000
-      || !unsigned(report.meanGrade) || report.meanGrade > 336) return null;
+      || (!(report.meanGrade === null && target.task !== 'capture' && report.evaluationDigest)
+          && (!unsigned(report.meanGrade) || report.meanGrade > 336))) return null;
   return Object.freeze({ ...report });
 }
 
@@ -52,8 +54,10 @@ export function bridgeChecker(base) {
 }
 
 export class AutoRouter {
-  constructor({ registry, policy, bridgeUrl, assess, catalog }) {
-    if (!(registry instanceof ProviderRegistry) || typeof assess !== 'function') {
+  constructor({ registry, policy, bridgeUrl, assess, catalog, evaluations, cooldowns = new Map() }) {
+    this.cooldowns = cooldowns;
+    this.live = evaluations && independentReader({ ...evaluations, now: policy.now });
+    if (!(registry instanceof ProviderRegistry) || (!this.live && typeof assess !== 'function')) {
       throw new TypeError('Expected a signed registry and independent task evaluator');
     }
     this.registry = registry;
@@ -69,7 +73,9 @@ export class AutoRouter {
     const digest = worker.admission.descriptorDigest;
     const target = Object.freeze({ task, providerId, modelId, descriptorDigest: digest,
       baselineDigest: worker.admission.baselineDigest });
-    const report = evidence(await this.assess(target), target, this.policy.now());
+    const evaluate = this.live || (worker.kind === 'mock' && this.assess);
+    if (!evaluate) return null;
+    const report = evidence(await evaluate(target, worker.admission), target, this.policy.now());
     const rates = model.cost;
     if (!report || !model.capabilities.includes('text') || rates?.currency !== 'USD') return null;
     const inputRate = rates.inputMicrosPerMillionTokens;
@@ -112,6 +118,17 @@ export class AutoRouter {
     return candidates.sort(compare);
   }
 
+  async available(route) {
+    if ((this.cooldowns.get(route.digest) ?? 0) > this.policy.now()) return false;
+    this.cooldowns.delete(route.digest);
+    try {
+      return await route.worker.available({ inputRate: route.inputRate, outputRate: route.outputRate,
+        context: route.context, catalog: Boolean(this.catalog) });
+    } catch {
+      return false;
+    }
+  }
+
   async complete(route, state, guard) {
     const { worker, task, model, providerId, preferences } = route;
     let id;
@@ -134,11 +151,17 @@ export class AutoRouter {
     try {
       result = await worker.complete(randomUUID(), { userPrompt: state.userPrompt, maxTokens: 512 }, current);
       if (!id || typeof result?.text !== 'string' || !result.text.trim()
-          || (result.model && result.model !== route.modelId)) throw new Error('Unconfirmed worker response');
+          || ((result.model || worker.kind !== 'mock') && result.model !== route.modelId)) throw new Error('Unconfirmed worker response');
       this.policy.finish(id, route, Math.ceil(performance.now() - started), result.usage, false);
       return { ...result, routeId: id };
     } catch (err) {
-      if (id) this.policy.finish(id, route, Math.ceil(performance.now() - started), null, true);
+      if (id) {
+        // A submission might have reached the worker. Keep the reservation,
+        // never replay it, and avoid this deployment on subsequent turns.
+        this.cooldowns.set(route.digest, this.policy.now() + 60_000);
+        this.policy.finish(id, route, Math.ceil(performance.now() - started), null, true);
+        throw Object.assign(new Error('Delivery uncertain'), { code: 'delivery-uncertain' });
+      }
       throw err;
     }
   }

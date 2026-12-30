@@ -30,7 +30,7 @@ captured = []
 
 ## Tasks
 
-1. Hold an HMAC key and token map locally with owner-only permissions; the same value maps to the same token across turns and models.
+1. Hold an HMAC key and token map locally with owner-only permissions; the standalone vault keeps its deterministic mapping. For provider calls, [T08](E84-T08-provider-continuity.md) now scopes mapping and rebuild to one call to avoid correlation and cross-request disclosure.
 2. Redact prompts, rules, identity fields, prior summaries and recalled records for external providers; local providers are untouched.
 3. Rebuild replies with the original values before display and capture; an unmatched token stays redacted.
 4. Report redaction counts per turn without logging values, and record that pattern and dictionary detection is not a complete PII guarantee.
