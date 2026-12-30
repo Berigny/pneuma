@@ -16,7 +16,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/src/memoryProjection.js" },
   { path = "spikes/local-http-api/node/test/memoryProjection.test.js" }
 ]
-checks = []
+checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -39,4 +39,6 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 
 ## Result
 
-Awaiting evidence.
+Ten projection tests checked explicit instructions, provenance, corrections, collisions, withdrawals and work closure. Pre-CI review found that withdrawing a never-seen slot could accidentally enable correction. An absent slot now stays suppressed. This disposable view never issues a canonical anchor record or an inferred grade.
+
+Local checks only. The record remains unpinned pending CI.

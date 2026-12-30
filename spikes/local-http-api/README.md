@@ -102,3 +102,59 @@ node --test spikes/local-http-api/node/test/*.test.js
 ~~~
 
 For the optional combined CI run select `selective_chat` and `early_selection` together on the same revision. The `vectors` job runs the browser and local bridge together. Inspect named Node results in its log and the Rust cases in `test-report-vectors`. Local runs do not close tickets.
+
+## Controlled memory trial
+
+[E87](../../development/epics/epic-87-controlled-memory/README.md) runs on a dedicated loopback listener with one trusted local client, a throwaway vault and a dedicated session. This opt-in harness is for scripted inputs. It provides no account authentication, general-purpose chat, automatic actions or physical device control. Keep the raw bridge and both ports private. Do not share the vault with another writer.
+
+Build the spike with `cargo build --locked --features trial-read` in this directory. Start that binary with `--vault` and `--keys` naming separate temporary directories outside any repository. Pass its loopback address to the host. From the Node directory, the following starts a local listener with no inference or disclosure permissions.
+
+```js
+import { createServer } from './src/server.js';
+
+const trial = createServer({
+  persistentAssistant: {
+    bridgeUrl: process.env.PNEUMA_BRIDGE_URL,
+    sessionId: 'pilot-example',
+  },
+});
+trial.listen(0, '127.0.0.1', () => console.log(trial.address().port));
+```
+
+Send JSON to `POST /v1/chat/completions` with a single user message. For the text interface use `POST /api/chat` and replace `messages` with a single `prompt` string. Use the same host-pinned session and `auto` on either interface. The trial rejects browser requests carrying an origin, extra history, control fields and management requests.
+
+```json
+{"session_id":"pilot-example","model":"auto","messages":[{"role":"user","content":"remember work lamp = Check the glass"}]}
+```
+
+| Instruction | Effect |
+| --- | --- |
+| `remember work lamp = Check the glass` | Capture a person prompt as the source. Different values for the same slot create a conflict. |
+| `correct work lamp = Check the hinge` | Supply a new source for an existing slot, including after a conflict or withdrawal. |
+| `recall work lamp` or `recall open` | Return the current value or outstanding work and commitments with local source citations. |
+| `withdraw work lamp` | Suppress the slot. An ordinary repeat cannot revive it. |
+| `complete work lamp` | Close the slot. Use a new key for new work. |
+| `draft work lamp` or `summarise fact route` | Ask for optional advisory text using at most one authorised source. |
+
+The classes are `fact`, `preference`, `relationship`, `work` and `commitment`. Only work and commitments support completion or drafting. The other three support summarising. Keys start with a lower-case letter and use at most 32 lower-case ASCII letters, digits or hyphens. Values are one line up to 512 UTF-8 bytes. Use exactly these commands. The capture acknowledgement means the instruction was logged. Use recall to see which claims survived.
+
+At each command the bridge checks the signed identity and numbered session. The host reconstructs current claims from verified prompts. A missing, screened, tainted, withdrawn or erased source breaks replay of that session. Application withdrawal is an instruction in the intact history. It differs from deleting the underlying record. The bridge checks the next turn and identity again at append. It stores the human instruction and a short acknowledgement. Model output and retrieved text are never copied into another lasting claim. A display citation names the original prompt. No verified-use credit is awarded.
+
+### Host contract for optional advice
+
+The host supplies a `ProviderRegistry` and the trial options `select` and `grants`. The existing chat endpoint is the sole compatibility entry. The host adapter receives only `{ task }` and returns an ordered array of one to eight `{ providerId, modelId }` pairs within one second. Ranking belongs to the host. A manually configured provider and a leaderboard score confer no access.
+
+Each grant has `identityId` (the signed identity record), `sourceId` (the exact current human prompt), `descriptorDigest` and one `rule` containing `providerId`, `modelId`, `task`, `kind`, `key`, `zone` and `maxBytes`. Missing, duplicate and outdated grants cannot authorise disclosure. The default zone of an adapter is external. Local grants also require the host to pin the adapter object in the registry's `trustedLocalAdapters`. Only a local adapter may receive preferences, commitments or relationships. A correction requires a fresh grant. The host checks the final pseudonymised request size, rereads the source after the last baseline check and withholds a stale reply. Each call has a fresh opaque session and token map. There is no automatic retry, fan-out, persistent leaderboard copy or tool call. See [the scripted host](node/test/persistentAssistant.test.js) for the executable contract.
+
+### Recovery
+
+After recovering keys in a second directory, use `CaptureBridge::start_restored` with an independent `restore::TrustedPosition` retained from the trusted closed source. It binds the log identifier and exact signed head, instance, sponsor and current identity record. This entry point verifies and serves the same open vault under one lease. A stale copy must be replaced by a matching current copy. Never derive the trusted position from the candidate backup or fall back to ordinary startup on failure. The ordinary CLI start does not recover or retain this outside witness. The two-directory test exercises the Rust entry point. Distribution of the witness between real devices remains open.
+
+### Reproduce the local checks
+
+Use a temporary home for synthetic tests or set `PNEUMA_PII_DIR`, `PNEUMA_LEADERBOARD_DIR` and `PNEUMA_PROVIDERS_FILE` to separate scratch locations. The Node dependencies are installed in `node`. Set `PNEUMA_VERIFIED_BRIDGE` to the absolute path of the freshly built executable. The native surface test skips without it. From this directory run
+
+```sh
+cargo test --locked --features trial-read
+node --test node/test/persistentAssistant.test.js node/test/surfaceContinuity.test.js
+```

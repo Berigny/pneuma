@@ -17,7 +17,7 @@ artifacts = [
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/src/session_read.rs" }
 ]
-checks = []
+checks = [{ command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --locked --offline --features trial-read", by = "local" }]
 captured = []
 ```
 
@@ -40,4 +40,6 @@ Run the local bridge tests and replay the failure cases. Follow [the initiation 
 
 ## Result
 
-Awaiting evidence.
+Six session tests checked cold replay, stale writes, gaps, duplicate replies, taint, withdrawal and loss of the corrected source through actual erasure. An unsafe session is withheld in full. Numbered history is bounded to 2,047 recorded pairs. Replaying a full prefix at each command is a correctness trial without a long-history latency claim.
+
+Local checks only. The record remains unpinned pending CI.

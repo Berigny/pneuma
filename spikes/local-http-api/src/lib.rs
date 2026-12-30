@@ -266,6 +266,14 @@ pub struct CaptureBridge {
 impl CaptureBridge {
     /// Start the bridge in its own thread, opening or initialising the vault.
     pub fn start(vault_dir: PathBuf, keys_dir: PathBuf) -> Result<Self, BridgeError> {
+        Self::start_with(vault_dir, keys_dir, open_vault)
+    }
+
+    fn start_with(
+        vault_dir: PathBuf,
+        keys_dir: PathBuf,
+        open: impl FnOnce(&Path, &Path) -> Result<Vault<SqliteLog>, BridgeError> + Send + 'static,
+    ) -> Result<Self, BridgeError> {
         refuse_inside_repo(&vault_dir)?;
         refuse_inside_repo(&keys_dir)?;
 
@@ -276,7 +284,10 @@ impl CaptureBridge {
         let actor_keys_dir = keys_dir.clone();
         thread::Builder::new()
             .name("pneuma-chat-capture-bridge".into())
-            .spawn(move || run_actor(rx, actor_vault_dir, actor_keys_dir, init_tx))
+            .spawn(move || {
+                let vault = open(&actor_vault_dir, &actor_keys_dir);
+                run_actor(rx, vault, actor_vault_dir, actor_keys_dir, init_tx);
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
 
         init_rx
@@ -501,11 +512,12 @@ impl CaptureBridge {
 
 fn run_actor(
     rx: std_mpsc::Receiver<BridgeCommand>,
+    opened: Result<Vault<SqliteLog>, BridgeError>,
     vault_dir: PathBuf,
     keys_dir: PathBuf,
     init_tx: std_mpsc::Sender<Result<(), BridgeError>>,
 ) {
-    let mut vault = match open_vault(&vault_dir, &keys_dir) {
+    let mut vault = match opened {
         Ok(v) => {
             let _ = init_tx.send(Ok(()));
             v

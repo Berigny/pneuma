@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { projectMemory, parseCommand } from './memoryProjection.js';
 import { selectWorkers } from './selectionClient.js';
 import { releaseMemory } from './memoryRelease.js';
-import { RedactingProvider } from './redactingProvider.js';
+import { ProviderRegistry } from './providerRegistry.js';
 import { PiiVault } from './pii.js';
 
 const refused = (status, error) => ({ status, error });
@@ -38,7 +38,7 @@ function localReply(command, entries) {
 // The selector can suggest several candidates. A grant binds a single source,
 // signed identity version and worker revision. No fallback after disclosure.
 async function choose({ select, grants, registry }, snapshot, entries, command) {
-  if (!registry || !Array.isArray(grants)) return null;
+  if (!(registry instanceof ProviderRegistry) || !Array.isArray(grants)) return null;
   const task = command.action;
   const entry = entries.find(e => matches(command, e));
   if (!entry) return null;
@@ -63,7 +63,8 @@ async function choose({ select, grants, registry }, snapshot, entries, command) 
         || a.providerId !== providerId || a.modelId !== modelId || worker.id !== providerId
         || worker.modelId !== modelId || !present(descriptorDigest)
         || descriptorDigest !== a.descriptorDigest) return null;
-    return { worker, release, descriptorDigest };
+    if (rule.zone === 'local' && !worker.local) return null;
+    return { worker, release, descriptorDigest, rule: { ...rule } };
   }
   return null;
 }
@@ -110,20 +111,32 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
     if (command.action === 'draft' || command.action === 'summarise') {
       const selected = await choose({ select, grants, registry }, snapshot, entries, command);
       if (!selected) return denied();
-      const { worker, release, descriptorDigest } = selected;
-      // Re-read after asynchronous selection and admission. The registry also
-      // rechecks admission on complete. Do not retry or contact another worker.
-      if (!isDeepStrictEqual(snapshot, await read())) return unavailable();
-      const adapter = new RedactingProvider(worker, { vault: new PiiVault({ dir: null }) });
-      const result = await adapter.complete(randomUUID(), { userPrompt: release.userPrompt });
-      if (!present(result.text) || Buffer.byteLength(result.text) > 8192
-          || !isDeepStrictEqual(snapshot, await read())) return unavailable();
+      const { worker, release, descriptorDigest, rule } = selected;
+      const privacy = new PiiVault({ dir: null });
+      const request = privacy.tokenize(release.userPrompt);
+      if (Buffer.byteLength(request.text) > rule.maxBytes) return denied();
+      // Host configuration can change while the selector and registry run.
+      // Check the grant again after the registry's final baseline check.
+      const stillCurrent = async () => {
+        if (!isDeepStrictEqual(snapshot, await read())) return false;
+        const matching = grants.filter(g => g.sourceId === release.sourceId && g.identityId === snapshot.identity_id
+          && g.rule?.providerId === worker.id && g.rule.modelId === worker.modelId
+          && g.rule.task === command.action && matches(command, g.rule));
+        return matching.length === 1 && matching[0].descriptorDigest === descriptorDigest
+          && isDeepStrictEqual(matching[0].rule, rule);
+      };
+      const result = await worker.complete(randomUUID(), { userPrompt: request.text }, async () => {
+        if (!await stillCurrent()) throw new Error('Stale release');
+      });
+      if (!present(result.text) || Buffer.byteLength(result.text) > 8192 || !await stillCurrent()) return unavailable();
+      const restored = privacy.restore(result.text);
+      if (Buffer.byteLength(restored.text) > 8192) return unavailable();
       provider = worker.id;
       model = worker.modelId;
       attribution = JSON.stringify([provider, model, descriptorDigest, release.sourceId]);
-      pii = result.pii;
+      pii = { redacted: request.counts, restored: restored.restored, unmatched: restored.unmatched.length };
       advisory = true;
-      reply = 'Advisory draft from [record://' + release.sourceId + ']\n' + result.text;
+      reply = 'Advisory draft from [record://' + release.sourceId + ']\n' + restored.text;
     }
     // Keep the original human source in one place. A read or generated
     // suggestion must never create a second lasting copy of its value.

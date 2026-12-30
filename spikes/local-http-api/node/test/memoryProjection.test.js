@@ -148,6 +148,8 @@ test('withdrawal and completion of an absent key still suppress later rememberin
   assert.deepEqual(projectMemory(turns(
     'withdraw fact hidden',
     'remember fact hidden = Amber',
+    'withdraw fact hidden',
+    'correct fact hidden = Zinc',
     'complete commitment made',
     'remember commitment made = Bring the panel',
   )), []);

@@ -16,7 +16,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/src/selectionClient.js" },
   { path = "spikes/local-http-api/node/test/selectionClient.test.js" }
 ]
-checks = []
+checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -39,4 +39,6 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 
 ## Result
 
-Awaiting evidence.
+Ten tests screened candidate lists and restricted selection input to the task alone. A single endpoint also switched between two scripted workers with distinct permissions. The selector was injected. No live ranking, speed or quality claim follows from this test.
+
+Local checks only. The record remains unpinned pending CI.

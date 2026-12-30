@@ -115,7 +115,7 @@ export class ProviderRegistry {
   // readAdmission(target) loads the current record from trusted custody.
   // verifyBaseline(admission) checks the actual passing evidence and current
   // deployment binding for the signed fields, returning true only if verified.
-  constructor({ providers, instanceId, sponsor, readAdmission, verifyBaseline }) {
+  constructor({ providers, instanceId, sponsor, readAdmission, verifyBaseline, trustedLocalAdapters = [] }) {
     this.#instanceId = string(instanceId, 'instance id');
     this.#sponsorId = string(sponsor.id, 'sponsor id');
     if (!(sponsor.publicKey instanceof KeyObject)
@@ -138,7 +138,10 @@ export class ProviderRegistry {
       const descriptor = describe(provider.describe());
       if (typeof provider.complete !== 'function') throw new TypeError('Invalid provider interface');
       if (this.#entries.has(descriptor.id)) throw new TypeError('Duplicate provider id');
-      this.#entries.set(descriptor.id, { provider, descriptor, complete: provider.complete });
+      // The host pins a particular adapter and descriptor independently
+      // of any disclosure rule or selection. Unclassified workers are remote.
+      this.#entries.set(descriptor.id, { provider, descriptor, complete: provider.complete,
+        local: trustedLocalAdapters.includes(provider) });
     }
     this.#descriptors = Object.freeze([...this.#entries.values()].map((entry) => entry.descriptor).sort(byId));
   }
@@ -174,11 +177,13 @@ export class ProviderRegistry {
     const pinned = providerAdmissionBytes(admission);
     return Object.freeze({
       id: descriptor.id, label: descriptor.label, kind: descriptor.kind, modelId, admission,
-      complete: async (sessionId, input) => {
+      local: entry.local,
+      complete: async (sessionId, input, beforeDispatch) => {
         const state = typeof input === 'string' ? { userPrompt: input } : { ...input };
         assertCurrent();
         const current = await this.#check(target, expectedDigest);
         if (!pinned.equals(providerAdmissionBytes(current))) throw refusal('admission-changed');
+        if (beforeDispatch) await beforeDispatch();
         assertCurrent();
         return complete.call(provider, sessionId, { ...state, model: modelId, modelName: modelId });
       },

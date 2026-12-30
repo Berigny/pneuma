@@ -15,7 +15,7 @@ says = "Compare independent text and simulated device clients across restarts an
 artifacts = [
   { path = "spikes/local-http-api/node/test/surfaceContinuity.test.js" }
 ]
-checks = []
+checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -38,4 +38,6 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 
 ## Result
 
-Awaiting evidence.
+A synthetic client alternated between the native and compatibility interfaces across three cold stacks. Both returned the corrected value with the same source, withheld withdrawn material, retained open work and excluded completed items. Wrong sessions, injected history and device actions were refused. The simulated device exercised text only.
+
+Local checks only. The record remains unpinned pending CI.

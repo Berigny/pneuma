@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-87-07"
 says = "Demonstrate local cited answers and scoped worker requests on the synthetic bridge with fresh evidence and admission checks, refusing stale or unbound releases."
 artifacts = [
+  { path = "spikes/local-http-api/node/test/privateFile.js" },
+  { path = "spikes/local-http-api/node/src/privateFile.js" },
+  { path = "spikes/local-http-api/node/src/providerRegistry.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/src/pii.js" },
   { path = "spikes/local-http-api/node/test/pii.test.js" },
@@ -20,7 +23,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/test/persistentAssistant.test.js" },
   { path = "spikes/local-http-api/README.md" }
 ]
-checks = []
+checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -43,4 +46,6 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 
 ## Result
 
-Awaiting evidence.
+Eight host tests included stale selection, withdrawal during the final admission check, a superseded response, byte expansion after pseudonymisation and two scripted workers sharing one endpoint. The real bridge was exercised separately in the two-interface trial. Live provider tests were excluded. See the findings for the trust assumptions and review corrections.
+
+Local checks only. The record remains unpinned pending CI.

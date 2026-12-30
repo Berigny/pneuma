@@ -31,6 +31,28 @@ pub fn verify_restored(
     keys_dir: &Path,
     trusted: &TrustedPosition,
 ) -> Result<VerifiedIdentity, BridgeError> {
+    open_verified(vault_dir, keys_dir, trusted).map(|(_, identity)| identity)
+}
+
+impl super::CaptureBridge {
+    /// Serve the checked vault under the same lease, with no fallback to
+    /// ordinary startup or identity creation if a restore fails verification.
+    pub fn start_restored(
+        vault_dir: PathBuf,
+        keys_dir: PathBuf,
+        trusted: TrustedPosition,
+    ) -> Result<Self, BridgeError> {
+        Self::start_with(vault_dir, keys_dir, move |vault, keys| {
+            open_verified(vault, keys, &trusted).map(|(opened, _)| opened)
+        })
+    }
+}
+
+fn open_verified(
+    vault_dir: &Path,
+    keys_dir: &Path,
+    trusted: &TrustedPosition,
+) -> Result<(Vault<SqliteLog>, VerifiedIdentity), BridgeError> {
     refuse_inside_repo(vault_dir)?;
     refuse_inside_repo(keys_dir)?;
     let store_dir = vault_dir.join(STORE);
@@ -71,7 +93,7 @@ pub fn verify_restored(
     {
         return Err(BridgeError::Capture("restore-identity-mismatch".into()));
     }
-    Ok(identity)
+    Ok((vault, identity))
 }
 
 fn check_head(log: &dyn LogRead, trusted: &TrustedPosition) -> Result<(), VaultError> {
@@ -221,7 +243,12 @@ mod tests {
         let secret = fixture_secret(&source_keys)?;
 
         let bridge = CaptureBridge::start(source.clone(), source_keys)?;
-        append(&bridge, "Keep the current record.").await?;
+        let command = "remember commitment parcel = Bring the lamp";
+        append(&bridge, command).await?;
+        let request = || crate::TrialSessionRequest {
+            session_id: "restore-fixture".into(),
+        };
+        let original = bridge.trial_session(request()).await?;
         bridge.shutdown()?;
         let trusted = closed_position(&source, &identity);
 
@@ -246,6 +273,17 @@ mod tests {
             verify_restored(&older, &older_keys, &trusted),
             "restore-log-mismatch",
         );
+
+        assert!(CaptureBridge::start_restored(older, older_keys, trusted.clone()).is_err());
+        let resumed =
+            CaptureBridge::start_restored(current.clone(), current_keys.clone(), trusted.clone())?;
+        assert_eq!(resumed.identity()?, identity);
+        let replay = resumed.trial_session(request()).await?;
+        assert_eq!(replay.turns.len(), 1);
+        assert_eq!(replay.turns[0].prompt, command);
+        assert_eq!(replay.turns[0].prompt_id, original.turns[0].prompt_id);
+        assert_eq!(replay.next_turn, "turn-2");
+        resumed.shutdown()?;
 
         let fork_keys = dir.path().join("fork-keys");
         recover(&fork, &fork_keys, &secret)?;

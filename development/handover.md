@@ -73,3 +73,7 @@ Sequencing inside and across batches:
 - Similarity only proposes; the rule engine confirms. Routing is deterministic configuration, never a model judging itself.
 - Offline means recall without generation works; local generation stays bounded by E71's 4-of-17 finding and is labelled as degraded.
 - Records pin only on passing CI. Local runs go under `checks`, never `captured`.
+
+## Controlled memory integration
+
+[E87](epics/epic-87-controlled-memory/findings/SYNTHESIS.md) exercises the signed baseline and both chat interfaces in a separate synthetic listener. Manual provider setup stays separate from admission. The selector supplies ordered candidates for a task, and the host checks a source-specific grant before sending one bounded value. The [trial contract](../spikes/local-http-api/README.md#controlled-memory-trial) is available for the routing work. Preserve the independent restore witness and keep hardware control disabled.

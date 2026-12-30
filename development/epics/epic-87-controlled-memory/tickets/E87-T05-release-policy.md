@@ -16,7 +16,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/src/memoryRelease.js" },
   { path = "spikes/local-http-api/node/test/memoryRelease.test.js" }
 ]
-checks = []
+checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -39,4 +39,6 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 
 ## Result
 
-Awaiting evidence.
+Nine policy tests covered exact host grants, ambiguity, locality, private material and byte limits. Host tests also required the independent adapter pin for local treatment and checked the final transformed bytes. Pattern-based filtering cannot recognise every sensitive phrase. External release always requires a grant for the exact source.
+
+Local checks only. The record remains unpinned pending CI.

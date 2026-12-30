@@ -56,12 +56,12 @@ export function projectMemory(turns) {
         else if (typeof prior === 'object' && prior.value !== value) state.set(slot, 'conflict');
         break;
       case 'correct':
-        if (prior !== undefined && prior !== 'completed') {
+        if (prior !== undefined && prior !== 'absent' && prior !== 'completed') {
           state.set(slot, { kind, key, value, sourceId });
         }
         break;
       case 'withdraw':
-        if (prior !== 'completed') state.set(slot, 'withdrawn');
+        if (prior !== 'completed') state.set(slot, prior === undefined || prior === 'absent' ? 'absent' : 'withdrawn');
         break;
       case 'complete':
         state.set(slot, 'completed');
