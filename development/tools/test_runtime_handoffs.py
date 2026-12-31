@@ -40,6 +40,18 @@ class Runtime(unittest.TestCase):
                         self.assertIn(claim.upper() + ":", contract)
                         self.assertIn(claim.upper() + ".", contents)
 
+    def test_recovery_requirements_match_the_ticket(self):
+        epic, = BASE.glob("epic-83-*")
+        ticket, = (epic / "tickets").glob("E83-T03-*.md")
+        claim = re.search(r'^says = "(.+)"$', ticket.read_text("utf8"), re.M)[1]
+        contract = (epic / "epic-83.contract.yaml").read_text("utf8")
+        plan, = epic.glob("*.spl")
+        self.assertIn(f'RULE-83-03: "{claim}"', contract)
+        self.assertIn(f'(acceptance "{claim}")', plan.read_text("utf8"))
+        for requirement in ("matching ciphertext", "key generations", "independent current witness",
+                            "suppression records", "semantic versions", "same-length forks"):
+            self.assertIn(requirement, claim)
+
     def test_independent_reads_and_prototypes(self):
         self.assertIn("ready-signed-identity-records", held(83))
         self.assertIn("ready-provider-registry", held(84))

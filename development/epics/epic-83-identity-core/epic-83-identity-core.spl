@@ -36,7 +36,7 @@
 (given task-identity-restore)
 (meta task-identity-restore
   (description "E83-T03 Identity restore and portability")
-  (acceptance "A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor."))
+  (acceptance "The minimum recovery bundle — matching ciphertext, key generations, an independent current witness, suppression records and semantic versions — and a sealed exchange to a second device reopen the same instance UUID and every surviving anchor; stale copies, same-length forks and missing witnesses fail explicitly."))
 (normally r-ready-identity-restore (and task-identity-restore completed-signed-identity-records) ready-identity-restore)
 (normally r-assign-identity-restore-engineer (and ready-identity-restore agent-engineer-available) assign-to-identity-restore-engineer)
 

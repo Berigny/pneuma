@@ -6,8 +6,8 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "test": "PNEUMA_PROVIDERS_FILE=$(mktemp -t pneumeral-test-providers.json) PNEUMA_ROUTING_FILE=$(mktemp -t pneumeral-test-routing.sqlite) node --test test/*.test.js",
-    "test:browser": "PNEUMA_RUN_BROWSER_TESTS=1 node --test test/browser.test.js",
+    "test": "node run-tests.mjs",
+    "test:browser": "node run-tests.mjs --browser",
     "acceptance:macos": "node acceptance-macos.mjs",
     "start": "node src/server.js"
   },

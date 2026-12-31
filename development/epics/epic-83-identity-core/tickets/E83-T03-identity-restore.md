@@ -14,9 +14,15 @@ id = "rule-83-03"
 says = "The minimum recovery bundle — matching ciphertext, key generations, an independent current witness, suppression records and semantic versions — and a sealed exchange to a second device reopen the same instance UUID and every surviving anchor; stale copies, same-length forks and missing witnesses fail explicitly."
 artifacts = [
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },
+  { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },
+  { path = "development/epics/epic-83-identity-core/epic-83-identity-core.spl" },
+  { path = "development/tools/test_runtime_handoffs.py" },
   { path = "development/epics/epic-53-durable-across-years/README.md" }
 ]
-checks = [{ command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" }]
+checks = [
+  { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_runtime_handoffs.py -q", by = "local" }
+]
 captured = []
 ```
 

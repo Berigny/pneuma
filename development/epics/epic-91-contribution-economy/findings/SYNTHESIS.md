@@ -1,6 +1,6 @@
 # Decentralised contribution economy
 
-Phases E and F of [docs/pneumeral-roadmap.md](../../../docs/pneumeral-roadmap.md) test the mining analogy in its defensible form: distributed work earns from real budgets because it produces independently evidenced benefit under declared ethical constraints. Computation alone does not create monetary value; the sponsor's budget supplies purchasing power, and verification cost, performance cost and expected harm all belong in the accounting.
+Phases E and F of [docs/pneumeral-roadmap.md](../../../../docs/pneumeral-roadmap.md) test the mining analogy in its defensible form: distributed work earns from real budgets because it produces independently evidenced benefit under declared ethical constraints. Computation alone does not create monetary value; the sponsor's budget supplies purchasing power, and verification cost, performance cost and expected harm all belong in the accounting.
 
 Contribution records attribute the exact artefact, version, author and verification evidence for adapters, evaluations, policies, models, tools and maintenance work. Marginal improvement is measured against a declared baseline with quality, cost, abstention, latency, privacy and later-discovered failures kept separate. Reputation is task-scoped, expiring and revocable, and confers no authority outside its domain. Compensation flows from existing budgets through ordinary sustainability mechanisms; commercial compensation never changes evidence admission, and no contributor evaluates its own submission into authority.
 
