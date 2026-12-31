@@ -28,6 +28,7 @@ import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
+import { preferredProviderId } from './preferences.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -296,7 +297,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           return;
         }
 
-        if (model === 'auto') {
+        if (model === 'auto' && autoRouting) {
           if (body.model_id !== undefined) {
             sendJson(res, 400, { error: 'Automatic selection cannot pin a model' });
             return;
@@ -329,7 +330,8 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           }
           provider = await providerRegistry.resolve(model, modelId);
         } else {
-          provider = providerMap.get(model);
+          const preferredId = model === 'auto' && !autoRouting ? preferredProviderId(providerMap) : model;
+          provider = providerMap.get(preferredId) || (model === 'auto' ? providerList[0] : undefined);
           if (!provider) {
             sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
             return;

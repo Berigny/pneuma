@@ -47,4 +47,4 @@ HENCE_AGENT=engineer hence task complete routing-policies development/epics/epic
 
 Scope revised. The independent trial is E84-T06. This record has no deployment or CI claim.
 
-On 2026-12-31 `node/src/preferences.js` added `auto` resolution to the first model of a provider's ordered preference set in `~/.pneumeral/preferences.json` (or `PNEUMA_PREFERENCES_FILE`), with a clear error when no model id or set exists; OpenAI-compatible providers resolve it per call. This starts owner-managed preference sets ahead of the full AutoRouter's measured ranking.
+On 2026-12-31 `node/src/preferences.js` added `auto` resolution to the first model of a provider's ordered preference set in `~/.pneumeral/preferences.json` (or `PNEUMA_PREFERENCES_FILE`), with a clear error when no model id or set exists; OpenAI-compatible providers resolve it per call. `auto` without an `autoRouting` configuration falls back to that preference set rather than the automatic-router refusal, with the offline mock as the last resort. This starts owner-managed preference sets ahead of the full AutoRouter's measured ranking.

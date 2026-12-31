@@ -19,6 +19,17 @@ export function readPreferences(file = preferenceFile()) {
   }
 }
 
+export function preferredProviderId(providerMap, file = preferenceFile()) {
+  const preferences = readPreferences(file);
+  for (const id of Object.keys(preferences)) {
+    if (providerMap.has(id) && Array.isArray(preferences[id]) && preferences[id].length) return id;
+  }
+  for (const [id, provider] of providerMap) {
+    if (provider.apiKey || (provider.baseUrl && (provider.baseUrl.includes('localhost') || provider.baseUrl.includes('127.0.0.1')))) return id;
+  }
+  return null;
+}
+
 export function resolveAutoModel(providerId, model, file = preferenceFile()) {
   if (model && model !== 'auto') return model;
   const candidates = readPreferences(file)[providerId];
