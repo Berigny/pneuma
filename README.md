@@ -12,9 +12,14 @@ The foundation is in development. The [Windows desktop trial](docs/spikes/mcp-th
 
 The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md)) is in Rust under `crates/`: the lattice and its dictionaries, loaded through the evidence store's `pneuma-coordinate`; movement rules and derived walks; codes, queries and factor rows; shared depth. `cargo test` checks them against `spikes/vectors/` and runs the Node round trip; `cargo test --release` adds the all-pairs depth test. `rust-toolchain.toml` pins the Rust release they build with; `rustup toolchain install`, run in the repository, installs it.
 
+## Direction
+
+Pneumeral is becoming a standalone, long-lived assistant: identity and state live in the Pneuma suite, and inference is a pluggable component. The strategic roadmap is [docs/pneumeral-roadmap.md](docs/pneumeral-roadmap.md): portable evidence → continuity → individuation → operator neutrality → decentralised value creation, each with its own exit gate. [development/handover.md](development/handover.md) lists the parallel implementation batches.
+
 ## Documents
 
 - [docs/design.md](docs/design.md): the design.
+- [docs/pneumeral-roadmap.md](docs/pneumeral-roadmap.md): the strategic roadmap and its exit gates.
 - [docs/decisions.md](docs/decisions.md): the owner's decisions, with dates.
 - [docs/auth.md](docs/auth.md): the plan for accounts and sign-in, which arrive with the hosted parts.
 - [docs/foundation.md](docs/foundation.md): the plan for the Rust foundation, with its steps in [docs/foundation-steps.json](docs/foundation-steps.json).
