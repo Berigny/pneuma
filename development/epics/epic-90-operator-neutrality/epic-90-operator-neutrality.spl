@@ -1,0 +1,54 @@
+; PNEUMA-EPIC-90
+(meta plan
+  (id "PNEUMA-EPIC-90")
+  (title "Operator neutrality (Phase D)")
+  (description "An open, versioned continuity protocol with golden vectors and a verifier, replaceable operators, root custody, and the alternate-operator drill.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-31")
+  (updated "2026-12-31")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-90-operator-neutrality/epic-90.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-90-01-reviewed agent-reviewer-available (not claim-90-01-reviewed))
+(normally r-pending-neutrality-broken agent-reviewer-available (not neutrality-broken))
+(normally r-pending-claim-90-01-remediation-verified agent-reviewer-available (not claim-90-01-remediation-verified))
+(normally r-pending-epic-88-handoff-accepted agent-reviewer-available (not epic-88-handoff-accepted))
+(given no-deps-protocol-vectors)
+
+(given task-protocol-vectors)
+(meta task-protocol-vectors
+  (description "E90-T01 Open protocol, golden vectors and verifier")
+  (acceptance "The protocol, records, packets, worker descriptors, source grants, recovery material and disclosure receipts are open, versioned specifications with golden vectors, adversarial scenarios and a verifier."))
+(normally r-ready-protocol-vectors (and task-protocol-vectors epic-88-handoff-accepted no-deps-protocol-vectors) ready-protocol-vectors)
+(normally r-assign-protocol-vectors-engineer (and ready-protocol-vectors agent-engineer-available) assign-to-protocol-vectors-engineer)
+
+(given task-alternate-operator-drill)
+(meta task-alternate-operator-drill
+  (description "E90-T02 Alternate-operator drill")
+  (acceptance "The alternate-operator drill exports a mature assistant from Operator A and resumes it under an independently implemented Operator B with registry, evaluator, selector and inference providers replaced, with no permission, toll or control from A."))
+(normally r-ready-alternate-operator-drill (and task-alternate-operator-drill completed-protocol-vectors) ready-alternate-operator-drill)
+(normally r-assign-alternate-operator-drill-engineer (and ready-alternate-operator-drill agent-engineer-available) assign-to-alternate-operator-drill-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E90-T99 Operator-neutrality review")
+  (acceptance "A second independent implementation must pass the drill before the protocol is described as operator-neutral; a legal right to fork code is not a substitute for practical exit."))
+(normally r-ready-finalise (and task-finalise completed-protocol-vectors completed-alternate-operator-drill) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-protocol-vectors completed-alternate-operator-drill completed-finalise contract-rules-hold review-evidence-recorded claim-90-01-cleared)
+  epic-90-closure-ready)
+(normally r-review-01 (and claim-90-01-reviewed) claim-90-01-cleared)
+(normally d-neutrality-broken (and neutrality-broken) (not claim-90-01-cleared))
+(meta d-neutrality-broken
+  (description "Export is unusable, only one evaluator can produce recognised evidence, or the default operator can mandate access approvals for the whole ecosystem.")
+  (justification "No continuity operator is indispensable to continued existence."))
+(normally r-retest-01 (and claim-90-01-reviewed claim-90-01-remediation-verified) claim-90-01-cleared)
+(prefer d-neutrality-broken r-review-01)
+(prefer r-retest-01 d-neutrality-broken)

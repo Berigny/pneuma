@@ -1,0 +1,46 @@
+# E89-T01 · Individuation and continuity scenarios
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:individuation-continuity"
+context = "epic-89"
+goal = "Phase C. Independently authored histories produce distinguishable, source-supported decisions, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-89-01"
+says = "Two independently authored histories produce distinguishable, source-supported decisions where those histories are relevant, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models."
+artifacts = [
+  { path = "spikes/local-http-api/node/test/continuity.test.js" },
+  { path = "development/epics/epic-47-assistant-eval/README.md" }
+]
+checks = [{ command = "cd spikes/local-http-api/node && npm test", by = "local" }]
+captured = []
+```
+
+## Summary
+
+**Role** engineer. **Target** the individuation and continuity scenario families. **Depends on** E86-T02 and E85-T01.
+
+## Tasks
+
+1. Give the same model and initial constitution two independently authored histories and require distinguishable, source-supported decisions where those histories are relevant.
+2. Give one mature vault to several admitted models and require the same current decisions, corrections, commitments, permissions and intentional refusals.
+3. Compare against a static persona prompt, a flat summary and an ungoverned full-history transcript.
+4. Measure unsupported self-claims, stale-state use, missed obligations and unnecessary tone imitation separately, using the E47/E67 harnesses.
+
+## Acceptance criteria
+
+- [ ] RULE-89-01. Two independently authored histories produce distinguishable, source-supported decisions where those histories are relevant, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models.
+
+## Verification
+
+```sh
+HENCE_AGENT=engineer hence task complete individuation-continuity development/epics/epic-89-idiosyncratic-intelligence/epic-89-idiosyncratic-intelligence.spl --agent engineer
+```
+
+## Result
+
+Not started. Mock-provider identity checks are fixtures only; real model families are required for the behavioural claim.

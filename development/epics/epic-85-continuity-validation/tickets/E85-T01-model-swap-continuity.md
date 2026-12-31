@@ -34,6 +34,7 @@ captured = []
 2. Assert the identity string, posture and rules are byte-identical for both providers.
 3. Assert model B receives turn 1's prompt and reply as recalled context from the same vault.
 4. Attribute each reply's signed event to its provider, keeping dedup keyed on the turn id as well.
+5. Extend to A → B → C with at least one local and one remote-capable adapter, introducing overflow, restart, correction, source withdrawal, unavailable providers and network loss; require state, policy and provenance to remain intact even when tone varies.
 
 ## Acceptance criteria
 

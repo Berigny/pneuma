@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-90-01
+    epic: PNEUMA-EPIC-90
+    kind: default
+    text: "Continuity is operator-neutral: no provider, registry, evaluator, selector or continuity operator is indispensable."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Export is unusable, only one evaluator can produce recognised evidence, or the default operator can mandate access approvals for the whole ecosystem."
+        mitigating_ticket: E90-T99
+    spl_overturn_rule: d-neutrality-broken
+    tickets: [E90-T01, E90-T02, E90-T99]

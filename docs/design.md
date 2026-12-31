@@ -869,3 +869,15 @@ Identifiers are DID-shaped aliases with no network dependency: `did:pneuma:local
 ### No forge as canonical store
 
 No git forge holds canonical identity or vault state. A signed mirror for backup, audit or exchange (Epic 53) is optional and always subordinate to erasure (section 6): a mirror is never the only copy, and an anchor file's erasures are re-applied on restore. The versioned, immutable, signed ledger is the one in this document.
+
+## 14. The Pneumeral roadmap and the custody amendment
+
+The strategic direction is [docs/pneumeral-roadmap.md](pneumeral-roadmap.md): portable evidence → continuity → individuation → operator neutrality → decentralised value creation. Each phase has its own exit gate; no later phase may weaken an earlier guarantee.
+
+**Custody amendment for identity and anchor payloads (P0).** Identity fields and anchor values must not live in plaintext in the immutable log, reasons, indexes or unprotected exports. The log proves the event; sealed, erasable content storage holds the value. Withdrawal remains an event; erasure crypto-shreds the payload and prevents every projection from reviving it. Identity and anchor canaries must not survive in any readable location, including stale backups and restores.
+
+The identity state machine must be explicit: exactly one genesis per instance; every later version names its active predecessor; stale or branching writers are undecided or refused, never last-writer-wins; withdrawing the active head leaves no current identity unless a signed revert event exists; withdrawing a historical version does not rewrite the chain; a break, duplicate genesis, unknown instance or conflicting live heads blocks identity-dependent inference; cross-device concurrency has its own merge rule.
+
+The minimum recovery bundle is a matching ciphertext copy or sealed exchange, recovery keys and generations, an independently retained current checkpoint or anchor witness, tombstone and withdrawal information, and the schema and semantic versions needed to replay it. A recovery key alone is not a backup.
+
+Canonical continuity packets (Phase B) carry the instance and read position, identity version, current sourced claims, session prefix and next turn, task, permitted capabilities and context budget. Adapters render them deterministically into provider formats; equivalent canonical state, not identical provider wire format, is the portability invariant.

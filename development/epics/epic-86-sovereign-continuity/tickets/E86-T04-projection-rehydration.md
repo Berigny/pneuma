@@ -1,0 +1,46 @@
+# E86-T04 · One-position projection and rehydration
+
+## Record
+
+```record
+trace = "ticket-walk/0"
+subject = "task:projection-rehydration"
+context = "epic-86"
+goal = "P1 of the 2026-12-31 review. Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-86-04"
+says = "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
+artifacts = [
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/src/session_read.rs" }
+]
+checks = [{ command = "Not run: waits for E84-T03", by = "local" }]
+captured = []
+```
+
+## Summary
+
+**Role** engineer. **Target** one consistent projection service and its in-flight invalidation. **Depends on** E84-T03.
+
+## Tasks
+
+1. Bind identity, anchors, recall and session turns to one vault, instance, person, project, session and log position.
+2. Resume from the next stored turn; reject gaps and stale writers; bind every released claim to its source and read sequence.
+3. Recheck snapshot and grant immediately before dispatch; mark or withhold responses whose supporting state changed in flight, and capture what occurred with provenance.
+4. Use verified projection snapshots plus deterministic deltas; a failed hash or version check forces reconstruction, and snapshot-plus-delta equals a full fold.
+
+## Acceptance criteria
+
+- [ ] RULE-86-04. Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold.
+
+## Verification
+
+```sh
+HENCE_AGENT=engineer hence task complete projection-rehydration development/epics/epic-86-sovereign-continuity/epic-86-sovereign-continuity.spl --agent engineer
+```
+
+## Result
+
+Not started. In-memory history remains an authority in the spike and must be removed.

@@ -38,9 +38,10 @@ captured = []
 ## Tasks
 
 1. Implement the decided record shapes in [design section 13](../../../../docs/design.md#13-the-identity-core): `identity/0` with instance UUID, supersedes link, writer, sponsor and fields, `anchor/0` and `anchor-withdrawal/0`.
-2. Replace the spike's sidecar `identity.json` with signed identity records: instance UUID, name, values, personality and operating principles.
-3. Replay the identity from the log on every read, with the sponsor (the vault owner's signer) on genesis and every change; the read model is derived and rebuildable.
-4. Keep identity changes retractable events rather than approval gates, and DID-shaped aliases with no network dependency.
+2. Apply the P0 custody amendment in [design section 14](../../../../docs/design.md#14-the-pneumeral-roadmap-and-the-custody-amendment): identity fields and anchor values live only in sealed, erasable content storage, never as plaintext in the log, indexes or unprotected exports.
+3. Replace the spike's sidecar `identity.json` with signed identity records: instance UUID, name, values, personality and operating principles.
+4. Make the identity state machine explicit: exactly one genesis, named active predecessors, stale or branching writers refused, head withdrawal leaving no current identity without a signed revert event, and no implicit resurrection of an earlier self.
+5. Keep identity changes retractable events rather than approval gates, and DID-shaped aliases with no network dependency.
 
 ## Acceptance criteria
 

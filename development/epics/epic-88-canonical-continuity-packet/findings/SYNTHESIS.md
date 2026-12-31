@@ -1,0 +1,5 @@
+# Canonical continuity packet
+
+Phase B of [docs/pneumeral-roadmap.md](../../../docs/pneumeral-roadmap.md) makes inference replaceable in fact while keeping authority independent of worker rank. The portability invariant is equivalent canonical state, not byte-identical provider wire format: adapters render one versioned packet into each provider's own message, tool and modality shapes, and where a provider cannot represent required state it is ineligible for that task.
+
+The packet carries the instance and read position, identity version, current sourced claims, session prefix and next turn, task, permitted capabilities and context budget. Adapters and renderers are versioned in attribution. Selection is deterministic over the recorded registry and policy position: direct cited answers first, then eligible local work, then authorised remote inference where justified. Source-release grants are separate from selection and are rechecked with final transformed bytes before dispatch and before presenting the result. Unknown cost, stale evidence or unavailable authority fails closed; no silent fallback follows disclosure.

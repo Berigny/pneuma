@@ -1,0 +1,21 @@
+contract_id: epic-88-canonical-continuity-packet
+version: 0.1.0
+epic: PNEUMA-EPIC-88
+name: "Canonical continuity packet (Phase B)"
+scope: "A versioned canonical packet, deterministic adapter rendering, worker admission lifecycle, deterministic selection and portable disclosure receipts."
+goals:
+  - "Worker A → B → C preserves state, policy and provenance across local and remote adapters, with explicit failure on unknown cost, stale evidence or unavailable authority."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E86-T02's state machine and E84-T01's registry."
+rules:
+  - RULE-88-01: "The canonical continuity packet carries instance and read position, identity version, sourced claims, session prefix and next turn, task, capabilities and context budget; adapters render it deterministically and record their versions."
+  - RULE-88-02: "The worker registry records capabilities, deployment revisions where available, context limits, tariffs, availability, independent task evidence, admission expiry and revocation."
+  - RULE-88-03: "Selection is deterministic over registry and policy; source-release grants are separate and rechecked with final transformed bytes before dispatch and before presenting the result, with a portable receipt of worker, policy, sources, disclosures, exclusions and capture."
+  - RULE-88-99: "The Phase B gate runs A → B → C with overflow, restart, correction, withdrawal, unavailable providers and network loss, and compares automatic selection with cheapest, fixed high-quality and manual workers by quality-adjusted cost per successful outcome."
+open_items:
+  - owner: "owner"
+    decision: "The routing policy's declared rules and which providers may serve each task class."
+handoff: "Feed Epic 89's individuation and Epic 90's operator-neutral protocol."

@@ -10,7 +10,7 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 ## The model-agnostic assistant runtime
 
-Start with the [handover](handover.md) for the direction, remaining work and non-colliding parallel batches.
+Start with the [handover](handover.md) for the direction, remaining work and non-colliding parallel batches, and [docs/pneumeral-roadmap.md](../docs/pneumeral-roadmap.md) for the strategic phases and exit gates.
 
 Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Start the [signed identity prototype](epics/epic-83-identity-core/README.md) and [provider registry](epics/epic-84-model-orchestration/README.md) together. Rehydrate sessions after the registry and the signed identity handoff. See the [handover](handover.md) for the independent checks.
 

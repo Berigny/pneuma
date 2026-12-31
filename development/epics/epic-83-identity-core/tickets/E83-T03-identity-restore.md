@@ -11,7 +11,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-83-03"
-says = "A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor."
+says = "The minimum recovery bundle — matching ciphertext, key generations, an independent current witness, suppression records and semantic versions — and a sealed exchange to a second device reopen the same instance UUID and every surviving anchor; stale copies, same-length forks and missing witnesses fail explicitly."
 artifacts = [
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },
   { path = "development/epics/epic-53-durable-across-years/README.md" }
@@ -26,14 +26,15 @@ captured = []
 
 ## Tasks
 
-1. Extend the recovery drill: after a restore from the recovery key alone into an empty key store, the instance UUID and every surviving anchor open.
-2. Carry the identity core through E53's sealed folder exchange to a second device with the same UUID.
-3. Prove withdrawn and erased anchors stay gone after both paths.
-4. Record the continuity scenario in Epic 85-T04.
+1. Extend the recovery drill to the minimum bundle: matching ciphertext, key generations, an independent current checkpoint or anchor witness, tombstone and withdrawal records, and schema and semantic versions. A recovery key alone is not a backup.
+2. Restore into an empty key store: the instance UUID and every surviving anchor open; withdrawn and erased anchors stay gone.
+3. Carry the identity core through E53's sealed folder exchange to a second device with the same UUID.
+4. Refuse stale backups, same-length forks, missing event ranges and missing witnesses explicitly, and separate device migration, disaster recovery and rollback rejection.
+5. Record the continuity scenario in Epic 85-T04.
 
 ## Acceptance criteria
 
-- [ ] RULE-83-03. A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor.
+- [ ] RULE-83-03. The minimum recovery bundle — matching ciphertext, key generations, an independent current witness, suppression records and semantic versions — and a sealed exchange to a second device reopen the same instance UUID and every surviving anchor; stale copies, same-length forks and missing witnesses fail explicitly.
 
 ## Verification
 
@@ -43,4 +44,4 @@ HENCE_AGENT=engineer hence task complete identity-restore development/epics/epic
 
 ## Result
 
-Not started. The existing `recovery_key_restores_vault_into_an_empty_key_store` test proves the vault path; the identity-core form waits for E83-T01.
+Not started. The existing `recovery_key_restores_vault_into_an_empty_key_store` test proves the vault path only; the minimum bundle and its failure cases are open. Acceptance no longer reads "from the recovery key alone" (P0 of the 2026-12-31 review).

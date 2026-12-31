@@ -27,9 +27,10 @@ captured = []
 ## Tasks
 
 1. Define the anchor record shape: fact, preference or relationship note, with its source and grade.
-2. Source anchors only by E59-T08's rules; a model-written anchor follows E14-T05's verified-use path.
-3. Prove a tainted, withdrawn or erased anchor supports nothing, including on replay.
-4. Feed anchors into Epic 84's rehydration and Epic 85's continuity scenarios.
+2. Give anchors temporal semantics: observation versus current assertion, correction versus conflict, valid-from and valid-until or completion states, and conflict and doubt states that never silently choose a value.
+3. Source anchors only by E59-T08's rules; a model-written anchor follows E14-T05's verified-use path.
+4. Prove a tainted, withdrawn or erased anchor supports nothing, including on replay, and that ordinary conversational decay does not implicitly delete a long-lived preference or open commitment.
+5. Feed anchors into Epic 84's rehydration and Epic 85's continuity scenarios.
 
 ## Acceptance criteria
 

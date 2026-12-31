@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-88-01
+    epic: PNEUMA-EPIC-88
+    kind: default
+    text: "Inference is replaceable through canonical packets and deterministic selection, with authority independent of worker rank."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A provider's wire format becomes the invariant, an unpriced or stale worker is selected, or disclosure falls back silently."
+        mitigating_ticket: E88-T99
+    spl_overturn_rule: d-independence-broken
+    tickets: [E88-T01, E88-T02, E88-T03, E88-T99]

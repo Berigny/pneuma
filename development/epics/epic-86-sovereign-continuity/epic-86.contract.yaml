@@ -1,0 +1,22 @@
+contract_id: epic-86-sovereign-continuity
+version: 0.1.0
+epic: PNEUMA-EPIC-86
+name: "Sovereign continuity (Phase A)"
+scope: "Sealed identity and anchor custody, an explicit identity state machine, the minimum recovery bundle, and one checked rehydration path with snapshot-plus-delta projection."
+goals:
+  - "Pass the Phase A exit gate: custody, state-fold, rehydration and recovery with erasure canaries and explicit failure cases."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E83-T01's identity records and E84-T03's rehydration path; synthetic data only."
+rules:
+  - RULE-86-01: "Identity and anchor values live only in sealed, erasable content storage; logs, reasons, indexes and ordinary exports carry identifiers, digests, schema versions and provenance, never plaintext payloads."
+  - RULE-86-02: "The identity and anchor state machines define genesis, supersession, correction, conflict, withdrawal, restoration, erasure, completion, stale writers and broken chains, with golden vectors for every valid and invalid transition."
+  - RULE-86-03: "The minimum recovery bundle is matching ciphertext, key generations, an independent current witness, suppression records and semantic versions; stale copies, same-length forks and missing witnesses fail explicitly."
+  - RULE-86-04: "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
+  - RULE-86-99: "The Phase A exit gate runs custody, state-fold, rehydration and recovery with canaries and all listed failure cases, with exclusions recorded."
+open_items:
+  - owner: "owner"
+    decision: "The sealed-content format for identity and anchor payloads and the semantic-version registry for replay."
+handoff: "Feed Epic 88's canonical continuity packet and Epic 89's individuation scenarios. No later phase may weaken these guarantees."

@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-91-01
+    epic: PNEUMA-EPIC-91
+    kind: default
+    text: "Independent contributors are rewarded from real budgets for independently evidenced benefit, without financialising identity or personal history."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Rewards depend on raw usage, engagement or computation consumed, reputation becomes transferable authority, or users are incentivised to retain sensitive history for valuation."
+        mitigating_ticket: E91-T99
+    spl_overturn_rule: d-economy-broken
+    tickets: [E91-T01, E91-T02, E91-T99]

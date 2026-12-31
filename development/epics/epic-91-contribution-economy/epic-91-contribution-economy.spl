@@ -1,0 +1,54 @@
+; PNEUMA-EPIC-91
+(meta plan
+  (id "PNEUMA-EPIC-91")
+  (title "Decentralised contribution economy (Phases E and F)")
+  (description "Portable contribution records, task-scoped revocable reputation, and a bounded public-interest pilot with real budgets and independent evaluation.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-31")
+  (updated "2026-12-31")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-91-contribution-economy/epic-91.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-91-01-reviewed agent-reviewer-available (not claim-91-01-reviewed))
+(normally r-pending-economy-broken agent-reviewer-available (not economy-broken))
+(normally r-pending-claim-91-01-remediation-verified agent-reviewer-available (not claim-91-01-remediation-verified))
+(normally r-pending-epic-90-handoff-accepted agent-reviewer-available (not epic-90-handoff-accepted))
+(given no-deps-contribution-records)
+
+(given task-contribution-records)
+(meta task-contribution-records
+  (description "E91-T01 Contribution records, reputation and compensation rules")
+  (acceptance "Contribution records attribute the exact artefact, version, author and verification evidence; reputation is task-scoped, expiring and revocable, and compensation never changes evidence admission."))
+(normally r-ready-contribution-records (and task-contribution-records epic-90-handoff-accepted no-deps-contribution-records) ready-contribution-records)
+(normally r-assign-contribution-records-engineer (and ready-contribution-records agent-engineer-available) assign-to-contribution-records-engineer)
+
+(given task-beneficial-work-pilot)
+(meta task-beneficial-work-pilot
+  (description "E91-T02 Bounded beneficial-work pilot")
+  (acceptance "The bounded pilot has a named sponsor and beneficiary, a real budget, a baseline, quality and privacy constraints, a verification method, an outcome window where needed, a disclosure policy, an appeals route and a statement of foreseeable externalities."))
+(normally r-ready-beneficial-work-pilot (and task-beneficial-work-pilot completed-contribution-records) ready-beneficial-work-pilot)
+(normally r-assign-beneficial-work-pilot-engineer (and ready-beneficial-work-pilot agent-engineer-available) assign-to-beneficial-work-pilot-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E91-T99 Contribution-economy review")
+  (acceptance "The review checks that rewards follow independently evidenced benefit rather than usage, engagement or computation consumed, that reputation is not transferable authority, and that later evidence of harm or regression updates contributor and evaluator standing."))
+(normally r-ready-finalise (and task-finalise completed-contribution-records completed-beneficial-work-pilot) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-contribution-records completed-beneficial-work-pilot completed-finalise contract-rules-hold review-evidence-recorded claim-91-01-cleared)
+  epic-91-closure-ready)
+(normally r-review-01 (and claim-91-01-reviewed) claim-91-01-cleared)
+(normally d-economy-broken (and economy-broken) (not claim-91-01-cleared))
+(meta d-economy-broken
+  (description "Rewards depend on raw usage, engagement or computation consumed, reputation becomes transferable authority, or users are incentivised to retain sensitive history for valuation.")
+  (justification "Useful work justifies reward from real budgets; computation alone creates no monetary value."))
+(normally r-retest-01 (and claim-91-01-reviewed claim-91-01-remediation-verified) claim-91-01-cleared)
+(prefer d-economy-broken r-review-01)
+(prefer r-retest-01 d-economy-broken)

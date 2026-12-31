@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-86-01
+    epic: PNEUMA-EPIC-86
+    kind: default
+    text: "Identity and anchors are sealed, erasable evidence with an explicit state machine and a complete recovery bundle."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A plaintext payload survives erasure, an earlier self is resurrected implicitly, or a stale copy, fork or missing witness reconstructs a current self."
+        mitigating_ticket: E86-T99
+    spl_overturn_rule: d-sovereignty-broken
+    tickets: [E86-T01, E86-T02, E86-T03, E86-T99]

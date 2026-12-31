@@ -1,0 +1,20 @@
+contract_id: epic-91-contribution-economy
+version: 0.1.0
+epic: PNEUMA-EPIC-91
+name: "Decentralised contribution economy (Phases E and F)"
+scope: "Portable contribution records, task-scoped revocable reputation, and a bounded public-interest pilot with real budgets and independent evaluation."
+goals:
+  - "An independent contributor is rewarded from a real budget for independently evidenced benefit, with a later regression changing standing by evidence, and an equivalent contributor on another operator gets the same opportunity."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E90-T01's open protocol and E90-T02's alternate-operator drill."
+rules:
+  - RULE-91-01: "Contribution records attribute the exact artefact, version, author and verification evidence; reputation is task-scoped, expiring and revocable, and compensation never changes evidence admission."
+  - RULE-91-02: "The bounded pilot has a named sponsor and beneficiary, a real budget, a baseline, quality and privacy constraints, a verification method, an outcome window where needed, a disclosure policy, an appeals route and a statement of foreseeable externalities."
+  - RULE-91-99: "The review checks that rewards follow independently evidenced benefit rather than usage, engagement or computation consumed, that reputation is not transferable authority, and that later evidence of harm or regression updates contributor and evaluator standing."
+open_items:
+  - owner: "owner"
+    decision: "The pilot's public-interest task, sponsor, beneficiary and budget."
+handoff: "Report the pilot's measured benefit, costs and exclusions without financialising identity or personal history."

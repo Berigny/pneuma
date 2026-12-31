@@ -1,0 +1,20 @@
+contract_id: epic-90-operator-neutrality
+version: 0.1.0
+epic: PNEUMA-EPIC-90
+name: "Operator neutrality (Phase D)"
+scope: "An open, versioned continuity protocol with golden vectors and a verifier, replaceable operators, root custody, and the alternate-operator drill."
+goals:
+  - "A second independent implementation resumes the same instance with identical surviving state, policy and provenance, with withdrawn and erased material unavailable and no continuing toll or control."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E88-T01's canonical packet and E86-T03's recovery bundle."
+rules:
+  - RULE-90-01: "The protocol, records, packets, worker descriptors, source grants, recovery material and disclosure receipts are open, versioned specifications with golden vectors, adversarial scenarios and a verifier."
+  - RULE-90-02: "The alternate-operator drill exports a mature assistant from Operator A and resumes it under an independently implemented Operator B with registry, evaluator, selector and inference providers replaced, with no permission, toll or control from A."
+  - RULE-90-99: "A second independent implementation must pass the drill before the protocol is described as operator-neutral; a legal right to fork code is not a substitute for practical exit."
+open_items:
+  - owner: "owner"
+    decision: "The protocol's compatibility name or mark and the open-source licence used alongside it."
+handoff: "Feed Epic 91's decentralised contribution economy."

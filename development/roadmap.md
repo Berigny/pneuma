@@ -161,6 +161,10 @@ The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assis
 
 [Epic 87](epics/epic-87-controlled-memory/README.md) tests the local prototypes together on synthetic vaults. The selector proposes workers. The assistant checks admission and limits each disclosure.
 
+## 6. The Pneumeral roadmap
+
+[docs/pneumeral-roadmap.md](../docs/pneumeral-roadmap.md) sets the strategic direction and its exit gates. Phase A (sovereign continuity) is [Epic 86](epics/epic-86-sovereign-continuity/README.md) with E83, E84-T03 and E85; Phase B (model independence) is [Epic 88](epics/epic-88-canonical-continuity-packet/README.md) with E84; Phase C (idiosyncratic intelligence) is [Epic 89](epics/epic-89-idiosyncratic-intelligence/README.md); Phase D (operator neutrality) is [Epic 90](epics/epic-90-operator-neutrality/README.md); Phases E and F (contribution economy and verified beneficial work) are [Epic 91](epics/epic-91-contribution-economy/README.md). Earlier foundation work continues unchanged.
+
 ## Work allocation
 
 Keep one ticket per branch. Give verification to the state and verifier contributor, contention to the timing contributor, and the initial conformance inventory to a third contributor. Reserve independent review for someone who did not produce the evidence. Coordinate shared contract sections, CI steps and the final scale run. The reviewer integrates evidence after changes land and records handoffs through Hence. A change of intent goes into the owning epic before implementation.

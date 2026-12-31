@@ -1,0 +1,5 @@
+# Idiosyncratic intelligence
+
+Phase C of [docs/pneumeral-roadmap.md](../../../docs/pneumeral-roadmap.md) asks for evidence of individuation, not louder persona language. Historical evidence, current constitution, current dispositions, open commitments and withdrawn or erased material are separate things; every past preference does not remain operative. Maturation arrives only through new attributable events: corrections, refined principles, completed or missed commitments, acknowledged mistakes, source distrust, relationship boundaries, recurring pursuits and principled refusals.
+
+Restore resumes the same instance; a deliberate fork receives a new instance identity and parent lineage. Two diverging descendants cannot retain one current identity. Behavioural evaluation stays independent of state correctness: polished tone cannot compensate for stale values, ungrounded commitments or unauthorised disclosure. Comparisons are against a static persona prompt, a flat summary and an ungoverned full-history transcript, with unsupported self-claims, stale-state use, missed obligations and unnecessary tone imitation measured separately.

@@ -149,3 +149,15 @@ Owner direction of 2026-12-30: Pneumeral is a standalone, long-lived assistant w
 | [79 · Domain performance](epic-79-domain-performance/README.md) | E78 control | Check verified use, foundation domains and provider histories. |
 | [80 · Verified maturation](epic-80-verified-maturation/README.md) | E79 control | Persist checked uses and measure property and source decisions. |
 | [81 · Recount and continuity](epic-81-recount-continuity/README.md) | E80 control | Recount verified uses, distinguish target roles and resume capture sessions. |
+
+## Roadmap phases (docs/pneumeral-roadmap.md)
+
+The [strategic roadmap](../../docs/pneumeral-roadmap.md) sets the phases and their exit gates. Foundation epics and gates are unchanged. Research spikes (E46–E81) are a separate measurement track, not on the critical path; E62's throwaway-vault scope was retired earlier, and no other epic is archived on this pass.
+
+| Epic | Phase | Exit check |
+|---|---|---|
+| [86 · Sovereign continuity](epic-86-sovereign-continuity/README.md) | A: sealed custody, identity state machine, recovery bundle, one-position projection | Custody canaries, explicit identity transitions, restore into an empty key store with failure cases, snapshot-plus-delta equal to a full fold. |
+| [88 · Canonical continuity packet](epic-88-canonical-continuity-packet/README.md) | B: canonical packets, worker registry, deterministic selection and disclosure receipts | A → B → C with overflow, restart, correction, withdrawal and network loss, and quality-adjusted cost comparison. |
+| [89 · Idiosyncratic intelligence](epic-89-idiosyncratic-intelligence/README.md) | C: individuation, maturation, restore and fork | Individuation and continuity against static-persona and flat-summary controls, with maturation and fork semantics. |
+| [90 · Operator neutrality](epic-90-operator-neutrality/README.md) | D: open protocol, conformance suite, alternate-operator drill | A second independent implementation resumes the same instance with identical state, policy and provenance. |
+| [91 · Decentralised contribution economy](epic-91-contribution-economy/README.md) | E and F: contribution records, reputation, bounded beneficial-work pilot | Independent evaluation and compensation from a real budget, with later-regression handling and no financialising identity. |

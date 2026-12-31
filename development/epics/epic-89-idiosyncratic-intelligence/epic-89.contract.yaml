@@ -1,0 +1,20 @@
+contract_id: epic-89-idiosyncratic-intelligence
+version: 0.1.0
+epic: PNEUMA-EPIC-89
+name: "Idiosyncratic intelligence (Phase C)"
+scope: "Individuation, maturation and fork/restore semantics of a continuing assistant, evaluated against static persona, flat summary and ungoverned full-history controls."
+goals:
+  - "Distinguishable, source-supported decisions follow from independently authored histories, and one mature vault keeps the same current decisions, corrections, commitments, permissions and intentional refusals across admitted models."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "E86-T02's state machine, E85-T01's model-swap proof and E83-T03's restore semantics."
+rules:
+  - RULE-89-01: "Two independently authored histories produce distinguishable, source-supported decisions where those histories are relevant, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models."
+  - RULE-89-02: "Maturation happens only through attributable events; restore resumes the same instance and a deliberate fork receives a new instance identity and parent lineage, with no silent rewrite of the past and no operative stale preferences."
+  - RULE-89-99: "The review compares against a static persona prompt, a flat summary and an ungoverned full-history transcript, measuring unsupported self-claims, stale-state use, missed obligations and unnecessary tone imitation separately."
+open_items:
+  - owner: "reviewer"
+    decision: "Which differences count as meaningful individuation rather than acceptable model variation."
+handoff: "Feed Epic 90's operator-neutral protocol and Epic 91's contribution records."

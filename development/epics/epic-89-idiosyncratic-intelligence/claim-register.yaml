@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-89-01
+    epic: PNEUMA-EPIC-89
+    kind: default
+    text: "The assistant is a path-dependent continuing entity whose history changes what it currently knows, values, owes and refuses."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Individuation is merely louder persona language, the constitution changes without authority, or a model change alters permissions."
+        mitigating_ticket: E89-T99
+    spl_overturn_rule: d-idiosyncrasy-broken
+    tickets: [E89-T01, E89-T02, E89-T99]

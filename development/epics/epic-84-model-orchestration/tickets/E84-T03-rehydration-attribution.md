@@ -30,10 +30,11 @@ captured = []
 
 ## Tasks
 
-1. Replace the Node server's in-memory session history with turns read back from the log on each request.
+1. Replace the Node server's in-memory session history with turns read back from the log on each request, bound to one vault, instance, person, project, session and log position.
 2. Rehydrate identity, relevant recall and session turns for whichever provider drives the turn.
 3. Attribute each reply's signed event to its provider, keeping dedup keyed on the turn id as well.
-4. Prove a restart loses no session state: after a server restart, the next turn recalls the same session.
+4. Prove a restart loses no session state: after a server restart, the next turn recalls the same session, with no turn reuse.
+5. Recheck the snapshot and release grant immediately before dispatch; mark or withhold responses whose supporting state changed in flight, and use verified projection snapshots plus deterministic deltas that equal a full fold.
 
 ## Acceptance criteria
 

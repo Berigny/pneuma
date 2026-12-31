@@ -1,0 +1,60 @@
+; PNEUMA-EPIC-88
+(meta plan
+  (id "PNEUMA-EPIC-88")
+  (title "Canonical continuity packet (Phase B)")
+  (description "A versioned canonical packet, deterministic adapter rendering, worker admission lifecycle, deterministic selection and portable disclosure receipts.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-31")
+  (updated "2026-12-31")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-88-canonical-continuity-packet/epic-88.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-88-01-reviewed agent-reviewer-available (not claim-88-01-reviewed))
+(normally r-pending-independence-broken agent-reviewer-available (not independence-broken))
+(normally r-pending-claim-88-01-remediation-verified agent-reviewer-available (not claim-88-01-remediation-verified))
+(normally r-pending-epic-86-handoff-accepted agent-reviewer-available (not epic-86-handoff-accepted))
+
+(given task-canonical-packet)
+(meta task-canonical-packet
+  (description "E88-T01 Canonical continuity packet and adapter rendering")
+  (acceptance "The canonical continuity packet carries instance and read position, identity version, sourced claims, session prefix and next turn, task, capabilities and context budget; adapters render it deterministically and record their versions."))
+(normally r-ready-canonical-packet (and task-canonical-packet epic-86-handoff-accepted) ready-canonical-packet)
+(normally r-assign-canonical-packet-engineer (and ready-canonical-packet agent-engineer-available) assign-to-canonical-packet-engineer)
+
+(given task-worker-registry)
+(meta task-worker-registry
+  (description "E88-T02 Worker registry and admission lifecycle")
+  (acceptance "The worker registry records capabilities, deployment revisions where available, context limits, tariffs, availability, independent task evidence, admission expiry and revocation."))
+(normally r-ready-worker-registry (and task-worker-registry completed-canonical-packet) ready-worker-registry)
+(normally r-assign-worker-registry-engineer (and ready-worker-registry agent-engineer-available) assign-to-worker-registry-engineer)
+
+(given task-selection-receipts)
+(meta task-selection-receipts
+  (description "E88-T03 Selection policy and portable disclosure receipts")
+  (acceptance "Selection is deterministic over registry and policy; source-release grants are separate and rechecked with final transformed bytes before dispatch and before presenting the result, with a portable receipt of worker, policy, sources, disclosures, exclusions and capture."))
+(normally r-ready-selection-receipts (and task-selection-receipts completed-canonical-packet completed-worker-registry) ready-selection-receipts)
+(normally r-assign-selection-receipts-engineer (and ready-selection-receipts agent-engineer-available) assign-to-selection-receipts-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E88-T99 Worker-independence exit gate")
+  (acceptance "The Phase B gate runs A → B → C with overflow, restart, correction, withdrawal, unavailable providers and network loss, and compares automatic selection with cheapest, fixed high-quality and manual workers by quality-adjusted cost per successful outcome."))
+(normally r-ready-finalise (and task-finalise completed-canonical-packet completed-worker-registry completed-selection-receipts) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-canonical-packet completed-worker-registry completed-selection-receipts completed-finalise contract-rules-hold review-evidence-recorded claim-88-01-cleared)
+  epic-88-closure-ready)
+(normally r-review-01 (and claim-88-01-reviewed) claim-88-01-cleared)
+(normally d-independence-broken (and independence-broken) (not claim-88-01-cleared))
+(meta d-independence-broken
+  (description "A provider's wire format becomes the invariant, an unpriced or stale worker is selected, or disclosure falls back silently.")
+  (justification "Authority must not track worker rank."))
+(normally r-retest-01 (and claim-88-01-reviewed claim-88-01-remediation-verified) claim-88-01-cleared)
+(prefer d-independence-broken r-review-01)
+(prefer r-retest-01 d-independence-broken)
