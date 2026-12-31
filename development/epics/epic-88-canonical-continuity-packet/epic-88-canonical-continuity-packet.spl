@@ -18,12 +18,13 @@
 (normally r-pending-independence-broken agent-reviewer-available (not independence-broken))
 (normally r-pending-claim-88-01-remediation-verified agent-reviewer-available (not claim-88-01-remediation-verified))
 (normally r-pending-epic-86-handoff-accepted agent-reviewer-available (not epic-86-handoff-accepted))
+(given no-deps-canonical-packet)
 
 (given task-canonical-packet)
 (meta task-canonical-packet
   (description "E88-T01 Canonical continuity packet and adapter rendering")
   (acceptance "The canonical continuity packet carries instance and read position, identity version, sourced claims, session prefix and next turn, task, capabilities and context budget; adapters render it deterministically and record their versions."))
-(normally r-ready-canonical-packet (and task-canonical-packet epic-86-handoff-accepted) ready-canonical-packet)
+(normally r-ready-canonical-packet (and task-canonical-packet epic-86-handoff-accepted no-deps-canonical-packet) ready-canonical-packet)
 (normally r-assign-canonical-packet-engineer (and ready-canonical-packet agent-engineer-available) assign-to-canonical-packet-engineer)
 
 (given task-worker-registry)
