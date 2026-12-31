@@ -274,6 +274,28 @@
     const current = providers.find(x => x.id === selectedProvider);
     if (current) showConnectForm(current);
 
+    if (window.connectOpenRouter) {
+      const orBtn = el('button', 'ob-ghost', 'Connect OpenRouter ↗');
+      orBtn.type = 'button';
+      orBtn.id = 'ob-connect-openrouter';
+      orBtn.addEventListener('click', async () => {
+        orBtn.disabled = true;
+        orBtn.textContent = 'Approve in your browser…';
+        try {
+          const created = await window.connectOpenRouter(document.querySelector('[aria-label="Model id"]')?.value.trim() || 'auto');
+          data = await request('/api/onboarding');
+          selectedProvider = created.id;
+          render();
+          notify('OpenRouter connected and selected');
+        } catch (err) {
+          orBtn.disabled = false;
+          orBtn.textContent = 'Connect OpenRouter ↗';
+          keyArea.append(el('p', 'ob-note', err.message));
+        }
+      });
+      content.append(orBtn);
+    }
+
     const addDetails = el('details', 'ob-add');
     addDetails.append(el('summary', null, 'Connect a model library or add a provider'));
     const formHost = el('div');

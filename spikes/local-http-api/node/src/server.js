@@ -27,6 +27,7 @@ import { InferencePolicy } from './inferencePolicy.js';
 import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
+import { OpenRouterAuth } from './openrouterAuth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -651,6 +652,20 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         if (index >= 0) providerList.splice(index, 1);
         providerMap.delete(id);
         sendJson(res, 200, { deleted: id });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/connect/openrouter') {
+        const raw = await readBody(req);
+        const body = JSON.parse(raw || '{}');
+        const auth = new OpenRouterAuth({ keychain, customProviders });
+        const created = await auth.connect({ model: body.model || 'auto' });
+        const provider = customProviders.provider(created.id);
+        if (provider && !providerList.some((p) => p.id === created.id)) {
+          providerList.push(wrap(provider));
+          providerMap.set(created.id, providerList[providerList.length - 1]);
+        }
+        sendJson(res, 200, created);
         return;
       }
 

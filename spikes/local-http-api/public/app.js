@@ -657,6 +657,30 @@
         },
       });
     }
+    if (window.connectOpenRouter) {
+      const orBtn = element('button', 'Connect OpenRouter ↗');
+      orBtn.id = 'connect-openrouter';
+      orBtn.type = 'button';
+      orBtn.addEventListener('click', async () => {
+        orBtn.disabled = true;
+        orBtn.textContent = 'Approve in your browser…';
+        try {
+          const created = await window.connectOpenRouter(document.querySelector('[aria-label="Model id"]').value.trim() || 'auto');
+          providers = await request('/api/providers');
+          selected = providers.find(p => p.id === created.id) || selected;
+          if (selected) $('current-model-title').textContent = selected.label;
+          renderModels();
+          sizeInput();
+          notify('OpenRouter connected and selected');
+        } catch (err) {
+          notify(err.message);
+        } finally {
+          orBtn.disabled = false;
+          orBtn.textContent = 'Connect OpenRouter ↗';
+        }
+      });
+      $('provider-form').prepend(orBtn);
+    }
     settings.showModal();
     settings.scrollTop = 0;
     if (search) filter.focus();

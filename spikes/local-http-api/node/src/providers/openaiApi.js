@@ -1,6 +1,7 @@
 // Generic OpenAI-compatible HTTP API provider.
 
 import { Provider } from '../provider.js';
+import { resolveAutoModel } from '../preferences.js';
 
 // The catalog is an inventory, never an admission. Unknown prices stay unknown.
 function tokenRate(value) {
@@ -82,7 +83,7 @@ export class OpenAiApiProvider extends Provider {
       signal: AbortSignal.timeout(this.descriptor?.models?.find(m => m.id === input?.modelName)?.latency?.timeoutMs ?? 90000),
       headers,
       body: JSON.stringify({
-        model: input?.modelName || this.model,
+        model: resolveAutoModel(this.id, input?.modelName || this.model),
         messages,
         stream: false,
         ...(input?.maxTokens && { max_tokens: input.maxTokens }),
@@ -96,7 +97,7 @@ export class OpenAiApiProvider extends Provider {
     const content = data.choices?.[0]?.message?.content || '';
     return {
       text: content.trim(),
-      model: data.model ?? (this.descriptor ? null : input?.modelName || this.model),
+      model: data.model ?? (this.descriptor ? null : resolveAutoModel(this.id, input?.modelName || this.model)),
       usage: data.usage,
       captureMethod: 'openai-compatible-http',
       providerId: this.id,

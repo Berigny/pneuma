@@ -108,9 +108,21 @@
     return form;
   }
 
+  async function connectOpenRouter(model) {
+    const res = await fetch('/api/connect/openrouter', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: model || 'auto' }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'OpenRouter connection failed');
+    return data;
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createProviderForm, PRESETS };
+    module.exports = { createProviderForm, PRESETS, connectOpenRouter };
   } else {
     window.createProviderForm = createProviderForm;
+    window.connectOpenRouter = connectOpenRouter;
   }
 })();

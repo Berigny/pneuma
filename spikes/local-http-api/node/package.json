@@ -6,7 +6,7 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "PNEUMA_PROVIDERS_FILE=$(mktemp /tmp/pneumeral-test-providers-XXXXXX.json) node --test test/*.test.js",
     "test:browser": "PNEUMA_RUN_BROWSER_TESTS=1 node --test test/browser.test.js",
     "acceptance:macos": "node acceptance-macos.mjs",
     "start": "node src/server.js"
