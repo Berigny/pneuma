@@ -13,16 +13,23 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-89-01"
 says = "Two independently authored histories produce distinguishable, source-supported decisions where those histories are relevant, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models."
 artifacts = [
+  { path = "development/epics/epic-89-idiosyncratic-intelligence/findings/06-behaviour.md" },
+  { path = "development/epics/epic-89-idiosyncratic-intelligence/findings/individuation-vectors.json" },
+  { path = "development/tools/test_individuation_vectors.py" },
+  { path = "docs/decisions.md" },
   { path = "spikes/local-http-api/node/test/continuity.test.js" },
   { path = "development/epics/epic-47-assistant-eval/README.md" }
 ]
-checks = [{ command = "cd spikes/local-http-api/node && npm test", by = "local" }]
+checks = [
+  { command = "cd spikes/local-http-api/node && npm test", by = "local" },
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_individuation_vectors.py -q", by = "local" }
+]
 captured = []
 ```
 
 ## Summary
 
-**Role** engineer. **Target** the individuation and continuity scenario families. **Depends on** E86-T02 and E85-T01.
+**Role** engineer. **Target** the individuation and continuity scenario families. **Depends on** E86-T02, E85-T01 and the Phase A and B exit handoffs.
 
 ## Tasks
 
@@ -44,3 +51,7 @@ HENCE_AGENT=engineer hence task complete individuation-continuity development/ep
 ## Result
 
 Not started. Mock-provider identity checks are fixtures only; real model families are required for the behavioural claim.
+
+### Continuity integration trial
+
+The [scripted comparison](../findings/06-behaviour.md) separates commitments, corrections, refusals and tone. One author supplied both histories. Independent authorship, new histories and admitted-worker observations are still required.

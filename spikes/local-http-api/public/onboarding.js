@@ -282,7 +282,13 @@
         orBtn.disabled = true;
         orBtn.textContent = 'Approve in your browser…';
         try {
-          const created = await window.connectOpenRouter(document.querySelector('[aria-label="Model id"]')?.value.trim() || 'auto');
+          const created = await window.connectOpenRouter(formHost.querySelector('[aria-label="Model id"]')?.value.trim() || 'auto');
+          if (created.library) {
+            await save({ completed: true });
+            close();
+            document.dispatchEvent(new Event('pneumeral:inference-preferences'));
+            return;
+          }
           data = await request('/api/onboarding');
           selectedProvider = created.id;
           render();

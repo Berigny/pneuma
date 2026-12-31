@@ -28,7 +28,6 @@ import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
-import { preferredProviderId } from './preferences.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
@@ -137,16 +136,17 @@ export function createServer({ providers, providerRegistry, captureClient, recal
   const histories = new Map();
 
   const automatic = { id: 'auto', label: 'Automatic', kind: 'automatic' };
-  const showAutomatic = () => policy.preferences().automatic;
+  const routingConfigured = prefs => Boolean(identityClient && (fixedRouter
+    || (customProviders && prefs.discover && autoRouting?.library && autoRouting.evaluations)));
   const inventory = () => {
     const list = providerRegistry ? providerRegistry.list()
       : providerList.map(({ id, label, kind }) => ({ id, label, kind }));
-    return showAutomatic() ? [automatic, ...list] : list;
+    return policy.preferences().automatic ? [automatic, ...list] : list;
   };
 
   async function automaticChat(prompt, sessionId) {
     const prefs = policy.preferences();
-    if (!prefs.automatic || !autoRouting || !identityClient) throw new Error();
+    if (!prefs.automatic || !routingConfigured(prefs)) throw new Error();
     const identity = await identityClient.get();
     if (!identity?.record_id || !identity.instance_id || !identity.sponsor) throw new Error();
     let router = fixedRouter;
@@ -231,8 +231,8 @@ export function createServer({ providers, providerRegistry, captureClient, recal
             catch { return sendJson(res, 400, { error: 'Check routing preferences' }); }
           }
         }
-        return sendJson(res, 200, { ...policy.summary(), ready: Boolean(identityClient && autoRouting?.evaluations
-          && (fixedRouter || autoRouting.library)),
+        return sendJson(res, 200, { ...policy.summary(), ready: Boolean(autoRouting?.evaluations
+          && routingConfigured(policy.preferences())),
           libraries: (customProviders?.list() ?? []).filter(d => d.library).map(({ id, label, count }) => ({ id, label, count })) });
       }
       if (req.method === 'GET' && url.pathname === '/api/providers') {
@@ -297,7 +297,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           return;
         }
 
-        if (model === 'auto' && autoRouting) {
+        if (model === 'auto') {
           if (body.model_id !== undefined) {
             sendJson(res, 400, { error: 'Automatic selection cannot pin a model' });
             return;
@@ -330,8 +330,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
           }
           provider = await providerRegistry.resolve(model, modelId);
         } else {
-          const preferredId = model === 'auto' && !autoRouting ? preferredProviderId(providerMap) : model;
-          provider = providerMap.get(preferredId) || (model === 'auto' ? providerList[0] : undefined);
+          provider = providerMap.get(model);
           if (!provider) {
             sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
             return;
@@ -450,18 +449,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         // A registry admission does not exempt a worker from pseudonymisation.
         const worker = providerRegistry && piiProtection
           ? new RedactingProvider(provider, { vault: piiVault }) : provider;
-        let result;
-        try {
-          result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
-        } catch (err) {
-          if (model === 'auto' && !providerRegistry) {
-            const fallback = providerMap.get('ollama') || providerMap.get('mock') || providerList[0];
-            result = await completeWithRetry(fallback, sessionId, promptState, checkOptions || {});
-            provider = fallback;
-          } else {
-            throw err;
-          }
-        }
+        const result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -534,7 +522,7 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         const systemText = messages.filter((m) => m.role === 'system' || m.role === 'developer').map(textOf).filter(Boolean);
         const payload = pilot ? await chatCompletion(body, true) : await chatCompletion({
           session_id: body.session_id || body.user || 'openai-compat',
-          model: providerRegistry ? body.model : body.model || 'mock',
+          model: body.model,
           model_id: body.model_id,
           prompt: userText,
           priorSummary: systemText,
@@ -671,8 +659,16 @@ export function createServer({ providers, providerRegistry, captureClient, recal
       if (req.method === 'POST' && url.pathname === '/api/connect/openrouter') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
+        if (!customProviders || req.headers['content-type']?.split(';')[0] !== 'application/json'
+            || (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
+          return sendJson(res, 403, { error: 'Local provider setup required' });
+        }
+        if ((!body.model || body.model === 'auto') && !policy.preferences().discover) {
+          return sendJson(res, 403, { error: 'Enable library discovery first' });
+        }
         const auth = new OpenRouterAuth({ keychain, customProviders });
         const created = await auth.connect({ model: body.model || 'auto' });
+        if (created.library) return sendJson(res, 200, created);
         const provider = customProviders.provider(created.id);
         if (provider && !providerList.some((p) => p.id === created.id)) {
           providerList.push(wrap(provider));
@@ -775,7 +771,21 @@ export function createServer({ providers, providerRegistry, captureClient, recal
   return server;
 }
 
-export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null, providerRegistry, autoRouting, providers: configuredProviders } = {}) {
+function listenLocal(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve({ server, url: 'http://127.0.0.1:' + server.address().port });
+    });
+  });
+}
+
+export function startServer({ port = 0, persistentAssistant, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null, providerRegistry, autoRouting, providers: configuredProviders } = {}) {
+  if (persistentAssistant !== undefined) {
+    // A dedicated session never loads the machine's ordinary worker settings.
+    return listenLocal(createServer({ persistentAssistant, providerRegistry, autoRouting, providers: [] }), port);
+  }
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
   const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
@@ -795,12 +805,7 @@ export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BR
     }
     const customProviders = server && typeof server.customProviders !== 'undefined' ? server.customProviders : null;
     if (customProviders) await customProviders.hydrateKeys();
-    return new Promise((resolve) => {
-      server.listen(port, '127.0.0.1', () => {
-        const addr = server.address();
-        resolve({ server, url: `http://127.0.0.1:${addr.port}` });
-      });
-    });
+    return listenLocal(server, port);
   })();
 }
 
@@ -810,7 +815,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const cdpUrl = process.env.PNEUMA_CDP_URL || null;
   const userDataDir = process.env.PNEUMA_USER_DATA_DIR || null;
   const claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null;
-  startServer({ port, captureBridgeUrl: url || null, cdpUrl, userDataDir, claudeApiKey })
+  const sessionId = process.env.PNEUMA_CONTROLLED_SESSION;
+  const persistentAssistant = sessionId === undefined ? undefined : { bridgeUrl: url, sessionId };
+  startServer({ port, persistentAssistant, captureBridgeUrl: url || null, cdpUrl, userDataDir, claudeApiKey })
     .then(({ url }) => {
       console.error(`chat server listening at ${url}`);
     })

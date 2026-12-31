@@ -3,9 +3,13 @@
 use pneuma_capture::{screen_streams, ScreenCounts, Stream};
 use pneuma_match::Form;
 use pneuma_profile::IdemParts;
-use pneuma_vault::BlobState;
+use pneuma_store::{Head, LogRead};
+use pneuma_vault::{content_hash, BlobState};
 
 use super::*;
+
+// A semantic change invalidates every prior read token, even at the same head.
+const REPLAY_VERSION: &str = "controlled-session/1";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,19 +26,23 @@ pub struct TrialSessionTurn {
 
 #[derive(Debug, Serialize)]
 pub struct TrialSessionResponse {
+    pub replay_version: &'static str,
     pub instance_id: String,
     pub identity_id: String,
+    /// Opaque position of this session read at the checked vault head.
+    pub read_position: String,
     pub sponsor: String,
     pub session_id: String,
     pub next_turn: String,
     pub turns: Vec<TrialSessionTurn>,
 }
 
-/// Append at the identity version and next turn supplied by a fresh snapshot.
+/// Append at the identity version, position and next turn of a fresh snapshot.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrialSessionWrite {
     pub identity_id: String,
+    pub read_position: String,
     pub turn: RecordTurnRequest,
 }
 
@@ -64,6 +72,16 @@ fn open_prompt(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, Bridge
     Ok(text.to_owned())
 }
 
+fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
+    let head = vault
+        .log()
+        .head()
+        .map_err(|e| BridgeError::Capture(e.code_str().into()))?;
+    // The vault checks the persisted tip against the log it read into memory.
+    vault.check_index_log()?;
+    Ok(head)
+}
+
 pub(super) fn snapshot(
     capturer: &mut Capturer<'_, SqliteLog>,
     session_id: String,
@@ -71,6 +89,7 @@ pub(super) fn snapshot(
     if !single_line(&session_id) {
         return Err(BridgeError::TrialCut);
     }
+    let head = checked_head(capturer.vault())?;
     // The ordinary identity read can propose bootstrap. The snapshot requires
     // an already signed identity and leaves bootstrap to the identity endpoint.
     let identity::Prepared::Read(Some(id)) =
@@ -92,9 +111,29 @@ pub(super) fn snapshot(
     } else {
         prompt_rows(capturer, &session, next - 1)?
     };
+    let vault = capturer.vault();
+    if checked_head(vault)? != head {
+        return Err(BridgeError::TrialCut);
+    }
+    let position = json!([
+        "trial-session-position/0",
+        REPLAY_VERSION,
+        vault.log().log_id(),
+        head.seq.to_string(),
+        head.entry_hash,
+        id.instance_id,
+        id.record_id,
+        id.sponsor,
+        DEFAULT_PERSON,
+        SCOPE,
+        session.client.name(),
+        session_id,
+    ]);
     Ok(TrialSessionResponse {
+        replay_version: REPLAY_VERSION,
         instance_id: id.instance_id,
         identity_id: id.record_id,
+        read_position: content_hash(position.to_string().as_bytes()),
         sponsor: id.sponsor,
         session_id,
         next_turn: format!("turn-{next}"),
@@ -178,7 +217,10 @@ pub(super) fn append(
         return Err(BridgeError::TrialBody);
     }
     let before = snapshot(capturer, req.turn.session_id.clone())?;
-    if before.identity_id != req.identity_id || before.next_turn != req.turn.turn_id {
+    if before.identity_id != req.identity_id
+        || before.read_position != req.read_position
+        || before.next_turn != req.turn.turn_id
+    {
         return Err(BridgeError::TrialCut);
     }
     // The continuity reader reserves up through turn-2048. Leave its final
@@ -237,6 +279,7 @@ mod tests {
     fn write(at: &TrialSessionResponse, prompt: &str) -> TrialSessionWrite {
         TrialSessionWrite {
             identity_id: at.identity_id.clone(),
+            read_position: at.read_position.clone(),
             turn: RecordTurnRequest {
                 session_id: at.session_id.clone(),
                 turn_id: at.next_turn.clone(),
@@ -280,6 +323,8 @@ mod tests {
             json!({
                 "instance_id": identity.instance_id,
                 "identity_id": identity.record_id,
+                "replay_version": "controlled-session/1",
+                "read_position": resumed.read_position,
                 "sponsor": identity.sponsor,
                 "session_id": SESSION,
                 "next_turn": "turn-3",
@@ -382,6 +427,9 @@ mod tests {
             .expect("ordinary capture can store multiline text");
         assert!(read(&bridge, "unsafe-line").await.is_err());
 
+        let head = read(&bridge, SESSION)
+            .await
+            .expect("after other session write");
         bridge
             .record_trial_session(write(&head, FIRST))
             .await

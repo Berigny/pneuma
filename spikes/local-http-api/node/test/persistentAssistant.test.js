@@ -29,22 +29,28 @@ async function setup(t, local = true, autoRouting) {
   const captures = [];
   const calls = [];
   const requests = [];
-  const fixture = { identity, turns, captures, calls, requests, baseline: true };
+  const fixture = { identity, turns, captures, calls, requests, baseline: true, position: 'position-0', reads: 0 };
   const bridgeUrl = await listen(t, createBridge(async (req, res) => {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const data = raw && JSON.parse(raw);
     res.setHeader('content-type', 'application/json');
-    if (req.url === '/identity') return res.end(JSON.stringify(identity));
+    if (req.url === '/identity') {
+      fixture.reads++;
+      return res.end(JSON.stringify(identity));
+    }
     if (req.url === '/trial/session' && data.session_id === session) {
       return res.end(JSON.stringify({ instance_id: identity.instance_id, sponsor: identity.sponsor,
-        identity_id: identity.record_id, session_id: session, turns,
+        replay_version: 'controlled-session/1', identity_id: identity.record_id,
+        read_position: fixture.position, session_id: session, turns,
         next_turn: fixture.next || 'turn-' + (turns.length + 1) }));
     }
     if (req.url === '/trial/session/turn' && data.identity_id === identity.record_id
+        && data.read_position === fixture.position
         && data.turn.session_id === session && data.turn.turn_id === 'turn-' + (turns.length + 1)) {
       const prompt_id = 'source-' + (turns.length + 1);
       captures.push(data.turn);
+      fixture.position = 'position-' + captures.length;
       turns.push({ turn_id: data.turn.turn_id, prompt: data.turn.prompt, prompt_id });
       return res.end(JSON.stringify({ prompt_id, written: 'new', reply_id: 'ack-' + turns.length }));
     }
@@ -292,4 +298,24 @@ test('an offline worker never transfers a memory grant to its replacement', {
   assert.equal((await f.chat('draft work lantern')).status, 200);
   assert.deepEqual(f.calls.map(call => call.state.modelName), ['reviewer']);
   assert.match(f.calls[0].state.userPrompt, /glass/);
+});
+
+test('a changed read position alone blocks release and later delivery on both interfaces', async t => {
+  const f = await setup(t);
+  await f.chat('remember work lantern = Inspect the hinge');
+  f.grant('source-1');
+  f.onSelect = () => { f.position = 'other-session-advanced'; return [main]; };
+  assert.equal((await f.chat('draft work lantern')).status, 503);
+  assert.equal(f.calls.length, 0);
+  f.onSelect = null;
+  f.onSend = () => { f.position = 'advanced-again'; return { text: 'Withheld output' }; };
+  const reply = await f.chat('draft work lantern', {}, '/v1/chat/completions');
+  assert.equal(reply.status, 503);
+  assert.doesNotMatch(JSON.stringify(reply.body), /Withheld output/);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.captures.length, 1);
+  assert.equal(f.reads, 1);
+  f.position = undefined;
+  assert.equal((await f.chat('recall open')).status, 503);
+  assert.equal(f.captures.length, 1);
 });

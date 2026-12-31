@@ -22,7 +22,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** maturation and fork/restore semantics. **Depends on** E86-T02 and E83-T03.
+**Role** engineer. **Target** maturation and fork/restore semantics. **Depends on** E89-T01, E86-T02 and E83-T03.
 
 ## Tasks
 

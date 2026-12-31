@@ -51,6 +51,11 @@ function authority() {
     readAdmission: async ({ modelId }) => records.get(modelId) } };
 }
 
+function grant(record, task = 'chat') {
+  const { instanceId, sponsorId, providerId, modelId, descriptorDigest, baselineDigest } = record;
+  return { instanceId, sponsorId, providerId, modelId, descriptorDigest, baselineDigest, task, expiresAt: now + 120000 };
+}
+
 function setup(t) {
   const { trust, admit, records } = authority();
   const adapter = new MockProvider({ id: 'fixture' });
@@ -69,7 +74,8 @@ function setup(t) {
   policy.save(preferences);
   const assess = async target => ({ ...assessed(target), latencyMs: target.modelId === 'fast' ? 90 : 4000,
     correct: (target.task === 'correction') === (target.modelId === 'careful') ? 99 : 91 });
-  return { registry, policy, assess, calls, records };
+  const remoteGrants = [...records.values()].flatMap(a => [grant(a), grant(a, 'correction')]);
+  return { registry, policy, assess, calls, records, remoteGrants };
 }
 
 test('task quality, locality, costs and budget filter candidates before ranking', options, async t => {
@@ -135,7 +141,8 @@ test('a connected library adds no manual worker, then a signed evaluation enable
     res.end(JSON.stringify({ model: 'v1', usage: { prompt_tokens: 100, completion_tokens: 50 },
       choices: [{ message: { content: scriptedAnswer(calls.at(-1)) } }] }));
   }));
-  const { identity, admit, trust } = authority();
+  const { identity, admit, trust, records } = authority();
+  const remoteGrants = [];
   const model = metadata('v1', 100000, 200000);
   const policy = new InferencePolicy({ file: ':memory:', now: () => now });
   t.after(() => policy.close());
@@ -147,7 +154,7 @@ test('a connected library adds no manual worker, then a signed evaluation enable
   piiVault.registerTerm('North Quay');
   const host = await listen(t, createServer({ piiVault, providers: [], customProviderStore: store,
     identityClient: { get: async () => identity }, autoRouting: {
-      policy, bridgeUrl: await checker(t), evaluations, library } }));
+      policy, bridgeUrl: await checker(t), evaluations, library, remoteGrants } }));
   const post = async (path, body) => {
     const response = await fetch(host + path, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body) });
@@ -178,7 +185,11 @@ test('a connected library adds no manual worker, then a signed evaluation enable
   record = result1.record;
   assert.equal(calls.length, 6);
   calls.length = 0;
-  const checked = new AutoRouter({ registry, policy, evaluations, bridgeUrl: await checker(t) });
+  // Even a passing evaluation plus a valid admission grants no disclosure.
+  assert.equal((await ask()).status, 503);
+  assert.equal(calls.length, 0);
+  remoteGrants.push(grant(records.get('v1')));
+  const checked = new AutoRouter({ registry, policy, evaluations, remoteGrants, bridgeUrl: await checker(t) });
   const [choice] = await checked.rank('chat');
   record = null;
   await assert.rejects(checked.complete(choice, { userPrompt: 'never dispatch' }, async () => {}));
@@ -265,7 +276,7 @@ test('switch across providers before disclosure and across turns after uncertain
     proofs.set(id, record);
   }
   const host = await listen(t, createServer({ providerRegistry: registry,
-    identityClient: { get: async () => identity }, autoRouting: { policy, evaluations, bridgeUrl: await checker(t) } }));
+    identityClient: { get: async () => identity }, autoRouting: { policy, evaluations, remoteGrants: [grant(records.get('secondary'))], bridgeUrl: await checker(t) } }));
   async function ask(prompt = 'A synthetic question') {
     const res = await fetch(host + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ model: 'auto', session_id: 'synthetic', prompt }) });
@@ -304,4 +315,26 @@ test('switch across providers before disclosure and across turns after uncertain
   assert.deepEqual(sent.map(x => x[0]), ['secondary', 'secondary', 'primary', 'secondary', 'primary']);
   assert.ok(probes.length > 0 && probes.every(([, method, body]) => method === 'GET' && body === ''));
   assert.equal(policy.summary().history.find(h => h.provider === 'primary').failures, 1);
+});
+
+test('remote authority must be unambiguous, current and exact even after ranking', options, async t => {
+  const scope = setup(t);
+  const remoteGrants = [];
+  const router = new AutoRouter({ ...scope, remoteGrants, bridgeUrl: await checker(t) });
+  const permit = grant(scope.records.get('fast'));
+  for (const override of [{ providerId: 'other' }, { instanceId: 'other' }, { sponsorId: 'other' },
+    { task: 'draft' }, { descriptorDigest: 'other' }, { baselineDigest: 'other' }, { expiresAt: now }]) {
+    remoteGrants.splice(0, 1, { ...permit, ...override });
+    assert.deepEqual(await router.rank('chat'), []);
+  }
+  remoteGrants.splice(0, 1, permit, permit);
+  assert.deepEqual(await router.rank('chat'), []);
+  remoteGrants.pop();
+  const [route] = await router.rank('chat');
+  assert.equal(route.modelId, 'fast');
+  await assert.rejects(router.complete(route, { userPrompt: 'A synthetic question' }, async () => {
+    remoteGrants.pop();
+  }));
+  assert.equal(scope.policy.used(), 0);
+  assert.deepEqual(scope.calls, []);
 });

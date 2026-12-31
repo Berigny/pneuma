@@ -149,10 +149,11 @@ struct History {
 
 impl History {
     fn live(&self) -> Option<&VerifiedIdentity> {
+        // Withdrawing the version head leaves the identity unavailable.
+        // Historical versions remain part of the verified chain.
         self.versions
-            .iter()
-            .rev()
-            .find(|v| !self.withdrawn.contains(&v.record_id))
+            .last()
+            .filter(|v| !self.withdrawn.contains(&v.record_id))
     }
 
     fn apply(&mut self, id: String, event: Event) -> Result<(), BridgeError> {
@@ -583,6 +584,8 @@ fn initial(profile: IdentityRecord, origin: IdentityOrigin) -> Version {
 }
 
 fn updated(update: IdentityUpdate, history: &History) -> Version {
+    // An explicit edit still extends the signed version chain after withdrawal.
+    // Only a current version can supply omitted values or principles.
     let live = history.live();
     Version {
         supersedes: history.versions.last().map(|v| v.record_id.clone()),
@@ -662,6 +665,49 @@ mod tests {
             }
             .into(),
         )
+    }
+
+    #[test]
+    fn identity_genesis_requires_an_empty_predecessor() -> Result<(), BridgeError> {
+        let mut history = History::default();
+        let mut version = initial(IdentityRecord::default(), IdentityOrigin::Default);
+        version.supersedes = Some(content_hash(b"earlier identity"));
+        let event = Event {
+            vault: "synthetic vault".into(),
+            instance_id: new_instance()?,
+            writer: SERVICE.into(),
+            sponsor: "synthetic sponsor".into(),
+            change: IdentityChange::Version(version),
+        };
+        assert!(matches!(
+            history.apply(content_hash(b"malformed genesis"), event),
+            Err(BridgeError::Capture(code)) if code == "identity-version"
+        ));
+        assert!(history.head.is_none());
+        assert!(history.live().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn identity_edit_prepared_before_head_withdrawal_is_refused(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let vault = dir.path().join("vault");
+        let keys = dir.path().join("keys");
+        let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+        let current = bridge.identity()?;
+        bridge.shutdown()?;
+
+        let stale = planned(&vault, &keys, edit("Prepared before the withdrawal."))?;
+        let withdrawal = planned(&vault, &keys, Request::Withdraw(current.record_id))?;
+        let committed = withdrawal.commit(&vault)?;
+        assert!(matches!(
+            stale.commit(&vault),
+            Err(BridgeError::Capture(code)) if code == "identity-log-advanced"
+        ));
+        let (_, live) = withdrawal.reopen(&vault, &keys, Some(&committed))?;
+        assert!(live.is_none());
+        Ok(())
     }
 
     #[tokio::test]

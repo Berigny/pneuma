@@ -13,13 +13,19 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-84-03"
 says = "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
 artifacts = [
+  { path = "spikes/local-http-api/src/session_read.rs" },
+  { path = "spikes/local-http-api/node/src/persistentAssistant.js" },
+  { path = "spikes/local-http-api/node/test/surfaceContinuity.test.js" },
+  { path = "spikes/local-http-api/tests/session_position.rs" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/test/continuity.test.js" }
 ]
 checks = [
   { command = "cd spikes/local-http-api/node && npm test", by = "local" },
-  { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" }
+  { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" },
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
 ]
 captured = []
 ```
@@ -49,3 +55,7 @@ HENCE_AGENT=engineer hence task complete rehydration-attribution development/epi
 ## Result
 
 Partly in the spike, unclosed. The reply's capture event now carries the provider id, with dedup still keyed on the turn id, and `node/test/continuity.test.js` proves a mid-session swap: identical identity strings, posture and rules for two providers, turn 1 recalled for the second provider, and capture calls attributed `mock-a` then `mock-b`. In-memory history and read-back of attribution remain open.
+
+### Continuity integration trial
+
+The opt-in controlled listener uses one checked session response for both interfaces after bootstrap. A stale read position prevents append. Ordinary free-form manual chat still uses process-local history. Its migration and general rehydration remain open.

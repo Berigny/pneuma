@@ -665,7 +665,13 @@
         orBtn.disabled = true;
         orBtn.textContent = 'Approve in your browser…';
         try {
-          const created = await window.connectOpenRouter(document.querySelector('[aria-label="Model id"]').value.trim() || 'auto');
+          const created = await window.connectOpenRouter($('provider-form').querySelector('[aria-label="Model id"]')?.value.trim() || 'auto');
+          if (created.library) {
+            if ($('inference-preferences').open) await updatePreferences();
+            else $('inference-preferences').open = true;
+            notify('Library connected. Automatic use requires an authorised worker.');
+            return;
+          }
           providers = await request('/api/providers');
           selected = providers.find(p => p.id === created.id) || selected;
           if (selected) $('current-model-title').textContent = selected.label;

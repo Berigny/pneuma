@@ -322,12 +322,13 @@ fn post(address: SocketAddr, route: &str, body: Value) -> (u16, Value) {
         .expect("HTTP status")
         .parse()
         .expect("numeric status");
-    (status, serde_json::from_str(body).expect("JSON response"))
+    let value = serde_json::from_str(body).unwrap_or_else(|err| {
+        panic!("{route} returned HTTP {status} with an invalid JSON body: {err}")
+    });
+    (status, value)
 }
 
-#[test]
-fn trial_route_delivers_selected_payload_and_refuses_mismatch_without_fallback() {
-    let root = tempfile::tempdir().expect("temporary vault");
+fn start_server(root: &TempDir) -> (Server, SocketAddr) {
     let mut child = Server(
         Command::new(env!("CARGO_BIN_EXE_pneuma-local-http-api"))
             .arg("--vault")
@@ -358,6 +359,13 @@ fn trial_route_delivers_selected_payload_and_refuses_mismatch_without_fallback()
         .parse()
         .expect("socket address");
     assert!(address.ip().is_loopback());
+    (child, address)
+}
+
+#[test]
+fn trial_route_delivers_selected_payload_and_refuses_mismatch_without_fallback() {
+    let root = tempfile::tempdir().expect("temporary vault");
+    let (_server, address) = start_server(&root);
     let (status, cut) = post(address, "/trial/read", json!({"receipts":[],"selected":[]}));
     assert_eq!(
         (status, cut),
@@ -400,5 +408,81 @@ fn trial_route_delivers_selected_payload_and_refuses_mismatch_without_fallback()
     assert_eq!(
         rejected,
         json!({"error":"trial receipts do not match the capture cut"})
+    );
+}
+
+#[test]
+fn session_routes_refuse_a_stale_position_even_when_identity_and_ordinal_stay_current() {
+    let root = tempfile::tempdir().expect("temporary vault");
+    let (_server, address) = start_server(&root);
+    assert_eq!(
+        post(
+            address,
+            "/identity",
+            json!({"name": "Fixture", "purpose": "Synthetic session", "personality": "Direct"}),
+        )
+        .0,
+        200
+    );
+    let read = || {
+        post(
+            address,
+            "/trial/session",
+            json!({"session_id": "memory-trial"}),
+        )
+    };
+    let (status, older) = read();
+    assert_eq!(status, 200);
+    assert!(older["read_position"]
+        .as_str()
+        .is_some_and(|s| !s.is_empty()));
+    assert_eq!(older["turns"], json!([]));
+    assert_eq!(
+        post(
+            address,
+            "/record-turn",
+            json!({
+                "session_id": "other-trial", "turn_id": "turn-1", "model": "offline",
+                "prompt": "remember fact relay = Green", "reply": "Recorded."
+            }),
+        )
+        .0,
+        200
+    );
+
+    let (status, current) = read();
+    assert_eq!(status, 200);
+    assert_eq!(older["identity_id"], current["identity_id"]);
+    assert_eq!(older["next_turn"], current["next_turn"]);
+    assert_eq!(older["turns"], current["turns"]);
+    assert_ne!(older["read_position"], current["read_position"]);
+
+    let append = |snapshot: &Value| {
+        post(
+            address,
+            "/trial/session/turn",
+            json!({
+                "identity_id": snapshot["identity_id"],
+                "read_position": snapshot["read_position"],
+                "turn": {
+                    "session_id": "memory-trial", "turn_id": snapshot["next_turn"], "model": "offline",
+                    "prompt": "remember fact relay = Blue", "reply": "Recorded."
+                }
+            }),
+        )
+    };
+    assert_eq!(append(&older).0, 400);
+    assert_eq!(read(), (200, current.clone()));
+    let (status, saved) = append(&current);
+    assert_eq!(status, 200);
+    let (status, after) = read();
+    assert_eq!(status, 200);
+    assert_eq!(after["next_turn"], "turn-2");
+    assert_ne!(after["read_position"], current["read_position"]);
+    assert_eq!(
+        after["turns"],
+        json!([{
+            "turn_id": "turn-1", "prompt_id": saved["prompt_id"], "prompt": "remember fact relay = Blue"
+        }])
     );
 }

@@ -13,11 +13,16 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-01"
 says = "Identity and anchor values live only in sealed, erasable content storage; logs, reasons, indexes and ordinary exports carry identifiers, digests, schema versions and provenance, never plaintext payloads."
 artifacts = [
+  { path = "spikes/local-http-api/tests/sealed_custody.rs" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/03-custody.md" },
+  { path = "docs/decisions.md" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "docs/design.md", section = "14. The Pneumeral roadmap and the custody amendment" },
   { path = "docs/pneumeral-roadmap.md" }
 ]
-checks = [{ command = "Not run: the sealed-content format is the owner's decision", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" }
+]
 captured = []
 ```
 
@@ -44,3 +49,7 @@ HENCE_AGENT=engineer hence task complete sealed-payloads development/epics/epic-
 ## Result
 
 Not started. The current spike keeps identity fields inline in the test log, which is acceptable for synthetic data but must not become the canonical layout.
+
+### Continuity integration trial
+
+The [sealed custody trial](../findings/03-custody.md) exercised five canaries, erasure of the carrier, withdrawal and witnessed restore. A stale unwitnessed copy could expose all three suppressed values. This is a synthetic reuse check. No existing identity bytes changed. The isolated production carrier, atomic publication and migration remain open.

@@ -13,16 +13,27 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-04"
 says = "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/persistentAssistant.js" },
+  { path = "spikes/local-http-api/node/src/memoryProjection.js" },
+  { path = "spikes/local-http-api/node/test/projectionReplay.test.js" },
+  { path = "spikes/local-http-api/node/test/persistentAssistant.test.js" },
+  { path = "spikes/local-http-api/node/test/surfaceContinuity.test.js" },
+  { path = "spikes/local-http-api/tests/session_position.rs" },
+  { path = "spikes/local-http-api/tests/trial_read.rs" },
+  { path = "docs/decisions.md" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/src/session_read.rs" }
 ]
-checks = [{ command = "Not run: waits for E84-T03", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 
 ## Summary
 
-**Role** engineer. **Target** one consistent projection service and its in-flight invalidation. **Depends on** E84-T03.
+**Role** engineer. **Target** one consistent projection service and its in-flight invalidation. **Depends on** E86-T03 and E84-T03.
 
 ## Tasks
 
@@ -44,3 +55,7 @@ HENCE_AGENT=engineer hence task complete projection-rehydration development/epic
 ## Result
 
 Not started. In-memory history remains an authority in the spike and must be removed.
+
+### Continuity integration trial
+
+The controlled-session/1 trial binds reads to the verified vault head, identity, person, scope and session. Another session advancing the head prevents a stale append. The projection checks the prefix before applying a delta and agrees with a full fold on the scripted histories. The bridge still verifies and reads the full prefix. This is an in-memory optimisation only.

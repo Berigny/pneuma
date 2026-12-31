@@ -13,10 +13,16 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-02"
 says = "The identity and anchor state machines define genesis, supersession, correction, conflict, withdrawal, restoration, erasure, completion, stale writers and broken chains, with golden vectors for every valid and invalid transition."
 artifacts = [
+  { path = "spikes/local-http-api/src/identity.rs" },
+  { path = "spikes/local-http-api/tests/capture_bridge.rs" },
+  { path = "spikes/local-http-api/node/test/projectionReplay.test.js" },
   { path = "docs/design.md", section = "14. The Pneumeral roadmap and the custody amendment" },
   { path = "docs/contracts/README.md" }
 ]
-checks = [{ command = "Not run: waits for E86-T01", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 
@@ -44,3 +50,7 @@ HENCE_AGENT=engineer hence task complete identity-state-machine development/epic
 ## Result
 
 Not started.
+
+### Continuity integration trial
+
+Head and historical withdrawal are distinguished. Stale prepared edits and malformed genesis fail. Controlled anchor projections cover correction, conflict, withdrawal and completion. Cross-device merges and the full signed anchor transition matrix are open.

@@ -12,6 +12,9 @@
 
 (given agent-engineer-available)
 (given agent-reviewer-available)
+(normally r-pending-rehydration-handoff-approved agent-reviewer-available (not rehydration-handoff-approved))
+(normally r-pending-sealed-exchange-handoff-approved agent-reviewer-available (not sealed-exchange-handoff-approved))
+(normally r-pending-identity-records-handoff-approved agent-reviewer-available (not identity-records-handoff-approved))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-86-01-reviewed agent-reviewer-available (not claim-86-01-reviewed))
@@ -23,7 +26,7 @@
 (meta task-sealed-payloads
   (description "E86-T01 Sealed identity and anchor payloads")
   (acceptance "Identity and anchor values live only in sealed, erasable content storage; logs, reasons, indexes and ordinary exports carry identifiers, digests, schema versions and provenance, never plaintext payloads."))
-(normally r-ready-sealed-payloads (and task-sealed-payloads no-deps-sealed-payloads) ready-sealed-payloads)
+(normally r-ready-sealed-payloads (and task-sealed-payloads no-deps-sealed-payloads identity-records-handoff-approved) ready-sealed-payloads)
 (normally r-assign-sealed-payloads-engineer (and ready-sealed-payloads agent-engineer-available) assign-to-sealed-payloads-engineer)
 
 (given task-identity-state-machine)
@@ -37,14 +40,14 @@
 (meta task-recovery-bundle
   (description "E86-T03 Minimum recovery bundle")
   (acceptance "The minimum recovery bundle is matching ciphertext, key generations, an independent current witness, suppression records and semantic versions; stale copies, same-length forks and missing witnesses fail explicitly."))
-(normally r-ready-recovery-bundle (and task-recovery-bundle completed-identity-state-machine) ready-recovery-bundle)
+(normally r-ready-recovery-bundle (and task-recovery-bundle completed-identity-state-machine sealed-exchange-handoff-approved) ready-recovery-bundle)
 (normally r-assign-recovery-bundle-engineer (and ready-recovery-bundle agent-engineer-available) assign-to-recovery-bundle-engineer)
 
 (given task-projection-rehydration)
 (meta task-projection-rehydration
   (description "E86-T04 One-position projection and rehydration")
   (acceptance "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."))
-(normally r-ready-projection-rehydration (and task-projection-rehydration completed-recovery-bundle) ready-projection-rehydration)
+(normally r-ready-projection-rehydration (and task-projection-rehydration completed-recovery-bundle rehydration-handoff-approved) ready-projection-rehydration)
 (normally r-assign-projection-rehydration-engineer (and ready-projection-rehydration agent-engineer-available) assign-to-projection-rehydration-engineer)
 
 (given task-finalise)

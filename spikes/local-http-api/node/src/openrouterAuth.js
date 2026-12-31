@@ -6,7 +6,10 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { preferenceFile, readPreferences } from './preferences.js';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { preferenceFile } from './preferences.js';
+import { discover } from './providers/openaiApi.js';
 
 function openExternal(url) {
   const platform = process.platform;
@@ -62,7 +65,7 @@ export class OpenRouterAuth {
 
     if (!code) throw new Error('OpenRouter did not return an authorization code');
     const res = await this.fetchImpl('https://openrouter.ai/api/v1/auth/keys', {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }),
       signal: AbortSignal.timeout(60000),
@@ -74,42 +77,35 @@ export class OpenRouterAuth {
     } catch {
       data = {};
     }
-    if (!res.ok || !data.key) {
-      const detail = data.error?.message || data.error || text.slice(0, 200);
-      throw new Error(`OpenRouter key exchange failed (${res.status}): ${detail}`);
+    if (!res.ok || typeof data.key !== 'string' || !data.key.trim()) {
+      throw new Error(`Provider connection failed (${res.status})`);
     }
 
     const created = await this.customProviders.add({
       label: 'OpenRouter',
       base_url: 'https://openrouter.ai/api/v1',
-      model,
+      ...(model === 'auto' ? { library: true } : { model }),
       api_key: data.key,
     });
-    const preferencesSeeded = await this.seedPreferences(data.key);
+    const preferencesSeeded = created.library
+      ? await this.seedPreferences(data.key, created.id, this.customProviders.catalogs.get(created.id)?.rows ?? [])
+      : await this.seedPreferences(data.key, created.id);
     return { ...created, connected: true, preferencesSeeded };
   }
 
-  async seedPreferences(apiKey) {
-    if (Object.keys(readPreferences()).length) return 0;
+  async seedPreferences(apiKey, id = 'openrouter', catalog) {
+    const file = preferenceFile();
+    if (existsSync(file)) return 0;
     try {
-      const res = await this.fetchImpl('https://openrouter.ai/api/v1/models', {
-        headers: { authorization: `Bearer ${apiKey}` },
-      });
-      const data = await res.json();
-      if (!res.ok || !Array.isArray(data.data)) return 0;
-      const freeIds = data.data
-        .filter((m) => Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0 && m.id)
+      const rows = catalog ?? await discover({ baseUrl: 'https://openrouter.ai/api/v1', apiKey }, this.fetchImpl);
+      const freeIds = rows
+        .filter((m) => m.id !== 'auto' && m.inputRate === 0 && m.outputRate === 0)
         .map((m) => m.id)
         .sort()
         .slice(0, 8);
       if (!freeIds.length) return 0;
-      const file = preferenceFile();
-      const current = readPreferences(file);
-      if (Object.keys(current).length) return 0;
-      const { mkdirSync, writeFileSync } = await import('node:fs');
-      const { dirname } = await import('node:path');
       mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-      writeFileSync(file, JSON.stringify({ openrouter: freeIds }, null, 2), { mode: 0o600 });
+      writeFileSync(file, JSON.stringify({ [id]: freeIds }, null, 2), { mode: 0o600, flag: 'wx' });
       return freeIds.length;
     } catch {
       return 0;

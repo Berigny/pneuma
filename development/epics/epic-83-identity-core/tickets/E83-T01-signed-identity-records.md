@@ -26,7 +26,8 @@ artifacts = [
 ]
 checks = [
   { command = "node --test spikes/local-http-api/node/test/identityRead.test.js", by = "local" },
-  { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read", by = "local" }
+  { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read", by = "local" },
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" }
 ]
 captured = []
 ```
@@ -59,3 +60,7 @@ node --test spikes/local-http-api/node/test/identityRead.test.js
 Decided on 2026-12-30 ([decisions](../../../../docs/decisions.md#model-agnostic-runtime), [design section 13](../../../../docs/design.md#13-the-identity-core)): a version chain of signed `identity/0` records with a derived read model, DID-shaped aliases, the vault owner's signer as sponsor, and no git forge as canonical store.
 
 In the isolated bridge, the vault signer attests version and withdrawal events. A verified replay returns the instance, editable fields, author and sponsor. The first read can import a legacy profile. Subsequent reads use the log. The chat endpoint refuses an unavailable identity before inference. Local tests exercised edits, withdrawal, restart, malformed lineage and the signed history. Identity fields are inline in the test log. Withdrawal hides a version from the current read but preserves its history. Keep this trial synthetic. Restore, anchor use and adoption outside the spike require separate evidence.
+
+### Continuity integration trial
+
+Withdrawing the head now leaves no current version, including on restart. Withdrawing an older version leaves the active version intact. A deliberate signed replacement continues that instance without inheriting suppressed fields. Inline payloads in the legacy synthetic path still require a separate custody migration.

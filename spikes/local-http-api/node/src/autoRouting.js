@@ -54,7 +54,8 @@ export function bridgeChecker(base) {
 }
 
 export class AutoRouter {
-  constructor({ registry, policy, bridgeUrl, assess, catalog, evaluations, cooldowns = new Map() }) {
+  constructor({ registry, policy, bridgeUrl, assess, catalog, evaluations, remoteGrants = [], cooldowns = new Map() }) {
+    this.remoteGrants = remoteGrants;
     this.cooldowns = cooldowns;
     this.live = evaluations && independentReader({ ...evaluations, now: policy.now });
     if (!(registry instanceof ProviderRegistry) || (!this.live && typeof assess !== 'function')) {
@@ -67,9 +68,24 @@ export class AutoRouter {
     this.check = bridgeChecker(bridgeUrl);
   }
 
+  // Only the trusted host supplies grants. Credentials, a task score and
+  // provider availability cannot stand in for permission to send data.
+  permitted(worker, task) {
+    if (worker.local) return true;
+    if (!Array.isArray(this.remoteGrants)) return false;
+    const a = worker.admission;
+    const matches = this.remoteGrants.filter(g => g?.task === task
+      && g.providerId === a.providerId && g.modelId === a.modelId
+      && g.descriptorDigest === a.descriptorDigest && g.baselineDigest === a.baselineDigest
+      && g.instanceId === a.instanceId && g.sponsorId === a.sponsorId);
+    return matches.length === 1 && unsigned(matches[0].expiresAt) && matches[0].expiresAt > this.policy.now();
+  }
+
   async candidate(task, providerId, model, required, localOnly, preferences) {
     const modelId = model.id;
     const worker = await this.registry.resolve(providerId, modelId);
+    if ((!worker.local && (localOnly || preferences.privacy === 'local-only'))
+        || !this.permitted(worker, task)) return null;
     const digest = worker.admission.descriptorDigest;
     const target = Object.freeze({ task, providerId, modelId, descriptorDigest: digest,
       baselineDigest: worker.admission.baselineDigest });
@@ -119,6 +135,7 @@ export class AutoRouter {
   }
 
   async available(route) {
+    if (!this.permitted(route.worker, route.task)) return false;
     if ((this.cooldowns.get(route.digest) ?? 0) > this.policy.now()) return false;
     this.cooldowns.delete(route.digest);
     try {
@@ -143,6 +160,7 @@ export class AutoRouter {
       if (this.catalog && !await this.catalog({ ...route.target, inputRate: route.inputRate,
         outputRate: route.outputRate, context: route.context })) throw new Error('Catalog changed');
       await guard();
+      if (!this.permitted(worker, task)) throw new Error('Remote permission changed');
       if (this.policy.now() >= route.report.validUntil) throw new Error('Expired evaluation');
       id = this.policy.reserve(route);
       started = performance.now();
@@ -150,7 +168,7 @@ export class AutoRouter {
     let result;
     try {
       result = await worker.complete(randomUUID(), { userPrompt: state.userPrompt, maxTokens: 512 }, current);
-      if (!id || typeof result?.text !== 'string' || !result.text.trim()
+      if (!id || !this.permitted(worker, task) || typeof result?.text !== 'string' || !result.text.trim()
           || ((result.model || worker.kind !== 'mock') && result.model !== route.modelId)) throw new Error('Unconfirmed worker response');
       this.policy.finish(id, route, Math.ceil(performance.now() - started), result.usage, false);
       return { ...result, routeId: id };

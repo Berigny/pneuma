@@ -1,7 +1,6 @@
 // Generic OpenAI-compatible HTTP API provider.
 
 import { Provider } from '../provider.js';
-import { resolveAutoModel } from '../preferences.js';
 
 // The catalog is an inventory, never an admission. Unknown prices stay unknown.
 function tokenRate(value) {
@@ -11,10 +10,10 @@ function tokenRate(value) {
   return Number.isSafeInteger(rate) ? rate : null;
 }
 
-export async function discover(provider) {
+export async function discover(provider, fetchImpl = fetch) {
   const headers = { accept: 'application/json' };
   if (provider.apiKey) headers.authorization = 'Bearer ' + provider.apiKey;
-  const response = await fetch(provider.baseUrl + '/models', {
+  const response = await fetchImpl(provider.baseUrl + '/models', {
     headers, redirect: 'error', signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) {
@@ -37,6 +36,7 @@ export async function discover(provider) {
     seen.add(row.id);
     return Object.freeze({ id: row.id,
       context: Number.isSafeInteger(row.context_length) && row.context_length > 0 ? row.context_length : null,
+      catalogPricing: Object.hasOwn(row, 'pricing'),
       inputRate: tokenRate(row.pricing?.prompt), outputRate: tokenRate(row.pricing?.completion) });
   });
 }
@@ -52,15 +52,20 @@ export class OpenAiApiProvider extends Provider {
   async available(modelId, limits) {
     const row = (await discover(this)).find(model => model.id === modelId);
     if (!row) return false;
-    // Library routes require fresh tariff and context agreement. Static
-    // deployments may have a signed local tariff outside the catalog.
-    if (this.library || limits.catalog || row.inputRate !== null || row.outputRate !== null) {
-      if (row.inputRate !== limits.inputRate || row.outputRate !== limits.outputRate) return false;
-    }
-    return row.context === limits.context || (!this.library && !limits.catalog && row.context === null);
+    // Static loopback deployments can use a signed tariff when the catalog omits pricing.
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(this.baseUrl).hostname);
+    const staticLocal = loopback && !this.library && !limits.catalog;
+    const knownRates = [limits.inputRate, limits.outputRate].every(rate => Number.isSafeInteger(rate) && rate >= 0);
+    const ratesMatch = row.inputRate === limits.inputRate && row.outputRate === limits.outputRate;
+    return knownRates && (ratesMatch || (staticLocal && !row.catalogPricing))
+      && (row.context === limits.context || (staticLocal && row.context === null));
   }
 
   async complete(sessionId, input) {
+    const model = input?.modelName ?? this.model;
+    if (typeof model !== 'string' || !model || model !== model.trim() || model === 'auto') {
+      throw new Error('Configure an explicit model for this provider');
+    }
     const headers = { 'content-type': 'application/json' };
     if (this.apiKey) headers['authorization'] = `Bearer ${this.apiKey}`;
     const messages = [];
@@ -80,10 +85,10 @@ export class OpenAiApiProvider extends Provider {
 
     const res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST', redirect: 'error',
-      signal: AbortSignal.timeout(this.descriptor?.models?.find(m => m.id === input?.modelName)?.latency?.timeoutMs ?? 90000),
+      signal: AbortSignal.timeout(this.descriptor?.models?.find(m => m.id === model)?.latency?.timeoutMs ?? 90000),
       headers,
       body: JSON.stringify({
-        model: resolveAutoModel(this.id, input?.modelName || this.model),
+        model,
         messages,
         stream: false,
         ...(input?.maxTokens && { max_tokens: input.maxTokens }),
@@ -97,7 +102,7 @@ export class OpenAiApiProvider extends Provider {
     const content = data.choices?.[0]?.message?.content || '';
     return {
       text: content.trim(),
-      model: data.model ?? (this.descriptor ? null : resolveAutoModel(this.id, input?.modelName || this.model)),
+      model: data.model ?? (this.descriptor ? null : model),
       usage: data.usage,
       captureMethod: 'openai-compatible-http',
       providerId: this.id,

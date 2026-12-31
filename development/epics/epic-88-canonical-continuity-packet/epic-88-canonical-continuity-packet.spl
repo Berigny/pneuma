@@ -12,6 +12,7 @@
 
 (given agent-engineer-available)
 (given agent-reviewer-available)
+(normally r-pending-provider-registry-handoff-approved agent-reviewer-available (not provider-registry-handoff-approved))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-88-01-reviewed agent-reviewer-available (not claim-88-01-reviewed))
@@ -31,7 +32,7 @@
 (meta task-worker-registry
   (description "E88-T02 Worker registry and admission lifecycle")
   (acceptance "The worker registry records capabilities, deployment revisions where available, context limits, tariffs, availability, independent task evidence, admission expiry and revocation."))
-(normally r-ready-worker-registry (and task-worker-registry completed-canonical-packet) ready-worker-registry)
+(normally r-ready-worker-registry (and task-worker-registry completed-canonical-packet provider-registry-handoff-approved) ready-worker-registry)
 (normally r-assign-worker-registry-engineer (and ready-worker-registry agent-engineer-available) assign-to-worker-registry-engineer)
 
 (given task-selection-receipts)

@@ -2,7 +2,7 @@
 // identity capability. The host supplies the session and source-specific grants.
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { projectMemory, parseCommand } from './memoryProjection.js';
+import { createProjector, parseCommand } from './memoryProjection.js';
 import { selectWorkers } from './selectionClient.js';
 import { releaseMemory } from './memoryRelease.js';
 import { ProviderRegistry } from './providerRegistry.js';
@@ -68,6 +68,7 @@ async function choose({ select, grants, registry, router }, snapshot, entries, c
         || worker.modelId !== modelId || !present(descriptorDigest)
         || descriptorDigest !== a.descriptorDigest) return null;
     if (rule.zone === 'local' && !worker.local) return null;
+    if (!router && !worker.local && worker.kind !== 'mock') continue;
     if (router && !await router.available(candidate)) continue;
     return { worker, release, descriptorDigest, rule: { ...rule }, candidate };
   }
@@ -90,23 +91,27 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
     return response.json();
   }
 
+  const project = createProjector();
   let pinned;
   async function read() {
-    const id = await bridge('/identity');
+    // Only bootstrap can create the initial identity. Every continuing read
+    // derives identity, prompt history and next turn from one actor snapshot.
+    const id = pinned ? null : await bridge('/identity');
     const snapshot = await bridge('/trial/session', { session_id: sessionId });
-    if (snapshot.session_id !== sessionId || !present(id.instance_id) || !present(id.sponsor)
-        || !present(id.record_id) || id.instance_id !== snapshot.instance_id
-        || id.record_id !== snapshot.identity_id || id.sponsor !== snapshot.sponsor
+    if (snapshot.session_id !== sessionId || !present(snapshot.instance_id) || !present(snapshot.sponsor)
+        || !present(snapshot.identity_id) || !present(snapshot.read_position)
+        || (!pinned && (!id || id.instance_id !== snapshot.instance_id
+          || id.record_id !== snapshot.identity_id || id.sponsor !== snapshot.sponsor))
         || !Array.isArray(snapshot.turns) || snapshot.next_turn !== 'turn-' + (snapshot.turns.length + 1)
         || snapshot.turns.length >= 2047) throw new Error('Unexpected snapshot');
-    pinned ??= { sponsor: id.sponsor, instance: id.instance_id };
-    if (pinned.sponsor !== id.sponsor || pinned.instance !== id.instance_id) throw new Error('Changed vault');
+    pinned ??= { sponsor: snapshot.sponsor, instance: snapshot.instance_id };
+    if (pinned.sponsor !== snapshot.sponsor || pinned.instance !== snapshot.instance_id) throw new Error('Changed vault');
     return snapshot;
   }
 
   async function turn(prompt, command) {
     const snapshot = await read();
-    const entries = projectMemory(snapshot.turns);
+    const entries = project(snapshot);
     let reply = localReply(command, entries);
     let provider = 'local';
     let model = 'local';
@@ -149,7 +154,7 @@ export function createPersistentAssistant({ bridgeUrl, sessionId, select, grants
     // Keep the original human source in one place. A read or generated
     // suggestion must never create a second lasting copy of its value.
     const record = await bridge('/trial/session/turn', {
-      identity_id: snapshot.identity_id,
+      identity_id: snapshot.identity_id, read_position: snapshot.read_position,
       turn: { session_id: sessionId, turn_id: snapshot.next_turn, prompt, model: attribution,
         reply: advisory ? 'Advisory response delivered.' : 'Local instruction processed.' },
     });
