@@ -1,6 +1,8 @@
 // Chat server and model switcher API for the online inference chat bridge.
 
 import http from 'node:http';
+import { isDeepStrictEqual } from 'node:util';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,11 +22,21 @@ import { KeychainStore } from './keychain.js';
 import { BrowserConnections, defaultProfileRoot } from './connections.js';
 import { RedactingProvider } from './redactingProvider.js';
 import { PiiVault } from './pii.js';
+import { createPersistentAssistant } from './persistentAssistant.js';
+import { InferencePolicy } from './inferencePolicy.js';
+import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
+const PROVIDER_REFUSALS = new Map([
+  ['unknown-provider', 404], ['unknown-model', 404],
+  ['uncheckable-admission', 503], ['uncheckable-baseline', 503],
+  ['missing-admission', 403], ['invalid-admission', 403], ['admission-mismatch', 403],
+  ['bad-admission-signature', 403], ['unverified-baseline', 403],
+  ['admission-changed', 403], ['provider-changed', 403],
+]);
 
 export function defaultProviders(cdpUrl = process.env.PNEUMA_CDP_URL || null, userDataDir = process.env.PNEUMA_USER_DATA_DIR || null, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null) {
   return [
@@ -91,23 +103,30 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), customProviderStore = null, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
-  const customProviders = customProviderStore || new CustomProviderStore({ keychain });
-  const server = createServerImpl(...arguments);
-  server.customProviders = customProviders;
-  return server;
-}
-
-function createServerImpl({ providers, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault = new PiiVault(), piiProtection = true, leaderboard = new Leaderboard(), customProviderStore = null, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
-  const customProviders = customProviderStore || new CustomProviderStore({ keychain });
-  const rawList = providers || defaultProviders();
-  const wrap = (p) => (
-    piiProtection && p.kind !== 'mock' && p.id !== 'ollama' && !isLocalUrl(p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p
-  );
+export function createServer({ providers, providerRegistry, captureClient, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault, piiProtection = true, leaderboard, persistentAssistant, customProviderStore, autoRouting, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+  if (providerRegistry !== undefined
+    && (typeof providerRegistry?.list !== 'function' || typeof providerRegistry?.resolve !== 'function')) {
+    throw new TypeError('Expected a provider registry');
+  }
+  const policy = autoRouting?.policy ?? new InferencePolicy();
+  const cooldowns = new Map();
+  const fixedRouter = autoRouting && providerRegistry
+    ? new AutoRouter({ ...autoRouting, registry: providerRegistry, policy }) : null;
+  const pilot = persistentAssistant === undefined ? null
+    : createPersistentAssistant(persistentAssistant, providerRegistry, fixedRouter, piiVault);
+  if (!pilot) {
+    piiVault ??= new PiiVault();
+    leaderboard ??= new Leaderboard();
+  }
+  const rawList = pilot ? [] : providers ?? (providerRegistry ? [] : defaultProviders());
+  const customProviders = pilot || providerRegistry ? null
+    : customProviderStore ?? new CustomProviderStore({ keychain });
+  const wrap = p => piiProtection && p.kind !== 'mock' && !isLocalUrl(p.baseUrl)
+    && !(p.id === 'ollama' && !p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p;
   const providerList = rawList.map(wrap);
-  for (const def of customProviders.list()) {
+  for (const def of customProviders?.list() ?? []) {
     const provider = customProviders.provider(def.id);
-    if (provider) providerList.push(wrap(provider));
+    if (provider && !def.library) providerList.push(wrap(provider));
   }
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   const client = captureClient;
@@ -115,39 +134,232 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
   const sessions = new Map();
   const histories = new Map();
 
-  return http.createServer(async (req, res) => {
+  const automatic = { id: 'auto', label: 'Automatic', kind: 'automatic' };
+  const showAutomatic = () => policy.preferences().automatic;
+  const inventory = () => {
+    const list = providerRegistry ? providerRegistry.list()
+      : providerList.map(({ id, label, kind }) => ({ id, label, kind }));
+    return showAutomatic() ? [automatic, ...list] : list;
+  };
+
+  async function automaticChat(prompt, sessionId) {
+    const prefs = policy.preferences();
+    if (!prefs.automatic || !autoRouting || !identityClient) throw new Error();
+    const identity = await identityClient.get();
+    if (!identity?.record_id || !identity.instance_id || !identity.sponsor) throw new Error();
+    let router = fixedRouter;
+    if (!router && autoRouting.library && customProviders && prefs.discover) {
+      const registry = await customProviders.registry(autoRouting.library);
+      router = new AutoRouter({ ...autoRouting, registry, policy, cooldowns,
+        catalog: candidate => customProviders.current(candidate) });
+    }
+    if (!router) throw new Error();
+    // No automatic request inherits a manual thread, a transcript or a recall.
+    const privacy = piiVault.forRequest();
+    const request = privacy.tokenize(prompt);
+    const sensitive = /\b(?:private|confidential|do not share|don['’]t share|local only)\b/i
+      .test(prompt.normalize('NFKC').replace(/[\s_-]+/g, ' '))
+      || Object.keys(request.counts).some(kind => !prefs.allowContactTokens || !['email', 'phone'].includes(kind));
+    const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive });
+    let selected;
+    let skipped = 0;
+    for (const choice of choices) {
+      if (choice.worker.admission.instanceId !== identity.instance_id
+          || choice.worker.admission.sponsorId !== identity.sponsor) continue;
+      if (await router.available(choice)) { selected = choice; break; }
+      skipped++;
+    }
+    if (!selected) throw new Error();
+    const guard = async () => {
+      const current = await identityClient.get();
+      if (!isDeepStrictEqual(prefs, policy.preferences()) || current.record_id !== identity.record_id || current.instance_id !== identity.instance_id
+          || current.sponsor !== identity.sponsor) throw new Error();
+    };
+    const result = await router.complete(selected, { userPrompt: request.text }, guard);
+    await guard();
+    const restored = privacy.restore(result.text);
+    const { providerId, modelId, digest } = selected;
+    const record = client ? await client.recordTurn({
+      sessionId, turnId: 'auto-' + randomUUID(), model: JSON.stringify([providerId, modelId, digest]),
+      prompt, reply: restored.text,
+    }) : null;
+    return { reply: restored.text, provider: providerId, providerLabel: selected.worker.label,
+      model: modelId, model_id: modelId, record, attempt: 1, strategy: prefs.mode,
+      route: { id: result.routeId, task: 'chat', revision: digest, reason: prefs.mode, skipped },
+      pii: { redacted: request.counts, restored: restored.restored, unmatched: restored.unmatched.length },
+      contextUsed: [] };
+  }
+
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     try {
+      if (pilot) {
+        res.setHeader('Cache-Control', 'no-store');
+        const compat = url.pathname === '/v1/chat/completions';
+        if (req.method !== 'POST' || (!compat && url.pathname !== '/api/chat')) {
+          return sendJson(res, 404, { error: 'Unavailable on the trial listener' });
+        }
+        // A separate loopback listener for one trusted local client. No
+        // browser origins, management routes, search, keychain or history.
+        if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.origin !== undefined
+          || req.headers.host !== '127.0.0.1:' + req.socket.localPort
+          || req.headers['content-type']?.split(';')[0] !== 'application/json') {
+          return sendJson(res, 403, { error: 'Local JSON client required' });
+        }
+      }
+      if (url.pathname === '/api/inference' || url.pathname === '/api/inference/refresh') {
+        res.setHeader('Cache-Control', 'no-store');
+        const origin = req.headers.origin;
+        if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.host !== '127.0.0.1:' + req.socket.localPort
+            || (origin && origin !== 'http://' + req.headers.host)
+            || !['GET', 'POST'].includes(req.method)) {
+          return sendJson(res, 403, { error: 'Local settings only' });
+        }
+        if (req.method === 'POST') {
+          if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+            return sendJson(res, 400, { error: 'Expected JSON' });
+          }
+          if (url.pathname.endsWith('/refresh')) {
+            if (!policy.preferences().discover || !customProviders) {
+              return sendJson(res, 403, { error: 'Discovery is disabled' });
+            }
+            for (const d of customProviders.list().filter(d => d.library)) await customProviders.refresh(d.id, true);
+          } else {
+            try { policy.save(JSON.parse(await readBody(req))); }
+            catch { return sendJson(res, 400, { error: 'Check routing preferences' }); }
+          }
+        }
+        return sendJson(res, 200, { ...policy.summary(), ready: Boolean(identityClient && autoRouting?.evaluations
+          && (fixedRouter || autoRouting.library)),
+          libraries: (customProviders?.list() ?? []).filter(d => d.library).map(({ id, label, count }) => ({ id, label, count })) });
+      }
       if (req.method === 'GET' && url.pathname === '/api/providers') {
-        if (verifiedUse && client && typeof recall?.next === 'function') {
+        if (!providerRegistry && verifiedUse && client && typeof recall?.next === 'function') {
           res.setHeader('Pneuma-Resume', 'numbered');
         }
         sendJson(
           res,
           200,
-          providerList.map((p) => ({ id: p.id, label: p.label, kind: p.kind }))
+          inventory()
         );
         return;
       }
 
-      async function chatCompletion(body) {
+      if (req.method === 'POST' && url.pathname === '/api/recall') {
+        res.setHeader('Cache-Control', 'no-store');
+        let body;
+        try { body = JSON.parse(await readBody(req)); } catch { body = null; }
+        const query = typeof body?.query === 'string' ? body.query.trim() : '';
+        const limit = body?.limit ?? 6;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 12 || Buffer.byteLength(query) > 4096
+            || !query.split(/\s+/u).some(term => Buffer.byteLength(term) > 2)) {
+          sendJson(res, 400, { error: 'Enter a longer search term and choose up to 12 results.' });
+          return;
+        }
+        try {
+          const result = await recall.search(query, limit);
+          if (!Array.isArray(result.records) || result.records.length > limit
+              || result.receipt || result.next_turn) throw new Error();
+          const records = result.records.map(({ id, kind, text }) => {
+            if (typeof id !== 'string' || !id || !['prompt', 'turn'].includes(kind)
+                || typeof text !== 'string') throw new Error();
+            return { id, kind, text };
+          });
+          sendJson(res, 200, { records });
+        } catch {
+          sendJson(res, 503, { error: 'Local vault search unavailable.' });
+        }
+        return;
+      }
+
+      async function chatCompletion(body, compat = false) {
+        if (pilot) {
+          const result = await pilot(body, compat);
+          if (result.status !== 200) {
+            sendJson(res, result.status, { error: result.error });
+            return;
+          }
+          return result.payload;
+        }
         const sessionId = String(body.session_id || body.sessionId || '').trim();
-        const model = String(body.model || 'mock').trim();
+        // The manual harness permits an omitted selection for its offline mock.
+        const model = !providerRegistry && body.model === undefined ? 'mock' : body.model;
         const prompt = String(body.prompt || '').trim();
         if (!sessionId || !prompt) {
           sendJson(res, 400, { error: 'session_id and prompt are required' });
           return;
         }
 
-        const provider = providerMap.get(model) || providerList[0];
+        if (typeof model !== 'string' || !model.trim()) {
+          sendJson(res, 400, { error: 'model must name a provider', code: 'missing-provider' });
+          return;
+        }
+
+        if (model === 'auto') {
+          if (body.model_id !== undefined) {
+            sendJson(res, 400, { error: 'Automatic selection cannot pin a model' });
+            return;
+          }
+          try { return await automaticChat(prompt, sessionId); }
+          catch (error) {
+            if (error?.code === 'delivery-uncertain') {
+              sendJson(res, 503, { code: error.code, error: 'Delivery is uncertain. The prompt was not sent again.' });
+              return;
+            }
+            sendJson(res, 503, { error: 'No verified automatic route available. Check the library, evaluations and spending limits.' });
+            return;
+          }
+        }
+
+        let provider;
+        if (providerRegistry) {
+          const descriptor = providerRegistry.list().find(({ id }) => id === model);
+          if (!descriptor) {
+            sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
+            return;
+          }
+          // The existing switcher sends a provider id. Multi-model deployments
+          // require an explicit worker selection.
+          const modelId = body.model_id === undefined && descriptor.models.length === 1
+            ? descriptor.models[0].id : body.model_id;
+          if (typeof modelId !== 'string' || !modelId.trim()) {
+            sendJson(res, 400, { error: 'model_id must name a worker', code: 'missing-model' });
+            return;
+          }
+          provider = await providerRegistry.resolve(model, modelId);
+        } else {
+          provider = providerMap.get(model);
+          if (!provider) {
+            sendJson(res, 404, { error: 'Unknown provider', code: 'unknown-provider' });
+            return;
+          }
+          if (body.model_id !== undefined) {
+            sendJson(res, 400, { error: 'model_id requires a provider registry' });
+            return;
+          }
+        }
 
         // Fetch identity record from the vault.
+        if (providerRegistry && !identityClient) {
+          sendJson(res, 503, { error: 'Vault identity unavailable' });
+          return;
+        }
         let identityRecord = null;
         if (identityClient) {
           try {
             identityRecord = await identityClient.get();
-          } catch (_err) {
-            identityRecord = null;
+            if (!identityRecord?.name) throw new Error();
+            if (providerRegistry &&
+                (!identityRecord.instance_id || !identityRecord.sponsor ||
+                 provider.admission?.instanceId !== identityRecord.instance_id ||
+                 provider.admission?.sponsorId !== identityRecord.sponsor)) {
+              sendJson(res, 403, { error: 'Selected worker is unavailable', code: 'admission-mismatch' });
+              return;
+            }
+          } catch {
+            // A missing or withdrawn identity cannot be replaced by request data.
+            sendJson(res, 503, { error: 'Vault identity unavailable' });
+            return;
           }
         }
         const rules = Array.isArray(body.rules) ? [...body.rules] : [];
@@ -179,8 +391,10 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           sessions.set(sessionId, turnCount);
           return `turn-${turnCount}`;
         };
-        const managed = verifiedUse && typeof recall?.next === 'function';
-        const binding = verifiedUse && !managed ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
+        // Registry admission establishes eligibility for this task only.
+        // Do not grant use credit for evidence the worker never received.
+        const managed = !providerRegistry && verifiedUse && typeof recall?.next === 'function';
+        const binding = !providerRegistry && verifiedUse && !managed ? { session_id: sessionId, turn_id: nextTurn() } : undefined;
         let reserved;
         let receipt;
         let recalled = [];
@@ -192,7 +406,7 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           reserved = r.next_turn;
           receipt = r.receipt;
           recalled = r.records || [];
-        } else if (recall) {
+        } else if (!providerRegistry && recall) {
           try {
             const r = await recall.recall(prompt, 6, binding);
             if (verifiedUse) receipt = r.receipt;
@@ -216,7 +430,9 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           authoritativeRecord.push(`${label}: ${rec.text}`);
         }
 
-        const promptState = {
+        // Registered workers receive the current task under a fresh opaque
+        // session. A separate release decision is needed for vault context.
+        const promptState = providerRegistry ? { userPrompt: prompt } : {
           userPrompt: prompt,
           identity: identityRecord
             ? `You are ${identityRecord.name}, a ledger-backed assistant. Your foundation identity is ${identityRecord.name}.`
@@ -228,7 +444,10 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           priorSummary,
           authoritativeRecord,
         };
-        const result = await completeWithRetry(provider, sessionId, promptState, checkOptions || {});
+        // A registry admission does not exempt a worker from pseudonymisation.
+        const worker = providerRegistry && piiProtection
+          ? new RedactingProvider(provider, { vault: piiVault }) : provider;
+        const result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -236,7 +455,8 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           record = await client.recordTurn({
             sessionId,
             turnId,
-            model: provider.id,
+            model: providerRegistry ? JSON.stringify([provider.id, provider.modelId,
+              provider.admission.descriptorDigest]) : provider.id,
             prompt,
             reply: result.text,
             ...(receipt ? { receipt } : {}),
@@ -261,6 +481,7 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           reply: result.text,
           provider: provider.id,
           providerLabel: provider.label,
+          ...(providerRegistry ? { model_id: provider.modelId } : {}),
           model,
           attempt: result.attempt,
           strategy: result.strategy,
@@ -286,6 +507,10 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           return;
         }
         const messages = Array.isArray(body.messages) ? body.messages : [];
+        if (body.model === 'auto' && (messages.length !== 1 || messages[0]?.role !== 'user'
+            || typeof messages[0].content !== 'string')) {
+          return sendJson(res, 400, { error: 'Automatic mode accepts one current message' });
+        }
         const textOf = (m) => typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map((p) => (p && p.text) || '').join('\n') : '';
         const userText = messages.filter((m) => m.role === 'user').map(textOf).join('\n').trim();
         if (!userText) {
@@ -293,19 +518,21 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           return;
         }
         const systemText = messages.filter((m) => m.role === 'system' || m.role === 'developer').map(textOf).filter(Boolean);
-        const payload = await chatCompletion({
+        const payload = pilot ? await chatCompletion(body, true) : await chatCompletion({
           session_id: body.session_id || body.user || 'openai-compat',
-          model: body.model || 'mock',
+          model: providerRegistry ? body.model : body.model || 'mock',
+          model_id: body.model_id,
           prompt: userText,
           priorSummary: systemText,
         });
+        if (!payload) return;
         sendJson(res, 200, {
           id: 'chatcmpl-' + crypto.randomUUID(),
           object: 'chat.completion',
           created: Math.floor(Date.now() / 1000),
           model: payload.model,
           choices: [{ index: 0, message: { role: 'assistant', content: payload.reply }, finish_reason: 'stop' }],
-          pneuma: { record: payload.record, pii: payload.pii, contextUsed: payload.contextUsed },
+          pneuma: { ...(payload.route && { route: payload.route, provider: payload.provider }), record: payload.record, pii: payload.pii, contextUsed: payload.contextUsed },
         });
         return;
       }
@@ -331,6 +558,8 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
           name: String(body.name || 'Pneumeral'),
           purpose: String(body.purpose || ''),
           personality: String(body.personality || ''),
+          values: body.values,
+          operating_principles: body.operating_principles,
         });
         sendJson(res, 200, saved);
         return;
@@ -386,6 +615,9 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
         return;
       }
 
+      if (!customProviders && url.pathname.startsWith('/api/providers/custom')) {
+        return sendJson(res, 403, { error: 'Manual registration disabled' });
+      }
       if (url.pathname === '/api/providers/custom' && req.method === 'GET') {
         sendJson(res, 200, { providers: customProviders.list() });
         return;
@@ -394,7 +626,15 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
       if (url.pathname === '/api/providers/custom' && req.method === 'POST') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
+        if (body.library && !policy.preferences().discover) {
+          return sendJson(res, 403, { error: 'Enable discovery in inference preferences first' });
+        }
+        if (body.library && (req.headers['content-type']?.split(';')[0] !== 'application/json'
+            || (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host))) {
+          return sendJson(res, 403, { error: 'Local library setup required' });
+        }
         const created = await customProviders.add(body);
+        if (created.library) return sendJson(res, 201, created);
         const provider = customProviders.provider(created.id);
         providerList.push(wrap(provider));
         providerMap.set(created.id, providerList[providerList.length - 1]);
@@ -488,20 +728,34 @@ function createServerImpl({ providers, captureClient, recallClient, identityClie
       res.writeHead(404);
       res.end('Not found');
     } catch (err) {
+      if (pilot) return sendJson(res, 503, { error: 'Trial request refused' });
+      if (providerRegistry && req.method === 'POST' &&
+          ['/api/chat', '/v1/chat/completions'].includes(url.pathname)) {
+        const status = PROVIDER_REFUSALS.get(err?.code);
+        if (status) {
+          sendJson(res, status, { error: 'Selected worker is unavailable', code: err.code });
+          return;
+        }
+      }
+      if (providerRegistry) return sendJson(res, 503, { error: 'Worker unavailable' });
       const msg = err instanceof Error ? err.message : String(err);
       sendJson(res, 500, { error: escapeHtml(msg) });
     }
   });
+  if (!autoRouting?.policy) server.once('close', () => policy.close());
+  server.customProviders = customProviders;
+  return server;
 }
 
-export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null } = {}) {
+export function startServer({ port = 0, captureBridgeUrl = process.env.PNEUMA_BRIDGE_URL, publicDir, cdpUrl = process.env.PNEUMA_CDP_URL, userDataDir = process.env.PNEUMA_USER_DATA_DIR, claudeApiKey = process.env.ANTHROPIC_API_KEY || process.env.PNEUMERAL || null, providerRegistry, autoRouting, providers: configuredProviders } = {}) {
   const captureClient = captureBridgeUrl ? new CaptureClient(captureBridgeUrl) : null;
   const recallClient = captureBridgeUrl ? new RecallClient(captureBridgeUrl) : null;
   const identityClient = captureBridgeUrl ? new IdentityClient(captureBridgeUrl) : null;
   const onboardingClient = captureBridgeUrl ? new OnboardingClient(captureBridgeUrl) : null;
-  const providers = defaultProviders(cdpUrl, userDataDir, claudeApiKey);
+  const providers = configuredProviders ?? (providerRegistry === undefined
+    ? defaultProviders(cdpUrl, userDataDir, claudeApiKey) : []);
   const keychain = new KeychainStore();
-  const server = createServer({ providers, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
+  const server = createServer({ providers, providerRegistry, autoRouting, captureClient, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
     verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {
     if (!claudeApiKey && keychain.available()) {

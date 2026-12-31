@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. The empty state and guided first record tea
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-05"
+id = "rule-82-05"
 says = "The empty state and the guided first record teach underlined source links, the records drawer and identity, and a sample prompt leads to a real captured turn."
 artifacts = [
   { path = "spikes/local-http-api/public/onboarding.js" },

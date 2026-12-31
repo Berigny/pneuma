@@ -32,6 +32,8 @@
   }
   let providers = [];
   let selected = null;
+  let recallOnly = false;
+  const recallModeKey = 'pneuma.recall-only';
   let busy = false;
   let noticeTimer;
 
@@ -114,7 +116,7 @@
     input.style.height = '';
     if (input.value) input.style.height = input.scrollHeight + 2 + 'px';
     $('clear').hidden = !input.value;
-    $('send').disabled = busy || !selected || !input.value.trim();
+    $('send').disabled = busy || (!recallOnly && !selected) || !input.value.trim();
   }
   input.addEventListener('input', sizeInput);
   if (window.ResizeObserver) {
@@ -228,6 +230,15 @@
     });
     const details = $('turn-details');
     details.replaceChildren(element('strong', turn.provider));
+    if (turn.route) {
+      details.append(element('div', 'Automatic · ' + turn.model));
+      if (turn.route.skipped) details.append(element('div', 'Unavailable choices skipped · ' + turn.route.skipped));
+    }
+    if (turn.pii) {
+      const hidden = Object.values(turn.pii.redacted).reduce((sum, count) => sum + count, 0);
+      if (hidden || turn.pii.unmatched) details.append(element('div',
+        hidden + ' masked · ' + turn.pii.restored + ' rebuilt · ' + turn.pii.unmatched + ' unmatched'));
+    }
     if (turn.record) {
       const { prompt_id, reply_id, reply_grade } = turn.record;
       if (prompt_id) details.append(element('div', 'Prompt'), element('code', prompt_id));
@@ -297,9 +308,89 @@
     segment(node, cursor, text.length);
   }
 
+  function resetRecall() {
+    $('recall-results').hidden = true;
+    $('recall-status').textContent = '';
+    $('recall-excerpts').replaceChildren();
+  }
+
+  function setRecallOnly(value, remember = false) {
+    if (recallOnly && !value) {
+      input.value = '';
+      resetRecall();
+    }
+    recallOnly = value;
+    if (remember) {
+      try {
+        if (value) localStorage.setItem(recallModeKey, 'true');
+        else localStorage.removeItem(recallModeKey);
+      } catch {
+        // The mode still works for this page when storage is unavailable.
+      }
+    }
+    $('recall-only').setAttribute('aria-pressed', String(value));
+    $('recall-mode-note').hidden = !value;
+    $('model-btn').hidden = value;
+    input.placeholder = value ? 'Search the vault' : 'Ask anything';
+    input.setAttribute('aria-label', value ? 'Vault search' : 'Prompt');
+    if (value) input.setAttribute('aria-describedby', 'recall-mode-note');
+    else input.removeAttribute('aria-describedby');
+    const label = value ? 'Search vault' : 'Send prompt';
+    $('send').setAttribute('aria-label', label);
+    $('send').title = label + ' (Ctrl or ⌘ Enter)';
+    sizeInput();
+  }
+
+  function recallExplanation(text, query) {
+    const excerpt = text.toLowerCase();
+    const terms = [...new Set(query.toLowerCase().split(/\s+/))];
+    const matches = terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
+    return matches.length
+      ? 'This excerpt matches ' + matches.map(term => '“' + term + '”').join(', ') + '.'
+      : 'Returned by the vault search. The excerpt shows no matching search term.';
+  }
+
+  async function searchVault(query) {
+    const status = $('recall-status');
+    const excerpts = $('recall-excerpts');
+    $('recall-results').hidden = false;
+    excerpts.replaceChildren();
+    status.textContent = 'Searching the local vault…';
+    try {
+      const { records } = await request('/api/recall', { query, limit: 6 });
+      if (!Array.isArray(records) || records.some(record =>
+        !record || ['id', 'kind', 'text'].some(key => typeof record[key] !== 'string' || !record[key].trim())
+      )) throw new Error('Invalid recall results');
+      for (const { id, kind, text } of records) {
+        const row = element('li');
+        const source = element('p', kind + ' · ');
+        source.append(element('code', id));
+        const quote = element('blockquote', text);
+        row.append(source, quote, element('p', recallExplanation(text, query)));
+        excerpts.append(row);
+      }
+      status.textContent = records.length
+        ? records.length + (records.length === 1 ? ' unverified excerpt.' : ' unverified excerpts.')
+        : 'No excerpts found. Try a different search.';
+    } catch {
+      status.textContent = 'Vault recall is unavailable. Check the local bridge and try again.';
+    }
+  }
+
+  let savedRecallOnly = false;
+  try {
+    savedRecallOnly = localStorage.getItem(recallModeKey) === 'true';
+  } catch {
+    // Storage is optional for recall.
+  }
+  setRecallOnly(savedRecallOnly || navigator.onLine === false);
+  $('recall-only').onclick = () => setRecallOnly(!recallOnly, true);
+  document.addEventListener('pneumeral:recall-only', () => setRecallOnly(true, true));
+  window.addEventListener('offline', () => setRecallOnly(true));
+
   function toggleBusy(value) {
     busy = value;
-    for (const id of ['end-session-btn', 'new-chat-btn', 'model-btn', 'menu-btn', 'clear']) $(id).disabled = value;
+    for (const id of ['end-session-btn', 'new-chat-btn', 'model-btn', 'menu-btn', 'clear', 'recall-only']) $(id).disabled = value;
     input.readOnly = value;
     sizeInput();
   }
@@ -307,8 +398,16 @@
   $('input-form').addEventListener('submit', async event => {
     event.preventDefault();
     const prompt = input.value.trim();
-    if (busy || !selected || !prompt) return;
+    if (busy || (!recallOnly && !selected) || !prompt) return;
     toggleBusy(true);
+    if (recallOnly) {
+      try {
+        await searchVault(prompt);
+      } finally {
+        toggleBusy(false);
+      }
+      return;
+    }
     const row = $('pair').content.firstElementChild.cloneNode(true);
     const now = new Date();
     const time = row.querySelector('time');
@@ -333,6 +432,7 @@
       const turn = {
         reply: String(data.reply || '(empty reply)'),
         provider: data.providerLabel || data.provider || selected.label,
+        model: data.model_id ?? data.model, route: data.route, pii: data.pii,
         context: Array.isArray(data.contextUsed) ? data.contextUsed.filter(Boolean) : [],
         record: data.record,
       };
@@ -368,6 +468,7 @@
     session = crypto.randomUUID();
     selectSession(false);
     history.replaceChildren();
+    resetRecall();
     $('source-cards').replaceChildren();
     $('turn-details').replaceChildren();
     input.value = '';
@@ -398,7 +499,7 @@
     const groups = new Map();
     for (const model of providers) {
       if (!(model.label + ' ' + model.id).toLowerCase().includes(term)) continue;
-      const kind = model.kind === 'api' ? 'API' : model.kind === 'playwright' ? 'Browser' : 'Offline';
+      const kind = model.kind === 'automatic' ? 'Global preferences' : model.kind === 'api' ? 'API' : model.kind === 'playwright' ? 'Browser' : 'Offline';
       if (!groups.has(kind)) groups.set(kind, []);
       groups.get(kind).push(model);
     }
@@ -463,6 +564,67 @@
     }
   }
 
+  const routingForm = $('inference-form');
+  const control = key => routingForm.elements.namedItem(key);
+  const rates = { maxInput: 1e6, maxOutput: 1e6, monthly: 1e6, targetMs: 1000 };
+
+  async function updatePreferences(path = '/api/inference', data) {
+    const status = $('inference-status');
+    const fieldset = routingForm.querySelector('fieldset');
+    fieldset.disabled = true;
+    try {
+      const report = await request(path, data);
+      const p = report.preferences;
+      for (const [key, unit] of Object.entries(rates)) control(key).value = String(p[key] / unit);
+      for (const key of ['mode', 'privacy']) control(key).value = p[key];
+      for (const key of ['discover', 'automatic', 'allowContactTokens']) control(key).checked = p[key];
+      $('refresh-catalog').disabled = !p.discover;
+      const count = report.libraries.reduce((n, d) => n + d.count, 0);
+      status.textContent = (data && path === '/api/inference' ? 'Saved. ' : '')
+        + count + ' discovered · $' + (report.used / 1e6).toFixed(6) + ' spent or reserved this month. '
+        + (report.ready ? 'Only verified workers qualify.' : 'Automatic calls need a signed registry and task evaluations.');
+      const history = $('inference-history');
+      history.replaceChildren();
+      for (const library of report.libraries) {
+        history.append(element('small', library.label + ' · ' + library.count + ' candidates'));
+      }
+      for (const row of report.history.slice(0, 8)) {
+        history.append(element('small', [row.task, row.provider, row.model, row.revision.slice(0, 8),
+          row.calls + ' calls', row.failures + ' failed', row.latencyMs + ' ms',
+          '$' + (row.chargedOrReserved / 1e6).toFixed(6) + ' spent or reserved',
+          ...(row.cases ? [row.correct + '/' + row.cases + ' correct',
+            row.abstentions + '/' + row.expected + ' appropriate silences', row.grade == null ? 'No capture grade' : row.grade + '/336 mean score'] : []),
+        ].join(' · ')));
+      }
+      if (path === '/api/inference' && data) {
+        providers = await request('/api/providers');
+        selected = providers.find(item => item.id === (p.automatic ? 'auto' : selected?.id))
+          || providers.find(item => item.id === 'mock');
+        $('current-model-title').textContent = selected?.label || 'Choose a worker';
+        renderModels();
+        if (!selected) setRecallOnly(true);
+        else if (p.automatic && selected.id === 'auto') setRecallOnly(false);
+        sizeInput();
+      }
+      fieldset.disabled = false;
+    } catch {
+      status.textContent = 'Inference settings unavailable. Reopen settings to retry.';
+    }
+  }
+
+  $('inference-preferences').ontoggle = () => {
+    if ($('inference-preferences').open) updatePreferences();
+  };
+  routingForm.onsubmit = event => {
+    event.preventDefault();
+    const next = {};
+    for (const key of ['mode', 'privacy']) next[key] = control(key).value;
+    for (const key of ['automatic', 'discover', 'allowContactTokens']) next[key] = control(key).checked;
+    for (const [key, unit] of Object.entries(rates)) next[key] = Math.round(control(key).valueAsNumber * unit);
+    updatePreferences('/api/inference', next);
+  };
+  $('refresh-catalog').onclick = () => updatePreferences('/api/inference/refresh', {});
+
   function openSettings(search) {
     if (busy || sources.open || settings.open) return;
     $('identity-form').hidden = true;
@@ -471,12 +633,18 @@
     const count = history.childElementCount;
     $('session-summary').textContent = count + (count === 1 ? ' turn' : ' turns') + (resume ? ' on this page' : '') + ' · ' + session;
     loadLeaderboard();
+    if ($('inference-preferences').open) updatePreferences();
     filter.value = '';
     renderModels();
     if (window.createProviderForm) {
       window.createProviderForm($('provider-form'), {
         onSaved: async (created) => {
           try {
+            if (created.library) {
+              if ($('inference-preferences').open) await updatePreferences();
+              else $('inference-preferences').open = true;
+              return;
+            }
             providers = await request('/api/providers');
             selected = providers.find(p => p.id === created.id) || selected;
             if (selected) $('current-model-title').textContent = selected.label;
@@ -493,6 +661,10 @@
     settings.scrollTop = 0;
     if (search) filter.focus();
   }
+  document.addEventListener('pneumeral:inference-preferences', () => {
+    openSettings(false);
+    $('inference-preferences').open = true;
+  });
   $('model-btn').onclick = () => openSettings(true);
   $('menu-btn').onclick = () => openSettings(false);
   document.addEventListener('keydown', e => {
@@ -550,10 +722,16 @@
 
   request('/api/identity').then(setIdentity).catch(() => notify('Identity unavailable'));
   request('/api/providers').then(list => {
+    if (!Array.isArray(list)) throw new Error('Invalid provider list');
     providers = list;
-    selected = list.find(p => p.id === 'claude-api') || list.find(p => p.id === 'mock') || list[0];
+    selected = list.find(p => p.id === 'auto') || list.find(p => p.id === 'claude-api') || list.find(p => p.id === 'mock') || list[0];
     $('current-model-title').textContent = selected?.label || 'No model';
     renderModels();
+    if (!selected) setRecallOnly(true);
     sizeInput();
-  }).catch(() => notify('Models unavailable. Reload to try again.'));
+  }).catch(() => {
+    $('current-model-title').textContent = 'No model';
+    setRecallOnly(true);
+    notify('Providers unavailable. Switched to recall only.');
+  });
 })();

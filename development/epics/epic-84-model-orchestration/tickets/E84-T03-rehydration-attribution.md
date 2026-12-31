@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. Every turn's context is rebuilt from the 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-03"
+id = "rule-84-03"
 says = "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
 artifacts = [
   { path = "spikes/local-http-api/src/lib.rs" },
@@ -26,7 +26,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** vault-sourced session state and complete model attribution. **Depends on** E83-T01 for the signed identity core; the attribution half landed in the spike on 2026-12-30.
+**Role** engineer. **Target** vault-sourced session state and complete model attribution. **Depends on** E84-T01 and E83-T01 for the signed identity core. The attribution half landed in the spike on 2026-12-30.
 
 ## Tasks
 

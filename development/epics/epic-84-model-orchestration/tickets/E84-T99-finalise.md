@@ -10,7 +10,7 @@ goal = "Review the registry and rehydration against Epic 85's continuity scenari
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-99"
+id = "rule-84-99"
 says = "The review checks the registry, routing and rehydration against Epic 85's scenarios, with every exclusion recorded."
 artifacts = [
   { path = "development/epics/epic-84-model-orchestration/epic-84.contract.yaml" },

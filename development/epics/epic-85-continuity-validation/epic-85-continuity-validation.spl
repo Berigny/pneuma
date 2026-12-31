@@ -26,25 +26,28 @@
 (normally r-ready-model-swap-continuity (and task-model-swap-continuity no-deps-model-swap-continuity) ready-model-swap-continuity)
 (normally r-assign-model-swap-continuity-engineer (and ready-model-swap-continuity agent-engineer-available) assign-to-model-swap-continuity-engineer)
 
+(normally r-pending-rehydration-handoff-approved agent-reviewer-available (not rehydration-handoff-approved))
 (given task-overflow-reinjection)
 (meta task-overflow-reinjection
   (description "E85-T02 Overflow re-injection")
   (acceptance "After a context-window overflow, the identity core and current facts are re-injected from the vault, and no identity claim is sourced only from the surviving context."))
-(normally r-ready-overflow-reinjection (and task-overflow-reinjection completed-model-swap-continuity) ready-overflow-reinjection)
+(normally r-ready-overflow-reinjection (and task-overflow-reinjection completed-model-swap-continuity rehydration-handoff-approved) ready-overflow-reinjection)
 (normally r-assign-overflow-reinjection-engineer (and ready-overflow-reinjection agent-engineer-available) assign-to-overflow-reinjection-engineer)
 
+(given no-deps-offline-degraded)
 (given task-offline-degraded)
 (meta task-offline-degraded
   (description "E85-T03 Offline recall and degraded mode")
   (acceptance "With no network, recall and explanation work without generation; the degraded mode is labelled, and the local-generation limit from E71 is recorded."))
-(normally r-ready-offline-degraded (and task-offline-degraded completed-model-swap-continuity) ready-offline-degraded)
+(normally r-ready-offline-degraded (and task-offline-degraded no-deps-offline-degraded) ready-offline-degraded)
 (normally r-assign-offline-degraded-engineer (and ready-offline-degraded agent-engineer-available) assign-to-offline-degraded-engineer)
 
+(normally r-pending-identity-restore-handoff-approved agent-reviewer-available (not identity-restore-handoff-approved))
 (given task-cross-device-continuity)
 (meta task-cross-device-continuity
   (description "E85-T04 Cross-device identity continuity")
   (acceptance "A restore or sealed exchange to another device reopens the same instance UUID and anchors, and the continuity scenario passes there."))
-(normally r-ready-cross-device-continuity (and task-cross-device-continuity completed-model-swap-continuity) ready-cross-device-continuity)
+(normally r-ready-cross-device-continuity (and task-cross-device-continuity completed-model-swap-continuity identity-restore-handoff-approved) ready-cross-device-continuity)
 (normally r-assign-cross-device-continuity-engineer (and ready-cross-device-continuity agent-engineer-available) assign-to-cross-device-continuity-engineer)
 
 (given task-finalise)

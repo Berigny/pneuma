@@ -12,12 +12,15 @@ entry_requirements:
   - "Reuse the spike's provider interface; the signed identity core is E83-T01."
 rules:
   - RULE-84-01: "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."
-  - RULE-84-02: "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."
+  - RULE-84-02: "Select eligible workers by global preferences and task evidence through one endpoint. The rule engine checks hard constraints, and neither similarity nor a worker can admit a route."
   - RULE-84-03: "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
   - RULE-84-04: "External providers receive only HMAC-pseudonymised PII, with the key and map held locally; replies are rebuilt with the original values before display and capture, and unmatched tokens stay redacted."
   - RULE-84-05: "The provider board is computed from captured turns with full-score 336 compliance, and the entries board lists only the turns whose recorded grade reaches 336, with inputs and outputs."
+  - RULE-84-06: "Exercise model discovery, persistent preferences, signed worker checks, task ranking, spending limits and restricted memory in an isolated local trial."
+  - RULE-84-07: "Check independently signed task results against fresh synthetic cases, deployment, baseline and expiry before allowing selection. Preserve failures and keep sponsor admission separate."
+  - RULE-84-08: "Replace detected personal data before provider calls, restore only matching values locally and switch unavailable automatic workers within the same evidence, budget and disclosure constraints."
   - RULE-84-99: "Review the registry and rehydration against Epic 85's continuity scenarios and record every exclusion."
 open_items:
   - owner: "owner"
-    decision: "The routing policy's declared rules and which providers may serve each task class."
+    decision: "Deployment-specific provider permissions, evaluation custody and paid budget. No public service or spend is authorised by the trial."
 handoff: "Feed Epic 85's scenarios and the app's integration when the runtime leaves the spike."

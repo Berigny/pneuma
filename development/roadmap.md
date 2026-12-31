@@ -157,7 +157,9 @@ What each piece of this work closes or feeds among earlier tickets is listed in 
 
 ## 5. The model-agnostic assistant runtime
 
-The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assistant: identity and state live in the Pneuma suite, and inference is a pluggable component. This adds a runtime track beside the foundation; it does not retire any gate. [Epic 83](epics/epic-83-identity-core/README.md) puts the identity core into signed records with an instance UUID and governed anchors, [Epic 84](epics/epic-84-model-orchestration/README.md) adds the provider registry, deterministic per-task routing and vault rehydration, and [Epic 85](epics/epic-85-continuity-validation/README.md) measures continuity across model swaps, overflow, offline use and device migration. E62's throwaway-vault scope is retired in favour of the persistent runtime. E85-T01's mid-session model-swap proof landed on 2026-12-30; E83-T01's record kind is an owner decision with a design amendment, and E84-T03 follows it.
+The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assistant: identity and state live in the Pneuma suite, and inference is a pluggable component. This adds a runtime track beside the foundation; it does not retire any gate. [Epic 83](epics/epic-83-identity-core/README.md) puts the identity core into signed records with an instance UUID and governed anchors, [Epic 84](epics/epic-84-model-orchestration/README.md) adds the provider registry, deterministic per-task routing and vault rehydration, and [Epic 85](epics/epic-85-continuity-validation/README.md) measures continuity across model swaps, overflow, offline use and device migration. E62's throwaway-vault scope is retired in favour of the persistent runtime. E85-T01's mid-session model-swap proof landed on 2026-12-30; [design section 13](../docs/design.md#13-the-identity-core) defines E83-T01. E84-T03 follows it and E84-T01.
+
+[Epic 87](epics/epic-87-controlled-memory/README.md) tests the local prototypes together on synthetic vaults. The selector proposes workers. The assistant checks admission and limits each disclosure.
 
 ## Work allocation
 

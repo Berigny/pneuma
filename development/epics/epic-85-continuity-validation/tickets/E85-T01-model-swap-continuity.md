@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. One session crosses a model swap with ide
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-01"
+id = "rule-85-01"
 says = "A mid-session model swap presents byte-identical identity inputs to each provider, recalls the shared session across the swap, and attributes each reply to its provider in the signed event."
 artifacts = [
   { path = "spikes/local-http-api/node/test/continuity.test.js" },
@@ -50,3 +50,5 @@ cd spikes/local-http-api && cargo test --locked --test capture_bridge
 ## Result
 
 In the spike, unclosed. `node/test/continuity.test.js` passes: identity, posture and rules are identical for `mock-a` and `mock-b`; `mock-b` receives `Who are you?` and `Reply from model A.` as recalled context; the capture calls record `mock-a` then `mock-b` with distinct reply ids and grades. The reply's capture event in `spikes/local-http-api/src/lib.rs` now carries the provider id, with dedup still keyed on the turn id, and all eight bridge tests pass. Mock providers stand in for two model families; a live two-provider comparison and persona-judgement criteria remain for the review. No CI captures are claimed.
+
+Local switch tests also interleaved two sessions and verified that ending one kept the other intact. On a fresh ordinary server the scripted recall returned a hit but the transcript was empty and the server reused the first turn number. A warm transcript could repeat a superseded value even after recall excluded it. These controls establish the need for E84-T03. They do not verify the vault signature.

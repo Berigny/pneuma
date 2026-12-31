@@ -10,17 +10,24 @@ goal = "Owner direction of 2026-12-30. Every inference provider is described by 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-75-01"
+id = "rule-84-01"
 says = "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."
 artifacts = [
+  { path = "spikes/local-http-api/node/test/providers.test.js" },
+  { path = "spikes/local-http-api/node/src/providerRegistry.js" },
   { path = "spikes/local-http-api/node/src/provider.js" },
   { path = "spikes/local-http-api/node/src/customProviders.js" },
+  { path = "spikes/local-http-api/node/src/privateFile.js" },
+  { path = "spikes/local-http-api/node/test/privateFile.js" },
   { path = "spikes/local-http-api/public/providerForm.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/test/customProviders.test.js" },
   { path = "spikes/local-http-api/node/test/providerForm.test.js" }
 ]
-checks = [{ command = "cd spikes/local-http-api/node && npm test", by = "local" }]
+checks = [
+  { command = "node --test spikes/local-http-api/node/test/providers.test.js", by = "local" },
+  { command = "cd spikes/local-http-api/node && npm test", by = "local" }
+]
 captured = []
 ```
 
@@ -41,10 +48,14 @@ captured = []
 
 ## Verification
 
-```sh
-HENCE_AGENT=engineer hence task complete provider-registry development/epics/epic-84-model-orchestration/epic-84-model-orchestration.spl --agent engineer
-```
+~~~sh
+node --test spikes/local-http-api/node/test/providers.test.js
+~~~
 
 ## Result
+
+Local registry tests covered the exact deployment, signed baseline, sponsor and instance. The switcher can pass a provider identifier where only one worker exists. HTTP checks refused unknown workers and stopped a retry after a changed admission. The application host must still supply a trusted registry with real admission records and a baseline verifier. Manual selection in the standalone spike remains a separate mode. This does not authorise automated routing.
+
+A registered worker must match the current identity and vault sponsor. Only the current request reaches this trial path. Keep the existing manual harness separate. The capture key distinguishes deployments but readable attribution remains open in E84-T03.
 
 Partly in the spike, unclosed. `node/src/customProviders.js` registers user-added OpenAI-compatible providers from a definitions file outside the repository (mode 0600), with API keys stored in platform key custody and hydrated on startup. `/api/providers/custom` creates, lists and deletes providers live. `public/providerForm.js` offers presets for Groq, OpenRouter, NVIDIA NIM, Cloudflare Workers AI, Cerebras, SambaNova, Ollama, vLLM and SGLang with base URLs only; model ids are typed by the person because model names cannot be hardcoded. The form appears in settings and in the onboarding inference step. Tests cover persistence, key custody, live registration and form submission. Capability and cost metadata and the sponsor-signed admission record remain open. No CI captures are claimed.

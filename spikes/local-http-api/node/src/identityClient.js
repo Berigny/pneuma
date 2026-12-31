@@ -1,4 +1,4 @@
-// HTTP client for the identity record stored in the vault.
+// The bridge verifies the signed history before returning the current version.
 
 export class IdentityClient {
   constructor(baseUrl) {
@@ -13,16 +13,27 @@ export class IdentityClient {
     return res.json();
   }
 
-  async set(record) {
+  async set({ name, purpose, personality, values, operating_principles }) {
     const res = await fetch(`${this.baseUrl}/identity`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(record),
+      body: JSON.stringify({ name, purpose, personality, values, operating_principles }),
     });
     if (!res.ok) {
       const text = await res.text();
       throw new Error(`identity save failed (${res.status}): ${text}`);
     }
     return res.json();
+  }
+
+  async withdraw(recordId) {
+    const res = await fetch(`${this.baseUrl}/identity/withdraw`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ record_id: recordId }),
+    });
+    if (!res.ok) {
+      throw new Error(`identity withdrawal failed (${res.status})`);
+    }
   }
 }

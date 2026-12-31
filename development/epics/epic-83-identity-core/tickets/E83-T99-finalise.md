@@ -10,7 +10,7 @@ goal = "Review the identity core against Epic 85's continuity scenarios and reco
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-99"
+id = "rule-83-99"
 says = "The review checks the signed identity records, anchors and restore paths against Epic 85's scenarios, with every exclusion recorded."
 artifacts = [
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },

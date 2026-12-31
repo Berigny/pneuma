@@ -1,6 +1,5 @@
 // Shared "Add provider" form for settings and the onboarding inference step.
-// Presets carry base URLs only; model ids are typed by the person, never
-// hardcoded (AGENTS.md forbids model names in code and docs).
+// Presets contain base URLs. The model id is an optional manual override.
 
 (function () {
   'use strict';
@@ -46,17 +45,20 @@
     });
     const model = document.createElement('input');
     model.placeholder = 'Model id (from the provider)';
-    model.required = true;
+    const manual = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Advanced · pin a model manually';
+    manual.append(summary, field('Model id', model));
     model.setAttribute('aria-label', 'Model id');
     const key = document.createElement('input');
     key.type = 'password';
-    key.placeholder = 'API key — stored in Keychain, never in a file';
+    key.placeholder = 'API key · uses the system keychain when available';
     key.setAttribute('aria-label', 'API key');
     key.autocomplete = 'off';
     const submit = document.createElement('button');
     submit.type = 'submit';
     submit.className = 'ob-primary';
-    submit.textContent = 'Add provider ↗';
+    submit.textContent = 'Connect ↗';
     const status = document.createElement('p');
     status.className = 'ob-key-note';
     status.setAttribute('role', 'status');
@@ -64,7 +66,7 @@
     form.append(
       field('Preset', preset),
       field('Base URL', baseUrl),
-      field('Model id', model),
+      manual,
       field('API key (optional for local)', key),
       submit,
       status,
@@ -84,13 +86,16 @@
               ? (baseUrl.value.replace(/^https?:\/\//, '').split('/')[0] || 'Custom provider')
               : preset.options[preset.selectedIndex].textContent,
             base_url: baseUrl.value.trim(),
-            model: model.value.trim(),
+            ...(model.value.trim() ? { model: model.value.trim() } : { library: true }),
             api_key: key.value.trim(),
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not add provider');
-        status.textContent = 'Added ' + data.label + '.';
+        status.textContent = data.library
+          ? data.count + ' discovered. Eligibility requires a verified evaluation.'
+            + (key.value && !data.persistentKey ? ' Key available for this session only.' : '')
+          : 'Added ' + data.label + '.';
         model.value = '';
         key.value = '';
         if (onSaved) onSaved(data);

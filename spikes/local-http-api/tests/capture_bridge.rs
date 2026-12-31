@@ -2,7 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
-use pneuma_local_http_api::{BridgeError, CaptureBridge, RecordTurnRequest};
+use pneuma_local_http_api::{
+    BridgeError, CaptureBridge, IdentityOrigin, IdentityRecord, IdentityUpdate, RecordTurnRequest,
+};
+use pneuma_store::{Item, LogRead, LogWrite, SeedSigner, Signer, SqliteLog, SystemClock};
+use serde_json::{json, Value};
 
 fn temp_dirs() -> (tempfile::TempDir, PathBuf, PathBuf) {
     let root = tempfile::tempdir().expect("temp dir");
@@ -148,7 +152,7 @@ async fn onboarding_exposes_recovery_key_once_and_persists_progress() -> Result<
 #[tokio::test]
 async fn reopen_preserves_records_identity_and_onboarding_state(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    use pneuma_local_http_api::{IdentityRecord, OnboardingUpdate, RecallRequest};
+    use pneuma_local_http_api::{OnboardingUpdate, RecallRequest};
 
     let (_root, vault, keys) = temp_dirs();
     let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
@@ -184,10 +188,13 @@ async fn reopen_preserves_records_identity_and_onboarding_state(
         })
         .await?;
     assert!(
-        recalled.records.iter().any(|r| r.text.contains("must survive an update")),
+        recalled
+            .records
+            .iter()
+            .any(|r| r.text.contains("must survive an update")),
         "recorded turn survives the reopen"
     );
-    assert_eq!(reopened.identity().name, "Mira");
+    assert_eq!(reopened.identity()?.profile.name, "Mira");
     let state = reopened.onboarding()?;
     assert!(state.state.completed);
     assert!(state.state.lock_enabled);
@@ -206,6 +213,227 @@ async fn reopen_preserves_records_identity_and_onboarding_state(
         })
         .await?;
     reopened.shutdown()?;
+    Ok(())
+}
+
+#[test]
+fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (_root, vault, keys) = temp_dirs();
+    let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+    let first = bridge.identity()?;
+    assert_eq!(first.origin, IdentityOrigin::Default);
+    assert!(first.operating_principles.is_empty());
+    assert!(first.instance_id.starts_with("did:pneuma:local:"));
+    assert!(!vault.join("identity.json").exists());
+    assert_eq!(bridge.identity()?, first);
+    let second = bridge.update_identity(IdentityUpdate {
+        name: "Ledger Helper".into(),
+        purpose: "Observe carefully.".into(),
+        personality: "Direct".into(),
+        values: Some(vec!["Care".into(), "Accuracy".into()]),
+        operating_principles: Some(vec!["Observe carefully.".into()]),
+    })?;
+    assert_eq!(second.instance_id, first.instance_id);
+    assert_eq!(second.supersedes.as_ref(), Some(&first.record_id));
+    assert_ne!(second.writer, first.writer);
+    assert_eq!(second.sponsor, first.sponsor);
+    let mut legacy_edit = second.profile.clone();
+    legacy_edit.name = "Record Helper".into();
+    legacy_edit.purpose = "Describe the record.".into();
+    bridge.set_identity(legacy_edit.clone())?;
+    let third = bridge.identity()?;
+    assert_eq!(third.profile, legacy_edit);
+    assert_eq!(third.values, second.values);
+    assert_eq!(third.operating_principles, second.operating_principles);
+    bridge.withdraw_identity(third.record_id.clone())?;
+    bridge.withdraw_identity(third.record_id.clone())?;
+    assert_eq!(bridge.identity()?, second);
+    bridge.withdraw_identity(first.record_id.clone())?;
+    bridge.withdraw_identity(second.record_id.clone())?;
+    assert!(
+        matches!(bridge.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
+    );
+    bridge.shutdown()?;
+
+    let reopened = CaptureBridge::start(vault, keys)?;
+    assert!(
+        matches!(reopened.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
+    );
+    let fresh = reopened.update_identity(IdentityRecord::default().into())?;
+    assert_eq!(fresh.instance_id, first.instance_id);
+    assert_eq!(fresh.supersedes, Some(third.record_id));
+    assert!(fresh.values.is_empty());
+    reopened.shutdown()?;
+    Ok(())
+}
+
+#[test]
+fn legacy_identity_migrates_once_and_the_sidecar_cannot_override_or_revive_it(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (_root, vault, keys) = temp_dirs();
+    std::fs::create_dir(&vault)?;
+    let path = vault.join("identity.json");
+    let original = IdentityRecord {
+        name: "Arbor \u{1f333}".into(),
+        purpose: "Preserve “exact” spelling.\n\tKeep offsets.".into(),
+        personality: "Measured\u{0001}".into(),
+    };
+    std::fs::write(&path, serde_json::to_vec(&original)?)?;
+    let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+    let migrated = bridge.identity()?;
+    assert_eq!(migrated.profile, original);
+    assert_eq!(migrated.origin, IdentityOrigin::Legacy);
+    assert!(migrated.operating_principles.is_empty());
+    std::fs::write(&path, b"no longer valid JSON")?;
+    assert_eq!(bridge.identity()?, migrated);
+    bridge.withdraw_identity(migrated.record_id)?;
+    bridge.shutdown()?;
+    let reopened = CaptureBridge::start(vault, keys)?;
+    assert!(
+        matches!(reopened.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
+    );
+    reopened.shutdown()?;
+    Ok(())
+}
+
+#[test]
+fn invalid_legacy_identity_is_refused_without_writing_default_or_replacing_it(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (_root, vault, keys) = temp_dirs();
+    std::fs::create_dir(&vault)?;
+    let path = vault.join("identity.json");
+    let ambiguous = br#"{"name":"One","name":"Two","purpose":"","personality":""}"#;
+    std::fs::write(&path, ambiguous)?;
+    let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+    assert!(
+        matches!(bridge.identity(), Err(BridgeError::Capture(code)) if code == "identity-legacy-invalid")
+    );
+    assert!(bridge.set_identity(IdentityRecord::default()).is_err());
+    assert_eq!(std::fs::read(&path)?, ambiguous);
+    let corrected = IdentityRecord::default();
+    std::fs::write(&path, serde_json::to_vec(&corrected)?)?;
+    assert_eq!(bridge.identity()?.origin, IdentityOrigin::Legacy);
+    bridge.shutdown()?;
+    Ok(())
+}
+
+#[test]
+fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (fault, reason) in [
+        ("unsigned", "identity-attestation"),
+        ("foreign-key", "identity-attestation"),
+        ("fork", "identity-envelope"),
+        ("wrong-supersedes", "identity-version"),
+        ("wrong-instance", "identity-instance"),
+    ] {
+        let (_root, vault, keys) = temp_dirs();
+        let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+        let current = bridge.update_identity(IdentityRecord::default().into())?;
+        bridge.shutdown()?;
+        let signer = match fault {
+            "unsigned" => None,
+            "foreign-key" => Some(SeedSigner::from_hex(&"42".repeat(32))?),
+            _ => Some(owner_signer(&vault, &keys)?),
+        };
+
+        let mut log = SqliteLog::open(&vault.join("store"), Box::new(SystemClock))?;
+        let bytes = log
+            .object(&current.record_id)?
+            .expect("signed identity in log");
+        let mut object: Value = serde_json::from_str(&bytes.bytes)?;
+        object["prev"] = json!([current.record_id]);
+        let inline = &mut object["content"]["inline"];
+        inline["change"]["name"] = json!("Untrusted");
+        inline["change"]["supersedes"] = json!(current.record_id);
+        if fault == "wrong-supersedes" {
+            inline["change"]["supersedes"] = Value::Null;
+        }
+        if fault == "wrong-instance" {
+            inline["instance_id"] = json!("did:pneuma:local:0123456789abcdef0123456789abcdef");
+        }
+        inline.sort_all_objects();
+        object["content"]["hash"] =
+            json!(pneuma_vault::content_hash(inline.to_string().as_bytes()));
+        if fault == "fork" {
+            object["prev"] = json!([]);
+        }
+        object.as_object_mut().expect("object").remove("id");
+        object.sort_all_objects();
+        let id = pneuma_vault::content_hash(object.to_string().as_bytes());
+        object["id"] = json!(id);
+        let raw = object.to_string();
+        let mut items = vec![Item::Object {
+            bytes: raw.as_bytes(),
+            if_heads: None,
+        }];
+        let author;
+        if let Some(signer) = signer {
+            author = signer.sign(
+                &id,
+                "author",
+                &log.genesis().signer,
+                object["at"].as_str().expect("timestamp"),
+            )?;
+            items.push(Item::Attestation {
+                line: author.as_bytes(),
+            });
+        }
+        log.commit(&items)?;
+        assert!(pneuma_store::verify_log(&log, Default::default())?.ok());
+        drop(log);
+
+        let reopened = CaptureBridge::start(vault, keys)?;
+        assert!(
+            matches!(reopened.identity(), Err(BridgeError::Capture(code)) if code == reason),
+            "{fault}"
+        );
+        assert!(reopened.set_identity(IdentityRecord::default()).is_err());
+        reopened.shutdown()?;
+    }
+    Ok(())
+}
+
+fn owner_signer(vault: &Path, keys: &Path) -> Result<SeedSigner, Box<dyn std::error::Error>> {
+    use pneuma_vault::{FileKeyStore, NoFaults, OsEntropy, Seams, SyncDurable, Vault};
+
+    let shipped = pneuma_decide::shipped()?;
+    let seams = Seams {
+        keys: Box::new(FileKeyStore::open(keys, &[vault], SyncDurable)?),
+        entropy: Box::new(OsEntropy),
+        durable: Box::new(SyncDurable),
+        faults: Box::new(NoFaults),
+    };
+    let opened = Vault::<SqliteLog>::open(vault, seams, Box::new(SystemClock), &|seq, time| {
+        shipped.records(seq, time)
+    })?;
+    Ok(opened
+        .store_signer()?
+        .expect("fixture has the vault signer"))
+}
+
+#[test]
+fn identity_refuses_a_different_signed_store_with_the_old_vault_keys(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (_root, vault, keys) = temp_dirs();
+    let (_other_root, other_vault, other_keys) = temp_dirs();
+    let original = CaptureBridge::start(vault.clone(), keys.clone())?;
+    let other = CaptureBridge::start(other_vault.clone(), other_keys)?;
+    let original_id = original.identity()?;
+    let other_id = other.identity()?;
+    assert_ne!(original_id.instance_id, other_id.instance_id);
+    assert_ne!(original_id.sponsor, other_id.sponsor);
+    original.shutdown()?;
+    other.shutdown()?;
+
+    std::fs::rename(vault.join("store"), vault.join("original-store"))?;
+    std::fs::rename(other_vault.join("store"), vault.join("store"))?;
+    let substituted = CaptureBridge::start(vault, keys)?;
+    assert!(
+        matches!(substituted.identity(), Err(BridgeError::Capture(code)) if code == "identity-sponsor")
+    );
+    substituted.shutdown()?;
     Ok(())
 }
 
@@ -254,7 +482,10 @@ async fn recovery_key_restores_vault_into_an_empty_key_store(
         .collect::<Result<_, _>>()?;
     let secret = RecoverySecret::new(&secret_bytes)?;
 
-    let restored_keys = vault.parent().expect("vault has a parent").join("keys-restored");
+    let restored_keys = vault
+        .parent()
+        .expect("vault has a parent")
+        .join("keys-restored");
     let mut store = FileKeyStore::open(&restored_keys, &[vault.as_path()], SyncDurable)?;
     let restored = restore(&vault, &secret, &mut store)?;
     assert_eq!(restored.generation, 1);
@@ -267,7 +498,10 @@ async fn recovery_key_restores_vault_into_an_empty_key_store(
         })
         .await?;
     assert!(
-        recalled.records.iter().any(|r| r.text.contains("lighthouse inspection")),
+        recalled
+            .records
+            .iter()
+            .any(|r| r.text.contains("lighthouse inspection")),
         "every surviving record opens from the recovery key alone"
     );
     reopened.shutdown()?;

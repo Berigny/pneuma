@@ -455,15 +455,22 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.selective_chat
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix spikes/local-http-api/node
-          node --test spikes/local-http-api/node/test/*.test.js
           cargo build --locked --release --manifest-path spikes/local-http-api/Cargo.toml
           echo "PNEUMA_CHAT_TRIAL=$GITHUB_WORKSPACE/spikes/local-http-api/target/release/pneuma-local-http-api" >> "$GITHUB_ENV"
       - name: Prepare and check the optional early body selection experiment
         if: github.event_name == 'workflow_dispatch' && inputs.early_selection
         run: |
           cargo build --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml
-          python3 -I tools/test_report.py run cargo test --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib --test trial_read
+          python3 -I tools/test_report.py run cargo test --release --locked --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib --test trial_read --test capture_bridge --test onboarding_recovery
           echo "PNEUMA_EARLY_TRIAL=$GITHUB_WORKSPACE/spikes/local-http-api/target/release/pneuma-local-http-api" >> "$GITHUB_ENV"
+      - name: Check the local chat runtime with synthetic providers
+        if: github.event_name == 'workflow_dispatch' && inputs.selective_chat
+        run: |
+          if [ -n "${PNEUMA_EARLY_TRIAL:-}" ]; then
+            export PNEUMA_VERIFIED_BRIDGE="$PNEUMA_EARLY_TRIAL"
+            export PNEUMA_UI_BROWSER=chrome
+          fi
+          node --test spikes/local-http-api/node/test/*.test.js
       - name: Check source authority and the independent recall protocol
         run: |
           python3 -I tools/test_report.py run cargo test --manifest-path spikes/assistant-eval/Cargo.toml --locked --test authority

@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. Provider secrets live in platform key custo
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-04"
+id = "rule-82-04"
 says = "Provider secrets are stored in the macOS Keychain, or DPAPI on Windows, never in the repository, the vault's plain files or the UI; an unavailable provider says what it needs."
 artifacts = [
   { path = "spikes/local-http-api/node/src/keychain.js" },

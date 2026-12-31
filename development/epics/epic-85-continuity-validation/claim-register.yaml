@@ -5,6 +5,7 @@ claims:
     text: "The assistant keeps one continuous identity and memory across model swaps, overflow, offline use and device migration."
     evidence_refs:
       - findings/SYNTHESIS.md
+      - findings/01-runtime-boundaries.md
     overturn_conditions:
       - text: "A swap changes the identity inputs or loses the session, an overflow leaves identity only in the old context, offline recall fails silently, or a restore changes the instance UUID."
         mitigating_ticket: E85-T99

@@ -46,4 +46,59 @@ test('add-provider form presets fill base URLs and submit the custom definition'
   });
   assert.equal(saved.length, 1);
   assert.equal(saved[0].id, 'groq');
+  assert.equal(form.querySelector('[aria-label="Model id"]').required, false);
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(posts[1].body.library, true);
+  assert.ok(!Object.hasOwn(posts[1].body, 'model'));
+  assert.equal(posts[1].body.api_key, '');
+});
+
+// Exercise the same form the desktop listener serves, including a cold reload.
+test('global preferences convert displayed units and persist without a manual model', {
+  skip: !process.env.PNEUMA_UI_BROWSER, timeout: 30000,
+}, async t => {
+  const { chromium } = await import('playwright');
+  const { createServer } = await import('../src/server.js');
+  const { InferencePolicy } = await import('../src/inferencePolicy.js');
+  const { once } = await import('node:events');
+  const policy = new InferencePolicy({ file: ':memory:' });
+  const server = createServer({ providers: [], autoRouting: { policy } });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.close(); policy.close(); });
+  const browser = await chromium.launch({ channel: process.env.PNEUMA_UI_BROWSER, headless: true });
+  t.after(() => browser.close());
+  const tab = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  tab.setDefaultTimeout(5000);
+  await tab.goto('http://127.0.0.1:' + server.address().port);
+  async function open() {
+    await tab.locator('#menu-btn').click();
+    await tab.locator('#inference-preferences summary').click();
+    await tab.waitForSelector('#inference-form fieldset:enabled');
+  }
+  await open();
+  const monthly = tab.locator('[name="monthly"]');
+  assert.equal(await monthly.inputValue(), '0');
+  await monthly.fill('2.75');
+  await tab.locator('[name="maxInput"]').fill('0.125');
+  await tab.locator('[name="targetMs"]').fill('3.5');
+  await tab.locator('[name="mode"]').selectOption('speed');
+  await tab.locator('[name="privacy"]').selectOption('local-only');
+  await tab.locator('[name="automatic"]').check();
+  const contacts = tab.locator('[name="allowContactTokens"]');
+  assert.equal(await contacts.isChecked(), false);
+  await contacts.check();
+  await tab.locator('#inference-form [type="submit"]').click();
+  await tab.getByText('Saved.', { exact: false }).first().waitFor();
+  assert.equal(policy.preferences().maxInput, 125000);
+  assert.equal(policy.preferences().monthly, 2750000);
+  assert.equal(policy.preferences().targetMs, 3500);
+  await tab.reload();
+  await open();
+  assert.equal(await monthly.inputValue(), '2.75');
+  assert.equal(await contacts.isChecked(), true);
+  assert.equal(await tab.locator('[name="privacy"]').inputValue(), 'local-only');
+  assert.equal(await tab.locator('#current-model-title').textContent(), 'Automatic');
+  assert.ok(await tab.locator('#settings').evaluate(el => el.scrollWidth <= el.clientWidth));
 });

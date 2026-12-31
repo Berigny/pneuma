@@ -15,3 +15,5 @@ The [mid-session model-swap proof](tickets/E85-T01-model-swap-continuity.md) lan
 | [E85-T03 · Offline recall and degraded mode](tickets/E85-T03-offline-degraded.md) | engineer | None | Planned |
 | [E85-T04 · Cross-device identity continuity](tickets/E85-T04-cross-device-continuity.md) | engineer | E83-T01 and E83-T03 | Planned |
 | [E85-T99 · Finalise and hand off](tickets/E85-T99-finalise.md) | reviewer | E85-T01 to T04 | Planned |
+
+Record `rehydration-handoff-approved` from the E84-T03 result and `identity-restore-handoff-approved` from the E83-T03 restore and exchange result. Offline reading is independent of generation and the swap proof.

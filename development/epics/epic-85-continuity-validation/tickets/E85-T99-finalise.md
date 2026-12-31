@@ -10,7 +10,7 @@ goal = "Review every continuity scenario, loss and exclusion and feed Epic 29's 
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-99"
+id = "rule-85-99"
 says = "The review checks every scenario, loss and exclusion and feeds Epic 29's acceptance with measured results."
 artifacts = [
   { path = "development/epics/epic-85-continuity-validation/epic-85.contract.yaml" },

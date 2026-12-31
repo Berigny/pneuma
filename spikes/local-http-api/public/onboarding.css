@@ -299,3 +299,40 @@ dialog.ob[open] { display: block; }
   .ob-split { grid-template-columns: minmax(0, 1fr); }
   .ob-side { display: none; }
 }
+
+#recall-only {
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#recall-only[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+#recall-mode-note {
+  max-width: 48ch;
+  font-size: 14px;
+  color: #4a4a4a;
+}
+main:has(#recall-results:not([hidden])) #composer { min-height: var(--lead); }
+#recall-results {
+  padding: 24px var(--pad) 36px;
+  border-top: 1px solid #d8d8d8;
+}
+#recall-status { margin-top: 6px; }
+#recall-excerpts {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  max-width: 72ch;
+}
+#recall-excerpts li {
+  padding: 14px 0;
+  border-top: 1px solid #e6e6e6;
+  overflow-wrap: anywhere;
+}
+#recall-status, #recall-excerpts p { color: #4a4a4a; font-size: 14px; }
+#recall-excerpts blockquote { margin: 8px 0; white-space: pre-wrap; }
+@media (max-width: 700px) {
+  main:has(#recall-results:not([hidden])) #composer .figure { display: none; }
+}

@@ -18,7 +18,7 @@ Decided 2026-12-30 ([decisions](../docs/decisions.md#model-agnostic-runtime), [d
 
 - Paired chat UI (E72) with API, browser and offline providers behind one `complete` interface; per-turn provider selection; provider connection via one-click browser sign-in or macOS Keychain key entry (E82-T04).
 - Five-step onboarding wizard: vault creation, real recovery-key ceremony with confirmation, live client health checks (E82-T03), provider setup, guided first record.
-- Reply capture events carry the provider id in the signed log, dedup still keyed on turn id.
+- Reply capture uses the provider selection and turn id in its event key. Readable attribution from the log remains open. See [runtime evidence and remaining tests](epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).
 - `node/test/continuity.test.js` (E85-T01): mid-session model swap with byte-identical identity inputs, turn 1 recalled for model B, capture attributed `mock-a` then `mock-b`.
 - `npm run acceptance:macos` (E82-T99): 11 checks including offline-only traffic and the restore-from-recovery-key and migration drills. `recovery_key_restores_vault_into_an_empty_key_store` proves restore into an empty key store.
 
@@ -32,6 +32,14 @@ Decided 2026-12-30 ([decisions](../docs/decisions.md#model-agnostic-runtime), [d
 | E85 continuity validation | T02 overflow re-injection, T03 offline degraded mode, T04 cross-device continuity | Persona-failure criteria are a reviewer/owner decision at T99. |
 
 Foundation track, independent: the E09 Gate C rerun, E54-T04 sealed pieces, E49-T02–T04 host rerun, E59-T04–T07 index measurement, E51-T03 early trial after E09 (pair it with E82 onboarding).
+
+## Integration order after the plan review
+
+The batches below allocate files. Each ticket still follows its plan. The first pass of A proves E85-T01 and characterises what a restarted server loses. E84-T03 needs both the provider registry and the reviewed signed identity interface. C first checks E82-T02 and the recovery acknowledgement across restarts. Keep T06 and the full acceptance review separate. D can exercise offline recall independently of generation. The integration lead owns the shared server and bridge changes for read-only recall and recovery. Coordinate them with B and keep a separate branch for each ticket.
+
+The design amendment and the signed identity fields are recorded in [design section 13](../docs/design.md#13-the-identity-core). A provider needs a verified sponsor and a passed baseline for its exact deployment. Registry admission alone does not decide task routing. Keep the routing decision and persona assessment with their named owners.
+
+For F, inspect the existing records before scheduling anything. E09-T03 is pinned, with later timing misses under review at T99. E54-T04 and the E59 layout measurements already have records. Start with the [recall recheck](epics/epic-09-scale-and-gate-c/findings/10-recall-recheck.md) and E59-T99. Do not repeat a scale job just to mark these tasks complete.
 
 ## Parallel batches (non-colliding file scopes)
 
@@ -50,11 +58,11 @@ One ticket per branch; open record blocks before code; close on CI. Keep every b
 
 Sequencing inside and across batches:
 
-1. Start **A, B, C, D, E, F in parallel** now. B owns `tests/capture_bridge.rs`; C must not add tests there.
+1. Start the ready work in A through F together, following the integration order above. B owns `tests/capture_bridge.rs`. Keep C in its own files.
 2. **E85-T02 (overflow re-injection)** starts after A lands, because it extends rehydration; it shares A's scope.
 3. **E83-T03 (identity restore)** starts after B lands, reusing B's record shapes and the existing restore drill.
 4. **E84-T02 (routing policies)** starts after E lands and the owner records the routing rules.
-5. **E82-T01/T07 and the full E82-T99** wait for the signing identity and a Windows machine. **E85-T04** waits for B and E53's sealed exchange.
+5. E82-T01 needs the app binary and signing identity. E82-T07 needs the provider storage handoff and a Windows custody drill. E82-T99 needs both platforms. E85-T04 waits for E83-T03, including E53's sealed exchange.
 6. **E85-T99** reviews all scenarios after A–E land; persona-failure criteria are decided there with the owner.
 
 ## Working rules for this track
@@ -65,3 +73,7 @@ Sequencing inside and across batches:
 - Similarity only proposes; the rule engine confirms. Routing is deterministic configuration, never a model judging itself.
 - Offline means recall without generation works; local generation stays bounded by E71's 4-of-17 finding and is labelled as degraded.
 - Records pin only on passing CI. Local runs go under `checks`, never `captured`.
+
+## Controlled memory integration
+
+[E87](epics/epic-87-controlled-memory/findings/SYNTHESIS.md) exercises the signed baseline and both chat interfaces in a separate synthetic listener. Manual provider setup stays separate from admission. The selector supplies ordered candidates for a task, and the host checks a source-specific grant before sending one bounded value. The [trial contract](../spikes/local-http-api/README.md#controlled-memory-trial) is available for the routing work. Preserve the independent restore witness and keep hardware control disabled.

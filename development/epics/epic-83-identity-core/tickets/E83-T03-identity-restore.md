@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. A restore or a sealed device exchange reo
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-03"
+id = "rule-83-03"
 says = "A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor."
 artifacts = [
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },

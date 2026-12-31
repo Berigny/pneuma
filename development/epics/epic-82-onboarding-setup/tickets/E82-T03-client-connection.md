@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. The wizard detects supported clients, repor
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-03"
+id = "rule-82-03"
 says = "The connection step detects supported clients, reports their state honestly, and proves the chat and capture bridge with a live health check; it never answers a client's approvals for the person."
 artifacts = [
   { path = "spikes/local-http-api/node/src/clients.js" },

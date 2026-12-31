@@ -1,0 +1,23 @@
+contract_id: epic-87-controlled-memory
+version: 0.1.0
+epic: PNEUMA-EPIC-87
+name: "Controlled memory for a persistent assistant"
+scope: "Only the synthetic local HTTP spike participates. Replay explicit instructions from verified person prompts. Derive a disposable view of anchors with source references. Preserve the existing store and grade rules. The trial creates no new canonical anchor format, general language understanding, production routing policy or device authority. Formal E83–E85 handoffs remain subject to their own CI and review requirements."
+goals:
+  - "Test bounded memory release across restarts, workers and local interfaces in isolated synthetic vaults."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Use the local signed identity and registry prototypes with throwaway fixtures only."
+rules:
+  - RULE-87-01: "Read only the requested numbered turns from the current vault with their prompt sources, reject incomplete or unsafe history and resume numbering across restarts."
+  - RULE-87-02: "Check a restored vault against an independently retained trusted position and identity, reject stale or divergent histories and demonstrate recovery with a current copy."
+  - RULE-87-03: "Rebuild facts, preferences, relationships, commitments and work from explicit human instructions, preserving corrections, conflict, withdrawal and closure without reviving invalid sources."
+  - RULE-87-04: "Compare independent text and simulated device clients across restarts and task changes, checking the same cited current state and the absence of withdrawn material or device actions."
+  - RULE-87-05: "Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority."
+  - RULE-87-06: "Use the shared chat entry with one replaceable selector accepting only bounded task metadata, reject malformed or unavailable selections and grant no authority from rank alone."
+  - RULE-87-07: "Demonstrate local cited answers and scoped worker requests on the synthetic bridge with fresh evidence and admission checks, refusing stale or unbound releases."
+  - RULE-87-99: "Review the trial evidence and exclusions against the approved design before proposing any runtime adoption."
+open_items: []
+handoff: "Return the evidence and exclusions to E83, E84 and E85."

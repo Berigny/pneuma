@@ -32,18 +32,20 @@
 (normally r-ready-provider-registry (and task-provider-registry no-deps-provider-registry) ready-provider-registry)
 (normally r-assign-provider-registry-engineer (and ready-provider-registry agent-engineer-available) assign-to-provider-registry-engineer)
 
+(normally r-pending-routing-policy-approved agent-reviewer-available (not routing-policy-approved))
 (given task-routing-policies)
 (meta task-routing-policies
-  (description "E84-T02 Deterministic routing policies per task")
-  (acceptance "Routing is deterministic configuration checked by the rule engine; no model judges its own suitability, and similarity never admits a route."))
-(normally r-ready-routing-policies (and task-routing-policies completed-provider-registry) ready-routing-policies)
+  (description "E84-T02 Global inference preferences and task routing")
+  (acceptance "Select eligible workers by global preferences and task evidence through one endpoint. The rule engine checks hard constraints, and neither similarity nor a worker can admit a route."))
+(normally r-ready-routing-policies (and task-routing-policies completed-provider-registry routing-policy-approved) ready-routing-policies)
 (normally r-assign-routing-policies-engineer (and ready-routing-policies agent-engineer-available) assign-to-routing-policies-engineer)
 
+(normally r-pending-identity-records-handoff-approved agent-reviewer-available (not identity-records-handoff-approved))
 (given task-rehydration-attribution)
 (meta task-rehydration-attribution
   (description "E84-T03 Session rehydration and model attribution")
   (acceptance "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."))
-(normally r-ready-rehydration-attribution (and task-rehydration-attribution completed-provider-registry) ready-rehydration-attribution)
+(normally r-ready-rehydration-attribution (and task-rehydration-attribution completed-provider-registry identity-records-handoff-approved) ready-rehydration-attribution)
 (normally r-assign-rehydration-attribution-engineer (and ready-rehydration-attribution agent-engineer-available) assign-to-rehydration-attribution-engineer)
 
 (given no-deps-pii-redaction)
@@ -62,15 +64,39 @@
 (normally r-ready-leaderboard (and task-leaderboard no-deps-leaderboard) ready-leaderboard)
 (normally r-assign-leaderboard-engineer (and ready-leaderboard agent-engineer-available) assign-to-leaderboard-engineer)
 
+(given no-deps-preference-trial)
+(given task-preference-trial)
+(meta task-preference-trial
+  (description "E84-T06 Preference trial")
+  (acceptance "Exercise model discovery, persistent preferences, signed worker checks, task ranking, spending limits and restricted memory in an isolated local trial."))
+(normally r-ready-preference-trial (and task-preference-trial no-deps-preference-trial) ready-preference-trial)
+(normally r-assign-preference-trial-engineer (and ready-preference-trial agent-engineer-available) assign-to-preference-trial-engineer)
+
+(given no-deps-live-evaluations)
+(given task-live-evaluations)
+(meta task-live-evaluations
+  (description "E84-T07 Independent live task evaluations")
+  (acceptance "Check independently signed task results against fresh synthetic cases, deployment, baseline and expiry before allowing selection. Preserve failures and keep sponsor admission separate."))
+(normally r-ready-live-evaluations (and task-live-evaluations no-deps-live-evaluations) ready-live-evaluations)
+(normally r-assign-live-evaluations-engineer (and ready-live-evaluations agent-engineer-available) assign-to-live-evaluations-engineer)
+
+(given no-deps-provider-continuity)
+(given task-provider-continuity)
+(meta task-provider-continuity
+  (description "E84-T08 Private rebuild and provider continuity")
+  (acceptance "Replace detected personal data before provider calls, restore only matching values locally and switch unavailable automatic workers within the same evidence, budget and disclosure constraints."))
+(normally r-ready-provider-continuity (and task-provider-continuity no-deps-provider-continuity) ready-provider-continuity)
+(normally r-assign-provider-continuity-engineer (and ready-provider-continuity agent-engineer-available) assign-to-provider-continuity-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E84-T99 Review the model orchestration")
   (acceptance "Review the registry and rehydration against Epic 85's continuity scenarios and record every exclusion."))
-(normally r-ready-finalise (and task-finalise completed-provider-registry completed-routing-policies completed-rehydration-attribution) ready-finalise)
+(normally r-ready-finalise (and task-finalise completed-provider-continuity completed-live-evaluations completed-preference-trial completed-pii-redaction completed-leaderboard completed-provider-registry completed-routing-policies completed-rehydration-attribution) ready-finalise)
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-pii-redaction completed-leaderboard completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared claim-84-02-cleared claim-84-03-cleared)
+  (and completed-provider-registry completed-routing-policies completed-rehydration-attribution completed-pii-redaction completed-leaderboard completed-preference-trial completed-live-evaluations completed-provider-continuity completed-finalise contract-rules-hold review-evidence-recorded claim-84-01-cleared claim-84-02-cleared claim-84-03-cleared)
   epic-84-closure-ready)
 (normally r-review-01 (and claim-84-01-reviewed) claim-84-01-cleared)
 (normally r-review-02 (and claim-84-02-reviewed) claim-84-02-cleared)

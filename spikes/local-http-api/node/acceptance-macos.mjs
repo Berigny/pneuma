@@ -1,4 +1,4 @@
-// E73-T99 macOS onboarding acceptance drill (spike track).
+// E82-T99 macOS onboarding acceptance drill (spike track).
 // Fresh vault, keys and browser profile in temporary directories stand in for
 // a fresh machine; this is not a wiped macOS install. The run stays offline
 // except loopback, drives the five-step wizard with no user terminal work,
@@ -123,9 +123,19 @@ async function main() {
     record('No network traffic beyond loopback', violations.length === 0,
       violations.length ? violations.slice(0, 3).join(', ') : 'offline except opted-in providers');
 
-    const drill = execFileSync('cargo', ['test', '--locked', '--test', 'capture_bridge'],
-      { cwd: spikeDir, encoding: 'utf8' });
-    record('Restore-from-recovery-key drill and migration reopen', drill.includes('8 passed'));
+    const drill = execFileSync('cargo', [
+      'test', '--locked', '--test', 'capture_bridge', '--test', 'onboarding_recovery',
+      '--', '--format', 'pretty', '--test-threads=1',
+    ], { cwd: spikeDir, encoding: 'utf8' });
+    const lines = new Set(drill.split(/\r?\n/));
+    const required = [
+      'recovery_key_restores_vault_into_an_empty_key_store',
+      'reopen_preserves_records_identity_and_onboarding_state',
+      'acknowledgment_survives_stale_progress_loss_and_restart',
+      'signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance',
+    ];
+    const missing = required.filter(name => !lines.has('test ' + name + ' ... ok'));
+    record('Restore-from-recovery-key drill and migration reopen', missing.length === 0, missing.join(', '));
 
     await browser.close();
     browser = null;

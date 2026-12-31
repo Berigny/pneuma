@@ -1,12 +1,13 @@
 // Tests for user-registered OpenAI-compatible providers (E84-T01).
 
+import { assertPrivate } from './privateFile.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { CustomProviderStore } from '../src/customProviders.js';
+import { CustomProviderStore, isLocalUrl } from '../src/customProviders.js';
 import { createServer } from '../src/server.js';
 import { MockProvider } from '../src/providers/mock.js';
 
@@ -33,7 +34,7 @@ test('custom providers persist with keys in custody, never in the definition fil
 
   const raw = fs.readFileSync(store.file, 'utf8');
   assert.ok(!raw.includes('secret-key-123'), 'no secret in the definitions file');
-  assert.equal(fs.statSync(store.file).mode & 0o777, 0o600);
+  assertPrivate(store.file);
 
   const reloaded = new CustomProviderStore({ file: store.file });
   assert.equal(reloaded.list().length, 1);
@@ -83,4 +84,11 @@ test('custom provider endpoints register, list and delete a provider live', asyn
   });
   const after = await (await fetch(`${base}/api/providers`)).json();
   assert.ok(!after.some((p) => p.id === 'openrouter'));
+});
+
+test('only a loopback host qualifies as a local provider', () => {
+  assert.equal(isLocalUrl('http://127.0.0.1:8080/v1'), true);
+  assert.equal(isLocalUrl('https://service.example/localhost'), false);
+  assert.equal(isLocalUrl('https://localhost.example/'), false);
+  assert.equal(isLocalUrl('invalid'), false);
 });

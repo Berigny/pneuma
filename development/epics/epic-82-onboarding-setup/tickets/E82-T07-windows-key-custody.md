@@ -10,7 +10,7 @@ goal = "Owner request of 2026-12-29. Windows key custody uses DPAPI behind the s
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-73-07"
+id = "rule-82-07"
 says = "Windows key custody uses DPAPI behind the same KeyStore seam, with Windows Hello as the optional lock, and its limits are recorded until measured on Windows."
 artifacts = [
   { path = "spikes/local-http-api/node/src/keychain.js" },

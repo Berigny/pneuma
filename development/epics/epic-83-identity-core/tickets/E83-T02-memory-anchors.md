@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. Key facts, preferences and relationship h
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-74-02"
+id = "rule-83-02"
 says = "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
 artifacts = [
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },

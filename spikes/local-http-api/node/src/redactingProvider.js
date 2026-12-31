@@ -22,9 +22,10 @@ export class RedactingProvider extends Provider {
 
   async complete(sessionId, input) {
     if (!this.enabled) return this.inner.complete(sessionId, input);
-    const { state, counts } = this.vault.redactState(input);
+    const request = this.vault.forRequest();
+    const { state, counts } = request.redactState(input);
     const result = await this.inner.complete(sessionId, state);
-    const restored = this.vault.restore(result.text);
+    const restored = request.restore(result.text);
     return {
       ...result,
       text: restored.text,

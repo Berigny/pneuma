@@ -9,7 +9,7 @@ governed_by:
   - "../../../docs/design.md"
   - "../../INITIATION.md"
 entry_requirements:
-  - "A new signed identity record kind is an owner decision with a design amendment; the spike may only prototype."
+  - "Prototype the signed identity records from design section 13 inside the local bridge. Preserve the foundation formats."
 rules:
   - RULE-83-01: "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
   - RULE-83-02: "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
@@ -17,7 +17,7 @@ rules:
   - RULE-83-99: "Review the core against Epic 85's continuity scenarios and record every exclusion."
 open_items:
   - owner: "owner"
-    decision: "The signed identity record kind, its fields and its rule version, with the design amendment."
+    decision: "Review the rule version before adopting the prototype outside the isolated bridge."
   - owner: "reviewer"
     decision: "Which anchors may be model-written, under E14-T05's verified-use rules."
 handoff: "Feed Epic 84's rehydration and Epic 85's continuity scenarios; feed Epic 29's acceptance when the runtime joins the app."

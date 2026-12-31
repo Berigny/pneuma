@@ -10,7 +10,7 @@ goal = "Owner direction of 2026-12-30. After a context overflow, identity and cu
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
-id = "rule-76-02"
+id = "rule-85-02"
 says = "After a context-window overflow, the identity core and current facts are re-injected from the vault, and no identity claim is sourced only from the surviving context."
 artifacts = [
   { path = "spikes/local-http-api/node/test/continuity.test.js" },

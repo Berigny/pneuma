@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-87-01
+    epic: PNEUMA-EPIC-87
+    kind: default
+    text: "Test bounded memory release across restarts, workers and local interfaces in isolated synthetic vaults."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A source crosses a scope, stale history returns, a worker receives excess context or a client loses the current commitment."
+        mitigating_ticket: E87-T99
+    spl_overturn_rule: d-release-unsafe
+    tickets: [E87-T01, E87-T02, E87-T03, E87-T04, E87-T05, E87-T06, E87-T07, E87-T99]

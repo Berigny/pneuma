@@ -12,7 +12,9 @@ Use each plan to check readiness, and the ticket at its pin for evidence. This n
 
 Start with the [handover](handover.md) for the direction, remaining work and non-colliding parallel batches.
 
-Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Next: [E84-T03](epics/epic-84-model-orchestration/tickets/E84-T03-rehydration-attribution.md) vault rehydration instead of in-memory history, and [E83-T01](epics/epic-83-identity-core/tickets/E83-T01-signed-identity-records.md), whose signed identity record kind is an owner decision with a design amendment. Continuity scenarios and their exclusions are in [Epic 85](epics/epic-85-continuity-validation/README.md).
+Owner direction of 2026-12-30: identity and state live in the Pneuma suite, inference is a pluggable component. [E85-T01](epics/epic-85-continuity-validation/tickets/E85-T01-model-swap-continuity.md)'s mid-session model-swap proof is in the spike. Start the [signed identity prototype](epics/epic-83-identity-core/README.md) and [provider registry](epics/epic-84-model-orchestration/README.md) together. Rehydrate sessions after the registry and the signed identity handoff. See the [handover](handover.md) for the independent checks.
+
+[Epic 87](epics/epic-87-controlled-memory/README.md) tests the local prototypes together on synthetic vaults. The selector proposes workers. The assistant checks admission and limits each disclosure.
 
 ## Earlier selection and inference
 
