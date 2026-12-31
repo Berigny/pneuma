@@ -36,6 +36,13 @@ export class OpenRouterAuth {
           return;
         }
         const code = url.searchParams.get('code');
+        const providerError = url.searchParams.get('error_description') || url.searchParams.get('error');
+        if (providerError) {
+          res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+          res.end('OpenRouter authorization failed: ' + providerError);
+          server.close(() => reject(new Error('OpenRouter authorization failed: ' + providerError)));
+          return;
+        }
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         res.end('<!doctype html><title>OpenRouter connected</title><p>OpenRouter is connected. You can close this tab and return to Pneumeral.</p>');
         server.close(() => resolve({ code, close: () => {} }));
@@ -57,11 +64,19 @@ export class OpenRouterAuth {
     const res = await this.fetchImpl('https://openrouter.ai/api/v1/auth/keys', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code, code_verifier: verifier }),
+      body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }),
+      signal: AbortSignal.timeout(60000),
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = {};
+    }
     if (!res.ok || !data.key) {
-      throw new Error(`OpenRouter key exchange failed (${res.status})`);
+      const detail = data.error?.message || data.error || text.slice(0, 200);
+      throw new Error(`OpenRouter key exchange failed (${res.status}): ${detail}`);
     }
 
     const created = await this.customProviders.add({

@@ -50,7 +50,7 @@ test('PKCE connect exchanges the callback code and stores the key in custody', a
       };
     }
     exchanged = { url, body: JSON.parse(opts.body) };
-    return { ok: true, json: async () => ({ key: 'sk-or-test' }) };
+    return { ok: true, text: async () => JSON.stringify({ key: 'sk-or-test' }), json: async () => ({ key: 'sk-or-test' }) };
   };
 
   const created = await new OpenRouterAuth({ keychain, customProviders, fetchImpl, openExternal }).connect({ model: 'test-model' });
@@ -58,6 +58,7 @@ test('PKCE connect exchanges the callback code and stores the key in custody', a
   assert.equal(created.id, 'openrouter');
   assert.equal(exchanged.url, 'https://openrouter.ai/api/v1/auth/keys');
   assert.equal(exchanged.body.code, 'test-code');
+  assert.equal(exchanged.body.code_challenge_method, 'S256');
   assert.ok(exchanged.body.code_verifier.length > 20);
   assert.deepEqual(keys, [{ id: 'openrouter', key: 'sk-or-test' }]);
   assert.equal(customProviders.provider('openrouter').apiKey, 'sk-or-test');
