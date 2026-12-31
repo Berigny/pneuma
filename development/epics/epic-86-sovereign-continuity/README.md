@@ -4,7 +4,7 @@ Close the baseline's P0 and critical P1 gaps: sealed identity and anchor payload
 
 The [sealed-content custody ticket](tickets/E86-T01-sealed-payloads.md) is P0. The [identity and anchor state machine](tickets/E86-T02-identity-state-machine.md) defines valid transitions and golden vectors. The [recovery bundle](tickets/E86-T03-recovery-bundle.md) replaces "recovery key alone" acceptance. [Projection and rehydration](tickets/E86-T04-projection-rehydration.md) finishes one consistent snapshot with in-flight invalidation. The [review](tickets/E86-T99-finalise.md) runs the Phase A exit gate.
 
-[Background](findings/SYNTHESIS.md) · [Contract](epic-86.contract.yaml) · [Claim register](claim-register.yaml) · [Plan](epic-86-sovereign-continuity.spl)
+[Background](findings/SYNTHESIS.md) · [Roadmap and runtime review](findings/01-roadmap-review.md) · [Contract](epic-86.contract.yaml) · [Claim register](claim-register.yaml) · [Plan](epic-86-sovereign-continuity.spl)
 
 ## Tickets
 

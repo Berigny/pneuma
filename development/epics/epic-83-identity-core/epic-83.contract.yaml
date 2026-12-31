@@ -13,7 +13,7 @@ entry_requirements:
 rules:
   - RULE-83-01: "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
   - RULE-83-02: "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
-  - RULE-83-03: "A restore from the recovery key alone, and a sealed exchange to a second device, reopen the same instance UUID and every surviving anchor."
+  - RULE-83-03: "The minimum recovery bundle — matching ciphertext, key generations, an independent current witness, suppression records and semantic versions — and a sealed exchange to a second device reopen the same instance UUID and every surviving anchor; stale copies, same-length forks and missing witnesses fail explicitly."
   - RULE-83-99: "Review the core against Epic 85's continuity scenarios and record every exclusion."
 open_items:
   - owner: "owner"
