@@ -16,6 +16,8 @@ function tempDir(t, prefix) {
   return dir;
 }
 
+process.env.PNEUMA_PREFERENCES_FILE = path.join(os.tmpdir(), `pneumeral-pref-test-${process.pid}.json`);
+
 test('PKCE connect exchanges the callback code and stores the key in custody', async (t) => {
   const dir = tempDir(t, 'pneumeral-or-test-');
   const keys = [];
@@ -34,7 +36,19 @@ test('PKCE connect exchanges the callback code and stores the key in custody', a
       await fetch(cb);
     });
   };
-  const fetchImpl = async (url, opts) => {
+  const fetchImpl = async (url, opts = {}) => {
+    if (url === 'https://openrouter.ai/api/v1/models') {
+      return {
+        ok: true,
+        json: async () => ({
+          data: [
+            { id: 'paid-model', pricing: { prompt: '0.00001', completion: '0.00002' } },
+            { id: 'free-b', pricing: { prompt: '0', completion: '0' } },
+            { id: 'free-a', pricing: { prompt: '0', completion: '0' } },
+          ],
+        }),
+      };
+    }
     exchanged = { url, body: JSON.parse(opts.body) };
     return { ok: true, json: async () => ({ key: 'sk-or-test' }) };
   };
@@ -48,6 +62,8 @@ test('PKCE connect exchanges the callback code and stores the key in custody', a
   assert.deepEqual(keys, [{ id: 'openrouter', key: 'sk-or-test' }]);
   assert.equal(customProviders.provider('openrouter').apiKey, 'sk-or-test');
   assert.ok(!fs.readFileSync(path.join(dir, 'providers.json'), 'utf8').includes('sk-or-test'));
+  assert.equal(created.preferencesSeeded, 2);
+  assert.equal(resolveAutoModel('openrouter', 'auto', process.env.PNEUMA_PREFERENCES_FILE || undefined), 'free-a');
 });
 
 test('auto model resolution reads the preference set, with a clear error when absent', async (t) => {

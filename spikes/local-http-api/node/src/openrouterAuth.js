@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { preferenceFile, readPreferences } from './preferences.js';
 
 function openExternal(url) {
   const platform = process.platform;
@@ -69,6 +70,34 @@ export class OpenRouterAuth {
       model,
       api_key: data.key,
     });
-    return { ...created, connected: true };
+    const preferencesSeeded = await this.seedPreferences(data.key);
+    return { ...created, connected: true, preferencesSeeded };
+  }
+
+  async seedPreferences(apiKey) {
+    if (Object.keys(readPreferences()).length) return 0;
+    try {
+      const res = await this.fetchImpl('https://openrouter.ai/api/v1/models', {
+        headers: { authorization: `Bearer ${apiKey}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.data)) return 0;
+      const freeIds = data.data
+        .filter((m) => Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0 && m.id)
+        .map((m) => m.id)
+        .sort()
+        .slice(0, 8);
+      if (!freeIds.length) return 0;
+      const file = preferenceFile();
+      const current = readPreferences(file);
+      if (Object.keys(current).length) return 0;
+      const { mkdirSync, writeFileSync } = await import('node:fs');
+      const { dirname } = await import('node:path');
+      mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+      writeFileSync(file, JSON.stringify({ openrouter: freeIds }, null, 2), { mode: 0o600 });
+      return freeIds.length;
+    } catch {
+      return 0;
+    }
   }
 }
