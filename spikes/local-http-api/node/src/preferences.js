@@ -25,7 +25,10 @@ export function preferredProviderId(providerMap, file = preferenceFile()) {
     if (providerMap.has(id) && Array.isArray(preferences[id]) && preferences[id].length) return id;
   }
   for (const [id, provider] of providerMap) {
-    if (provider.apiKey || (provider.baseUrl && (provider.baseUrl.includes('localhost') || provider.baseUrl.includes('127.0.0.1')))) return id;
+    if (provider.apiKey) return id;
+  }
+  for (const [id, provider] of providerMap) {
+    if (provider.baseUrl && (provider.baseUrl.includes('localhost') || provider.baseUrl.includes('127.0.0.1'))) return id;
   }
   return null;
 }

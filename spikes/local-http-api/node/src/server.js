@@ -450,7 +450,18 @@ export function createServer({ providers, providerRegistry, captureClient, recal
         // A registry admission does not exempt a worker from pseudonymisation.
         const worker = providerRegistry && piiProtection
           ? new RedactingProvider(provider, { vault: piiVault }) : provider;
-        const result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
+        let result;
+        try {
+          result = await completeWithRetry(worker, providerRegistry ? randomUUID() : sessionId, promptState, checkOptions || {});
+        } catch (err) {
+          if (model === 'auto' && !providerRegistry) {
+            const fallback = providerMap.get('ollama') || providerMap.get('mock') || providerList[0];
+            result = await completeWithRetry(fallback, sessionId, promptState, checkOptions || {});
+            provider = fallback;
+          } else {
+            throw err;
+          }
+        }
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;

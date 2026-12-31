@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createServer } from '../src/server.js';
 import { CustomProviderStore } from '../src/customProviders.js';
 import { MockProvider } from '../src/providers/mock.js';
+import { OllamaProvider } from '../src/providers/ollama.js';
 
 test('auto with no keyed providers and no preference file degrades to the offline mock', async (t) => {
   const { base } = await setup(t, { withPreferences: false, withKey: false });
@@ -19,7 +20,7 @@ test('auto with no keyed providers and no preference file degrades to the offlin
   });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.reply, 'Offline reply.');
+  assert.equal(body.reply, 'Local Ollama reply.');
 });
 
 function setup(t, { withPreferences = true, withKey = true } = {}) {
@@ -48,8 +49,10 @@ function setup(t, { withPreferences = true, withKey = true } = {}) {
       },
       async endSession() { return {}; },
     };
+    const ollama = new OllamaProvider({ id: 'ollama', label: 'Ollama local' });
+    ollama.complete = async () => ({ text: 'Local Ollama reply.', providerId: 'ollama' });
     const server = createServer({
-      providers: [new MockProvider({ id: 'mock', label: 'Mock', responses: [{ text: 'Offline reply.' }] })],
+      providers: [new MockProvider({ id: 'mock', label: 'Mock', responses: [{ text: 'Offline reply.' }] }), ollama],
       captureClient,
       recallClient: { recall: async () => ({ records: [] }) },
       customProviderStore,
@@ -57,7 +60,7 @@ function setup(t, { withPreferences = true, withKey = true } = {}) {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     t.after(() => server.close());
     const base = `http://127.0.0.1:${server.address().port}`;
-    return { base, seen, recorded };
+    return { base, seen, recorded, provider: openrouter('openrouter') };
   })();
 }
 
@@ -87,4 +90,18 @@ test('auto without a preference file uses a keyed provider when available', asyn
   const body = await res.json();
   assert.equal(body.reply, 'Reply from OpenRouter.');
   assert.equal(recorded[0].model, 'openrouter');
+});
+
+test('auto falls back to local Ollama when the preferred provider is rate limited', async (t) => {
+  const { base, recorded, provider } = await setup(t);
+  provider.complete = async () => { throw new Error('Provider unavailable (429)'); };
+  const res = await fetch(`${base}/api/chat`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session_id: 'auto-4', model: 'auto', prompt: 'Hello?' }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.reply, 'Local Ollama reply.');
+  assert.equal(recorded[0].model, 'ollama');
 });
