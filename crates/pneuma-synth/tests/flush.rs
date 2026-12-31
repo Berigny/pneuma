@@ -84,10 +84,15 @@ fn a_tally_since_another_is_the_difference() {
     );
 }
 
-/// A pipe, which no file system flushes.
+/// Use the read end so that Windows also refuses the flush. Its pipe
+/// writer can otherwise wait for a reader to consume the buffer.
 fn pipe() -> std::fs::File {
-    let (_read, write) = std::io::pipe().unwrap();
-    std::fs::File::from(std::os::fd::OwnedFd::from(write))
+    let (read, _write) = std::io::pipe().unwrap();
+    #[cfg(unix)]
+    let handle = std::os::fd::OwnedFd::from(read);
+    #[cfg(windows)]
+    let handle = std::os::windows::io::OwnedHandle::from(read);
+    std::fs::File::from(handle)
 }
 
 #[test]
