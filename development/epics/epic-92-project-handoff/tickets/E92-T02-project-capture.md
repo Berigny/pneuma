@@ -13,6 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-02"
 says = "One action records or revises a decision, commitment or work item with a source and no command grammar. A stale edit, unsupported transition or proposed model write cannot publish."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
+  { path = "spikes/local-http-api/project-mcp.md" },
+  { path = "spikes/local-http-api/node/project-mcp.mjs" },
+  { path = "spikes/local-http-api/node/src/projectMcp.js" },
+  { path = "spikes/local-http-api/node/src/projectProposal.js" },
+  { path = "spikes/local-http-api/node/test/projectMcp.test.js" },
+  { path = "spikes/local-http-api/node/test/projectMcpIntegration.test.js" },
   { path = "spikes/local-http-api/node/project.mjs" },
   { path = "spikes/local-http-api/node/src/projectHost.js" },
   { path = "spikes/local-http-api/src/project.rs" },
@@ -50,3 +57,5 @@ Check the named cases against the epic contract. Record local checks separately 
 ## Result
 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
+
+The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.

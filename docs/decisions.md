@@ -1146,3 +1146,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Synthetic project handoff
 
 2027-01-01. The owner approved six parallel streams for project continuity, explicit capture, bounded review, local custody, worker switching and independent comparison. [E92](../development/epics/epic-92-project-handoff/README.md) builds and checks them in Pneuma first. The later monorepo port stays separate. Existing custody, worker and evidence decisions remain in force. No hosted inference or real data is needed.
+
+## Project handoff in a coding assistant
+
+2027-01-01. The owner requested a review of the new gateway and concurrent work on MCP project handoff, practical comparison and live switching between independently admitted local models. The [E92 scope](../development/epics/epic-92-project-handoff/README.md) keeps these trials synthetic. A loopback forwarding gateway does not establish the destination, identity or locality of the model that answers. Remote disclosure and live project use remain outside this trial.

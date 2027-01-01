@@ -59,3 +59,5 @@ The private child mode has no HTTP listener. A host that can read all the local 
 ## Checks
 
 Run `node spikes/local-http-api/node/bench/projectReport.mjs` for the independent synthetic comparison. Set the bridge path before running the Node tests. Build the bridge with `--features trial-read` for the entire pre-existing suite. See [E92](../../development/epics/epic-92-project-handoff/README.md) for the review boundary and evidence.
+
+See the [coding assistant trial](project-mcp.md) for owner-reviewed proposals, one-use resume and the practical controls.

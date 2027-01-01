@@ -13,6 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-04"
 says = "A private local channel requires host authority, refuses changed or absent credentials and stale state, and supports recovery and erasure drills without disclosing project text in arguments or public routes."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
+  { path = "spikes/local-http-api/project-mcp.md" },
+  { path = "spikes/local-http-api/node/src/projectProposal.js" },
+  { path = "spikes/local-http-api/node/src/customProviders.js" },
+  { path = "spikes/local-http-api/node/src/providerRegistry.js" },
+  { path = "spikes/local-http-api/node/src/providers/gateway.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/test/gateway.test.js" },
+  { path = "spikes/local-http-api/node/test/gatewayBoundary.test.js" },
+  { path = "spikes/local-http-api/node/test/projectMcpIntegration.test.js" },
+  { path = "spikes/local-http-api/public/providerForm.js" },
+  { path = "spikes/local-http-api/README.md" },
   { path = "spikes/local-http-api/node/src/projectHost.js" },
   { path = "spikes/local-http-api/node/test/projectHost.test.js" },
   { path = "spikes/local-http-api/src/project.rs" },
@@ -54,3 +66,5 @@ Check the named cases against the epic contract. Record local checks separately 
 ## Result
 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
+
+The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.

@@ -13,6 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-03"
 says = "A bounded deterministic brief separates decisions, outstanding work, conflicts and source references, accounts for omissions and withholds unresolved or suppressed material from inference."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
+  { path = "spikes/local-http-api/project-mcp.md" },
+  { path = "spikes/local-http-api/node/project-mcp.mjs" },
+  { path = "spikes/local-http-api/node/project.mjs" },
+  { path = "spikes/local-http-api/node/src/projectMcp.js" },
+  { path = "spikes/local-http-api/node/src/projectProposal.js" },
+  { path = "spikes/local-http-api/node/test/projectMcpIntegration.test.js" },
   { path = "spikes/local-http-api/node/src/projectHost.js" },
   { path = "spikes/local-http-api/node/test/projectHost.test.js" },
   { path = "spikes/local-http-api/node/test/projectResume.test.js" },
@@ -47,3 +54,5 @@ Check the named cases against the epic contract. Record local checks separately 
 ## Result
 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
+
+The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.

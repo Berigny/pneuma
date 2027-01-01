@@ -17,3 +17,9 @@ The six trials can start in parallel. They use isolated inputs and interfaces. O
 | [E92-T99 · Independent handoff review](tickets/E92-T99-finalise.md) | reviewer | E92-T01 to T06 |
 
 [Local guide](../../../spikes/local-http-api/project-handoff.md) · [Integrated checks and limits](findings/01-trial.md)
+
+## Coding assistant follow-up
+
+The owner extended the synthetic trial on 1 January 2027. T02 and T03 add proposed capture and permitted resume over private MCP standard streams. T04 binds the review to the local owner and keeps forwarding gateways outside the local zone. T05 trials separately admitted offline workers with the current grants and records failed qualifications. T06 compares first correct actions, lost commitments and maintenance effort against maintained Markdown. Machine effort and human effort must be reported separately. These parallel checks do not close T99 or qualify any deployment.
+
+[Assistant trial, measured results and limits](findings/02-assistant-trial.md)

@@ -18,5 +18,7 @@ rules:
   - RULE-92-05: "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."
   - RULE-92-06: "Independent scripted cases compare the handoff with current Markdown, chronological notes and an existing assistant memory control, scoring mistakes, omissions and appropriate silence separately."
   - RULE-92-99: "Review the combined journey in fresh sessions and worktrees, record independent outcomes and limits, and retain the separate release and worker gates."
-open_items: []
+open_items:
+  - owner: "reviewer"
+    decision: "Check local MCP proposal and release boundaries, forwarding gateway classification, independent offline worker results and the practical Markdown comparison before T99."
 handoff: "Report scripted outcomes and limitations before considering any external pilot."

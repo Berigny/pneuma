@@ -28,6 +28,7 @@ import { InferencePolicy } from './inferencePolicy.js';
 import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
+import { requiresRemotePolicy } from './providerRegistry.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -123,8 +124,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const rawList = pilot ? [] : providers ?? (providerRegistry ? [] : defaultProviders());
   const customProviders = pilot || providerRegistry ? null
     : customProviderStore ?? new CustomProviderStore({ keychain });
-  const wrap = p => piiProtection && p.kind !== 'mock' && !isLocalUrl(p.baseUrl)
-    && !(p.id === 'ollama' && !p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p;
+  const wrap = p => piiProtection && (requiresRemotePolicy(p) || (p.kind !== 'mock' && !isLocalUrl(p.baseUrl)
+    && !(p.id === 'ollama' && !p.baseUrl))) ? new RedactingProvider(p, { vault: piiVault }) : p;
   const providerList = rawList.map(wrap);
   for (const def of customProviders?.list() ?? []) {
     const provider = customProviders.provider(def.id);
@@ -379,8 +380,9 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
 
         // Manual selection has no release receipt. External requests must
         // pass the automatic route's task grant, privacy and dispatch checks.
-        const local = providerRegistry ? provider.local === true
-          : provider.kind === 'mock' || isLocalUrl(provider.baseUrl);
+        const remote = requiresRemotePolicy(provider);
+        const local = !remote && (providerRegistry ? provider.local === true
+          : provider.kind === 'mock' || isLocalUrl(provider.baseUrl));
         if (snapshot && !local) {
           sendJson(res, 403, { error: 'Choose a local worker or an authorised automatic route.', code: 'release-denied' });
           return;
@@ -414,7 +416,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         }
 
         // Build prior conversation summary from session history.
-        const taskOnly = Boolean(providerRegistry);
+        const taskOnly = Boolean(providerRegistry) || remote;
         const history = snapshot ? snapshot.recent.flatMap(pair => [
           { role: 'user', text: pair.prompt }, { role: 'assistant', text: pair.reply },
         ]) : histories.get(sessionId) || [];
@@ -565,7 +567,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           return sendJson(res, 400, { error: 'Automatic mode accepts one current message' });
         }
         const textOf = (m) => typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map((p) => (p && p.text) || '').join('\n') : '';
-        const userText = chatSession
+        const currentOnly = chatSession || requiresRemotePolicy(providerMap.get(body.model));
+        const userText = currentOnly
           ? (messages.at(-1)?.role === 'user' ? textOf(messages.at(-1)).trim() : '')
           : messages.filter((m) => m.role === 'user').map(textOf).join('\n').trim();
         if (!userText) {
@@ -770,7 +773,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           id: p.id,
           label: p.label,
           kind: p.kind,
-          available: p.apiKey !== undefined ? Boolean(p.apiKey) || isLocalUrl(p.baseUrl) : true,
+          available: p.apiKey !== undefined ? Boolean(p.apiKey) || isLocalUrl(p.baseUrl ?? p.inner?.baseUrl) : true,
           connected: p.kind === 'playwright' ? connections.isConnected(p.id) : undefined,
         }));
         sendJson(res, 200, data);

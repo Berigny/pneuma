@@ -12,16 +12,18 @@ import { once } from 'node:events';
 import { connectGateway } from '../gateway-connect.mjs';
 import { CustomProviderStore } from '../src/customProviders.js';
 import { GatewayProvider, isGatewayUrl } from '../src/providers/gateway.js';
+import { requiresRemotePolicy } from '../src/providerRegistry.js';
 
 // A scripted 9Router stand-in: one combo alias, one canned reply, and a
 // record of what it was sent.
-async function fakeGateway(t, { alias = 'free-auto', reply = 'scripted reply' } = {}) {
+async function fakeGateway(t, { alias = 'free-auto', reply = 'scripted reply', catalog, unavailable = false } = {}) {
   const seen = { modelsAuth: [], chats: [] };
   const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/v1/models') {
       seen.modelsAuth.push(req.headers.authorization ?? null);
+      if (unavailable) return res.writeHead(503).end();
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ data: [{ id: alias }, { id: 'heavy-local' }] }));
+      res.end(JSON.stringify({ data: catalog ?? [{ id: alias }, { id: 'heavy-local' }] }));
       return;
     }
     if (req.method === 'POST' && req.url === '/v1/chat/completions') {
@@ -77,7 +79,7 @@ test('the gateway provider only binds a loopback address', () => {
 
 test('a gateway catalog never qualifies for the static-local tariff carve-out', async (t) => {
   const gateway = await fakeGateway(t);
-  const provider = new GatewayProvider({ baseUrl: gateway.url });
+  const provider = new GatewayProvider({ baseUrl: gateway.url, apiKey: '' });
   // The scripted catalog carries no pricing or context. A plain loopback
   // provider would accept a signed tariff here; the gateway must not.
   const limits = { inputRate: 0, outputRate: 0, context: 128000 };
@@ -105,29 +107,65 @@ test('connect registers the gateway once, remotely, with the key in custody', as
   assert.equal(store.list()[0].local, false);
   assert.equal(store.list()[0].model, 'free-auto');
 
+  const reloaded = new CustomProviderStore({ file: store.file });
+  const adapter = reloaded.provider(created.id);
+  assert.equal(adapter.local, false);
+  assert.equal(requiresRemotePolicy({ inner: adapter, local: true }), true);
+  assert.equal(await adapter.available(created.alias, { inputRate: 0, outputRate: 0, context: 4096 }), false);
+
   const again = await connectGateway({ baseUrl: gateway.url, apiKey: 'local-gateway-key', store });
   assert.equal(again.id, 'local-gateway');
   assert.equal(store.list().length, 1, 're-running replaces the earlier definition');
 });
 
-test('connect refuses a missing alias, a remote address and a silent gateway', async (t) => {
+test('connect refuses a missing alias, a remote address and an unavailable gateway', async (t) => {
   const gateway = await fakeGateway(t);
   const store = tempStore(t);
   await assert.rejects(
-    () => connectGateway({ baseUrl: gateway.url, alias: 'unknown-combo', store }),
+    () => connectGateway({ baseUrl: gateway.url, alias: 'unknown-combo', apiKey: '', store }),
     /no combo named/,
   );
   await assert.rejects(
-    () => connectGateway({ baseUrl: 'https://gateway.example.com/v1', store }),
+    () => connectGateway({ baseUrl: 'https://gateway.example.com/v1', apiKey: '', store }),
     /loopback/,
   );
+  const unavailable = await fakeGateway(t, { unavailable: true });
   await assert.rejects(
-    () => connectGateway({ baseUrl: 'http://127.0.0.1:1/v1', store }),
+    () => connectGateway({ baseUrl: unavailable.url, apiKey: '', store }),
     /No gateway answered/,
   );
   await assert.rejects(
-    () => connectGateway({ baseUrl: gateway.url, alias: 'auto', store }),
+    () => connectGateway({ baseUrl: gateway.url, alias: 'auto', apiKey: '', store }),
     /explicit combo alias/,
   );
   assert.equal(store.list().length, 0);
+});
+
+test('the known listener stays remote with the flag omitted or cleared', async t => {
+  const store = tempStore(t);
+  const endpoint = 'http://localhost:20128/v1';
+  const saved = await store.add({ label: 'Fixture gateway', base_url: endpoint,
+    model: 'fixture-combo', remote: false });
+  assert.equal(saved.local, false);
+  assert.equal(saved.available, true, 'a local listener can be configured without credentials');
+  assert.equal(JSON.parse(fs.readFileSync(store.file, 'utf8'))[0].remote, true);
+  assert.equal(requiresRemotePolicy({ baseUrl: 'http://[::1]:20128/api' }), true);
+  const ordinary = await store.add({ label: 'Fixture local', base_url: 'http://localhost:18437/v1',
+    model: 'fixture-local' });
+  assert.equal(ordinary.local, true);
+});
+
+test('a marked library can discover models but requires exact quoted availability', async t => {
+  const priced = { id: 'fixture-combo', context_length: 4096, pricing: { prompt: '0', completion: '0' } };
+  const gateway = await fakeGateway(t, { catalog: [priced, { id: 'unpriced' }] });
+  const store = tempStore(t);
+  const result = await store.add({ label: 'Fixture library', base_url: gateway.url, library: true, remote: true });
+  assert.equal(result.count, 2);
+  assert.equal(store.list()[0].local, false);
+  const adapter = new CustomProviderStore({ file: store.file }).provider(result.id);
+  const limits = { inputRate: 0, outputRate: 0, context: 4096 };
+  assert.equal(await adapter.available('fixture-combo', limits), true);
+  assert.equal(await adapter.available('fixture-combo', { ...limits, context: 8192 }), false);
+  assert.equal(await adapter.available('unpriced', limits), false);
+  assert.deepEqual(gateway.seen.chats, []);
 });

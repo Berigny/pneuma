@@ -4,10 +4,11 @@
 // the static-local tariff carve-out. The key comes from the environment or
 // the platform key custody, never from a repository file.
 
-import { OpenAiApiProvider, discover } from './openaiApi.js';
+import { OpenAiApiProvider } from './openaiApi.js';
+import { GATEWAY_PORT } from '../providerRegistry.js';
 
 export const GATEWAY_ALIAS = 'free-auto';
-export const GATEWAY_URL = 'http://127.0.0.1:20128/v1';
+export const GATEWAY_URL = 'http://127.0.0.1:' + GATEWAY_PORT + '/v1';
 
 export function isGatewayUrl(value) {
   try {
@@ -19,7 +20,19 @@ export function isGatewayUrl(value) {
   }
 }
 
-export class GatewayProvider extends OpenAiApiProvider {
+// Persisted forwarding providers use the same disclosure and catalog rules.
+export class RemoteApiProvider extends OpenAiApiProvider {
+  constructor(options) {
+    super(options);
+    Object.defineProperties(this, { remote: { value: true }, local: { value: false } });
+  }
+
+  available(modelId, limits) {
+    return super.available(modelId, { ...limits, catalog: true });
+  }
+}
+
+export class GatewayProvider extends RemoteApiProvider {
   constructor(options = {}) {
     const baseUrl = (options.baseUrl || process.env.PNEUMA_GATEWAY_URL || GATEWAY_URL).replace(/\/$/, '');
     if (!isGatewayUrl(baseUrl)) {
@@ -32,16 +45,5 @@ export class GatewayProvider extends OpenAiApiProvider {
       model: options.model || process.env.PNEUMA_GATEWAY_MODEL || GATEWAY_ALIAS,
       apiKey: options.apiKey ?? process.env.PNEUMA_GATEWAY_KEY ?? '',
     });
-    // A combo can hide remote backends. Local-zone material never belongs
-    // here until every backend behind the gateway is local.
-    this.local = false;
-  }
-
-  async available(modelId, limits) {
-    const row = (await discover(this)).find(model => model.id === modelId);
-    if (!row) return false;
-    const knownRates = [limits.inputRate, limits.outputRate].every(rate => Number.isSafeInteger(rate) && rate >= 0);
-    return knownRates && row.inputRate === limits.inputRate && row.outputRate === limits.outputRate
-      && row.context === limits.context;
   }
 }

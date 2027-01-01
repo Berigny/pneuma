@@ -88,9 +88,9 @@ The first answer should cite “Jade” and the second should quote “seven lit
 
 ## Local gateway trial
 
-A local gateway (9Router) presents several OpenAI-compatible providers behind one loopback address and one combo alias, so the chat UI keeps one provider entry while the gateway rotates and falls back across whatever sits behind it. Phase 1 points the combo at free online endpoints; a later phase points the same alias at local Ollama models, with no change in this app.
+The gateway can rotate providers behind one loopback address and combo alias. Keep the existing setup and catalogue discovery for scripted connectivity checks. Providers may log requests. Use synthetic inputs only.
 
-The gateway binds a loopback address but forwards remotely in phase 1, so it is registered as a **remote** provider: it never qualifies as a local disclosure zone and never takes the static-local tariff carve-out, whatever its address says. Free online endpoints may log prompts, so use scripted data only until every backend behind the alias is local.
+The gateway always uses **remote policy**. The local listener cannot establish which deployment answered, whether it stayed offline, or whether a later request will reach the same model. Verified manual chat refuses dispatch. Automatic remote selection still requires independent evidence, current rates, a permitted task and an exact release. A key, alias or successful catalogue check grants none of these.
 
 1. Install and start the gateway bound to loopback, and change its default dashboard password straight away:
 
@@ -109,7 +109,9 @@ The gateway binds a loopback address but forwards remotely in phase 1, so it is 
 
    The script probes the combo catalog, refuses a gateway that is not loopback or lacks the alias, stores the key in platform custody where available and records one remote definition in the provider store outside the repository. Re-running replaces the earlier definition. Overrides: `PNEUMA_GATEWAY_URL`, `PNEUMA_GATEWAY_MODEL`, `PNEUMA_PROVIDERS_FILE`.
 
-The settings form offers the same path: the **Local gateway (9Router)** preset fills the loopback address and the combo alias and ticks **Forwards to remote providers**. To move offline later, add the local Ollama address to the same combo in the gateway dashboard; nothing here changes.
+The settings preset marks the provider as forwarding. Keep this flag on every custom forwarding endpoint. The server also treats loopback listeners on the default and configured gateway ports as remote. With a custom port set the same `PNEUMA_GATEWAY_URL` at registration and startup. The host cannot detect an unmarked proxy on an arbitrary port. For project handoff, pin and evaluate each offline worker separately. Never attach one combo result to every worker behind it.
+
+See the [coding assistant trial](project-mcp.md) for local MCP capture, selective resume, and the offline comparison.
 
 `node/test/gateway.test.js` covers the provider and the script against a scripted loopback gateway. `node/src/providers/gateway.js` is the adapter for host wiring.
 

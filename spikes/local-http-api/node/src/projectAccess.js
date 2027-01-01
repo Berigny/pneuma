@@ -69,7 +69,8 @@ async function existingEntry(path) {
   }
 }
 
-async function parentDirectory(path) {
+export async function parentDirectory(path) {
+  localPath(path);
   const parent = dirname(path);
   requireCheck(pathKey(await realpath(parent)) === pathKey(parent));
   const stat = await lstat(parent, STAT);
@@ -94,7 +95,7 @@ function privateFile(stat) {
   privateEntry(stat, 0o600n);
 }
 
-async function readPrivate(path, limit) {
+export async function readPrivate(path, limit) {
   const named = await lstat(path, STAT);
   privateFile(named);
   requireCheck(named.size <= BigInt(limit));
@@ -117,7 +118,7 @@ async function readPrivate(path, limit) {
   }
 }
 
-async function writeNew(path, data) {
+export async function writeNew(path, data) {
   const file = await open(path, 'wx', 0o600);
   try {
     privateFile(await file.stat(STAT));

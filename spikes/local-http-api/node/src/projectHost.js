@@ -18,7 +18,7 @@ const inside = (parent, child) => {
 };
 
 // Before creating any files, also reject other checkouts and paths via links.
-async function outside(path, stateDir) {
+export async function outside(path, stateDir) {
   if (!isAbsolute(path) || path !== resolve(path) || (stateDir && inside(stateDir, path))) fail();
   let parent = dirname(path);
   if (relative(parent, await realpath(parent))) fail();
@@ -161,6 +161,7 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
     brief: structuredClone(brief),
     markdown: () => projectMarkdown(brief, maxBytes),
     authority: Object.freeze({ instanceId, sponsorId }),
+    position,
     guard,
     async change(input) {
       if (input?.action !== 'record') current(input?.id);

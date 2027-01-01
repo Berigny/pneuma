@@ -3,6 +3,8 @@
 import { createInterface } from 'node:readline';
 import { enrollProject, openProject } from './src/projectHost.js';
 
+import { approveProposal, grantResume, pairClient, cancel } from './src/projectProposal.js';
+
 const help = [
   'Project handoff · local synthetic trial',
   'Run in an enrolled Git folder with PNEUMA_PROJECT_HOME, PNEUMA_PROJECT_CREDENTIAL and PNEUMA_VERIFIED_BRIDGE.',
@@ -11,6 +13,9 @@ const help = [
   '  resume [json]                Review the current project without inference',
   '  correct | complete | withdraw | erase      Select a current record to change',
   '  witness | recover            Save a new witness or check a restored copy against it',
+  '  pair | approve | discard     Pair a client or review or discard its capture proposal',
+  '  share | revoke               Select a single resume excerpt or revoke it',
+  'These actions require a trusted terminal and PNEUMA_PROJECT_CLIENT.',
   'Witness operations use PNEUMA_PROJECT_WITNESS. Erase destroys only the selected live version.',
   'Local files and printed exports remain sensitive. No copies outside the vault are erased.',
 ].join('\n');
@@ -18,7 +23,7 @@ const help = [
 async function main([action = 'help', option, ...extra]) {
   if (extra.length || (option && action !== 'record' && action !== 'resume')) throw Error();
   if (action === 'help' || action === '--help') return help;
-  const options = { directory: process.cwd(), bridge: process.env.PNEUMA_VERIFIED_BRIDGE,
+  const options = { directory: process.cwd(), clientPath: process.env.PNEUMA_PROJECT_CLIENT, bridge: process.env.PNEUMA_VERIFIED_BRIDGE,
     stateDir: process.env.PNEUMA_PROJECT_HOME, credentialPath: process.env.PNEUMA_PROJECT_CREDENTIAL };
   if (action === 'init') {
     await enrollProject(options);
@@ -51,6 +56,39 @@ async function main([action = 'help', option, ...extra]) {
     return { source: await ask('Source reference (e.g. ADR-7 or issue 42):'), text: await ask('Selected statement:') };
   }
   try {
+    if (['pair', 'approve', 'discard', 'share', 'revoke'].includes(action)) {
+      if (!terminal || option !== undefined || !options.clientPath) throw Error();
+      const show = value => process.stderr.write(JSON.stringify(value, null, 2)
+        .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n');
+      show({ directory: options.directory, client: options.clientPath, commit: project.brief.commit });
+      if (action === 'pair') {
+        if (await ask('Type PAIR to create a private client file:') !== 'PAIR') throw Error();
+        await pairClient(options, project);
+        return 'Client paired. No excerpt shared.';
+      }
+      if (action === 'discard' || action === 'revoke') {
+        await cancel(options, project, action === 'discard' ? 'proposal' : 'grant');
+        return 'Pending request removed.';
+      }
+      if (action === 'approve') {
+        return JSON.stringify(await approveProposal(options, project, async proposal => {
+          show(proposal);
+          return await ask('Type APPROVE followed by the proposal ID:') === 'APPROVE ' + proposal.proposalId;
+        }));
+      }
+      const { decisions, open } = project.brief;
+      const current = [...decisions, ...open];
+      if (!current.length) throw Error();
+      current.forEach(({ kind, text, source }, i) => show({ number: i + 1, kind, text, source }));
+      const selection = await ask('Item numbers for this client, separated by spaces:');
+      if (!/^[1-9]\d*( +[1-9]\d*)*$/.test(selection)) throw Error();
+      const ids = selection.split(/ +/).map(n => current[Number(n) - 1].recordId);
+      await grantResume(options, project, ids, async body => {
+        show(body);
+        return await ask('Type SHARE to allow this client one read within ten minutes:') === 'SHARE';
+      });
+      return 'One excerpt ready. Revoke before use to cancel.';
+    }
     if (action === 'record') {
       const kind = option ?? await ask('Choose decision, work, commitment or conflict:');
       return JSON.stringify(await project.change({ action, kind, ...await fields() }));

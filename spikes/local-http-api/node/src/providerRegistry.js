@@ -3,6 +3,34 @@
 
 import { createHash, KeyObject, verify } from 'node:crypto';
 
+export const GATEWAY_PORT = '20128';
+
+function loopbackPort(value) {
+  try {
+    const url = new URL(value);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+        || !['http:', 'https:'].includes(url.protocol)) return null;
+    return url.port || (url.protocol === 'https:' ? '443' : '80');
+  } catch {
+    return null;
+  }
+}
+
+// A forwarding adapter stays remote through wrappers and host-local pins.
+// An unmarked adapter on a known gateway listener is remote as well.
+export function requiresRemotePolicy(adapter) {
+  const seen = new Set();
+  for (let current = adapter; current; current = current.inner) {
+    if (seen.has(current) || current.remote === true || current.local === false) return true;
+    seen.add(current);
+    const port = loopbackPort(current.baseUrl);
+    if (port !== null && (port === GATEWAY_PORT || port === loopbackPort(process.env.PNEUMA_GATEWAY_URL))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function string(value, field) {
   if (typeof value !== 'string' || !value || value !== value.trim()) {
     throw new TypeError(`Invalid ${field}`);
@@ -140,9 +168,10 @@ export class ProviderRegistry {
       if (this.#entries.has(descriptor.id)) throw new TypeError('Duplicate provider id');
       // The host pins a particular adapter and descriptor independently
       // of any disclosure rule or selection. Unclassified workers are remote.
+      const remote = requiresRemotePolicy(provider);
       this.#entries.set(descriptor.id, { provider, descriptor, complete: provider.complete,
-        available: provider.available, baseUrl: provider.baseUrl,
-        local: trustedLocalAdapters.includes(provider) });
+        available: provider.available, baseUrl: provider.baseUrl, remote,
+        local: !remote && trustedLocalAdapters.includes(provider) });
     }
     this.#descriptors = Object.freeze([...this.#entries.values()].map((entry) => entry.descriptor).sort(byId));
   }
@@ -168,7 +197,8 @@ export class ProviderRegistry {
         throw refusal('provider-changed');
       }
       if (currentDigest !== expectedDigest || complete !== provider.complete
-          || entry.baseUrl !== provider.baseUrl || entry.available !== provider.available) {
+          || entry.baseUrl !== provider.baseUrl || entry.available !== provider.available
+          || entry.remote !== requiresRemotePolicy(provider)) {
         throw refusal('provider-changed');
       }
     };
@@ -182,7 +212,9 @@ export class ProviderRegistry {
       local: entry.local,
       available: async limits => {
         assertCurrent();
-        const ready = entry.available ? await entry.available.call(provider, modelId, limits) : descriptor.kind === 'mock';
+        const ready = entry.available
+          ? await entry.available.call(provider, modelId, entry.remote ? { ...limits, catalog: true } : limits)
+          : descriptor.kind === 'mock';
         assertCurrent();
         return ready === true;
       },
