@@ -83,8 +83,15 @@ test('ordinary chat reopens the verified session across workers and keeps declar
       assert.doesNotMatch(JSON.stringify(calls), /teal|swatch|forged/);
       await chat('Separate', 'second', 'outside');
       assert.deepEqual(calls[1].priorSummary, []);
-      await chat('Only this', 'remote');
-      assert.deepEqual(calls[2], { userPrompt: 'Only this' });
+      for (const compat of [true, false]) {
+        for (const prompt of ['Only this', 'Local only: a private sample']) {
+          assert.equal((await chat(prompt, 'remote', 'river', 403, compat)).code, 'release-denied');
+        }
+      }
+      const read = await chat('recall preference ink', 'remote', 'river', 200, true);
+      assert.equal(read.choices[0].message.content, 'preference ink = teal');
+      assert.ok(read.pneuma.contextUsed[0].sourceId);
+      assert.equal(calls.length, 2);
       await chat('complete commitment sample');
       await chat('withdraw preference ink');
       await chat('remember preference ink = violet', 'first', 'river', 409);
@@ -94,6 +101,12 @@ test('ordinary chat reopens the verified session across workers and keeps declar
     await withStack(dir, async (chat, calls) => {
       assert.equal((await chat('recall preference ink')).contextUsed.length, 0);
       assert.equal((await chat('recall open')).contextUsed.length, 0);
+      for (const prompt of ['recall preference ink', 'recall open', 'recall fact absent']) {
+        const result = await chat(prompt, 'remote', 'river', 200, true);
+        assert.deepEqual(result.pneuma.contextUsed, []);
+        assert.equal(result.choices[0].message.content, 'No current declaration in this conversation.');
+      }
+      assert.equal(calls.length, 0);
       await chat('Next');
       assert.doesNotMatch(JSON.stringify(calls), /Race|outside|indigo|teal|swatch/);
       assert.match(JSON.stringify(calls), /Continue/);
@@ -133,18 +146,57 @@ test('the ordinary page restores pairs from the vault with only a browser label'
           assert.equal(await page.locator('#history .prompt').textContent(), 'Synthetic <b>harbour</b> question');
           assert.equal(await page.locator('#history .prompt b').count(), 0);
           assert.match(await page.locator('#history .reply').textContent(), /Reply from first/);
-          for (const command of ['remember preference ink = periwinkle', 'recall preference ink', 'withdraw preference ink']) {
+          for (const command of ['Remember that I prefer indigo ink.', 'recall preference ink', 'withdraw preference ink']) {
             const response = page.waitForResponse(url + '/api/chat');
             await page.locator('#stage-input').fill(command);
             await page.keyboard.press('Control+Enter');
             assert.equal((await response).status(), 200);
             await page.waitForFunction(() => !document.getElementById('stage-input').readOnly);
           }
-          assert.doesNotMatch(await page.locator('body').textContent(), /periwinkle/);
+          assert.doesNotMatch(await page.locator('body').textContent(), /indigo/);
           assert.equal(calls.length, 0);
         }
         assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['pneuma.chat.conversation']);
       } finally { await context.close(); }
     }, port);
   }
+});
+
+test('only explicit single-slot memory requests can author a declaration', { skip: !binary, timeout: 60000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'requested-replay-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }));
+  await withStack(dir, async (chat, calls) => {
+    for (const prompt of [
+      'Remember that my badge colour is blue?',
+      'Remember that I prefer dark mode and light mode.',
+      'Remember that my badge colour is probably blue.',
+      'Remember that I now prefer light mode.',
+      'Remember that I prefer dark mode for the display.',
+      'Remember that my page count is now 55.',
+      'Remember that I will submit the report if approved.',
+      'Remember that for the display, I prefer dark mode.',
+      'Remember that "I prefer light mode."',
+      'Please remember that I prefer light mode. Do something else.',
+    ]) await chat(prompt, 'first', 'river', 409);
+    await chat('Remember that I prefer dark mode.', 'first', 'river', 409, true);
+    const saved = await chat('Please remember that I prefer dark mode.');
+    assert.equal(saved.declarationLabel, 'remember preference display-mode');
+    assert.doesNotMatch(JSON.stringify(saved), /dark mode/);
+    await chat('Remember that my badge colour is blue.');
+    await chat('Remember that I will submit the report.');
+    await chat('Remember that my badge colour is red.', 'first', 'river', 409);
+    assert.equal(calls.length, 0);
+    await chat('My label colour is violet.');
+    assert.equal(calls.length, 1);
+  });
+  await withStack(dir, async (chat, calls) => {
+    assert.equal((await chat('recall fact label-colour')).contextUsed.length, 0);
+    assert.equal((await chat('recall fact badge-colour')).reply, 'fact badge-colour = blue');
+    assert.equal((await chat('recall preference display-mode')).reply, 'preference display-mode = dark mode');
+    assert.match((await chat('recall open')).reply, /submit the report/);
+    await chat('withdraw fact badge-colour');
+    assert.equal(calls.length, 0);
+    await chat('Continue');
+    assert.doesNotMatch(JSON.stringify(calls), /blue|dark mode|submit the report/);
+  });
 });

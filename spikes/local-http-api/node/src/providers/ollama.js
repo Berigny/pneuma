@@ -31,7 +31,7 @@ export class OllamaProvider extends Provider {
       stream: false,
     };
     const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });

@@ -93,6 +93,8 @@ fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
 /// A verified transcript is conversational context, never a fact witness.
 #[derive(Debug, Serialize)]
 pub struct ChatSnapshot {
+    pub profile: VerifiedIdentity,
+    pub withheld_pairs: usize,
     pub replay_version: &'static str,
     pub session_id: String,
     pub identity_id: String,
@@ -110,7 +112,32 @@ pub struct ChatPair {
     pub reply: String,
 }
 
-const CHAT_VERSION: &str = "chat-session/1";
+const CHAT_VERSION: &str = "chat-session/2";
+
+// Older builds captured private instructions as ordinary chat. A reply
+// can quote the very value that a later declaration withdraws.
+pub(crate) fn private_instruction(text: &str) -> bool {
+    let mut words = text.split_whitespace().peekable();
+    if words
+        .peek()
+        .is_some_and(|w| w.eq_ignore_ascii_case("please"))
+    {
+        words.next();
+    }
+    let action = words
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(':')
+        .to_ascii_lowercase();
+    let kind = words.next().unwrap_or("").to_ascii_lowercase();
+    matches!(
+        action.as_str(),
+        "remember" | "correct" | "withdraw" | "complete" | "recall" | "summarise" | "draft"
+    ) && (matches!(
+        kind.as_str(),
+        "fact" | "preference" | "relationship" | "work" | "commitment" | "open"
+    ) || (action == "remember" && kind == "that"))
+}
 pub(crate) fn chat_position(
     vault: &Vault<SqliteLog>,
     id: &VerifiedIdentity,
@@ -154,6 +181,7 @@ pub(super) fn chat(
         .map_err(|_| BridgeError::TrialCut)?;
     let vault = c.vault();
     let mut recent = Vec::new();
+    let mut withheld_pairs = 0;
     if next > 1 {
         let first = vault.idem_key(&IdemParts::Prompt {
             client: session.client.name(),
@@ -188,10 +216,15 @@ pub(super) fn chat(
                     n += 1;
                     // The complete chain is checked above. Only the bounded suffix is released.
                     if next - n <= 6 {
+                        let prompt = open_text(vault, source)?;
+                        if private_instruction(&prompt) {
+                            withheld_pairs += 1;
+                            continue;
+                        }
                         recent.push(ChatPair {
                             prompt_id: source.to_string(),
                             reply_id: item.id.to_string(),
-                            prompt: open_text(vault, source)?,
+                            prompt,
                             reply: open_text(vault, &item.id)?,
                         });
                     }
@@ -210,7 +243,9 @@ pub(super) fn chat(
     Ok(ChatSnapshot {
         replay_version: CHAT_VERSION,
         session_id,
-        identity_id: identity.record_id,
+        identity_id: identity.record_id.clone(),
+        profile: identity,
+        withheld_pairs,
         read_position,
         next_turn: format!("turn-{next}"),
         recent,

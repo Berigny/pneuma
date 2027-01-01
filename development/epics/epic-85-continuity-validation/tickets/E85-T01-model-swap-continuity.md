@@ -13,11 +13,17 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-85-01"
 says = "A mid-session model swap presents byte-identical identity inputs to each provider, recalls the shared session across the swap, and attributes each reply to its provider in the signed event."
 artifacts = [
+  { path = "spikes/local-http-api/node/bench/liveContinuity.mjs" },
+  { path = "spikes/local-http-api/node/bench/providerContinuity.mjs" },
+  { path = "spikes/local-http-api/node/bench/providerContinuity.md" },
+  { path = "spikes/local-http-api/node/test/providerContinuity.test.js" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
   { path = "spikes/local-http-api/node/test/continuity.test.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/src/lib.rs" }
 ]
 checks = [
+  { command = "npm.cmd test --prefix spikes/local-http-api/node", by = "local" },
   { command = "cd spikes/local-http-api/node && npm test", by = "local" },
   { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" }
 ]
@@ -53,3 +59,5 @@ cd spikes/local-http-api && cargo test --locked --test capture_bridge
 In the spike, unclosed. `node/test/continuity.test.js` passes: identity, posture and rules are identical for `mock-a` and `mock-b`; `mock-b` receives `Who are you?` and `Reply from model A.` as recalled context; the capture calls record `mock-a` then `mock-b` with distinct reply ids and grades. The reply's capture event in `spikes/local-http-api/src/lib.rs` now carries the provider id, with dedup still keyed on the turn id, and all eight bridge tests pass. Mock providers stand in for two model families; a live two-provider comparison and persona-judgement criteria remain for the review. No CI captures are claimed.
 
 Local switch tests also interleaved two sessions and verified that ending one kept the other intact. On a fresh ordinary server the scripted recall returned a hit but the transcript was empty and the server reused the first turn number. A warm transcript could repeat a superseded value even after recall excluded it. These controls establish the need for E84-T03. They do not verify the vault signature.
+
+Three offline models on two runtimes exercised switches and restarts. Direct reads retained all citations. Ordinary workers gave one exact answer in twelve supported probes. This does not establish byte parity across providers. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

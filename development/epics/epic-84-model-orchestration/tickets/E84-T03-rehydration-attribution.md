@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-84-03"
 says = "Every turn's context is rehydrated from the vault — identity, relevant recall and session turns read from the log — and each reply is attributed to its provider in the signed event."
 artifacts = [
+  { path = "spikes/local-http-api/node/bench/sessionScale.mjs" },
+  { path = "spikes/local-http-api/node/bench/sessionScale.md" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
   { path = "spikes/local-http-api/sealed-chat.md" },
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/node/src/chatSession.js" },
@@ -28,6 +31,7 @@ artifacts = [
   { path = "spikes/local-http-api/node/test/continuity.test.js" }
 ]
 checks = [
+  { command = "node spikes/local-http-api/node/bench/sessionScale.mjs --sizes 64,512,1024 --samples 3 --seconds 620", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
   { command = "cd spikes/local-http-api/node && npm test", by = "local" },
   { command = "cd spikes/local-http-api && cargo test --locked --test capture_bridge", by = "local" },
@@ -70,3 +74,5 @@ The opt-in controlled listener uses one checked session response for both interf
 ### Default bridge integration
 
 Ordinary chat checks and resumes numbered pairs across application restarts. A worker switch uses the current checked position. A stale response fails capture. Separate signed worker attribution remains open. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.
+
+Ordinary chat reads profile and history together. Timings through 1,024 pairs show substantial replay cost. Append still checks the position again. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

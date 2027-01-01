@@ -222,6 +222,9 @@ pub(crate) fn session(
 ) -> Result<(VerifiedIdentity, Vec<AnchorView>), BridgeError> {
     sponsor(vault)?;
     let (_, h) = history(vault, None)?;
+    if h.instance_id.is_none() {
+        return Err(refuse("identity-bootstrap-required"));
+    }
     let identity = h
         .live()
         .cloned()

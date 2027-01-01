@@ -149,7 +149,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   async function automaticChat(prompt, sessionId, snapshot) {
     const prefs = policy.preferences();
     if (!prefs.automatic || !routingConfigured(prefs)) throw new Error();
-    const identity = await identityClient.get();
+    const identity = snapshot?.profile ?? await identityClient.get();
     if (!identity?.record_id || !identity.instance_id || !identity.sponsor ||
         (snapshot && snapshot.identity_id !== identity.record_id)) throw new Error();
     let router = fixedRouter;
@@ -314,8 +314,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         let verifiedIdentity;
         if (chatSession) {
           try {
-            verifiedIdentity = await identityClient.get();
-            snapshot = await chatSession.read(sessionId, verifiedIdentity);
+            snapshot = await chatSession.read(sessionId, identityClient);
+            verifiedIdentity = snapshot.profile;
           } catch {
             sendJson(res, 503, { error: 'Unable to verify this conversation.' });
             return;
@@ -377,6 +377,14 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           }
         }
 
+        // Manual selection has no release receipt. External requests must
+        // pass the automatic route's task grant, privacy and dispatch checks.
+        const local = providerRegistry ? provider.local === true
+          : provider.kind === 'mock' || isLocalUrl(provider.baseUrl);
+        if (snapshot && !local) {
+          sendJson(res, 403, { error: 'Choose a local worker or an authorised automatic route.', code: 'release-denied' });
+          return;
+        }
         // Fetch identity record from the vault.
         if (providerRegistry && !identityClient) {
           sendJson(res, 503, { error: 'Vault identity unavailable' });
@@ -406,7 +414,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         }
 
         // Build prior conversation summary from session history.
-        const taskOnly = providerRegistry || (snapshot && provider.kind !== 'mock' && !isLocalUrl(provider.baseUrl));
+        const taskOnly = Boolean(providerRegistry);
         const history = snapshot ? snapshot.recent.flatMap(pair => [
           { role: 'user', text: pair.prompt }, { role: 'assistant', text: pair.reply },
         ]) : histories.get(sessionId) || [];
@@ -772,8 +780,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
       if (chatSession && req.method === 'POST' && url.pathname === '/api/session/recent') {
         try {
           const { session_id } = JSON.parse(await readBody(req));
-          const s = await chatSession.read(session_id, await identityClient.get());
-          return sendJson(res, 200, { recent: s.recent.map(({ prompt, reply }) => ({ prompt, reply })) });
+          const s = await chatSession.read(session_id, identityClient);
+          return sendJson(res, 200, { withheld: s.withheld_pairs, recent: s.recent.map(({ prompt, reply }) => ({ prompt, reply })) });
         } catch {
           return sendJson(res, 503, { error: 'Unable to verify this conversation.' });
         }
