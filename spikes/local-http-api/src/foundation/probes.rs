@@ -1,0 +1,146 @@
+use super::*;
+use std::time::Instant;
+
+fn id(n: u64) -> RecordId {
+    RecordId::parse(&format!("sha256:{n:064x}")).expect("fixture")
+}
+
+fn empty() -> Projection {
+    Projection::new(&Key::new(&[27; 32]).expect("fixture"), SCOPE)
+}
+
+#[test]
+fn projection_never_merges_scopes_or_duplicate_sources() {
+    let mut reader = empty();
+    reader
+        .add(&id(1), Seq(1), Kind::Turn, "Café Blue")
+        .expect("turn");
+    reader
+        .add(&id(2), Seq(2), Kind::Prompt, "BLUE")
+        .expect("prompt");
+    assert!(reader
+        .add(&id(1), Seq(3), Kind::Turn, "Blue green")
+        .is_err());
+    assert_eq!(reader.ranked("blue blue CAFÉ"), [&id(1), &id(2)]);
+    assert!(reader.hits("green blu").is_empty());
+    reader.scope.scope = "other".into();
+    assert!(reader.hits("blue").is_empty());
+}
+
+#[test]
+#[ignore = "Use the hash-checked synthetic replay driver"]
+fn panel() {
+    let mut reader = empty();
+    let mut turns = BTreeMap::new();
+    let mut n = 0;
+    let path = std::env::var("PNEUMA_SYNTHETIC_PANEL").expect("panel path");
+    for line in std::fs::read_to_string(path).expect("panel").lines() {
+        let (kind, tag, text): (String, String, String) =
+            serde_json::from_str(line).expect("event");
+        match kind.as_str() {
+            "start" => {
+                reader = empty();
+                turns.clear();
+                n = 0;
+            }
+            "text" | "reply" => {
+                n += 1;
+                let source = if kind == "text" {
+                    Kind::Prompt
+                } else {
+                    Kind::Turn
+                };
+                reader.add(&id(n), Seq(n), source, &text).expect("unique");
+                turns.insert(id(n), tag);
+            }
+            "probe" => {
+                let rows = reader.ranked(&text);
+                let selected: Vec<_> = rows.iter().take(6).map(|rid| &turns[*rid]).collect();
+                // Compare inverse posting size without introducing a
+                // corpus-specific list of ignored words or a grade change.
+                let mut weights = BTreeMap::<&RecordId, u64>::new();
+                for term in pneuma_recall::terms(&text)
+                    .into_iter()
+                    .collect::<BTreeSet<_>>()
+                {
+                    let posting = reader.hits(&term);
+                    let weight = 1_000_000 / (1 + posting.len() as u64);
+                    for rid in posting.keys() {
+                        *weights.entry(*rid).or_default() += weight;
+                    }
+                }
+                let mut weighted = rows;
+                weighted.sort_by_key(|rid| std::cmp::Reverse(weights[rid]));
+                let rare: Vec<_> = weighted.iter().take(6).map(|rid| &turns[*rid]).collect();
+                eprintln!("selection {}", json!([tag, selected, rare]));
+            }
+            _ => panic!("unknown script event"),
+        }
+    }
+}
+
+#[test]
+#[ignore = "Synthetic application projection only, not the full scale job"]
+fn scale() {
+    for size in [8000_u64, 50000] {
+        let start = Instant::now();
+        let mut reader = empty();
+        for n in 1..=size {
+            reader
+                .add(
+                    &id(n),
+                    Seq(n),
+                    Kind::Turn,
+                    &format!(
+                        "Decision about fixture{n} for group{} with a shared review",
+                        n % 100
+                    ),
+                )
+                .expect("record");
+        }
+        let build = start.elapsed().as_millis();
+        for mode in ["exact", "group", "shared"] {
+            let mut times = Vec::new();
+            for q in 0..200 {
+                let n = 1 + (q * 7919) % size;
+                let (word, expected) = match mode {
+                    "exact" => (format!("fixture{n}"), 1),
+                    "group" => (format!("group{}", n % 100), size / 100),
+                    _ => ("shared".to_string(), size),
+                };
+                let before = Instant::now();
+                let rows = reader.ranked(&word);
+                times.push(before.elapsed().as_micros());
+                assert_eq!(rows.len() as u64, expected);
+                if mode == "exact" {
+                    assert_eq!(rows[0], &id(n));
+                }
+            }
+            times.sort_unstable();
+            eprintln!(
+                "projection rows={size} build_ms={build} mode={mode} p95_us={}",
+                times[189]
+            );
+        }
+    }
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Synthetic opening and missing parent controls only. Runtime uses Open::none."
+)]
+fn closed_parent_or_missing_half_cannot_supply_subject_affinity() {
+    let child = Place::parse("b1-s1-s2").expect("nested");
+    let all = Open::new(child.category().lineage());
+    assert!(checked_subject(child, 2, true, true, &all));
+    assert!(!checked_subject(
+        child,
+        2,
+        true,
+        true,
+        &Open::new([child.category()])
+    ));
+    assert!(!checked_subject(child, 2, false, true, &all));
+    assert!(!checked_subject(child, 2, true, false, &all));
+}

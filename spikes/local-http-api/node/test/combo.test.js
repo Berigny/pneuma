@@ -258,3 +258,20 @@ test('empty answers, timeouts and server failures never send to a second tier', 
     assert.deepEqual(calls, ['a']);
   }
 });
+
+test('a changed fallback cannot receive a previously local selection', async () => {
+  let sent = false;
+  const replacement = { local: false, complete() { sent = true; } };
+  let next = { kind: 'mock', complete() { throw Error(); } };
+  const first = { kind: 'mock', async complete() {
+    next = replacement;
+    throw Object.assign(Error(), { status: 429 });
+  } };
+  const combo = new ComboProvider({ id: 'test', steps: [
+    { providerId: 'first', modelId: 'one' }, { providerId: 'second', modelId: 'two' },
+  ], resolve: id => id === 'first' ? first : next });
+  assert.equal(combo.local, true);
+  await assert.rejects(combo.complete('s', { userPrompt: 'Continue.', priorSummary: ['Synthetic'] }),
+    { code: 'release-denied' });
+  assert.equal(sent, false);
+});

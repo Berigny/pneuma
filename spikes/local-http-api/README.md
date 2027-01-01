@@ -139,6 +139,19 @@ Failover follows the no-replay rule. A step fails over only when nothing was sen
 
 `node/test/combo.test.js` covers the failover semantics, suite tiers and options, the store and the server wiring.
 
+## Finding evidence locally
+
+The shared reader selects exact terms through the vault term key. A match identifies a source. It cannot confirm an answer, restore a withdrawn statement or grant worker access.
+
+- **Recall only** in the local UI searches the scoped transcript. The bridge supplies matched terms from the excerpt. Search creates no use receipt. A second query at the same position can reuse postings. Returned sources are checked again.
+- In ordinary local chat, type `find memory ink` to search current declarations in this conversation. The response cites both the declaration and its sealed source. The command stays local. Use `recall preference ink` for a specific slot. The ordinary conversation still has a six-pair window. Only matching sources within that permitted window get references in local context.
+- In an enrolled throwaway checkout run `node /path/to/project.mjs find`. Enter terms on standard input. Results include matching items in the current bounded brief, unresolved conflicts and omission counts. Use `share-find` in an interactive owner terminal to choose, inspect and grant one excerpt to a paired client. There is no worker query tool.
+- A registered worker still receives only the task by default. A permitted project handoff binds the selected source IDs in its local receipt. Automatic routing rechecks the deployment, task qualification and policy on receipt. An uncertain submission cannot be tried again.
+
+The separate verified-use trial remains opt-in. It can supply unconfirmed captured hook text for a quotation check. It keeps that text out of the factual section. Discovery, price, quality ranking and search hits alone never earn credit.
+
+For a synthetic comparison run `python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY` at the repository root with the original four paired trial and plain scripts. This runs the application selector on each historical cut and two in-memory sizes. Full vault timings and evidence admission require separate runs.
+
 ## Runtime checks
 
 Keep the local bridge in a throwaway project. See [what the runtime tests establish](../../development/epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).

@@ -778,7 +778,80 @@ async fn read_only_search_leaves_a_reserved_turn_intact() {
 #[test]
 fn search_shows_a_late_match_after_unicode_case_expansion() {
     let text = format!("{}Northbound route", "İ界".repeat(1400));
-    let snippet = search_excerpt(&text, &text.to_lowercase(), &["northbound".into()]);
+    let snippet = search_excerpt(&text, &BTreeSet::from(["northbound".into()]));
     assert!(snippet.contains("Northbound"));
     assert!(snippet.chars().count() <= 1500);
+}
+
+#[test]
+fn warm_projection_rechecks_scope_walks_and_withdrawal() {
+    use pneuma_capture::{Act, ActKind};
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    in_vault(&root, |c| {
+        let mut reader = foundation::Cache::default();
+        let request = || RecallRequest {
+            query: "panels travel".into(),
+            limit: 1,
+        };
+        let cold = reader.read(c, request(), true, false).expect("first");
+        let scanned = reader.last_sources;
+        let warm = reader.read(c, request(), true, false).expect("second");
+        assert!(reader.last_sources < scanned);
+        assert_eq!(reader.last_sources, 2);
+        assert_eq!(warm.records[0].id, id.as_str());
+        assert_eq!(warm.records[0].id, cold.records[0].id);
+        assert_eq!(warm.records[0].score, cold.records[0].score);
+        c.on_event(HookEvent::ActTaken(Act {
+            session: SessionRef {
+                client: Client::Other,
+                id: b"reader".to_vec(),
+            },
+            event: vec![9],
+            act: ActKind::Withdraw,
+            record: id.clone(),
+            with: Vec::new(),
+        }))
+        .expect("withdraw");
+        let fresh = reader
+            .read(c, request(), true, false)
+            .expect("after withdrawal");
+        assert!(fresh.records.iter().all(|r| r.id != id.as_str()));
+    });
+}
+
+#[test]
+fn altered_body_does_not_leave_a_cached_absence_at_the_same_head() {
+    let root = TempDir::new().expect("temporary");
+    let id = seed(&root);
+    in_vault(&root, |c| {
+        let folder = pneuma_vault::blob_folder(&root.path().join("vault"), &id);
+        let path = std::fs::read_dir(folder)
+            .expect("fixture")
+            .next()
+            .expect("blob")
+            .expect("entry")
+            .path();
+        let original = std::fs::read(&path).expect("synthetic bytes");
+        std::fs::write(&path, b"damaged").expect("change synthetic blob");
+        let mut reader = foundation::Cache::default();
+        let request = || RecallRequest {
+            query: "southern".into(),
+            limit: 1,
+        };
+        assert!(reader
+            .read(c, request(), true, false)
+            .expect("withheld")
+            .records
+            .is_empty());
+        std::fs::write(&path, original).expect("restore synthetic blob");
+        let fresh = reader.read(c, request(), true, false).expect("retry");
+        assert_eq!(fresh.records[0].id, id.as_str());
+        std::fs::write(&path, b"damaged").expect("change after indexing");
+        assert!(reader
+            .read(c, request(), true, false)
+            .expect("rechecked")
+            .records
+            .is_empty());
+    });
 }

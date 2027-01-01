@@ -13,13 +13,23 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-06"
 says = "Use the same scoped selection and source references across local clients and permitted worker changes, with drift, revocation and no replay controls."
 artifacts = [
+  { path = "spikes/local-http-api/node/test/offlineSearch.test.js" },
+  { path = "spikes/local-http-api/src/applicability.rs" },
+  { path = "spikes/local-http-api/node/src/autoRouting.js" },
+  { path = "spikes/local-http-api/node/src/providers/combo.js" },
+  { path = "spikes/local-http-api/node/test/projectSwitch.test.js" },
+  { path = "spikes/local-http-api/node/test/combo.test.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
   { path = "spikes/local-http-api/node/src/projectHost.js" },
   { path = "spikes/local-http-api/node/src/projectSwitch.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml" },
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
-checks = []
+checks = [
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 

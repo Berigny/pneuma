@@ -58,6 +58,11 @@ test('local CLI resume counts reports visible rows and budget omissions only', i
 
   const json = run(['resume', 'json']);
   const brief = JSON.parse(json);
+  const lookup = term => JSON.parse(run(['find'], term + '\n'));
+  assert.deepEqual(lookup('AMBER').matches, brief.open);
+  assert.deepEqual(lookup('grid grid').matches, brief.decisions);
+  assert.deepEqual(lookup('gri').matches, []);
+  assert.deepEqual(lookup('amber').conflicts, brief.conflicts);
   assert.equal(brief.decisions[0].text, 'Store the sample grid by row.');
   assert.equal(brief.open[0].text, 'Check the amber fixture.');
   assert.equal(brief.conflicts[0].text, 'Two diagrams show different axes.');

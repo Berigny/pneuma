@@ -6,6 +6,7 @@
 // prompt (the automatic route's no-replay rule, applied to manual choice).
 // Every attempt is recorded on the result for the chat record.
 
+import { requiresRemotePolicy } from '../providerRegistry.js';
 import { Provider } from '../provider.js';
 import { isLocalUrl } from '../customProviders.js';
 
@@ -44,6 +45,11 @@ export function libraryScope(steps) {
   return Object.freeze({ providerId, models: Object.freeze(entries.map(step => step.modelId)) });
 }
 
+function localStep(provider) {
+  return Boolean(provider) && !requiresRemotePolicy(provider)
+    && (provider.kind === 'mock' || isLocalUrl(provider.baseUrl));
+}
+
 export class ComboProvider extends Provider {
   constructor({ id, label = 'Combo', steps, resolve, cooldownMs = 60_000, now = Date.now }) {
     if (typeof resolve !== 'function') throw new TypeError('A combo needs a provider resolver');
@@ -60,13 +66,14 @@ export class ComboProvider extends Provider {
   get local() {
     return this.steps.every((step) => {
       const provider = this.resolve(step.providerId);
-      return Boolean(provider) && provider.local !== false
-        && (provider.kind === 'mock' || isLocalUrl(provider.baseUrl));
+      return localStep(provider);
     });
   }
 
   async complete(sessionId, input) {
     const attempts = [];
+    const privateContext = ['priorSummary', 'authoritativeRecord', 'identity', 'posture']
+      .some(field => Object.hasOwn(input, field));
     for (const step of this.steps) {
       const key = JSON.stringify([step.providerId, step.modelId]);
       if ((this.cooldowns.get(key) ?? 0) > this.now()) {
@@ -77,6 +84,10 @@ export class ComboProvider extends Provider {
       if (!provider || typeof provider.complete !== 'function') {
         attempts.push({ ...step, outcome: 'unavailable' });
         continue;
+      }
+      // Resolution can change while a previous step is in flight.
+      if (privateContext && !localStep(provider)) {
+        throw Object.assign(new Error('Local context cannot switch to this worker.'), { code: 'release-denied' });
       }
       try {
         const result = await provider.complete(sessionId, {

@@ -13,11 +13,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-02"
 says = "Use checked subject identity and native placement to trace constraint and adaptation through the hierarchy. Missing or defeated parents grant no support."
 artifacts = [
+  { path = "spikes/local-http-api/src/foundation/probes.rs" },
+  { path = "spikes/local-http-api/src/verified_use.rs" },
   { path = "spikes/local-http-api/src/foundation.rs" },
   { path = "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml" },
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
-checks = []
+checks = [
+  { command = "cargo test --release --locked --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" }
+]
 captured = []
 ```
 

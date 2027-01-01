@@ -80,7 +80,7 @@ fn open_prompt(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, Bridge
     Ok(text)
 }
 
-fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
+pub(super) fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
     let head = vault
         .log()
         .head()
@@ -102,6 +102,8 @@ pub struct ChatSnapshot {
     pub next_turn: String,
     pub recent: Vec<ChatPair>,
     pub anchors: Vec<AnchorView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focus: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -117,6 +119,13 @@ const CHAT_VERSION: &str = "chat-session/2";
 // Older builds captured private instructions as ordinary chat. A reply
 // can quote the very value that a later declaration withdraws.
 pub(crate) fn private_instruction(text: &str) -> bool {
+    if text
+        .trim_start()
+        .to_ascii_lowercase()
+        .starts_with("find memory")
+    {
+        return true;
+    }
     let mut words = text.split_whitespace().peekable();
     if words
         .peek()
@@ -166,6 +175,7 @@ pub(crate) fn chat_position(
 pub(super) fn chat(
     c: &mut Capturer<'_, SqliteLog>,
     session_id: String,
+    query: Option<&str>,
 ) -> Result<ChatSnapshot, BridgeError> {
     if !single_line(&session_id) || session_id.len() > 512 {
         return Err(BridgeError::TrialCut);
@@ -237,10 +247,37 @@ pub(super) fn chat(
         }
     }
     let read_position = chat_position(vault, &identity, &session_id)?;
+    let focus = query
+        .map(|q| {
+            let turns = recent.iter().flat_map(|pair| {
+                [
+                    (
+                        pair.prompt_id.as_str(),
+                        pair.prompt_id.as_str(),
+                        pair.prompt.clone(),
+                    ),
+                    (
+                        pair.reply_id.as_str(),
+                        pair.reply_id.as_str(),
+                        pair.reply.clone(),
+                    ),
+                ]
+            });
+            let declarations = anchors.iter().map(|a| {
+                (
+                    a.source_id.as_str(),
+                    a.record_id.as_str(),
+                    format!("{} {} {}", a.body.kind, a.body.key, a.body.value),
+                )
+            });
+            foundation::focus(vault, &read_position, q, turns.chain(declarations))
+        })
+        .transpose()?;
     if checked_head(vault)? != head {
         return Err(BridgeError::TrialCut);
     }
     Ok(ChatSnapshot {
+        focus,
         replay_version: CHAT_VERSION,
         session_id,
         identity_id: identity.record_id.clone(),
@@ -258,7 +295,7 @@ pub(super) fn check_append(
     r: &RecordTurnRequest,
     position: &str,
 ) -> Result<(), BridgeError> {
-    let snap = chat(c, r.session_id.clone())?;
+    let snap = chat(c, r.session_id.clone(), None)?;
     if snap.read_position != position
         || snap.next_turn != r.turn_id
         || snap.next_turn == "turn-2048"

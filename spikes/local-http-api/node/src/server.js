@@ -13,7 +13,7 @@ import { GoogleSearchAiProvider } from './providers/googleSearchAi.js';
 import { OllamaProvider } from './providers/ollama.js';
 import { OpenAiApiProvider } from './providers/openaiApi.js';
 import { ClaudeApiProvider } from './providers/claudeApi.js';
-import { ChatSession } from './chatSession.js';
+import { ChatSession, localMemorySearch } from './chatSession.js';
 import { CaptureClient } from './captureClient.js';
 import { RecallClient } from './recallClient.js';
 import { IdentityClient } from './identityClient.js';
@@ -302,10 +302,14 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           const result = await recall.search(query, limit);
           if (!Array.isArray(result.records) || result.records.length > limit
               || result.receipt || result.next_turn) throw new Error();
-          const records = result.records.map(({ id, kind, text }) => {
+          const records = result.records.map(({ id, kind, text, matched_terms }) => {
             if (typeof id !== 'string' || !id || !['prompt', 'turn'].includes(kind)
                 || typeof text !== 'string') throw new Error();
-            return { id, kind, text };
+            if (matched_terms === undefined) return { id, kind, text };
+            if (!Array.isArray(matched_terms) || matched_terms.length > 8 ||
+                matched_terms.some(term => typeof term !== 'string' || !term ||
+                  !text.toLowerCase().includes(term))) throw new Error();
+            return { id, kind, text, matched_terms };
           });
           sendJson(res, 200, { records });
         } catch {
@@ -339,9 +343,13 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
 
         let snapshot;
         let verifiedIdentity;
+        if (!chatSession && localMemorySearch(prompt)) {
+          sendJson(res, 503, { error: 'Local memory search requires a verified conversation.' });
+          return;
+        }
         if (chatSession) {
           try {
-            snapshot = await chatSession.read(sessionId, identityClient);
+            snapshot = await chatSession.read(sessionId, identityClient, prompt);
             verifiedIdentity = snapshot.profile;
           } catch {
             sendJson(res, 503, { error: 'Unable to verify this conversation.' });
@@ -444,7 +452,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         // Build prior conversation summary from session history.
         const taskOnly = Boolean(providerRegistry) || remote;
         const history = snapshot ? snapshot.recent.flatMap(pair => [
-          { role: 'user', text: pair.prompt }, { role: 'assistant', text: pair.reply },
+          { role: 'user', text: pair.prompt, id: pair.prompt_id }, { role: 'assistant', text: pair.reply, id: pair.reply_id },
         ]) : histories.get(sessionId) || [];
         // A gated experiment can suppress the second, unfiltered context path.
         const recent = includeRecent ? history.slice(-12) : [];
@@ -454,10 +462,13 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         }
         for (let i = 0; i < recent.length; i++) {
           const turn = recent[i];
+          // Keep chronology and the six-pair limit. Only a source already
+          // in this session's permitted suffix can receive a reference.
+          const cite = turn.id && snapshot?.focus?.includes(turn.id) ? ' [record://' + turn.id + ']' : '';
           if (turn.role === 'user') {
-            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}`);
+            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}${cite}`);
           } else {
-            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}`);
+            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}${cite}`);
           }
         }
 
@@ -501,6 +512,10 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           authoritativeRecord.push(...(Array.isArray(body.authoritativeRecord) ? body.authoritativeRecord : [body.authoritativeRecord]));
         }
         for (const rec of recalled) {
+          if (rec.context_only) {
+            priorSummary.push(`Transcript only, unconfirmed ${rec.kind} record://${rec.id}: ${rec.text}`);
+            continue;
+          }
           if (verifiedUse) {
             authoritativeRecord.push(`${rec.kind} record://${rec.id}: ${rec.text}`);
             continue;

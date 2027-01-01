@@ -3,6 +3,8 @@
 import { requestedSlot } from './interpretDeclaration.js';
 import { parseCommand } from './memoryProjection.js';
 
+export const localMemorySearch = prompt => /^find\s+memory\b/i.test(prompt.trim());
+
 const present = s => typeof s === 'string' && s.trim().length > 0;
 const writes = new Set(['remember', 'correct', 'withdraw', 'complete']);
 
@@ -35,8 +37,9 @@ export class ChatSession {
     return response.json();
   }
 
-  async read(sessionId, identityClient) {
-    const read = () => this.post('session', { session_id: sessionId });
+  async read(sessionId, identityClient, prompt) {
+    const query = prompt?.trim().replace(/^find\s+memory(?:\s+|$)/i, '').slice(0, 4096);
+    const read = () => this.post('session', { session_id: sessionId, ...(query ? { query } : {}) });
     const s = await read().catch(async error => {
       if (!(error instanceof BootstrapRequired)) throw error;
       await identityClient.get();
@@ -62,6 +65,11 @@ export class ChatSession {
       if (a.support !== 'owner-declaration' ||
           ![a.record_id, a.source_id, a.kind, a.key, a.value].every(present)) throw new Error('Invalid declaration');
     }
+    if (s.focus !== undefined) {
+      for (const a of s.anchors) ids.add(a.record_id);
+      if (!Array.isArray(s.focus) || new Set(s.focus).size !== s.focus.length ||
+          s.focus.some(id => !ids.has(id))) throw new Error('Unverified selection');
+    }
     return s;
   }
 
@@ -77,6 +85,15 @@ export class ChatSession {
   // Reserved commands are served locally. They do not enter a model prompt,
   // the ordinary transcript, search, provider logs or the leaderboard.
   async command(s, prompt, compat) {
+    if (localMemorySearch(prompt)) {
+      if (compat || !Array.isArray(s.focus)) throw new Error('Local memory search requires a query');
+      const byId = new Map(s.anchors.map(a => [a.record_id, a]));
+      const rows = s.focus.map(id => byId.get(id)).filter(Boolean).slice(0, 6);
+      return { declaration: true, provider: 'local', providerLabel: 'Personal memory', model: 'local',
+        contextUsed: rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value })),
+        reply: rows.map(a => a.kind + ' ' + a.key + ' = ' + a.value).join('\n') ||
+          'No matching current declaration in this conversation.' };
+    }
     const cmd = parseCommand(prompt) ?? requestedDeclaration(prompt);
     if (!cmd) {
       if (/^(?:please\s+)?(?:remember:?\s+that\b|(?:remember|correct|withdraw|complete|recall|draft|summarise):?\s+(?:fact|preference|relationship|commitment|work|open)\b)/i.test(prompt)) {

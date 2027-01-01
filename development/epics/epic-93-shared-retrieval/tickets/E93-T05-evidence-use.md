@@ -13,12 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-05"
 says = "Expose current evidence grades and tie use credit to delivered qualifying sources only. A declaration or a lookup cannot mature evidence."
 artifacts = [
+  { path = "spikes/local-http-api/src/foundation.rs" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/test/verifiedUse.test.js" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/src/verified_use.rs" },
   { path = "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml" },
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
-checks = []
+checks = [
+  { command = "cargo test --release --locked --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 

@@ -163,6 +163,17 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
   return Object.freeze({
     // The caller gets copies, never a mutable reference to the release set.
     brief: structuredClone(brief),
+    async find(query) {
+      if (typeof query !== 'string' || !query.trim() || Buffer.byteLength(query) > 2048) fail();
+      await checkHost();
+      checkPosition(host, position);
+      const found = send({ action: 'find', position, query });
+      if (found.position !== position || !Array.isArray(found.ids) ||
+          new Set(found.ids).size !== found.ids.length) fail();
+      await guard();
+      const allowed = new Map(visible.map(row => [row.recordId, row]));
+      return structuredClone(found.ids.filter(id => allowed.has(id)).map(id => allowed.get(id)));
+    },
     markdown: () => projectMarkdown(brief, maxBytes),
     authority: Object.freeze({ instanceId, sponsorId }),
     position,

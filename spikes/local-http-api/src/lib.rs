@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 mod custody;
+mod foundation;
 mod identity;
 pub use identity::anchors::{AnchorRequest, AnchorView, Operation};
 pub use identity::erase_payload;
@@ -146,6 +147,9 @@ pub struct RecalledRecord {
     pub text: String,
     pub grade: Option<String>,
     pub score: Option<String>,
+    pub context_only: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub matched_terms: Option<Vec<String>>,
 }
 
 /// Result of a recall.
@@ -214,6 +218,7 @@ impl Pending {
 enum BridgeCommand {
     Chat {
         session_id: String,
+        query: Option<String>,
         reply: std_mpsc::Sender<Result<ChatSnapshot, BridgeError>>,
     },
     RecordTurn {
@@ -324,9 +329,21 @@ impl CaptureBridge {
     }
 
     pub fn chat_session(&self, session_id: String) -> Result<ChatSnapshot, BridgeError> {
+        self.chat_focus(session_id, None)
+    }
+
+    pub fn chat_focus(
+        &self,
+        session_id: String,
+        query: Option<String>,
+    ) -> Result<ChatSnapshot, BridgeError> {
         let (reply, rx) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::Chat { session_id, reply })
+            .send(BridgeCommand::Chat {
+                session_id,
+                query,
+                reply,
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         rx.recv().map_err(|e| BridgeError::Io(e.to_string()))?
     }
@@ -592,6 +609,7 @@ fn run_actor(
         }
     };
 
+    let mut cache = foundation::Cache::default();
     let mut pending: Option<Pending> = None;
     for cmd in rx {
         // Identity reads and scoped searches leave outstanding reservations intact.
@@ -606,10 +624,21 @@ fn run_actor(
         );
         #[cfg(feature = "trial-read")]
         let observing = observing || matches!(&cmd, BridgeCommand::TrialSession { .. });
+        if !observing && !matches!(&cmd, BridgeCommand::Recall { .. }) {
+            cache = foundation::Cache::default();
+        }
         let previous = if observing { None } else { pending.take() };
         match cmd {
-            BridgeCommand::Chat { session_id, reply } => {
-                let _ = reply.send(session_read::chat(&mut capturer, session_id));
+            BridgeCommand::Chat {
+                session_id,
+                query,
+                reply,
+            } => {
+                let _ = reply.send(session_read::chat(
+                    &mut capturer,
+                    session_id,
+                    query.as_deref(),
+                ));
             }
             BridgeCommand::RecordTurn {
                 position,
@@ -655,7 +684,7 @@ fn run_actor(
             BridgeCommand::Search { req, reply } => {
                 // Reuse the checked scope and evidence filters without touching
                 // pending receipts, the next turn or the current recount mode.
-                let _ = reply.send(read_matches(&mut capturer, req, true, true));
+                let _ = reply.send(cache.read(&capturer, req, true, true));
             }
             BridgeCommand::Recall {
                 req,
@@ -679,7 +708,7 @@ fn run_actor(
                 let mut res = capturer
                     .set_use_recount(resume)
                     .map_err(BridgeError::from)
-                    .and_then(|()| recall_inner(&mut capturer, req, binding.is_some()));
+                    .and_then(|()| cache.read(&capturer, req, binding.is_some(), false));
                 if let (Some(binding), Ok(response)) = (binding, &mut res) {
                     let mut nonce = [0u8; 16];
                     if !binding.session_id.is_empty()
@@ -897,141 +926,30 @@ fn record_turn_inner(
     })
 }
 
+#[cfg(test)]
 fn recall_inner(
     capturer: &mut Capturer<'_, SqliteLog>,
     req: RecallRequest,
     bound: bool,
 ) -> Result<RecallResponse, BridgeError> {
-    read_matches(capturer, req, bound, false)
+    foundation::Cache::default().read(capturer, req, bound, false)
 }
 
 // A search excerpt should show the match. Other reads keep the exact
 // historical prefix required by the capture receipt.
-fn search_excerpt(text: &str, lower: &str, terms: &[String]) -> String {
+fn search_excerpt(text: &str, terms: &BTreeSet<String>) -> String {
     const WINDOW: usize = 1500;
-    let first = terms
-        .iter()
-        .filter_map(|t| lower.find(t))
-        .min()
-        .unwrap_or(0);
-    let mut offset = 0;
-    let mut before = 0;
-    for c in text.chars() {
-        if offset >= first {
-            break;
-        }
-        offset += c.to_lowercase().map(char::len_utf8).sum::<usize>();
-        before += 1usize;
-    }
+    let before = pneuma_match::words(text)
+        .find(|w| terms.contains(&text[w.start..w.end].to_lowercase()))
+        .map_or(0, |w| text[..w.start].chars().count());
     let start = if before < WINDOW / 2 { 0 } else { before - 120 };
     text.chars().skip(start).take(WINDOW).collect()
 }
 
-fn read_matches(
-    capturer: &mut Capturer<'_, SqliteLog>,
-    req: RecallRequest,
-    bound: bool,
-    search: bool,
-) -> Result<RecallResponse, BridgeError> {
-    let query_terms: Vec<String> = req
-        .query
-        .split_whitespace()
-        .filter(|w| w.len() > 2)
-        .map(|w| w.to_lowercase())
-        .collect();
-
-    let mut scored: Vec<(i32, RecalledRecord)> = Vec::new();
-    let items = capturer.vault().facts().items();
-    for item in items.iter().rev() {
-        if trial_field(&item.record.data, "scope") == Some(custody::PRIVATE)
-            || (item.record.kind != Kind::Turn && item.record.kind != Kind::Prompt)
-        {
-            continue;
-        }
-        if !matches!(item.record.content, Content::Blob { .. }) {
-            continue;
-        }
-        if bound
-            && (item.record.data.get("scope").and_then(|s| s.as_text()) != Some(SCOPE)
-                || (item.record.kind == Kind::Turn
-                    && capturer
-                        .view(&item.id)
-                        .is_none_or(|v| v.erased || v.withdrawn || v.tainted))
-                || !matches!(
-                    capturer.vault().verify_hit(&item.id),
-                    Ok(pneuma_vault::HitCheck::Verified)
-                ))
-        {
-            continue;
-        }
-        let text = match open_record_text(capturer.vault(), &item.id) {
-            Some(t) => t,
-            None => continue,
-        };
-        // A reply can quote a legacy command. Withhold the pair even when
-        // only the reply matches the search, or its source cannot be read.
-        if text.is_empty() || session_read::private_instruction(&text) {
-            continue;
-        }
-        if item.record.kind == Kind::Turn {
-            let Some([source]) = item.record.data.get("prompt").and_then(|v| v.as_list()) else {
-                continue;
-            };
-            let Some(id) = source.as_text().and_then(RecordId::parse) else {
-                continue;
-            };
-            if open_record_text(capturer.vault(), &id)
-                .is_none_or(|s| session_read::private_instruction(&s))
-            {
-                continue;
-            }
-        }
-        let lower = text.to_lowercase();
-        let mut hits = 0i32;
-        for term in &query_terms {
-            if lower.contains(term) {
-                hits += 1;
-            }
-        }
-        if !query_terms.is_empty() && hits == 0 {
-            continue;
-        }
-        let view = capturer.view(&item.id);
-        let rec = RecalledRecord {
-            id: item.id.as_str().to_string(),
-            kind: match item.record.kind {
-                Kind::Prompt => "prompt".into(),
-                Kind::Turn => "turn".into(),
-                _ => format!("{:?}", item.record.kind),
-            },
-            text: if search {
-                search_excerpt(&text, &lower, &query_terms)
-            } else {
-                text.chars().take(1500).collect()
-            },
-            grade: view.map(|v| v.graded.grade.name().to_string()),
-            score: view.map(|v| v.score.to_string()),
-        };
-        // Recency tie-break via sequence position; we iterate in reverse so later items come first.
-        scored.push((hits, rec));
-        if scored.len() >= req.limit.saturating_mul(3) {
-            break;
-        }
-    }
-
-    scored.sort_by_key(|a| std::cmp::Reverse(a.0));
-    let records: Vec<RecalledRecord> = scored.into_iter().take(req.limit).map(|(_, r)| r).collect();
-    Ok(RecallResponse {
-        query: req.query,
-        records,
-        receipt: None,
-        next_turn: None,
-    })
-}
-
 fn open_record_text(vault: &Vault<SqliteLog>, id: &RecordId) -> Option<String> {
-    let (_state, plain) = vault.open_blob(id).ok()?;
-    let bytes = plain?;
+    let (pneuma_vault::HitCheck::Verified, Some(bytes)) = vault.verified_body(id).ok()? else {
+        return None;
+    };
     let parts = decode_body(&bytes).ok()?;
     let texts: Vec<String> = parts
         .into_iter()

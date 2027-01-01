@@ -19,6 +19,10 @@ pneuma-decide = { path = "../../crates/pneuma-decide" }
 pneuma-match = { path = "../../crates/pneuma-match" }
 pneuma-place = { path = "../../crates/pneuma-place" }
 pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-walks = { path = "../../crates/pneuma-walks" }
+pneuma-grade = { path = "../../crates/pneuma-grade" }
+pneuma-lattice = { path = "../../crates/pneuma-lattice" }
 pneuma-rules = { path = "../../crates/pneuma-rules" }
 pneuma-state = { path = "../../crates/pneuma-state" }
 pneuma-store = { path = "../../crates/pneuma-store" }

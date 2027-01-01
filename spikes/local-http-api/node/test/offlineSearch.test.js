@@ -106,3 +106,15 @@ test('a local browser searches a real throwaway vault and explains a hit without
   assert.deepEqual((await recallClient.search('absent', 1)).records, []);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
+
+test('a missing conversation reader never forwards a local memory query', async t => {
+  const calls = [];
+  const url = await listen(t, { providers: [{ id: 'test', kind: 'mock', label: 'Test',
+    complete() { calls.push('sent'); } }] });
+  const response = await fetch(url + '/api/chat', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session_id: 'fixture', model: 'test', prompt: 'Find  memory indigo' }),
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(calls, []);
+});

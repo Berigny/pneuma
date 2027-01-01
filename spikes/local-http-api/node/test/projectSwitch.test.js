@@ -224,3 +224,10 @@ test('never tries another eligible deployment after uncertain delivery', async t
   assert.equal(f.policy.summary().history[0].failures, 1);
   assert.equal(f.events.some(event => event.available === 'second'), false);
 });
+
+test('withdrawn qualification during delivery withholds the response without fallback', async t => {
+  const f = fixture(t);
+  f.outcomes.set('first', () => f.evidenceMissing.add('first'));
+  await assert.rejects(f.run(), { code: 'delivery-uncertain' });
+  assert.deepEqual(f.sent().map(event => event.dispatch), ['first']);
+});

@@ -57,6 +57,13 @@ struct AppState {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChatRead {
+    session_id: String,
+    query: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct EndSessionBody {
     session_id: String,
 }
@@ -172,11 +179,8 @@ struct ChatWrite {
     receipt: Option<String>,
 }
 
-async fn chat(
-    State(state): State<Arc<AppState>>,
-    Json(req): Json<EndSessionBody>,
-) -> impl IntoResponse {
-    identity_response(move || state.bridge.chat_session(req.session_id)).await
+async fn chat(State(state): State<Arc<AppState>>, Json(req): Json<ChatRead>) -> impl IntoResponse {
+    identity_response(move || state.bridge.chat_focus(req.session_id, req.query)).await
 }
 
 async fn change_declaration(

@@ -346,10 +346,10 @@
     sizeInput();
   }
 
-  function recallExplanation(text, query) {
+  function recallExplanation(text, query, checked) {
     const excerpt = text.toLowerCase();
     const terms = [...new Set(query.toLowerCase().split(/\s+/))];
-    const matches = terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
+    const matches = checked ?? terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
     return matches.length
       ? 'This excerpt matches ' + matches.map(term => '“' + term + '”').join(', ') + '.'
       : 'Returned by the vault search. The excerpt shows no matching search term.';
@@ -366,12 +366,12 @@
       if (!Array.isArray(records) || records.some(record =>
         !record || ['id', 'kind', 'text'].some(key => typeof record[key] !== 'string' || !record[key].trim())
       )) throw new Error('Invalid recall results');
-      for (const { id, kind, text } of records) {
+      for (const { id, kind, text, matched_terms } of records) {
         const row = element('li');
         const source = element('p', kind + ' · ');
         source.append(element('code', id));
         const quote = element('blockquote', text);
-        row.append(source, quote, element('p', recallExplanation(text, query)));
+        row.append(source, quote, element('p', recallExplanation(text, query, matched_terms)));
         excerpts.append(row);
       }
       status.textContent = records.length

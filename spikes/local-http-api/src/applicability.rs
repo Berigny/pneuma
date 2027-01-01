@@ -99,6 +99,10 @@ fn run_pipe(input: impl Read, mut output: impl Write) -> io::Result<()> {
 /// # Errors
 ///
 /// Refuses malformed input, invalid or inconclusive rules, and I/O failures.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "The dedicated checkout command owns this private output pipe"
+)]
 pub fn run() -> io::Result<()> {
     run_pipe(io::stdin().lock(), io::stdout().lock())
 }

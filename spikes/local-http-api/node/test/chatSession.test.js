@@ -76,6 +76,12 @@ test('ordinary chat reopens the verified session across workers and keeps declar
     await withStack(dir, async (chat, calls) => {
       assert.equal((await chat('recall preference ink')).reply, 'preference ink = teal');
       assert.match((await chat('recall open')).reply, /swatch/);
+      const found = await chat('find memory ink');
+      assert.equal(found.reply, 'preference ink = teal');
+      assert.equal(found.contextUsed.length, 1);
+      assert.ok(found.contextUsed[0].sourceId);
+      assert.equal((await chat('find memory indigo')).contextUsed.length, 0);
+      assert.equal((await chat('find memory ink', 'first', 'outside')).contextUsed.length, 0);
       assert.equal((await chat('recall preference ink', 'first', 'outside')).contextUsed.length, 0);
       await chat('Continue', 'second', 'river', 200, true);
       assert.equal(calls.length, 1);

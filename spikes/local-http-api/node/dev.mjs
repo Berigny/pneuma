@@ -25,7 +25,7 @@ function main([action = 'resume', ...args]) {
   if (Object.hasOwn(actions, action) || operator || mcp) {
     if (args.length) throw Error();
   } else if (!['init', 'record', 'correct', 'complete', 'withdraw', 'erase', 'pair',
-    'approve', 'discard', 'share', 'share-review', 'link', 'link-check', 'status', 'changes', 'impact', 'revoke'].includes(action)) throw Error();
+    'approve', 'discard', 'find', 'share-find', 'share', 'share-review', 'link', 'link-check', 'status', 'changes', 'impact', 'revoke'].includes(action)) throw Error();
   const file = operator ? 'bench/operatorHandoff.mjs' : mcp ? 'project-mcp.mjs' : 'project.mjs';
   const argv = operator || mcp ? [] : Object.hasOwn(actions, action) ? actions[action] : [action, ...args];
   const child = spawnSync(process.execPath, [join(home, 'app', file), ...argv],

@@ -731,13 +731,17 @@ dependencies = [
  "clap",
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-grade",
+ "pneuma-lattice",
  "pneuma-match",
  "pneuma-place",
  "pneuma-profile",
+ "pneuma-recall",
  "pneuma-rules",
  "pneuma-state",
  "pneuma-store",
  "pneuma-vault",
+ "pneuma-walks",
  "serde",
  "serde_json",
  "tempfile",
@@ -777,6 +781,23 @@ dependencies = [
  "hmac",
  "pneuma-evidence",
  "pneuma-log",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "pneuma-recall"
+version = "0.1.0"
+dependencies = [
+ "hmac",
+ "pneuma-decide",
+ "pneuma-evidence",
+ "pneuma-grade",
+ "pneuma-lattice",
+ "pneuma-match",
+ "pneuma-profile",
+ "pneuma-state",
+ "pneuma-vault",
  "sha2",
  "thiserror",
 ]

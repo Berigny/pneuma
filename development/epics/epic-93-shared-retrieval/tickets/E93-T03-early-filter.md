@@ -13,11 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-03"
 says = "Intersect permitted subjects and postings before opening candidate bodies on reuse. Compare the resulting citations with the unfiltered control."
 artifacts = [
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/node/test/offlineSearch.test.js" },
   { path = "spikes/local-http-api/src/foundation.rs" },
   { path = "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml" },
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
-checks = []
+checks = [
+  { command = "cargo test --release --locked --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 

@@ -188,7 +188,7 @@ pub use pieces::{
 pub(crate) use pneuma_store::open_for_sync;
 pub use reads::{
     BlobDetail, BlobState, ExportInfo, HitCheck, IndexPieces, OpenedBlob, RecordCodes,
-    EXACT_INDEX_FILE, EXPORT_FILE,
+    VerifiedBody, EXACT_INDEX_FILE, EXPORT_FILE,
 };
 pub use reapply::{reapplied_event, ActsAgain, Reapplied, RestoreCheck, Unchecked};
 pub use recovery::{

@@ -180,6 +180,17 @@ export class AutoRouter {
       result = await worker.complete(randomUUID(), { userPrompt: state.userPrompt, maxTokens: 512 }, current);
       if (!id || !this.permitted(worker, task) || typeof result?.text !== 'string' || !result.text.trim()
           || ((result.model || worker.kind !== 'mock') && result.model !== route.modelId)) throw new Error('Unconfirmed worker response');
+      // A reservation is already charged. Recheck authorisation on return
+      // without reserving again or ranking against the reduced balance.
+      const currentWorker = await this.registry.resolve(providerId, route.modelId);
+      const evaluate = this.live || (currentWorker.kind === 'mock' && this.assess);
+      const receiptReport = evaluate && evidence(await evaluate(route.target, currentWorker.admission),
+        route.target, this.policy.now());
+      if (!isDeepStrictEqual(receiptReport, route.report)
+          || !isDeepStrictEqual(this.policy.preferences(), preferences)
+          || !isDeepStrictEqual(worker.admission, currentWorker.admission)
+          || currentWorker.local !== worker.local || !this.permitted(currentWorker, task)
+          || this.policy.now() >= route.report.validUntil) throw new Error('Changed worker receipt');
       this.policy.finish(id, route, Math.ceil(performance.now() - started), result.usage, false);
       return { ...result, routeId: id };
     } catch (err) {

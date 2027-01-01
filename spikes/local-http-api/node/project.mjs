@@ -19,6 +19,8 @@ const help = [
   '  link                         Attach a clean tracked input to a current record',
   '  link-check                   Link an input requiring separate proof at this commit',
   '  status | changes | impact     Inspect this checkout without inference',
+  '  find                         Search the current brief locally by exact terms',
+  '  share-find                   Review matching items before one client read',
   '  share-review                 Include reviewed checkout facts with the selected excerpt',
   '  share | revoke               Select a single resume excerpt or revoke it',
   'These actions require a trusted terminal and PNEUMA_PROJECT_CLIENT.',
@@ -94,7 +96,11 @@ async function main([action = 'help', option, ...extra]) {
     return { source: await ask('Source reference (e.g. ADR-7 or issue 42):'), text: await ask('Selected statement:') };
   }
   try {
-    if (['pair', 'approve', 'discard', 'share', 'share-review', 'revoke'].includes(action)) {
+    if (action === 'find') {
+      const matches = await project.find(await ask('Search current brief:'));
+      return JSON.stringify({ matches, conflicts: project.brief.conflicts, omitted: project.brief.omitted });
+    }
+    if (['pair', 'approve', 'discard', 'share', 'share-find', 'share-review', 'revoke'].includes(action)) {
       if (!terminal || option !== undefined || !options.clientPath) throw Error();
       const show = value => process.stderr.write(JSON.stringify(value, null, 2)
         .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n');
@@ -115,7 +121,9 @@ async function main([action = 'help', option, ...extra]) {
         }));
       }
       const { decisions, open } = project.brief;
-      const current = [...decisions, ...open];
+      const current = action === 'share-find'
+        ? (await project.find(await ask('Search current brief:'))).filter(row => row.kind !== 'conflict')
+        : [...decisions, ...open];
       if (!current.length) throw Error();
       current.forEach(({ kind, text, source }, i) => show({ number: i + 1, kind, text, source }));
       const selection = await ask('Item numbers for this client, separated by spaces:');

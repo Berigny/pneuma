@@ -69,6 +69,15 @@ async fn sealed_declarations_and_identity_never_enter_search_or_revive_after_era
     assert_eq!(after.anchors.len(), 1);
     assert_ne!(prior.anchors[0].record_id, after.anchors[0].record_id);
     assert!(b.chat_session("elsewhere".into())?.anchors.is_empty());
+    for (session, query, expected) in [
+        (SESSION, FIRST, vec![]),
+        ("elsewhere", NEXT, vec![]),
+        (SESSION, NEXT, vec![after.anchors[0].record_id.clone()]),
+    ] {
+        let focused = b.chat_focus(session.into(), Some(query.into()))?;
+        assert_eq!(focused.focus, Some(expected));
+        assert_eq!(focused.next_turn, "turn-1");
+    }
     for text in [PROFILE, FIRST, NEXT] {
         let lookup = || RecallRequest {
             query: text.into(),

@@ -186,20 +186,24 @@ impl ExactIndex {
             let parts = texts.parts(&item.id)?.unwrap_or_default();
             let borrowed: Vec<(Form, &str)> = parts.iter().map(|(f, t)| (*f, t.as_str())).collect();
             let terms: BTreeSet<String> = record_terms(&borrowed).into_iter().collect();
-            let scope = doc.scope.clone();
-            let handle = self.hold(&item.id, doc);
-            if !terms.is_empty() {
-                let rows = self.postings.entry(scope).or_default();
-                for term in terms {
-                    let handles = rows.entry(TermId::of(&self.key, &term)).or_default();
-                    if let Err(at) = handles.binary_search(&handle) {
-                        handles.insert(at, handle);
-                    }
-                }
-            }
+            self.insert_terms(&item.id, doc, terms);
         }
         self.seq = item.seq;
         Ok(())
+    }
+
+    fn insert_terms(&mut self, id: &RecordId, doc: Doc, terms: BTreeSet<String>) {
+        let scope = doc.scope.clone();
+        let handle = self.hold(id, doc);
+        if !terms.is_empty() {
+            let rows = self.postings.entry(scope).or_default();
+            for term in terms {
+                let handles = rows.entry(TermId::of(&self.key, &term)).or_default();
+                if let Err(at) = handles.binary_search(&handle) {
+                    handles.insert(at, handle);
+                }
+            }
+        }
     }
 
     /// Take a record and its rows out.
@@ -363,4 +367,50 @@ fn document(item: &LogItem) -> Option<Doc> {
 /// A text member of profile data.
 fn text_of<'a>(data: &'a Data, field: &str) -> Option<&'a str> {
     data.get(field).and_then(Data::as_text)
+}
+
+/// A transient projection of texts already admitted by a reader. It shares
+/// compact postings with the exact index but cannot save a snapshot, create
+/// a use fact or change the kinds admitted by log replay.
+pub struct ReadIndex(ExactIndex);
+
+impl ReadIndex {
+    /// Start a new read projection with the vault term key.
+    pub fn new(key: &Key) -> Self {
+        Self(ExactIndex::new(key))
+    }
+
+    /// Index a unique record. A second spelling or scope is refused.
+    pub fn insert(&mut self, id: &RecordId, doc: Doc, text: &str) -> bool {
+        if self.0.doc(id).is_some() {
+            return false;
+        }
+        self.0
+            .insert_terms(id, doc, crate::terms(text).into_iter().collect());
+        true
+    }
+
+    /// Original metadata for a projected record.
+    pub fn doc(&self, id: &RecordId) -> Option<&Doc> {
+        self.0.doc(id)
+    }
+
+    /// Count distinct matching terms within one scope. This proposes
+    /// candidates only. The caller must recheck eligibility before use.
+    pub fn matches(&self, scope: &Scope, query: &str) -> BTreeMap<&RecordId, usize> {
+        let mut counts = BTreeMap::new();
+        let Some(rows) = self.0.postings.get(scope) else {
+            return counts;
+        };
+        for word in crate::terms(query).into_iter().collect::<BTreeSet<_>>() {
+            if let Some(handles) = rows.get(&self.0.term_id(&word)) {
+                for handle in handles {
+                    if let Some(Some(id)) = self.0.ids.get(*handle) {
+                        *counts.entry(id).or_default() += 1;
+                    }
+                }
+            }
+        }
+        counts
+    }
 }

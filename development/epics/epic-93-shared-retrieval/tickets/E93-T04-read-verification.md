@@ -13,11 +13,19 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-04"
 says = "Share successful or failed source checks only within the same read and invalidate derived indexes on scope, position or authority changes."
 artifacts = [
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/src/session_read.rs" },
+  { path = "crates/pneuma-vault/src/reads.rs" },
+  { path = "crates/pneuma-vault/src/lib.rs" },
+  { path = "crates/pneuma-vault/tests/reads.rs" },
   { path = "spikes/local-http-api/src/foundation.rs" },
   { path = "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml" },
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
-checks = []
+checks = [
+  { command = "cargo test --release --locked --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+  { command = "cargo test --release --locked --offline -p pneuma-recall --test handles --test vectors -p pneuma-vault --test reads", by = "local" }
+]
 captured = []
 ```
 
