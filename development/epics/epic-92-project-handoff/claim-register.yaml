@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-92-01
+    epic: PNEUMA-EPIC-92
+    kind: default
+    text: "A person can resume current decisions and outstanding work in another session without sharing a transcript or silently reviving a stale commitment."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A stale or inaccessible claim is presented as current, another project or recipient gets a private value, or a baseline comparison is misreported."
+        mitigating_ticket: E92-T99
+    spl_overturn_rule: d-handoff-broken
+    tickets: [E92-T01, E92-T02, E92-T03, E92-T04, E92-T05, E92-T06, E92-T99]

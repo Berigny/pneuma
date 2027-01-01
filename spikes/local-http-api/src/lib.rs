@@ -34,6 +34,7 @@ pub use identity::erase_payload;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
 pub mod migration;
+pub mod project;
 pub mod restore;
 mod session_read;
 pub use session_read::{

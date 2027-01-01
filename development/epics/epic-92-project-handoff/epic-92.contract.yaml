@@ -1,0 +1,22 @@
+contract_id: epic-92-project-handoff
+version: 0.1.0
+epic: PNEUMA-EPIC-92
+name: "Reviewable coding project handoff"
+scope: "Synthetic discovery in an existing coding workflow with local custody and a parallel inference trial."
+goals:
+  - "A person can resume current decisions and outstanding work in another session without sharing a transcript or silently reviving a stale commitment."
+governed_by:
+  - "../../../docs/pneumeral-roadmap.md"
+  - "../../INITIATION.md"
+entry_requirements:
+  - "Owner approval for a scripted single-person trial. No real data or hosted deployment."
+rules:
+  - RULE-92-01: "A host enrols one Git project scope across restarts, branches and linked worktrees while refusing unrelated repositories, sibling scopes and ambiguous lineage."
+  - RULE-92-02: "One action records or revises a decision, commitment or work item with a source and no command grammar. A stale edit, unsupported transition or proposed model write cannot publish."
+  - RULE-92-03: "A bounded deterministic brief separates decisions, outstanding work, conflicts and source references, accounts for omissions and withholds unresolved or suppressed material from inference."
+  - RULE-92-04: "A private local channel requires host authority, refuses changed or absent credentials and stale state, and supports recovery and erasure drills without disclosing project text in arguments or public routes."
+  - RULE-92-05: "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."
+  - RULE-92-06: "Independent scripted cases compare the handoff with current Markdown, chronological notes and an existing assistant memory control, scoring mistakes, omissions and appropriate silence separately."
+  - RULE-92-99: "Review the combined journey in fresh sessions and worktrees, record independent outcomes and limits, and retain the separate release and worker gates."
+open_items: []
+handoff: "Report scripted outcomes and limitations before considering any external pilot."

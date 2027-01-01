@@ -32,6 +32,9 @@ struct Args {
     /// Key store directory (must be outside the repository).
     #[arg(long, env = "PNEUMA_CHAT_KEYS")]
     keys: PathBuf,
+    /// Process one bounded project request on private standard streams. No listener.
+    #[arg(long, conflicts_with_all=["erase_payload", "save_position", "restore_position", "migrate_profile_to", "migration_keys"])]
+    project_stdio: bool,
     /// Erase a signed private record by descriptor id offline, then exit.
     #[arg(long)]
     erase_payload: Option<String>,
@@ -307,6 +310,15 @@ fn app(bridge: CaptureBridge) -> Router {
 #[tokio::main]
 async fn main() -> ExitCode {
     let args = Args::parse();
+    if args.project_stdio {
+        return match pneuma_local_http_api::project::run(&args.vault, &args.keys) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => {
+                eprintln!("Project request refused. Check access, current state and source before retrying.");
+                ExitCode::FAILURE
+            }
+        };
+    }
 
     if let (Some(destination), Some(fresh_keys)) = (args.migrate_profile_to, args.migration_keys) {
         return match pneuma_local_http_api::migration::migrate(

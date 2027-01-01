@@ -2,6 +2,8 @@
 
 A standalone local chat application (brand: **Pneumeral**) that sends prompts to online inference providers (both HTTP APIs and Playwright-driven web UIs), returns replies to a custom web UI, and records both prompt and reply in a Pneuma vault.
 
+For the separate local coding workflow, see [Resume a coding project](project-handoff.md). It runs without the web server.
+
 ## Layout
 
 - **Rust capture bridge** (`src/lib.rs`, `src/main.rs`): opens a throwaway vault outside the repository and exposes `/record-turn` and `/end-session` over HTTP. Writes `PromptSubmitted` and `ReplyStopped` events through `pneuma-capture`.
