@@ -165,6 +165,8 @@ The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assis
 
 [docs/pneumeral-roadmap.md](../docs/pneumeral-roadmap.md) sets the strategic direction and its exit gates. Phase A (sovereign continuity) is [Epic 86](epics/epic-86-sovereign-continuity/README.md) with E83, E84-T03 and E85; Phase B (model independence) is [Epic 88](epics/epic-88-canonical-continuity-packet/README.md) with E84; Phase C (idiosyncratic intelligence) is [Epic 89](epics/epic-89-idiosyncratic-intelligence/README.md); Phase D (operator neutrality) is [Epic 90](epics/epic-90-operator-neutrality/README.md); Phases E and F (contribution economy and verified beneficial work) are [Epic 91](epics/epic-91-contribution-economy/README.md). Earlier foundation work continues unchanged.
 
+[Shared retrieval](epics/epic-93-shared-retrieval/README.md) takes priority before completing the coding MVP.
+
 [Project handoff discovery](epics/epic-92-project-handoff/README.md) runs in parallel with these phases. It tests a local coding workflow, explicit custody and worker selection using synthetic projects. It now checks how linked inputs changed across commits and worktrees before a reviewed release. Its results do not advance a release or worker gate.
 
 ## Work allocation

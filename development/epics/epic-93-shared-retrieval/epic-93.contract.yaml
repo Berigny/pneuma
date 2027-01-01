@@ -1,0 +1,25 @@
+contract_id: epic-93-shared-retrieval
+version: 0.1.0
+epic: PNEUMA-EPIC-93
+name: "Shared foundation retrieval"
+scope: "One verified memory reader for local chat, project handoff, authorised workers and future hosts."
+goals:
+  - "Use the foundation through application interfaces while retaining custody, source identity, abstention and the coding pilot comparison."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/contracts/recall.md"
+entry_requirements:
+  - "Owner direction to prioritise the common engine. Synthetic trials only."
+rules:
+  - RULE-93-01: "Use the compact exact postings for scoped session and project candidates without changing stored kinds or the legacy snapshot format."
+  - RULE-93-02: "Use checked subject identity and native placement to trace constraint and adaptation through the hierarchy. Missing or defeated parents grant no support."
+  - RULE-93-03: "Intersect permitted subjects and postings before opening candidate bodies on reuse. Compare the resulting citations with the unfiltered control."
+  - RULE-93-04: "Share successful or failed source checks only within the same read and invalidate derived indexes on scope, position or authority changes."
+  - RULE-93-05: "Expose current evidence grades and tie use credit to delivered qualifying sources only. A declaration or a lookup cannot mature evidence."
+  - RULE-93-06: "Use the same scoped selection and source references across local clients and permitted worker changes, with drift, revocation and no replay controls."
+  - RULE-93-07: "Compare the fixed coding pilot and prior recall with the shared application reader on the original 200 rare questions and 50000 records. Report timing scope and exclusions."
+  - RULE-93-99: "Review the seven engineering records and independently replay scope, drift, claims and comparison controls before returning to MVP release work."
+open_items:
+  - owner: "reviewer"
+    decision: "Review baseline parity and evidence boundaries."
+handoff: "Return the measured comparison to E92 before release work."

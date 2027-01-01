@@ -1166,3 +1166,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Project inspection, verification and selection
 
 2027-01-01. The owner requested faster inspection, independent current revision receipts and cost-sensitive trials with more workers. Extend E92-T05 and T07 through T11. Keep Git observations offline, verification authority separate, model evaluation synthetic and local, and pricing experiments separate from evidence grades.
+
+## Foundation first
+
+2027-01-01. The owner prioritised [E93](../development/epics/epic-93-shared-retrieval/README.md) before further MVP work. Compare against the coding pilot at `57bb423`, keep the original rare and scale controls and use the foundation across interfaces. Preserve the existing approval, erasure and custody boundaries.
