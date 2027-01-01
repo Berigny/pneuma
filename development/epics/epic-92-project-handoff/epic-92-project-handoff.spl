@@ -72,6 +72,51 @@
 (normally r-assign-project-controls-engineer (and ready-project-controls agent-engineer-available) assign-to-project-controls-engineer)
 
 
+(given no-deps-checkout-observation)
+
+(given task-checkout-observation)
+(meta task-checkout-observation
+  (description "E92-T07 Scoped checkout observations")
+  (acceptance "Return bounded Git status and worktree identity for the enrolled scope with explicit unknowns and no remote calls."))
+(normally r-ready-checkout-observation (and task-checkout-observation no-deps-checkout-observation) ready-checkout-observation)
+(normally r-assign-checkout-observation-engineer (and ready-checkout-observation agent-engineer-available) assign-to-checkout-observation-engineer)
+
+(given no-deps-linked-changes)
+
+(given task-linked-changes)
+(meta task-linked-changes
+  (description "E92-T08 Changes since handoff")
+  (acceptance "Compare explicitly linked tracked inputs at their source and current revisions and distinguish subsequent working changes, restoration and unavailable evidence."))
+(normally r-ready-linked-changes (and task-linked-changes no-deps-linked-changes) ready-linked-changes)
+(normally r-assign-linked-changes-engineer (and ready-linked-changes agent-engineer-available) assign-to-linked-changes-engineer)
+
+(given no-deps-project-applicability)
+
+(given task-project-applicability)
+(meta task-project-applicability
+  (description "E92-T09 Decision applicability")
+  (acceptance "The rule engine distinguishes unchanged inputs, review, blockage and insufficient evidence without rewriting historical statements or reviving withdrawn items."))
+(normally r-ready-project-applicability (and task-project-applicability no-deps-project-applicability) ready-project-applicability)
+(normally r-assign-project-applicability-engineer (and ready-project-applicability agent-engineer-available) assign-to-project-applicability-engineer)
+
+(given no-deps-project-inspection)
+
+(given task-project-inspection)
+(meta task-project-inspection
+  (description "E92-T10 Owner and assistant review")
+  (acceptance "An owner can inspect a bounded current snapshot and grant one client one selected release which stops on changed evidence or worktree."))
+(normally r-ready-project-inspection (and task-project-inspection no-deps-project-inspection) ready-project-inspection)
+(normally r-assign-project-inspection-engineer (and ready-project-inspection agent-engineer-available) assign-to-project-inspection-engineer)
+
+(given no-deps-checkout-controls)
+
+(given task-checkout-controls)
+(meta task-checkout-controls
+  (description "E92-T11 Independent changing-repository comparison")
+  (acceptance "Compare changing repositories across sessions with equally maintained Markdown and report action, effort, safety and uncertainty separately."))
+(normally r-ready-checkout-controls (and task-checkout-controls no-deps-checkout-controls) ready-checkout-controls)
+(normally r-assign-checkout-controls-engineer (and ready-checkout-controls agent-engineer-available) assign-to-checkout-controls-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E92-T99 Independent handoff review")
@@ -80,7 +125,7 @@
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls completed-finalise contract-rules-hold review-evidence-recorded claim-92-01-cleared)
+  (and completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls completed-checkout-observation completed-linked-changes completed-project-applicability completed-project-inspection completed-checkout-controls completed-finalise contract-rules-hold review-evidence-recorded claim-92-01-cleared)
   epic-92-closure-ready)
 (normally r-review-01 (and claim-92-01-reviewed) claim-92-01-cleared)
 (normally d-handoff-broken (and handoff-broken) (not claim-92-01-cleared))

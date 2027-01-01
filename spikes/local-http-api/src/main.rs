@@ -308,6 +308,13 @@ fn app(bridge: CaptureBridge) -> Router {
 }
 
 fn main() -> ExitCode {
+    // A standalone stream operation has no vault, key or listener arguments.
+    if std::env::args_os().skip(1).eq(["--project-impact"]) {
+        return match pneuma_local_http_api::applicability::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     let args = Args::parse();
     if args.project_stdio {
         return match pneuma_local_http_api::project::run(&args.vault, &args.keys) {

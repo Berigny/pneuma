@@ -33,6 +33,7 @@ pub use identity::anchors::{AnchorRequest, AnchorView, Operation};
 pub use identity::erase_payload;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
+pub mod applicability;
 pub mod migration;
 pub mod project;
 pub mod restore;

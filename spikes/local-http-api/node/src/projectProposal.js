@@ -1,3 +1,4 @@
+import { checkoutSnapshot } from './checkoutReview.js';
 // Host-side review for a single paired stdio client. The server cannot mint
 // releases or accept a proposed write over MCP. Temporary files are separate
 // from the immutable log. Never put project values or credentials in argv.
@@ -125,24 +126,40 @@ function packet(project, ids) {
   return { version: 'project-excerpt/1', sourceStatus: 'owner-declaration', scope: 'selection', rows };
 }
 
-export async function grantResume(options, project, ids, review) {
+async function selection(options, project, ids, includeCheckout) {
+  const body = packet(project, ids);
+  const { fingerprint, status, changes, impact } = await checkoutSnapshot(options, project, body.rows);
+  if (includeCheckout) {
+    const { commit, staged, unstaged, untracked } = status;
+    body.project_status = { commit, staged, unstaged, untracked };
+    body.project_changes = changes;
+    body.project_impact = impact;
+  } else if (impact.some(row => row.requiredCheck || (row.reason !== 'unlinked' && row.state !== 'unchanged'))) refuse();
+  return { body, fingerprint };
+}
+
+export async function grantResume(options, project, ids, review, { includeCheckout = false } = {}) {
   const box = await channel(options, project, 'grant');
-  const body = packet(project, [...ids]);
+  if (typeof includeCheckout !== 'boolean') refuse();
+  const { body, fingerprint } = await selection(options, project, [...ids], includeCheckout);
   const bytes = Buffer.byteLength(JSON.stringify(body));
   if (bytes > 8192 || await review(structuredClone(body)) !== true) refuse();
-  await stage(box, { purpose: 'resume', ids: body.rows.map(row => row.recordId), bytes,
+  const selected = body.rows.map(row => row.recordId);
+  if ((await selection(options, project, selected, includeCheckout)).fingerprint !== fingerprint) refuse();
+  await stage(box, { purpose: 'resume', ids: selected, bytes, fingerprint, includeCheckout,
     digest: derive(box.key, JSON.stringify(body)).toString('hex') });
 }
 
 export async function resumeForHost(options, project) {
   const box = await channel(options, project, 'grant');
   const { data } = await readPrivate(box.file, size);
-  const { ids, purpose, bytes, digest } = open(box, data);
-  const current = packet(project, ids);
-  if (purpose !== 'resume' || derive(box.key, JSON.stringify(current)).toString('hex') !== digest ||
-      bytes !== Buffer.byteLength(JSON.stringify(current)) || bytes > 8192) refuse();
+  const { ids, purpose, bytes, digest, fingerprint, includeCheckout } = open(box, data);
+  const current = await selection(options, project, ids, includeCheckout);
+  if (purpose !== 'resume' || current.fingerprint !== fingerprint
+      || derive(box.key, JSON.stringify(current.body)).toString('hex') !== digest ||
+      bytes !== Buffer.byteLength(JSON.stringify(current.body)) || bytes > 8192) refuse();
   await box.verify();
   open(box, data);
   consume(box, data);
-  return current;
+  return current.body;
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Explicit local actions. Text, references and credentials stay out of argv.
+import { inspectCheckout, linkArtifact, sinceHandoff } from './src/checkoutReview.js';
 import { createInterface } from 'node:readline';
 import { enrollProject, openProject } from './src/projectHost.js';
 
@@ -15,6 +16,10 @@ const help = [
   '  pilot [check|trial|history|json]  Review verified development events or repeat the local pilot',
   '  witness | recover            Save a new witness or check a restored copy against it',
   '  pair | approve | discard     Pair a client or review or discard its capture proposal',
+  '  link                         Attach a clean tracked input to a current record',
+  '  link-check                   Link an input requiring separate proof at this commit',
+  '  status | changes | impact     Inspect this checkout without inference',
+  '  share-review                 Include reviewed checkout facts with the selected excerpt',
   '  share | revoke               Select a single resume excerpt or revoke it',
   'These actions require a trusted terminal and PNEUMA_PROJECT_CLIENT.',
   'Witness operations use PNEUMA_PROJECT_WITNESS. Erase destroys only the selected live version.',
@@ -43,14 +48,16 @@ async function main([action = 'help', option, ...extra]) {
     const report = await developmentSession(options, project, option);
     if (option === 'history') return JSON.stringify(report);
     if (report.receipt.outcome !== 'passed' || report.trial?.passed === false) process.exitCode = 2;
-    if (option === 'json' || option === 'trial') return JSON.stringify(report);
+    if (option === 'trial') return JSON.stringify(report);
+    const checkout = await inspectCheckout(options, project);
+    if (option === 'json') return JSON.stringify({ ...report, checkout });
     const { receipt } = report;
     return [
       'Local capture and resume checks at ' + receipt.commit.slice(0, 12) + ' (committed files only)',
       receipt.outcome + ' ' + receipt.passed + '/' + receipt.total
         + ' · ' + new Date(receipt.at).toISOString() + (receipt.cached ? ' · previous check' : ' · new observation'),
       ...(receipt.outcome === 'unmatched' ? ['The installed test bundle differs from this commit. Refresh it before relying on checks.'] : []),
-      project.markdown(),
+      sinceHandoff(project, checkout),
     ].join('\n');
   }
   if (action === 'witness') {
@@ -66,7 +73,13 @@ async function main([action = 'help', option, ...extra]) {
         omitted: { invalid, duplicate, stale, budget },
       });
     }
-    return option === 'json' ? JSON.stringify(project.brief) : project.markdown();
+    if (option === 'json') return JSON.stringify(project.brief);
+    return sinceHandoff(project, await inspectCheckout(options, project));
+  }
+  const section = action.replace(/^project_/, '');
+  if (['status', 'changes', 'impact'].includes(section)) {
+    const result = await inspectCheckout(options, project);
+    return JSON.stringify({ ['project_' + section]: result[section], observation: result.status.observation ?? 'checked', omitted: result.omitted, excluded: result.excluded });
   }
   const terminal = process.stdin.isTTY && process.stderr.isTTY;
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -81,7 +94,7 @@ async function main([action = 'help', option, ...extra]) {
     return { source: await ask('Source reference (e.g. ADR-7 or issue 42):'), text: await ask('Selected statement:') };
   }
   try {
-    if (['pair', 'approve', 'discard', 'share', 'revoke'].includes(action)) {
+    if (['pair', 'approve', 'discard', 'share', 'share-review', 'revoke'].includes(action)) {
       if (!terminal || option !== undefined || !options.clientPath) throw Error();
       const show = value => process.stderr.write(JSON.stringify(value, null, 2)
         .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n');
@@ -111,14 +124,14 @@ async function main([action = 'help', option, ...extra]) {
       await grantResume(options, project, ids, async body => {
         show(body);
         return await ask('Type SHARE to allow this client one read within ten minutes:') === 'SHARE';
-      });
+      }, { includeCheckout: action === 'share-review' });
       return 'One excerpt ready. Revoke before use to cancel.';
     }
     if (action === 'record') {
       const kind = option ?? await ask('Choose decision, work, commitment or conflict:');
       return JSON.stringify(await project.change({ action, kind, ...await fields() }));
     }
-    if (!['correct', 'complete', 'withdraw', 'erase'].includes(action)) throw Error();
+    if (!['link', 'link-check', 'correct', 'complete', 'withdraw', 'erase'].includes(action)) throw Error();
     const { decisions, open, conflicts } = project.brief;
     const choices = [...decisions, ...open, ...conflicts];
     if (!choices.length) throw Error();
@@ -128,6 +141,11 @@ async function main([action = 'help', option, ...extra]) {
     // Automation must name the exact version previously inspected.
     const item = terminal ? choices[Number(ref) - 1] : choices.find(c => c.recordId === ref);
     if (!item) throw Error();
+    if (action === 'link' || action === 'link-check') {
+      if (!terminal) throw Error();
+      await linkArtifact(options, project, item.recordId, { requiresCheck: action === 'link-check', path: await ask('Tracked input relative to the project folder:') });
+      return 'Linked to this version only. Recheck after changes.';
+    }
     if (action === 'erase') {
       if (await ask('Type ERASE to destroy this version:') !== 'ERASE') throw Error();
       await project.erase(item.id);

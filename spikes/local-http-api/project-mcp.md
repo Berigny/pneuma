@@ -81,3 +81,31 @@ Give one assistant only the first checkout and its synthetic `HANDOFF.json`, and
 For a separately recorded inference run, the optional final argument `tasks` on `liveProject.mjs` adds a task-oriented system instruction and removes the question wrapper while retaining all eleven baseline questions. Use a new output file. The prompt framing contributes to deployment identity. Large weight files are verified as streams.
 
 An adapter may accept the extra `maxReplyBytes` field alongside `system` and `user`. For the separate line-limited trial, the offline adapter supplies a native newline stop only when `maxReplyBytes === 32`. Use a different module digest from the unrestricted version. The harness always checks the complete response against the same byte ceiling. Keep the 512-byte summary route unrestricted by the newline condition.
+
+## Resume work on the enrolled development checkout
+
+The installed Windows launcher uses a fixed checkout, a private credential and a trusted copy of the application. It ignores the calling directory. Use only synthetic statements, with no real conversation text. Run individual commands in PowerShell.
+
+~~~powershell
+$dev = Join-Path $env:LOCALAPPDATA 'PneumaDev/dev.mjs'
+node $dev
+node $dev status
+node $dev record decision
+node $dev link
+node $dev record commitment
+node $dev impact
+node $dev trial
+node $dev history
+~~~
+
+Start with the first two commands. The first checks the committed capture and resume bundle once per revision. Use `check` to repeat it. A mismatch calls for a trusted bundle refresh. These are local observations only. The recurring `trial` compares four scripted tasks across fresh processes. Run `operator` separately to measure a person's effort. The changing-repository comparison runs separately from the trusted Node folder with `node bench/checkoutControls.mjs` and a verified bridge.
+
+For a synthetic rehearsal, record a decision with reference `ADR-7` and text “Keep the sample export comma separated.” Select it with `link` at the same commit and enter a clean tracked input relative to the enrolled folder. For a decision requiring an independent current test, use `link-check` instead. The host always labels that prerequisite unconfirmed. Source labels have no file access. Repeat `link` for a corrected version. Use `correct`, `complete`, `withdraw` or `erase` on the selected version as appropriate. Local link metadata is separate from sealed statements and may remain after erasure.
+
+Use `json` for the combined local view. The underlying owner CLI supports `project_status`, `project_changes` and `project_impact` as well as `status`, `changes` and `impact`. Upstream counts reflect the local tracking ref only. Null means unknown. The first 16 visible items receive inspection, with omissions reported. Unchanged inputs establish no behavioural proof. Changed or restored inputs require review. Unavailable evidence must be rechecked.
+
+The assistant cannot name an input, revision or directory. After pairing, `share` retains the existing selection-only format and refuses unresolved linked changes. Use `share-review` to preview the selection plus counts, revision, changes and applicability. Both flow through one `project_resume` call, with the same recipient, 8192-byte limit, ten-minute expiry, revocation and single-use rule. A worktree switch, new revision, observed dirty change or changed link invalidates the grant. Revoke it and review again. No checkout data goes to a worker by default.
+
+## Automatic selection within a library
+
+A saved combo with explicit models in one provider and no step options can also appear as **Automatic · group name** when automatic selection is enabled. Select this entry in chat or address `auto:<combo-id>`. The group limits the eligible set. Order comes from the task ranking and current policy. A missing admission, independent task evaluation or required remote grant still excludes a tier. No eligible tier means no dispatch. The delivered model and exact revision retain their own cost and task history. The plain combo remains the explicit ordered choice. Changed step parameters need their own evaluation before automatic use. Mixed-provider groups have no automatic group entry.

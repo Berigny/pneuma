@@ -168,7 +168,7 @@ test('an unreachable step fails over; an exhausted combo names its attempts', as
   assert.equal(result.text, 'backup answered');
   assert.equal(result.comboAttempts[0].outcome, 'unreachable');
 
-  const failing = await fakeEndpoint(t, { 'm-one': { status: 500 } }, 'only');
+  const failing = await fakeEndpoint(t, { 'm-one': { status: 403 } }, 'only');
   const empty = new ComboProvider({
     id: 'combo2', label: 'Empty', resolve: resolverFor(failing.provider),
     steps: [{ providerId: 'only', modelId: 'm-one' }, { providerId: 'missing', modelId: 'm-two' }],
@@ -176,7 +176,7 @@ test('an unreachable step fails over; an exhausted combo names its attempts', as
   await assert.rejects(
     () => empty.complete('s1', { userPrompt: 'Scripted prompt.' }),
     (err) => err.code === 'combo-exhausted'
-      && err.comboAttempts[0].outcome === 'refused-500'
+      && err.comboAttempts[0].outcome === 'refused-403'
       && err.comboAttempts[1].outcome === 'unavailable',
   );
 });
@@ -242,4 +242,19 @@ test('the chat server lists combos and chats through them with redacted steps', 
   assert.equal(gateway.calls.length, 1);
   const sent = JSON.stringify(gateway.calls[0]);
   assert.ok(!sent.includes('ada@example.com'), 'a remote-marked gateway step is pseudonymised');
+});
+
+test('empty answers, timeouts and server failures never send to a second tier', async () => {
+  for (const status of [null, 408, 500, 503]) {
+    const calls = [];
+    const combo = new ComboProvider({ id: 'fixture', resolve: () => ({
+      complete: async (_, input) => {
+        calls.push(input.modelName);
+        if (status) throw Object.assign(new Error(), { status });
+        return { text: ' ' };
+      },
+    }), steps: ['a', 'b'].map(modelId => ({ providerId: 'suite', modelId })) });
+    await assert.rejects(combo.complete('s', {}), { code: 'delivery-uncertain' });
+    assert.deepEqual(calls, ['a']);
+  }
 });

@@ -1,0 +1,94 @@
+id = "pneuma-rules-project-applicability/0"
+engine = "pneuma-reason/0"
+
+[enums]
+observation = ["unchanged", "changed", "restored", "removed", "moved", "diverged", "unknown", "ambiguous", "unlinked"]
+scope = ["blocked", "clear"]
+worktree = ["dirty", "clean"]
+state = ["unchanged", "review", "blocked", "insufficient"]
+reason = ["unchanged", "changed", "restored", "removed", "moved", "diverged", "unknown", "ambiguous", "unlinked", "dirty", "conflict-or-scope"]
+resolution = ["none", "review-linked-changes", "review-restoration", "replace-or-remove-link", "confirm-moved-input", "reconcile-lineage", "check-linked-inputs", "disambiguate-links", "link-inputs", "review-working-changes", "resolve-blocker"]
+
+[limits]
+max_facts = 16
+max_candidates = 16
+max_held = 16
+
+[[predicate]]
+name = "checkout"
+args = ["enum:observation", "enum:scope", "enum:worktree"]
+origin = "checked"
+
+[[predicate]]
+name = "applicability"
+args = ["enum:state", "enum:reason", "enum:resolution"]
+origin = "derived"
+
+# Each run receives one checked observation. Explicit scope or conflict blockage
+# takes precedence over any checkout reason. Dirtiness only changes an
+# otherwise unchanged observation.
+[[rule]]
+id = "scope-or-conflict"
+kind = "fixed"
+head = ["applicability", "blocked", "conflict-or-scope", "resolve-blocker"]
+body = [["checkout", "?kind", "blocked", "?working"]]
+
+[[rule]]
+id = "diverged-history"
+kind = "fixed"
+head = ["applicability", "blocked", "diverged", "reconcile-lineage"]
+body = [["checkout", "diverged", "clear", "?working"]]
+
+[[rule]]
+id = "missing-observation"
+kind = "fixed"
+head = ["applicability", "insufficient", "unknown", "check-linked-inputs"]
+body = [["checkout", "unknown", "clear", "?working"]]
+
+[[rule]]
+id = "ambiguous-input"
+kind = "fixed"
+head = ["applicability", "insufficient", "ambiguous", "disambiguate-links"]
+body = [["checkout", "ambiguous", "clear", "?working"]]
+
+[[rule]]
+id = "unlinked-input"
+kind = "fixed"
+head = ["applicability", "insufficient", "unlinked", "link-inputs"]
+body = [["checkout", "unlinked", "clear", "?working"]]
+
+[[rule]]
+id = "changed-input"
+kind = "fixed"
+head = ["applicability", "review", "changed", "review-linked-changes"]
+body = [["checkout", "changed", "clear", "?working"]]
+
+[[rule]]
+id = "restored-input"
+kind = "fixed"
+head = ["applicability", "review", "restored", "review-restoration"]
+body = [["checkout", "restored", "clear", "?working"]]
+
+[[rule]]
+id = "removed-input"
+kind = "fixed"
+head = ["applicability", "review", "removed", "replace-or-remove-link"]
+body = [["checkout", "removed", "clear", "?working"]]
+
+[[rule]]
+id = "moved-input"
+kind = "fixed"
+head = ["applicability", "review", "moved", "confirm-moved-input"]
+body = [["checkout", "moved", "clear", "?working"]]
+
+[[rule]]
+id = "dirty-input"
+kind = "fixed"
+head = ["applicability", "review", "dirty", "review-working-changes"]
+body = [["checkout", "unchanged", "clear", "dirty"]]
+
+[[rule]]
+id = "unchanged-input"
+kind = "fixed"
+head = ["applicability", "unchanged", "unchanged", "none"]
+body = [["checkout", "unchanged", "clear", "clean"]]

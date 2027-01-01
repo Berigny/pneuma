@@ -14,7 +14,12 @@ The six trials can start in parallel. They use isolated inputs and interfaces. O
 | [E92-T04 · Local custody](tickets/E92-T04-project-custody.md) | engineer | Independent scripted trial |
 | [E92-T05 · Inference switching](tickets/E92-T05-project-switching.md) | engineer | Independent scripted trial |
 | [E92-T06 · Independent comparison](tickets/E92-T06-project-controls.md) | engineer | Independent scripted trial |
-| [E92-T99 · Independent handoff review](tickets/E92-T99-finalise.md) | reviewer | E92-T01 to T06 |
+| [E92-T07 · Scoped checkout observations](tickets/E92-T07-checkout-observation.md) | engineer | Independent synthetic fixture |
+| [E92-T08 · Changes since handoff](tickets/E92-T08-linked-changes.md) | engineer | Independent synthetic fixture |
+| [E92-T09 · Decision applicability](tickets/E92-T09-project-applicability.md) | engineer | Independent synthetic fixture |
+| [E92-T10 · Owner and assistant review](tickets/E92-T10-project-inspection.md) | engineer | Independent synthetic fixture |
+| [E92-T11 · Independent changing-repository comparison](tickets/E92-T11-checkout-controls.md) | engineer | Independent synthetic fixture |
+| [E92-T99 · Independent handoff review](tickets/E92-T99-finalise.md) | reviewer | E92-T01 to T11 |
 
 [Local guide](../../../spikes/local-http-api/project-handoff.md) · [Integrated checks and limits](findings/01-trial.md)
 
@@ -27,3 +32,9 @@ The owner extended the synthetic trial on 1 January 2027. T02 and T03 add propos
 [First coding trial on Pneuma and release timings](findings/03-coding-pilot.md)
 
 [Ongoing development pilot and task leaderboard](findings/04-development-pilot.md)
+
+## Repository-aware handoff
+
+T07 to T11 use independently testable local fixtures. Integration follows checkout observations, explicit links, rule decisions, reviewed release and comparative evaluation in order. T99 reviews all eleven records.
+
+[Checkout observations and comparative restart results](findings/05-repository-aware-restart.md)

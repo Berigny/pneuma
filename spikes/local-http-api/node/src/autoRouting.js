@@ -124,13 +124,15 @@ export class AutoRouter {
       latencyMs, performance, estimate, ceiling, value336: jobValue(performance.expectedPPM, estimate, ceiling) });
   }
 
-  async rank(task, { bytes = 1024, localOnly = false } = {}) {
+  async rank(task, { bytes = 1024, localOnly = false, scope } = {}) {
     const preferences = Object.freeze(this.policy.preferences());
     if (!preferences.automatic || !tasks.has(task) || !unsigned(bytes) || bytes > 1_000_000) return [];
     const required = bytes + 512 + 128;
     const candidates = [];
     for (const { id, models } of this.registry.list()) {
+      if (scope !== undefined && id !== scope?.providerId) continue;
       for (const model of models) {
+        if (scope !== undefined && (!Array.isArray(scope.models) || !scope.models.includes(model.id))) continue;
         try {
           const match = await this.candidate(task, id, model, required, localOnly, preferences);
           if (match) candidates.push(match);

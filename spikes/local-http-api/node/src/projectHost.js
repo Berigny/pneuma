@@ -184,10 +184,16 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
       if (typeof checkGrant !== 'function' || grant?.instanceId !== instanceId || grant.sponsorId !== sponsorId ||
           items.some(item => item.kind === 'conflict') || Object.values(brief.omitted).some(Boolean)) fail();
       const pinned = structuredClone(grant);
+      const { checkoutSnapshot } = await import('./checkoutReview.js');
+      const selected = visible.filter(row => pinned.sources?.some(source => source.recordId === row.recordId));
+      let reviewed;
       const currentRelease = async () => {
         if (await checkGrant(structuredClone(pinned)) !== true) fail();
-        await guard();
-        if (!isDeepStrictEqual(grant, pinned)) fail();
+        const snapshot = await checkoutSnapshot(host, { brief, guard }, selected);
+        if (snapshot.impact.some(row => row.requiredCheck || (row.reason !== 'unlinked' && row.state !== 'unchanged'))
+          || (reviewed && reviewed !== snapshot.fingerprint)) fail();
+        reviewed = snapshot.fingerprint;
+        if (!isDeepStrictEqual(grant, pinned) || await checkGrant(structuredClone(pinned)) !== true) fail();
       };
       await currentRelease();
       return runProjectWorker({ router, grant, task, items: visible, guard: currentRelease });

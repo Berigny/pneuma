@@ -381,3 +381,28 @@ test('cost per full result respects price and quality without inventing evidence
   assert.ok(jobValue(990000, 10, 100) > jobValue(880000, 15, 100));
   assert.throws(() => taskPerformance({ ...input, delivered: 11 }));
 });
+
+test('a named library restricts task ranking without granting unevaluated tiers', options, async t => {
+  const scope = setup(t);
+  const bridgeUrl = await checker(t);
+  const { instanceId: instance_id, sponsorId: sponsor } = scope.records.get('fast');
+  const combo = (id, models) => ({ id, label: id, steps: models.map(modelId => ({ providerId: 'fixture', modelId })) });
+  const host = await listen(t, createServer({ providerRegistry: scope.registry,
+    combos: [combo('within', ['careful', 'fast']), combo('only', ['careful', 'unreviewed']),
+      combo('unknown', ['unreviewed']), { id: 'custom', label: 'Custom',
+        steps: [{ providerId: 'fixture', modelId: 'fast', options: { level: 2 } }] }],
+    identityClient: { get: async () => ({ instance_id, sponsor, record_id: 'current' }) },
+    autoRouting: { ...scope, bridgeUrl },
+  }));
+  const inventory = await (await fetch(host + '/api/providers')).json();
+  assert.deepEqual(inventory.filter(row => row.id.startsWith('auto:')).map(row => row.id),
+    ['auto:within', 'auto:only', 'auto:unknown']);
+  const ask = id => fetch(host + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'auto:' + id, session_id: 'trial', prompt: 'List the synthetic notes.' }) });
+  assert.equal((await (await ask('within')).json()).model_id, 'fast');
+  assert.equal((await (await ask('only')).json()).model_id, 'careful');
+  assert.equal((await ask('unknown')).status, 503);
+  scope.policy.save({ ...preferences, automatic: false });
+  assert.equal((await ask('within')).status, 503);
+  assert.deepEqual(scope.calls.map(row => row.modelName), ['fast', 'careful']);
+});

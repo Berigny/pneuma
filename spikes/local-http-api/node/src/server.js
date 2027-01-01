@@ -29,7 +29,7 @@ import { AutoRouter } from './autoRouting.js';
 import { Leaderboard, taskBoard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 import { requiresRemotePolicy } from './providerRegistry.js';
-import { ComboProvider } from './providers/combo.js';
+import { ComboProvider, libraryScope } from './providers/combo.js';
 import { readCombos } from './comboStore.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
 
@@ -136,8 +136,19 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   // Combos resolve their steps live from the map, so later registrations
   // count. The inner providers carry their own redaction.
-  for (const def of pilot || providerRegistry ? [] : combos) {
-    const combo = new ComboProvider({ ...def, resolve: (id) => providerMap.get(id) });
+  const suites = new Map();
+  const reserved = new Set(['auto', ...providerMap.keys(), ...(providerRegistry?.list() ?? []).map(p => p.id)]);
+  for (const def of pilot ? [] : combos) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(def.id) || reserved.has(def.id)
+        || combos.filter(other => other.id === def.id).length !== 1) continue;
+    const scope = libraryScope(def.steps);
+    const name = 'auto:' + def.id;
+    if (scope && !reserved.has(name)) suites.set(name, { scope, label: 'Automatic · ' + def.label });
+    if (providerRegistry) continue;
+    const combo = new ComboProvider({ ...def, resolve: id => {
+      const provider = providerMap.get(id);
+      return provider?.kind === 'combo' ? undefined : provider;
+    } });
     providerList.push(combo);
     providerMap.set(combo.id, combo);
   }
@@ -153,10 +164,12 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const inventory = () => {
     const list = providerRegistry ? providerRegistry.list()
       : providerList.map(({ id, label, kind }) => ({ id, label, kind }));
-    return policy.preferences().automatic ? [automatic, ...list] : list;
+    if (!policy.preferences().automatic) return list;
+    const scoped = [...suites].map(([id, { label }]) => ({ id, label, kind: 'automatic' }));
+    return [automatic, ...scoped, ...list];
   };
 
-  async function automaticChat(prompt, sessionId, snapshot) {
+  async function automaticChat(prompt, sessionId, snapshot, scope) {
     const prefs = policy.preferences();
     if (!prefs.automatic || !routingConfigured(prefs)) throw new Error();
     const identity = snapshot?.profile ?? await identityClient.get();
@@ -175,7 +188,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
     const sensitive = /\b(?:private|confidential|do not share|don['’]t share|local only)\b/i
       .test(prompt.normalize('NFKC').replace(/[\s_-]+/g, ' '))
       || Object.keys(request.counts).some(kind => !prefs.allowContactTokens || !['email', 'phone'].includes(kind));
-    const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive });
+    const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive, scope });
     let selected;
     let skipped = 0;
     for (const choice of choices) {
@@ -347,12 +360,12 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
             return;
           }
         }
-        if (model === 'auto') {
+        if (model === 'auto' || suites.has(model)) {
           if (body.model_id !== undefined) {
             sendJson(res, 400, { error: 'Automatic selection cannot pin a model' });
             return;
           }
-          try { return await automaticChat(prompt, sessionId, snapshot); }
+          try { return await automaticChat(prompt, sessionId, snapshot, suites.get(model)?.scope); }
           catch (error) {
             if (error?.code === 'delivery-uncertain') {
               sendJson(res, 503, { code: error.code, error: 'Delivery is uncertain. The prompt was not sent again.' });
@@ -513,7 +526,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         // A registry admission does not exempt a worker from pseudonymisation.
         const worker = providerRegistry && piiProtection
           ? new RedactingProvider(provider, { vault: piiVault }) : provider;
-        const result = await completeWithRetry(worker, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState, checkOptions || {});
+        const result = await completeWithRetry(worker, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState,
+          provider.kind === 'combo' ? { ...checkOptions, maxAttempts: 1 } : checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -875,7 +889,7 @@ export function startServer({ port = 0, persistentAssistant, captureBridgeUrl = 
   const providers = configuredProviders ?? (providerRegistry === undefined
     ? defaultProviders(cdpUrl, userDataDir, claudeApiKey) : []);
   const keychain = new KeychainStore();
-  const combos = providerRegistry === undefined ? readCombos() : [];
+  const combos = readCombos();
   const server = createServer({ providers, providerRegistry, autoRouting, captureClient, chatSession, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, combos, publicDir,
     verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {

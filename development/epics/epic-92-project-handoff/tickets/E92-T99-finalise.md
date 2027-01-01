@@ -22,7 +22,7 @@ captured = []
 
 ## Summary
 
-**Role** reviewer. **Depends on** E92-T01 to T06.
+**Role** reviewer. **Depends on** E92-T01 to T11.
 
 ## Tasks
 
@@ -39,3 +39,5 @@ Check the named cases against the epic contract. Record local checks separately 
 ## Result
 
 Review requires the six upstream records and their independent checks.
+
+Review also covers T07 to T11, including ambiguous checkout evidence, stale release and changing-repository controls.

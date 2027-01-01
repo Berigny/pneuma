@@ -1158,3 +1158,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Ongoing development pilot
 
 2027-01-01. The owner requested automatic technical observations, recurring cross-session trials, a second qualified local worker and a task-specific comparison sensitive to price and quality. [E92](../development/epics/epic-92-project-handoff/findings/04-development-pilot.md) retains evidence grades separately from pricing. Host observations carry no authority to create decisions or publish project data.
+
+## Repository-aware handoff
+
+2027-01-01. The owner endorsed a read-only view of changes since a project decision. E92-T07 to T11 cover scoped Git observations, explicit artifact links, rule decisions, reviewed snapshots and independent controls. Reachable history alone cannot establish current applicability. Keep observational metadata separate from owner statements and CI evidence. No network, other checkout scans, automatic repository changes or established store changes.
