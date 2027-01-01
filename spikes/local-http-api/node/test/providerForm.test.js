@@ -27,7 +27,10 @@ test('add-provider form presets fill base URLs and submit the custom definition'
   const form = document.querySelector('form');
   const preset = form.querySelector('select');
   assert.ok(PRESETS.some((p) => p.base_url === 'https://api.groq.com/openai/v1'));
-  assert.ok(PRESETS.every((p) => !p.model), 'presets never hardcode model ids');
+  assert.ok(PRESETS.every((p) => !p.model || p.remote === true), 'only a remote-marked preset names a model');
+  const gateway = PRESETS.find((p) => p.remote === true);
+  assert.equal(gateway.model, 'free-auto', 'the gateway preset names its local combo alias, not a provider model');
+  assert.ok(gateway.base_url.startsWith('http://127.0.0.1:'), 'the gateway binds a loopback address');
 
   const baseUrl = form.querySelector('[aria-label="Base URL"]');
   assert.equal(baseUrl.value, 'https://api.groq.com/openai/v1');
@@ -52,6 +55,15 @@ test('add-provider form presets fill base URLs and submit the custom definition'
   assert.equal(posts[1].body.library, true);
   assert.ok(!Object.hasOwn(posts[1].body, 'model'));
   assert.equal(posts[1].body.api_key, '');
+
+  preset.value = 'http://127.0.0.1:20128/v1';
+  preset.dispatchEvent(new window.Event('change'));
+  assert.equal(form.querySelector('[aria-label="Model id"]').value, 'free-auto');
+  assert.equal(form.querySelector('[aria-label="Forwards to remote providers"]').checked, true);
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(posts[2].body.model, 'free-auto');
+  assert.equal(posts[2].body.remote, true);
 });
 
 // Exercise the same form the desktop listener serves, including a cold reload.

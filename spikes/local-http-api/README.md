@@ -84,6 +84,33 @@ For the quantity check, use a new session. Enter the four lines below individual
 
 The first answer should cite “Jade” and the second should quote “seven litres” as written. A second incompatible capacity should block the capacity answer.
 
+## Local gateway trial
+
+A local gateway (9Router) presents several OpenAI-compatible providers behind one loopback address and one combo alias, so the chat UI keeps one provider entry while the gateway rotates and falls back across whatever sits behind it. Phase 1 points the combo at free online endpoints; a later phase points the same alias at local Ollama models, with no change in this app.
+
+The gateway binds a loopback address but forwards remotely in phase 1, so it is registered as a **remote** provider: it never qualifies as a local disclosure zone and never takes the static-local tariff carve-out, whatever its address says. Free online endpoints may log prompts, so use scripted data only until every backend behind the alias is local.
+
+1. Install and start the gateway bound to loopback, and change its default dashboard password straight away:
+
+   ```sh
+   npm install -g 9router
+   9router -H 127.0.0.1
+   ```
+
+2. In its dashboard, build a combo named `free-auto` across the pooled providers and create a local API key.
+3. From `node/`, register the gateway and start the chat server:
+
+   ```sh
+   PNEUMA_GATEWAY_KEY=<dashboard-key> npm run gateway
+   PORT=4317 PNEUMA_BRIDGE_URL=http://127.0.0.1:<bridge-port> npm start
+   ```
+
+   The script probes the combo catalog, refuses a gateway that is not loopback or lacks the alias, stores the key in platform custody where available and records one remote definition in the provider store outside the repository. Re-running replaces the earlier definition. Overrides: `PNEUMA_GATEWAY_URL`, `PNEUMA_GATEWAY_MODEL`, `PNEUMA_PROVIDERS_FILE`.
+
+The settings form offers the same path: the **Local gateway (9Router)** preset fills the loopback address and the combo alias and ticks **Forwards to remote providers**. To move offline later, add the local Ollama address to the same combo in the gateway dashboard; nothing here changes.
+
+`node/test/gateway.test.js` covers the provider and the script against a scripted loopback gateway. `node/src/providers/gateway.js` is the adapter for host wiring.
+
 ## Runtime checks
 
 Keep the local bridge in a throwaway project. See [what the runtime tests establish](../../development/epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).

@@ -71,7 +71,8 @@ export class CustomProviderStore {
       label: def.label,
       base_url: def.base_url,
       model: def.model,
-      local: isLocalUrl(def.base_url),
+      // A marked gateway binds a loopback address but forwards remotely.
+      local: def.remote ? false : isLocalUrl(def.base_url),
       ...(def.library && { library: true, count: this.catalogs.get(def.id)?.rows.length ?? 0 }),
       has_key: Boolean(def.has_key) || Boolean(this.providers.get(def.id)?.apiKey),
     }));
@@ -145,12 +146,15 @@ export class CustomProviderStore {
       row.id === modelId && row.inputRate === inputRate && row.outputRate === outputRate && row.context === context);
   }
 
-  async add({ label, base_url, model, api_key = '', library = false }) {
+  async add({ label, base_url, model, api_key = '', library = false, remote = false }) {
     label = String(label || '').trim();
     base_url = String(base_url || '').trim().replace(/\/$/, '');
     model = String(model || '').trim();
     if (!label || !base_url || model === 'auto' || (!model && library !== true) || (library && model)) {
       throw new Error('A label, endpoint and either library mode or a manual model are required');
+    }
+    if (remote !== true && remote !== false) {
+      throw new Error('The remote flag is true or false');
     }
     const url = new URL(base_url);
     if (url.username || url.password || url.search || url.hash ||
@@ -164,7 +168,7 @@ export class CustomProviderStore {
       n += 1;
       id = `${slugify(label)}-${n}`;
     }
-    const definition = { id, label, base_url, model, ...(library && { library: true }), has_key: Boolean(api_key) };
+    const definition = { id, label, base_url, model, ...(library && { library: true }), ...(remote && { remote: true }), has_key: Boolean(api_key) };
     if (api_key && this.keychain?.available()) {
       await this.keychain.set(id, api_key);
     }
@@ -177,7 +181,7 @@ export class CustomProviderStore {
       return { id, label, kind: 'library', library: true, count: rows.length,
         persistentKey: Boolean(api_key && this.keychain?.available()) };
     }
-    return { id, label, kind: 'api', local: isLocalUrl(base_url), available: Boolean(api_key) || isLocalUrl(base_url) };
+    return { id, label, kind: 'api', local: isLocalUrl(base_url) && !remote, available: Boolean(api_key) || isLocalUrl(base_url) };
   }
 
   remove(id) {
