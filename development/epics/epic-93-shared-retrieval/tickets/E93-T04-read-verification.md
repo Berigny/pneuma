@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-04"
 says = "Share successful or failed source checks only within the same read and invalidate derived indexes on scope, position or authority changes."
 artifacts = [
+  { path = "spikes/local-http-api/src/custody.rs" },
   { path = "spikes/local-http-api/src/verified_use.rs" },
   { path = "spikes/local-http-api/src/session_read.rs" },
   { path = "crates/pneuma-vault/src/reads.rs" },
@@ -42,6 +43,8 @@ Share successful or failed source checks only within the same read and invalidat
 - [ ] RULE-93-04. Share successful or failed source checks only within the same read and invalidate derived indexes on scope, position or authority changes.
 
 ## Verification
+
+Verify sealed bytes come from the successful check itself. Repeat the damaged, restored and damaged-again control. Keep validation of historical carriers until a safe metadata-first replay has equivalent custody evidence.
 
 Exercise the normal case and withdrawal, missing authority or stale evidence. Keep the demonstration separate from passing CI evidence at the reviewed revision.
 

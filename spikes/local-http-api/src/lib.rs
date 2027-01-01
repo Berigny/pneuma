@@ -218,6 +218,7 @@ impl Pending {
 enum BridgeCommand {
     Chat {
         session_id: String,
+        receipt: Option<String>,
         query: Option<String>,
         reply: std_mpsc::Sender<Result<ChatSnapshot, BridgeError>>,
     },
@@ -337,10 +338,21 @@ impl CaptureBridge {
         session_id: String,
         query: Option<String>,
     ) -> Result<ChatSnapshot, BridgeError> {
+        self.chat_at_reservation(session_id, query, None)
+    }
+
+    /// Observe the current session without consuming its pending use receipt.
+    pub fn chat_at_reservation(
+        &self,
+        session_id: String,
+        query: Option<String>,
+        receipt: Option<String>,
+    ) -> Result<ChatSnapshot, BridgeError> {
         let (reply, rx) = std_mpsc::channel();
         self.tx
             .send(BridgeCommand::Chat {
                 session_id,
+                receipt,
                 query,
                 reply,
             })
@@ -632,8 +644,18 @@ fn run_actor(
             BridgeCommand::Chat {
                 session_id,
                 query,
+                receipt,
                 reply,
             } => {
+                if let Some(token) = receipt {
+                    if pending
+                        .as_ref()
+                        .is_none_or(|p| p.receipt != token || p.binding.session_id != session_id)
+                    {
+                        let _ = reply.send(Err(BridgeError::TrialCut));
+                        continue;
+                    }
+                }
                 let _ = reply.send(session_read::chat(
                     &mut capturer,
                     session_id,

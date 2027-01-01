@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-03"
 says = "Intersect permitted subjects and postings before opening candidate bodies on reuse. Compare the resulting citations with the unfiltered control."
 artifacts = [
+  { path = "spikes/local-http-api/node/test/relationshipControls.test.js" },
+  { path = "spikes/local-http-api/node/src/subjectFocus.js" },
+  { path = "spikes/local-http-api/node/test/subjectFocus.test.js" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "spikes/local-http-api/src/verified_use.rs" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/public/app.js" },
@@ -41,6 +46,8 @@ Intersect permitted subjects and postings before opening candidate bodies on reu
 - [ ] RULE-93-03. Intersect permitted subjects and postings before opening candidate bodies on reuse. Compare the resulting citations with the unfiltered control.
 
 ## Verification
+
+Compare an exhaustive eligible scan with warm results across three limits, repeated terms, Unicode, a hidden pair and missing matches. Verify the number of opened sources. Repeat the independent relationship controls in both input orders.
 
 Exercise the normal case and withdrawal, missing authority or stale evidence. Keep the demonstration separate from passing CI evidence at the reviewed revision.
 

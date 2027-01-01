@@ -60,6 +60,7 @@ struct AppState {
 #[serde(deny_unknown_fields)]
 struct ChatRead {
     session_id: String,
+    receipt: Option<String>,
     query: Option<String>,
 }
 
@@ -180,7 +181,12 @@ struct ChatWrite {
 }
 
 async fn chat(State(state): State<Arc<AppState>>, Json(req): Json<ChatRead>) -> impl IntoResponse {
-    identity_response(move || state.bridge.chat_focus(req.session_id, req.query)).await
+    identity_response(move || {
+        state
+            .bridge
+            .chat_at_reservation(req.session_id, req.query, req.receipt)
+    })
+    .await
 }
 
 async fn change_declaration(

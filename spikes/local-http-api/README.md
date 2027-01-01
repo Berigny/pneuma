@@ -152,6 +152,32 @@ The separate verified-use trial remains opt-in. It can supply unconfirmed captur
 
 For a synthetic comparison run `python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY` at the repository root with the original four paired trial and plain scripts. This runs the application selector on each historical cut and two in-memory sizes. Full vault timings and evidence admission require separate runs.
 
+### Related subjects and reconfirmation
+
+In a synthetic local conversation, save these three declarations in order.
+
+~~~text
+remember fact badge-colour = Red
+remember relationship badge-holder = Iris
+remember fact iris-colour = Blue
+~~~
+
+The separate read-only vault search waits up to 30 seconds for the local bridge to answer once. Its first search can include building a projection. A timeout reports unavailability and never retries or calls a provider.
+
+Use `find memory What colour is the badge?` and `find memory What colour is the badge holder?` to compare the direct fact with the two-source chain. `find memory What is the colour of the holder of the badge?` spells out the relationship. Use ordinary keywords for navigation. Missing links, competing interpretations and cycles withhold the chain. The resolver only accepts explicit current declarations and a bounded set of question forms. It does not infer a relationship from a name in a value.
+
+A missing local `recall fact` or `recall preference` offers a neutral template for a new slot. Only a fresh explicit write supplies content. A withdrawn or erased slot remains protected. Compatibility clients receive the ordinary absence response.
+
+For local application measurements set `PNEUMA_VERIFIED_BRIDGE` to the absolute path of the release bridge. Use the repository root and the pinned synthetic scripts.
+
+~~~sh
+node spikes/local-http-api/node/bench/foundationRuntime.mjs --sizes 8,32 --repeats 10
+node spikes/local-http-api/node/bench/reconfirmationPanel.mjs ORIGINAL_DIRECTORY
+cargo test --offline --locked --release --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib durable_application_read -- --ignored --nocapture
+~~~
+
+The last command creates a large temporary vault and may take tens of minutes. See [the application measurements](../../development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md) for test boundaries.
+
 ## Runtime checks
 
 Keep the local bridge in a throwaway project. See [what the runtime tests establish](../../development/epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).

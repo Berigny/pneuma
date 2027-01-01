@@ -70,7 +70,7 @@ export class ComboProvider extends Provider {
     });
   }
 
-  async complete(sessionId, input) {
+  async complete(sessionId, input, checkRelease) {
     const attempts = [];
     const privateContext = ['priorSummary', 'authoritativeRecord', 'identity', 'posture']
       .some(field => Object.hasOwn(input, field));
@@ -80,6 +80,7 @@ export class ComboProvider extends Provider {
         attempts.push({ ...step, outcome: 'cooldown' });
         continue;
       }
+      if (checkRelease) await checkRelease();
       const provider = this.resolve(step.providerId);
       if (!provider || typeof provider.complete !== 'function') {
         attempts.push({ ...step, outcome: 'unavailable' });

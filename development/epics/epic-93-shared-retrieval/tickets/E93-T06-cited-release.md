@@ -13,6 +13,10 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-06"
 says = "Use the same scoped selection and source references across local clients and permitted worker changes, with drift, revocation and no replay controls."
 artifacts = [
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/node/test/verifiedUse.test.js" },
   { path = "spikes/local-http-api/node/test/offlineSearch.test.js" },
   { path = "spikes/local-http-api/src/applicability.rs" },
   { path = "spikes/local-http-api/node/src/autoRouting.js" },
@@ -46,6 +50,8 @@ Use the same scoped selection and source references across local clients and per
 - [ ] RULE-93-06. Use the same scoped selection and source references across local clients and permitted worker changes, with drift, revocation and no replay controls.
 
 ## Verification
+
+Change the vault position while retaining the same next-turn number. Check for zero dispatches. Change or replace the reservation and repeat with a local fallback, ensuring no stale context reaches the next worker.
 
 Exercise the normal case and withdrawal, missing authority or stale evidence. Keep the demonstration separate from passing CI evidence at the reviewed revision.
 

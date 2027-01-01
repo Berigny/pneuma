@@ -152,7 +152,7 @@ test('the ordinary page restores pairs from the vault with only a browser label'
           assert.equal(await page.locator('#history .prompt').textContent(), 'Synthetic <b>harbour</b> question');
           assert.equal(await page.locator('#history .prompt b').count(), 0);
           assert.match(await page.locator('#history .reply').textContent(), /Reply from first/);
-          for (const command of ['Remember that I prefer indigo ink.', 'recall preference ink', 'withdraw preference ink']) {
+          for (const command of ['Remember that I prefer indigo ink.', 'recall preference ink', 'withdraw preference ink', 'recall preference ink']) {
             const response = page.waitForResponse(url + '/api/chat');
             await page.locator('#stage-input').fill(command);
             await page.keyboard.press('Control+Enter');
@@ -160,6 +160,7 @@ test('the ordinary page restores pairs from the vault with only a browser label'
             await page.waitForFunction(() => !document.getElementById('stage-input').readOnly);
           }
           assert.doesNotMatch(await page.locator('body').textContent(), /indigo/);
+          assert.match(await page.locator('#history').textContent(), /For a new slot/);
           assert.equal(calls.length, 0);
         }
         assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['pneuma.chat.conversation']);
@@ -206,3 +207,46 @@ test('only explicit single-slot memory requests can author a declaration', { ski
     assert.doesNotMatch(JSON.stringify(calls), /blue|dark mode|submit the report/);
   });
 });
+
+test('local relationship search binds each hop, holds on ambiguity and survives a restart',
+  { skip: !binary, timeout: 60000 }, async t => {
+    const root = await mkdtemp(join(tmpdir(), 'subject-replay-'));
+    t.after(() => rm(root, { recursive: true, force: true, maxRetries: 5 }));
+    const holder = 'find memory What colour is the badge holder?';
+    const ask = async (chat, question) => (await chat(question)).contextUsed;
+    let first;
+    await withStack(root, async (chat, calls) => {
+      await chat('remember fact badge-colour = Red');
+      await chat('remember relationship badge-holder = Iris');
+      await chat('remember fact iris-colour = Blue');
+      await chat('remember fact lark-colour = White');
+      await chat('remember fact theirs-colour = Brown');
+      assert.deepEqual(await ask(chat, 'find memory what colour is theirs?'), []);
+      assert.deepEqual(await ask(chat, 'find memory which colour does the holder of the badge wear'), []);
+      await chat('remember relationship iris-owner = Lark');
+      assert.deepEqual((await ask(chat, 'find memory What colour is the badge?')).map(r => r.text), ['Red']);
+      first = await ask(chat, holder);
+      assert.deepEqual(first.map(r => r.text), ['Iris', 'Blue']);
+      assert.ok(first.every(r => r.id && r.sourceId && r.kind === 'declaration'));
+      assert.deepEqual(await ask(chat, "find memory What is the badge holder's colour?"), first);
+      const nested = await ask(chat, 'find memory What is the colour of the owner of the holder of the badge?');
+      assert.deepEqual(nested.map(r => r.text), ['Iris', 'Lark', 'White']);
+      assert.deepEqual(await ask(chat, 'find memory What colour is the badge keeper?'), []);
+      assert.deepEqual(await ask(chat, 'find memory Why is the badge blue?'), []);
+      assert.equal(calls.length, 0);
+    });
+    await withStack(root, async (chat, calls) => {
+      assert.deepEqual(await ask(chat, holder), first);
+      assert.deepEqual((await chat(holder, 'first', 'other')).contextUsed, []);
+      await chat('correct relationship badge-holder = Lark');
+      const changed = await ask(chat, holder);
+      assert.deepEqual(changed.map(r => r.text), ['Lark', 'White']);
+      assert.notEqual(changed[0].id, first[0].id);
+      await chat('remember fact badge-holder-colour = Green');
+      assert.deepEqual(await ask(chat, holder), []);
+      await chat('withdraw fact badge-holder-colour');
+      await chat('withdraw relationship badge-holder');
+      assert.deepEqual(await ask(chat, holder), []);
+      assert.equal(calls.length, 0);
+    });
+  });

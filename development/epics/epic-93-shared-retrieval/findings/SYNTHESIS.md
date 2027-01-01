@@ -51,3 +51,48 @@ The baseline ran first. These are small regression controls for full resume, whi
 - T02 and T03 need broader subject and relationship controls. Compare citation equality with an exhaustive eligible scan before enabling semantic exclusion. Retain ambiguous subjects for review. The strongest current exclusion is by exact terms and eligibility before body reads on reuse.
 - T07 needs the end-to-end scale and supported-answer controls above, including appropriate silence and latency through an actual handoff. T99 stays independent. No MVP release decision follows from these checks.
 - E92 routing can next expose an owner-only explanation of candidate omissions. The current ranking silently skips uncheckable candidates. Reuse the eligibility decision and show reasons, pins and cost estimates. Prove parity with dispatch for an unchanged snapshot and zero probes, reservations, grant use or history changes. Deployment profiles and admission tooling can wait. No extra service or external code is needed.
+
+## Second pass · scoped questions, fresh input and application timing
+
+All results below are local synthetic checks. No provider credentials or external conversation data were used.
+
+### Relationship controls
+
+A local `find memory` question can start at an exact current slot and follow up to four declared relationships in the same checked session. The result lists the original declarations in order, each with its own record and sealed source ID. For example, the fixture has a red badge, a link to Iris and a blue colour for Iris. Asking for the badge returns red. Asking for the holder returns the link and blue. Correcting the holder changes the citation chain. Withdrawing it leaves no answer even when Iris still has a colour. Keywords remain a separate navigation path.
+
+Fifteen independent cases checked ordered citations or abstention in both input orders. A local review also identified unsupported questions without punctuation, pronouns and a stale release between recall and local dispatch. Regression cases cover these conditions and recheck a pending receipt, identity and position before dispatch, including a fallback after refusal. A check cannot revoke bytes already sent. Sealed declarations now use the live bytes returned by source verification. Full signed replay still opens historical carriers. Filtering them before validating their binding needs separate equivalence and fail-closed controls.
+
+### Owner-assisted recall
+
+The four historical scripts are checked against the pinned hashes. A separate session per occurrence begins empty, receives the original wording in local search and an explicit slot lookup, then receives the synthetic owner's fresh declaration. After restarting the bridge and recreating the server, the trial asks the original wording again before looking up the exact slot. The application sees no scoring labels. The key and value are supplied explicitly at capture. Repeated historical questions cover six phrasings and twelve distinct targets.
+
+| Historical source cohort | Questions | Withheld before input | Located by wording after restart | Still unanswered | Exact-key replay |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Faded | 82 | 82 | 36 | 46 | 82 |
+| Rolled off | 83 | 83 | 21 | 62 | 83 |
+| Collapsed import | 35 | 35 | 20 | 15 | 35 |
+| Total | 200 | 200 | 77 | 123 | 200 |
+
+The 77 cited returns covered eight distinct targets. Every exact-key read retained both source IDs. Across 1200 requests the p95 was 133.53 ms with zero provider calls. The 123 missed questions are answerable under the fresh input condition. Count them as misses. These figures measure recognition after a human supplies a new statement. They do not measure automatic recovery from old evidence. In separate controls, an erased or withdrawn slot never resurfaced through `remember`. The neutral hint supplies neither a key nor a former value. Prior transcripts, model proposals, search hits and grade changes cannot author an anchor.
+
+### Through the local HTTP application
+
+The mock worker reads the supplied excerpt and reference. The test also checks source identity, a correction, withholding after withdrawal, irrelevant prompts, silence and recovery after a bridge process restart. The OS file cache was not flushed. Warm medians use ten searches. This run shared the host with the larger synthetic write.
+
+| Initial turns | Capture median ms | First search ms | Warm median ms | Restart to ready ms | First search after restart ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 100.54 | 7.21 | 2.11 | 72.26 | 11.89 |
+| 32 | 129.88 | 21.28 | 1.92 | 93.31 | 33.20 |
+
+### Durable reader
+
+The ignored Rust application test writes synthetic prompt and reply pairs through the application capture function, counts all persisted profile rows, closes the vault and reopens the bridge. It checks 200 distinct-query samples and 200 common-query samples at each size, with source IDs checked against the synthetic script. Capture p95 is cumulative across individual turns. The timing excludes browser, network, HTTP serialisation and model inference. The two sizes use one growing vault. The Gate C generated workload, 200-event batches, Linux memory and signed snapshot measurements remain separate.
+
+| Rows | Turns | Capture p95 ms | Reopen ms | First search ms | Selective p95 ms | Common p95 ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8001 | 2656 | 64.372 | 1173 | 2411.344 | 0.985 | 13.018 |
+| 50001 | 16609 | 195.389 | 134850 | 16422.150 | 1.192 | 56.467 |
+
+All source checks passed in one Windows run. Each reopen and first search is a single observation. The larger run exposed two separate delays. Reopen took over two minutes. Once ready, the first search alone exceeded the 10 second loopback client deadline. Local read-only search now allows 30 seconds for one attempt. A timeout still returns unavailable. This accommodation changes no performance target. The large run exercised the Rust reader before the client change. No large HTTP or browser pass is claimed.
+
+Prioritise measuring replay, verification and projection construction separately on repeat cold opens. Preserve the full chain check until an equivalent selective check is demonstrated, including after correction, erasure and restart. Repeat through the HTTP application with a fresh vault and record first search separately from the warm distribution. Test independently worded personal questions and ambiguous roles alongside the 123 remaining misses. Require an exact current source for every new answer.

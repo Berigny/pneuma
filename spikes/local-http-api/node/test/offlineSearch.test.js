@@ -53,6 +53,20 @@ test('search forwards only query and limit, with no reservation, capture or gene
   assert.deepEqual(calls, [['workshop', 1]]);
 });
 
+test('cold local search has one bounded attempt and fails closed on timeout', async t => {
+  const deadlines = [];
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    deadlines.push(ms);
+    return AbortSignal.abort(new DOMException('Timeout', 'TimeoutError'));
+  });
+  const url = await listen(t, {
+    providers: [], recallClient: new RecallClient(await listen(t, { providers: [] })),
+  });
+  const response = await search(url, { query: 'workshop' });
+  assert.equal(response.status, 503);
+  assert.deepEqual(deadlines, [30_000]);
+});
+
 const binary = process.env.PNEUMA_VERIFIED_BRIDGE;
 test('a local browser searches a real throwaway vault and explains a hit without calling a worker', {
   skip: !binary || !process.env.PNEUMA_UI_BROWSER, timeout: 45000,

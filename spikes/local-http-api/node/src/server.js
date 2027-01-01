@@ -541,7 +541,22 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         // A registry admission does not exempt a worker from pseudonymisation.
         const worker = providerRegistry && piiProtection
           ? new RedactingProvider(provider, { vault: piiVault }) : provider;
-        const result = await completeWithRetry(worker, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState,
+        // Check just before every local release, including each fallback.
+        // An unchanged ordinal alone would miss an erasure or a correction.
+        const checkRelease = async () => {
+          const current = await chatSession.read(sessionId, identityClient, undefined, receipt);
+          if (!snapshot.read_position || current.read_position !== snapshot.read_position ||
+              current.identity_id !== snapshot.identity_id || current.next_turn !== snapshot.next_turn ||
+              requiresRemotePolicy(worker)) throw new Error('Conversation changed before dispatch.');
+        };
+        const guarded = !snapshot || taskOnly ? worker : {
+          async complete(id, input) {
+            if (worker.kind === 'combo') return worker.complete(id, input, checkRelease);
+            await checkRelease();
+            return worker.complete(id, input);
+          },
+        };
+        const result = await completeWithRetry(guarded, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState,
           provider.kind === 'combo' ? { ...checkOptions, maxAttempts: 1 } : checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();

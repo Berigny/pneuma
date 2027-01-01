@@ -611,6 +611,9 @@ async fn abandoned_reservations_and_concurrent_reads_cannot_bind_old_turns() {
     assert!(b.record_bound(req, Some(receipt)).await.is_err());
     let (req, receipt) = reserved(&b, "reader", "no match").await;
     let _ = reserved(&b, "reader", "changed request").await;
+    assert!(b
+        .chat_at_reservation("reader".into(), None, Some(receipt.clone()))
+        .is_err());
     assert!(b.record_bound(req, Some(receipt)).await.is_err());
     let (req, receipt) = reserved(&b, "reader", "third").await;
     assert_eq!(req.turn_id, "turn-1");
@@ -853,5 +856,100 @@ fn altered_body_does_not_leave_a_cached_absence_at_the_same_head() {
             .expect("rechecked")
             .records
             .is_empty());
+    });
+}
+
+mod application_scale;
+
+#[tokio::test]
+async fn only_the_current_local_reservation_can_release_the_checked_suffix() {
+    let root = TempDir::new().expect("temporary");
+    let b = start(&root);
+    b.identity().expect("identity");
+    let (req, receipt) = reserved(&b, "reader", "first").await;
+    let check = |session: &str| b.chat_at_reservation(session.into(), None, Some(receipt.clone()));
+    assert!(check("other").is_err());
+    assert_eq!(check("reader").expect("current").next_turn, req.turn_id);
+    let _ = reserved(&b, "reader", "changed").await;
+    assert!(check("reader").is_err());
+    b.shutdown().expect("closed");
+}
+
+#[test]
+fn warm_search_matches_exhaustive_citations_without_opening_unrelated_bodies() {
+    let root = TempDir::new().expect("temporary");
+    in_vault(&root, |c| {
+        let mut control = Vec::new();
+        for (n, answer) in [
+            "Café compass cobalt",
+            "Compass badges",
+            "Cobalt compass",
+            "A bronze compass",
+            "Irrelevant fixture",
+            "Compass compass",
+            "Red enamel",
+            "Cobalt enamel",
+            "Bronze clay",
+            "Compass amber",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut turn = request("fixture", &format!("turn-{}", n + 1), answer);
+            turn.prompt = "Describe this item".into();
+            let record = record_turn_inner(c, turn, &[]).expect("turn");
+            let id = record.reply_id.expect("reply");
+            let score = c
+                .view(&RecordId::parse(&id).expect("id"))
+                .expect("state")
+                .score;
+            control.push((id, score, pneuma_recall::terms(answer)));
+        }
+        // This pair would outrank other hits if its private prompt were
+        // missed. Neither half may be returned or earn use credit.
+        let mut hidden = request("fixture", "turn-11", "Compass cobalt enamel");
+        hidden.prompt = "remember fact compass = cobalt".into();
+        record_turn_inner(c, hidden, &[]).expect("private pair");
+        let mut reader = foundation::Cache::default();
+        for query in [
+            "compass",
+            "compass COBALT compass",
+            "enamel",
+            "badge",
+            "café",
+            "absent",
+        ] {
+            let words: BTreeSet<_> = pneuma_recall::terms(query).into_iter().collect();
+            let mut expected: Vec<_> = control
+                .iter()
+                .enumerate()
+                .filter_map(|(seq, (id, score, body))| {
+                    let hits = words.iter().filter(|word| body.contains(*word)).count();
+                    (hits > 0).then_some((hits, *score, seq, id))
+                })
+                .collect();
+            expected.sort_by(|a, b| b.cmp(a));
+            for limit in [1, 3, 6] {
+                let result = reader
+                    .read(
+                        c,
+                        RecallRequest {
+                            query: query.into(),
+                            limit,
+                        },
+                        true,
+                        true,
+                    )
+                    .expect("search");
+                let ids: Vec<_> = result.records.iter().map(|r| &r.id).collect();
+                assert_eq!(
+                    ids,
+                    expected.iter().take(limit).map(|r| r.3).collect::<Vec<_>>()
+                );
+                if query != "compass" || limit != 1 {
+                    assert_eq!(reader.last_sources, 2 * ids.len());
+                }
+            }
+        }
     });
 }

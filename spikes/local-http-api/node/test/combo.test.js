@@ -275,3 +275,18 @@ test('a changed fallback cannot receive a previously local selection', async () 
     { code: 'release-denied' });
   assert.equal(sent, false);
 });
+
+test('a stale conversation stops a local fallback before it receives the selection', async () => {
+  const calls = [];
+  let current = true;
+  const combo = new ComboProvider({ id: 'test', steps: [
+    { providerId: 'first', modelId: 'one' }, { providerId: 'second', modelId: 'two' },
+  ], resolve: id => ({ kind: 'mock', async complete() {
+    calls.push(id);
+    current = false;
+    throw Object.assign(Error(), { status: 429 });
+  } }) });
+  await assert.rejects(combo.complete('s', { userPrompt: 'Test', priorSummary: ['Private'] },
+    async () => { if (!current) throw Error('Position changed'); }), /Position changed/);
+  assert.deepEqual(calls, ['first']);
+});

@@ -16,7 +16,9 @@ export class RecallClient {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query, limit }),
       redirect: 'error',
-      signal: AbortSignal.timeout(10000),
+      // The first checked read builds the local projection. Allow a bounded
+      // cold start without replaying a request or changing provider limits.
+      signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) throw new Error('Local search unavailable');
     return res.json();

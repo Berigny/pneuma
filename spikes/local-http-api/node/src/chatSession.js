@@ -2,6 +2,8 @@
 // text from an outgoing worker or caller-supplied history to rebuild them.
 import { requestedSlot } from './interpretDeclaration.js';
 import { parseCommand } from './memoryProjection.js';
+import { subjectFocus } from './subjectFocus.js';
+import { reconfirmation } from './reconfirmation.js';
 
 export const localMemorySearch = prompt => /^find\s+memory\b/i.test(prompt.trim());
 
@@ -37,9 +39,12 @@ export class ChatSession {
     return response.json();
   }
 
-  async read(sessionId, identityClient, prompt) {
+  async read(sessionId, identityClient, prompt, receipt) {
     const query = prompt?.trim().replace(/^find\s+memory(?:\s+|$)/i, '').slice(0, 4096);
-    const read = () => this.post('session', { session_id: sessionId, ...(query ? { query } : {}) });
+    // A possessive can be one token in the exact normaliser. Include the
+    // original subject spelling for the first step of a local question.
+    const seed = query && localMemorySearch(prompt) ? query.replace(/['’]s\b/gi, '') : query;
+    const read = () => this.post('session', { session_id: sessionId, receipt, ...(seed ? { query: seed } : {}) });
     const s = await read().catch(async error => {
       if (!(error instanceof BootstrapRequired)) throw error;
       await identityClient.get();
@@ -88,7 +93,14 @@ export class ChatSession {
     if (localMemorySearch(prompt)) {
       if (compat || !Array.isArray(s.focus)) throw new Error('Local memory search requires a query');
       const byId = new Map(s.anchors.map(a => [a.record_id, a]));
-      const rows = s.focus.map(id => byId.get(id)).filter(Boolean).slice(0, 6);
+      const question = prompt.trim().replace(/^find\s+memory\s+/i, '').replace(/\s+/g, ' ');
+      const selection = subjectFocus(question, s.anchors, s.focus);
+      // No fallback to neighbouring matches after a failed relationship
+      // check. Plain keywords remain a navigation request.
+      const asks = question.includes('?') ||
+        /^(?:please )?(?:who|what|where|when|why|which|whose|how|do|does|did|can|could|is|are|was|were|would|should|tell|show|give)\b/i.test(question);
+      const rows = selection?.rows ?? (asks ? []
+        : s.focus.map(id => byId.get(id)).filter(Boolean).slice(0, 6));
       return { declaration: true, provider: 'local', providerLabel: 'Personal memory', model: 'local',
         contextUsed: rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value })),
         reply: rows.map(a => a.kind + ' ' + a.key + ' = ' + a.value).join('\n') ||
@@ -111,6 +123,10 @@ export class ChatSession {
     if (cmd.action !== 'recall' && cmd.action !== 'open') throw new Error('Unsupported private command');
     const rows = s.anchors.filter(a => cmd.action === 'open'
       ? ['commitment', 'work'].includes(a.kind) : a.kind === cmd.kind && a.key === cmd.key);
+    if (!compat && cmd.action === 'recall' && !rows.length) {
+      const hint = reconfirmation(cmd.kind, cmd.key);
+      if (hint) result.reconfirmation = hint;
+    }
     result.contextUsed = rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value }));
     result.reply = rows.length ? rows.map(a => a.kind + ' ' + a.key + ' = ' + a.value).join('\n')
       : 'No current declaration in this conversation.';

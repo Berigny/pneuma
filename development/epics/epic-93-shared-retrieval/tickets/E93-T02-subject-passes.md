@@ -13,6 +13,10 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-02"
 says = "Use checked subject identity and native placement to trace constraint and adaptation through the hierarchy. Missing or defeated parents grant no support."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/subjectFocus.js" },
+  { path = "spikes/local-http-api/node/test/subjectFocus.test.js" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "spikes/local-http-api/src/foundation/probes.rs" },
   { path = "spikes/local-http-api/src/verified_use.rs" },
   { path = "spikes/local-http-api/src/foundation.rs" },
@@ -38,6 +42,8 @@ Use checked subject identity and native placement to trace constraint and adapta
 - [ ] RULE-93-02. Use checked subject identity and native placement to trace constraint and adaptation through the hierarchy. Missing or defeated parents grant no support.
 
 ## Verification
+
+Check the named object and its holder independently. Repeat with an explicit chain, a conflicting literal, a closed parent and an unnamed pronoun. Confirm exact source order and no alternate release on refusal.
 
 Exercise the normal case and withdrawal, missing authority or stale evidence. Keep the demonstration separate from passing CI evidence at the reviewed revision.
 

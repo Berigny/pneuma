@@ -445,7 +445,8 @@
         }
       }
       const turn = {
-        reply: String(data.reply || '(empty reply)'),
+        reply: data.declaration && typeof data.reconfirmation === 'string'
+          ? data.reconfirmation : String(data.reply || '(empty reply)'),
         provider: data.providerLabel || data.provider || selected.label,
         model: data.model_id ?? data.model, route: data.route, pii: data.pii,
         context: Array.isArray(data.contextUsed) ? data.contextUsed.filter(Boolean) : [],

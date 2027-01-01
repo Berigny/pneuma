@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-93-05"
 says = "Expose current evidence grades and tie use credit to delivered qualifying sources only. A declaration or a lookup cannot mature evidence."
 artifacts = [
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/node/src/reconfirmation.js" },
+  { path = "spikes/local-http-api/node/test/reconfirmation.test.js" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "spikes/local-http-api/src/foundation.rs" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/test/verifiedUse.test.js" },
@@ -22,6 +27,7 @@ artifacts = [
   { path = "development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md" }
 ]
 checks = [
+  { command = "node spikes/local-http-api/node/bench/reconfirmationPanel.mjs ORIGINAL_DIRECTORY", by = "local" },
   { command = "cargo test --release --locked --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
   { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
 ]
@@ -41,6 +47,8 @@ Expose current evidence grades and tie use credit to delivered qualifying source
 - [ ] RULE-93-05. Expose current evidence grades and tie use credit to delivered qualifying sources only. A declaration or a lookup cannot mature evidence.
 
 ## Verification
+
+In fresh synthetic sessions, request a missing fact and preference, inspect the neutral hint and supply the new statement explicitly. Check that lookup grants no credit and the former value stays withheld after withdrawal or erasure.
 
 Exercise the normal case and withdrawal, missing authority or stale evidence. Keep the demonstration separate from passing CI evidence at the reviewed revision.
 

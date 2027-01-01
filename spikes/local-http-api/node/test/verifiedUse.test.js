@@ -192,3 +192,31 @@ test('the opt-in page resumes on a cold browser, server and bridge with only a l
     }
   }
 });
+
+test('a changed position with an unchanged turn number withholds local history before dispatch', async t => {
+  const snapshot = { session_id: 'river', read_position: 'cut1', next_turn: 'turn-2',
+    identity_id: 'owner', profile: { name: 'Test' }, recent: [{ prompt: 'Private fixture', reply: 'Private' }] };
+  let position = 'cut1';
+  const sent = [];
+  const worker = provider();
+  worker.complete = async (_, state) => { sent.push(state); return { text: 'Unexpected' }; };
+  const server = createServer({
+    providers: [worker], verifiedUse: true,
+    chatSession: { read: async () => ({ ...snapshot, read_position: position }), command: async () => null },
+    recallClient: { next: async () => {
+      position = 'cut2';
+      return { next_turn: 'turn-2', receipt: 'next-synthetic', records: [] };
+    } },
+  });
+  t.after(() => server.close());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/chat', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session_id: 'river', prompt: 'Continue', model: worker.id }),
+  });
+  assert.equal(position, 'cut2');
+  assert.ok(response.status >= 400);
+  assert.deepEqual(sent, []);
+  assert.doesNotMatch(await response.text(), /Private fixture/);
+});
