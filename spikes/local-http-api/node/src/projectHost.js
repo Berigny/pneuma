@@ -81,15 +81,18 @@ function advance(host, send, command, previous) {
     if (previous) checkPosition(host, previous, true);
     else if (lstatSync(path, { throwIfNoEntry: false })) fail();
     unchanged = false;
+    let ack;
     try {
-      const ack = send(command);
+      ack = send(command);
       if (!(previous ? ack.applied : ack.created)) fail();
     } catch (error) {
       if (previous) unchanged = send({ action: 'read' }).position === previous;
       throw error;
     }
-    const next = send({ action: 'read' });
-    if (next.version !== 'project-vault/1' || !next.position || next.position === previous) fail();
+    // Older bridges and erasure require a fresh read. Never retry a write.
+    const next = Object.hasOwn(ack, 'next') ? ack.next : send({ action: 'read' });
+    if (next?.version !== 'project-vault/1' || typeof next.position !== 'string' || !next.position
+        || Buffer.byteLength(next.position) > 256 || next.position === previous) fail();
     decodeItems(next.anchors);
     writeFileSync(fd, next.position);
     fsyncSync(fd);

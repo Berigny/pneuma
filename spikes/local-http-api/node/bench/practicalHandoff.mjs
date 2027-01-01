@@ -186,7 +186,7 @@ export async function curate(scenario, arm, paths) {
   return { status: 'ok', setupMs, wallMs, completedEdits, attemptedEdits: completedEdits };
 }
 
-async function coldAttempt(arm, paths, output, { id: caseId, expected }) {
+export async function coldAttempt(arm, paths, output, { id: caseId, expected }) {
   const started = performance.now();
   const child = spawnSync(process.execPath, [worker, arm], {
     input: JSON.stringify({ input: paths[arm], output, caseId }), env: hostEnv, encoding: 'utf8',

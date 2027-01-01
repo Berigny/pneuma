@@ -188,3 +188,25 @@ test('Markdown refuses malformed local briefs and misplaced or duplicated rows',
   assert.throws(() => projectMarkdown({ ...brief, decisions: [...brief.decisions, ...brief.decisions] }, 1000), TypeError);
   assert.throws(() => projectMarkdown({ ...brief, omitted: { ...brief.omitted, stale: '2' } }, 1000), TypeError);
 });
+
+test('incremental byte accounting agrees with whole-document packing across digit boundaries', () => {
+  const rows = Array.from({ length: 104 }, (_, i) =>
+    item('entry-' + String(i).padStart(3, '0'), ['decision', 'work', 'conflict'][i % 3],
+      { text: 'A quoted "sample"\t' + '雪'.repeat(i % 9 + 1) }));
+  const full = projectBrief(rows, options({ maxBytes: 65536 }));
+  for (const limit of [512, 1024, 2048, size(JSON.stringify(full)) - 4096, size(JSON.stringify(full)) - 1, size(JSON.stringify(full))]) {
+    const expected = { ...full, decisions: [], open: [], conflicts: [],
+      omitted: { ...full.omitted, budget: rows.length } };
+    for (const group of ['decisions', 'open', 'conflicts']) {
+      for (const row of full[group]) {
+        expected[group].push(row);
+        expected.omitted.budget--;
+        if (size(JSON.stringify(expected)) > limit) {
+          expected[group].pop();
+          expected.omitted.budget++;
+        }
+      }
+    }
+    assert.deepEqual(projectBrief(rows, options({ maxBytes: limit })), expected);
+  }
+});

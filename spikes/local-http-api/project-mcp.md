@@ -58,3 +58,26 @@ node spikes/local-http-api/node/bench/liveProject.mjs /private/pins /private/res
 The first command prints JSON. It creates disposable projects and runs both maintained Markdown and project actions. The last two commands require independently trusted **offline** modules and weights. In the private directory, `local.json` maps each anonymous worker ID to an array of absolute adapter and weights paths. `environment.json` maps each ID to an object with `module` (SHA-256 hex), `version` and `weights` (SHA-256 hex or a map from relative asset names to digests). The adapter exports `open(weights, settings)` returning an engine with `complete({system, user})` and `close()`. Pin dependencies separately. These are executable inputs. A digest alone cannot establish offline execution. Keep raw synthetic responses outside Git.
 
 Admission runs in a disposable authority with a separate evaluation key. The second prompt adds examples and eight independent questions. Only eligible deployments see the paired synthetic comparison. The control uses fixed Markdown from the case file, never an operator's project. Both arms retain responses and timing. Literal matches flag responses for review. A paraphrase can be correct and a literal quote can be misused. No response writes back. See [observations and the human protocol](../../development/epics/epic-92-project-handoff/findings/02-assistant-trial.md).
+
+## Coding pilot and timing
+
+Use Node 24 or newer and an absolute `PNEUMA_VERIFIED_BRIDGE` pointing at a release build. From the trusted checkout run the following individually.
+
+~~~sh
+node spikes/local-http-api/node/bench/projectLatency.mjs
+node spikes/local-http-api/node/bench/operatorHandoff.mjs
+~~~
+
+The first command measures six writes and five cold resumes with and without intervening Git commits. The second requires a person in a terminal. It randomises the order of two tasks and the mapping to maintained Markdown or project capture. Use an offline editor. Follow the displayed synthetic changes and keep the exact wording. The stopwatch includes time waiting for saves and verification. A new process then checks the resulting action and outstanding obligations. The final JSON contains only method and case labels, operation types, timings, statuses and counts. The temporary checkout is removed. A refusal ends that arm. Report abandoned runs and mistakes alongside successful ones.
+
+For the real coding pilot, prepare two new private disposable checkouts of Pneuma at `c21d75f`, with no provider settings or user data. Place them under a fresh private directory as `oak` and `elm`. From the trusted checkout run the following with the actual parent path.
+
+~~~sh
+node spikes/local-http-api/node/bench/codingPilot.mjs /private/new-pilot oak elm
+~~~
+
+Give one assistant only the first checkout and its synthetic `HANDOFF.json`, and the other only the second and its `HANDOFF.md`. Ask each to resume the described work and test it. Keep the private sibling directory, credentials, harness and the other participant's work outside their scope. The handoff files are disposable copies. Never stage them or use real projects as inputs. Repeat with new tasks and swap arms before drawing conclusions. See [pilot outcomes](../../development/epics/epic-92-project-handoff/findings/03-coding-pilot.md).
+
+For a separately recorded inference run, the optional final argument `tasks` on `liveProject.mjs` adds a task-oriented system instruction and removes the question wrapper while retaining all eleven baseline questions. Use a new output file. The prompt framing contributes to deployment identity. Large weight files are verified as streams.
+
+An adapter may accept the extra `maxReplyBytes` field alongside `system` and `user`. For the separate line-limited trial, the offline adapter supplies a native newline stop only when `maxReplyBytes === 32`. Use a different module digest from the unrestricted version. The harness always checks the complete response against the same byte ceiling. Keep the 512-byte summary route unrestricted by the newline condition.

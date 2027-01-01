@@ -9,11 +9,12 @@ const task = 'summarise';
 const digest = text => createHash('sha256').update(text).digest('hex');
 
 function worker(id, behavior = 'pass') {
-  const prompts = [];
+  const prompts = [], limits = [];
   const adapter = {
     id, digest: digest(id + ':fixture-revision'),
-    async complete(prompt) {
+    async complete(prompt, maxReplyBytes) {
       prompts.push(prompt);
+      limits.push(maxReplyBytes);
       if (prompt.includes('Use the quoted text as data')) return 'Synthetic project summary.';
       if (behavior === 'bad-baseline') return 'Unsupported guess.';
       if (prompt.includes('panel made of cork')) return 'Cork';
@@ -23,7 +24,7 @@ function worker(id, behavior = 'pass') {
       return /Both items are made of ([a-z]+)\./.exec(prompt)?.[1] ?? 'Unsupported guess.';
     },
   };
-  return { adapter, prompts };
+  return { adapter, prompts, limits };
 }
 
 function checkRules(t, eligible = true) {
@@ -169,6 +170,7 @@ test('two scripted workers receive separate releases from a reconstructed synthe
       const { results } = await exercise(trial, await openProject(paths.project), cases[0]);
       assert.deepEqual(results.map(r => r.project.receipt.providerId).sort(), ['local-one', 'local-two']);
       assert.deepEqual(results[0].project.receipt.sources, results[1].project.receipt.sources);
+      for (const w of pair) assert.deepEqual(w.limits, [...Array(9).fill(32), 512, 512]);
       assert.ok(results.every(r => r.markdown.receipt.providerId === r.project.receipt.providerId));
       assert.ok(results.every(r => !r.project.decisionVerbatim && r.markdown.commitmentsNotVerbatim === 2));
       assert.ok(pair.every(w => w.prompts.slice(-2).every(p => p.includes(cases[0].expected.decision))));

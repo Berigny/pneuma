@@ -10,7 +10,7 @@ const help = [
   'Run in an enrolled Git folder with PNEUMA_PROJECT_HOME, PNEUMA_PROJECT_CREDENTIAL and PNEUMA_VERIFIED_BRIDGE.',
   '  init                         Enrol this project with new private state and credential paths',
   '  record [decision|work|commitment|conflict]  Select a source and record one statement',
-  '  resume [json]                Review the current project without inference',
+  '  resume [json|counts]         Review the current project without inference',
   '  correct | complete | withdraw | erase      Select a current record to change',
   '  witness | recover            Save a new witness or check a restored copy against it',
   '  pair | approve | discard     Pair a client or review or discard its capture proposal',
@@ -21,7 +21,8 @@ const help = [
 ].join('\n');
 
 async function main([action = 'help', option, ...extra]) {
-  if (extra.length || (option && action !== 'record' && action !== 'resume')) throw Error();
+  if (extra.length || (option !== undefined && action !== 'record' && action !== 'resume')) throw Error();
+  if (action === 'resume' && ![undefined, 'json', 'counts'].includes(option)) throw Error();
   if (action === 'help' || action === '--help') return help;
   const options = { directory: process.cwd(), clientPath: process.env.PNEUMA_PROJECT_CLIENT, bridge: process.env.PNEUMA_VERIFIED_BRIDGE,
     stateDir: process.env.PNEUMA_PROJECT_HOME, credentialPath: process.env.PNEUMA_PROJECT_CREDENTIAL };
@@ -40,7 +41,14 @@ async function main([action = 'help', option, ...extra]) {
     return 'New witness saved. Retain it separately from the backup.';
   }
   if (action === 'resume' || action === 'recover') {
-    if (option && option !== 'json') throw Error();
+    if (option === 'counts') {
+      const { decisions, open, conflicts, omitted } = project.brief;
+      const { invalid, duplicate, stale, budget } = omitted;
+      return JSON.stringify({
+        decisions: decisions.length, open: open.length, conflicts: conflicts.length,
+        omitted: { invalid, duplicate, stale, budget },
+      });
+    }
     return option === 'json' ? JSON.stringify(project.brief) : project.markdown();
   }
   const terminal = process.stdin.isTTY && process.stderr.isTTY;

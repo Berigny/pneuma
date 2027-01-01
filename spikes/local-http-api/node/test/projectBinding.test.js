@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,4 +184,24 @@ test('refuses missing scope, a directory outside Git and a repository without a 
   await mkdir(empty);
   await git(empty, 'init');
   await assert.rejects(bindProject(empty), /Project binding/);
+});
+
+test('a verified ancestor older than the recent walk still resumes', async t => {
+  const { repo, project, first } = await fixture(t);
+  const { binding } = await bindProject(project);
+  const lines = [];
+  for (let i = 0; i < 513; i++) {
+    lines.push('commit refs/heads/continued', 'mark :' + (i + 1), 'committer Fixture <fixture@example.invalid> 1700000000 +0000',
+      'data 1', 'x', 'from ' + (i ? ':' + i : first), '');
+  }
+  const child = spawnSync('git', ['-C', repo, 'fast-import', '--quiet'], {
+    input: lines.join('\n') + '\n', encoding: 'utf8', timeout: 30000, windowsHide: true,
+    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^git_/i.test(key))),
+      GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
+  });
+  assert.equal(child.status, 0, child.stderr);
+  await git(repo, 'checkout', '-q', 'continued');
+  const read = await resolveProject(project, binding);
+  assert.equal(await read.isAncestor(first), true);
+  assert.equal(await read.isAncestor(await git(repo, 'rev-parse', 'HEAD~7')), true);
 });

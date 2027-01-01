@@ -1150,3 +1150,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Project handoff in a coding assistant
 
 2027-01-01. The owner requested a review of the new gateway and concurrent work on MCP project handoff, practical comparison and live switching between independently admitted local models. The [E92 scope](../development/epics/epic-92-project-handoff/README.md) keeps these trials synthetic. A loopback forwarding gateway does not establish the destination, identity or locality of the model that answers. Remote disclosure and live project use remain outside this trial.
+
+## First coding trial on Pneuma
+
+2027-01-01. The owner asked to improve project latency, test stronger identifiable local workers and compare real coding work against maintained Markdown. Use a real code change in disposable copies of Pneuma with scripted handoff material. [E92 pilot](../development/epics/epic-92-project-handoff/findings/03-coding-pilot.md) keeps project release, worker admission, and the participant trial separate. No established store bytes change.

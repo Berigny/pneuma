@@ -58,7 +58,7 @@ function bind(worker, open) {
           reject(new Error('Trial worker timed out'));
         }, timeoutMs);
       });
-      const reply = await Promise.race([complete.call(worker, prompt), deadline]);
+      const reply = await Promise.race([complete.call(worker, prompt, maxReplyBytes), deadline]);
       // The offline callback has no token counter. Use a stricter reply byte ceiling.
       if (!current() || typeof reply !== 'string' || Buffer.byteLength(reply) > maxReplyBytes) {
         throw new Error('Invalid trial reply');

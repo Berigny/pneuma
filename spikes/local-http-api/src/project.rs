@@ -245,8 +245,10 @@ fn execute(dir: &Path, keys: &Path, req: Request) -> Result<Value, BridgeError> 
                 value: Some(VERSION.into()),
             }),
         )?;
-        snapshot(&vault, &session)?;
-        return Ok(json!({"created":true}));
+        let (position, anchors, _) = snapshot(&vault, &session)?;
+        return Ok(json!({"created":true, "next":{
+            "version":VERSION, "position":position, "anchors":anchors
+        }}));
     }
     if !fs::symlink_metadata(dir)?.is_dir()
         || !fs::symlink_metadata(keys)?.is_dir()
@@ -308,7 +310,12 @@ fn execute(dir: &Path, keys: &Path, req: Request) -> Result<Value, BridgeError> 
                     value,
                 }),
             )?;
-            snapshot(&vault, &session)?;
+            // Return the verified post-write snapshot under the same writer
+            // lease. Never use it for a later read or another command.
+            let (position, anchors, _) = snapshot(&vault, &session)?;
+            return Ok(json!({"applied":true, "next":{
+                "version":VERSION, "position":position, "anchors":anchors
+            }}));
         }
     }
     Ok(json!({"applied":true}))

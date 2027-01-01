@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-02"
 says = "One action records or revises a decision, commitment or work item with a source and no command grammar. A stale edit, unsupported transition or proposed model write cannot publish."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/03-coding-pilot.md" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/node/bench/projectLatency.mjs" },
   { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
   { path = "spikes/local-http-api/project-mcp.md" },
   { path = "spikes/local-http-api/node/project-mcp.mjs" },
@@ -32,6 +35,7 @@ artifacts = [
   { path = "development/epics/epic-92-project-handoff/findings/SYNTHESIS.md" }
 ]
 checks = [
+  { command = "node spikes/local-http-api/node/bench/projectLatency.mjs", by = "local" },
   { command = "npm.cmd test --prefix spikes/local-http-api/node", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" }
 ]
@@ -59,3 +63,5 @@ Check the named cases against the epic contract. Record local checks separately 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
 
 The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.
+
+[First coding trial on Pneuma](../findings/03-coding-pilot.md) adds local observations only.
