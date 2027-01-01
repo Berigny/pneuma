@@ -4,6 +4,7 @@
 
 import fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
+import { readPreferences } from './preferences.js';
 import { ProviderRegistry } from './providerRegistry.js';
 import { writePrivate } from './privateFile.js';
 import os from 'node:os';
@@ -27,7 +28,8 @@ function slugify(label) {
 }
 
 export class CustomProviderStore {
-  constructor({ file = process.env.PNEUMA_PROVIDERS_FILE || path.join(os.homedir(), '.pneumeral', 'providers.json'), keychain = null } = {}) {
+  constructor({ file = process.env.PNEUMA_PROVIDERS_FILE || path.join(os.homedir(), '.pneumeral', 'providers.json'), keychain = null, fetchImpl = fetch } = {}) {
+    this.fetchImpl = fetchImpl;
     this.file = file;
     this.keychain = keychain;
     this.definitions = [];
@@ -43,6 +45,11 @@ export class CustomProviderStore {
       this.definitions = [];
     }
     for (const def of this.definitions) {
+      // Older connections used a placeholder in the manual model slot.
+      if (def.model === 'auto') {
+        def.model = '';
+        def.library = true;
+      }
       this.providers.set(def.id, new OpenAiApiProvider({
         id: def.id,
         label: def.label,
@@ -90,7 +97,7 @@ export class CustomProviderStore {
     if (!force && cached && Date.now() - cached.at < 15 * 60_000) return cached.rows;
     this.catalogs.delete(id);
     try {
-      const rows = Object.freeze(await discover(adapter));
+      const rows = Object.freeze(await discover(adapter, this.fetchImpl));
       if (this.providers.get(id) !== adapter) return [];
       this.catalogs.set(id, { at: Date.now(), rows });
       return rows;
@@ -104,14 +111,17 @@ export class CustomProviderStore {
   // admission. The evaluator receives neither credentials nor conversation data.
   async registry({ evaluate, ...trust }) {
     const providers = [];
+    const nominations = readPreferences();
     for (const def of this.definitions.filter(d => d.library)) {
       const adapter = this.providers.get(def.id);
       const rows = await this.refresh(def.id);
+      const names = Array.isArray(nominations[def.id]) ? nominations[def.id] : [];
       const models = [];
       for (const row of rows) {
         if (row.inputRate === null || row.outputRate === null || !row.context) continue;
         try {
-          const model = await evaluate({ providerId: def.id, baseUrl: def.base_url, ...row });
+          const model = await evaluate({ providerId: def.id, baseUrl: def.base_url, ...row,
+            nominated: names.includes(row.id) });
           if (model?.id !== row.id || model.cost?.currency !== 'USD'
               || model.cost.inputMicrosPerMillionTokens !== row.inputRate
               || model.cost.outputMicrosPerMillionTokens !== row.outputRate) continue;
@@ -139,7 +149,7 @@ export class CustomProviderStore {
     label = String(label || '').trim();
     base_url = String(base_url || '').trim().replace(/\/$/, '');
     model = String(model || '').trim();
-    if (!label || !base_url || (!model && library !== true) || (library && model)) {
+    if (!label || !base_url || model === 'auto' || (!model && library !== true) || (library && model)) {
       throw new Error('A label, endpoint and either library mode or a manual model are required');
     }
     const url = new URL(base_url);

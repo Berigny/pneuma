@@ -8,7 +8,7 @@ use pneuma_vault::{
     FileKeyStore, Key, KeyStore, NoFaults, OsEntropy, Seams, SyncDurable, Vault, VaultError, STORE,
 };
 
-use super::identity::{self, Prepared, Request};
+use super::identity;
 use super::{refuse_inside_repo, BridgeError, VerifiedIdentity};
 
 /// The exact position and signed identity of the trusted source vault.
@@ -20,6 +20,77 @@ pub struct TrustedPosition {
     pub instance_id: String,
     pub identity_id: String,
     pub sponsor: String,
+}
+
+// The host stores this witness separately from a backup, in trusted custody.
+// It carries no profile, session text, secrets or payloads.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Witness {
+    version: String,
+    log_id: String,
+    seq: String,
+    entry_hash: String,
+    instance_id: String,
+    identity_id: String,
+    sponsor: String,
+}
+const VERSION: &str = "sealed-chat-witness/1";
+fn invalid() -> BridgeError {
+    BridgeError::Capture("invalid-restore-witness".into())
+}
+
+pub fn save_position(vault_dir: &Path, keys_dir: &Path, out: &Path) -> Result<(), BridgeError> {
+    use std::io::Write;
+    refuse_inside_repo(vault_dir)?;
+    refuse_inside_repo(keys_dir)?;
+    refuse_inside_repo(out)?;
+    let parent = out.parent().ok_or_else(invalid)?;
+    let parent = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    }
+    .canonicalize()?;
+    if parent.starts_with(vault_dir.canonicalize()?)
+        || parent.starts_with(keys_dir.canonicalize()?)
+        || !vault_dir.join(STORE).join(crate::LOG).is_file()
+    {
+        return Err(invalid());
+    }
+    let vault = crate::open_vault(vault_dir, keys_dir)?;
+    let id = identity::current(&vault)?.ok_or_else(invalid)?;
+    let head = vault.log().head().map_err(store_error)?;
+    let witness = Witness {
+        version: VERSION.into(),
+        log_id: vault.log().log_id().into(),
+        seq: head.seq.to_string(),
+        entry_hash: head.entry_hash,
+        instance_id: id.instance_id,
+        identity_id: id.record_id,
+        sponsor: id.sponsor,
+    };
+    let mut file = std::fs::File::create_new(out)?;
+    file.write_all(&serde_json::to_vec(&witness).map_err(|_| invalid())?)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+pub fn read_position(path: &Path) -> Result<TrustedPosition, BridgeError> {
+    let w: Witness = serde_json::from_slice(&std::fs::read(path)?).map_err(|_| invalid())?;
+    if w.version != VERSION {
+        return Err(invalid());
+    }
+    Ok(TrustedPosition {
+        log_id: w.log_id,
+        head: Head {
+            seq: w.seq.parse().map_err(|_| invalid())?,
+            entry_hash: w.entry_hash,
+        },
+        instance_id: w.instance_id,
+        identity_id: w.identity_id,
+        sponsor: w.sponsor,
+    })
 }
 
 /// Verify an already recovered vault using its recovered key store.
@@ -84,7 +155,7 @@ fn open_verified(
     check_head(vault.log(), trusted).map_err(bridge_error)?;
 
     // A prospective bootstrap or migration is never accepted as evidence.
-    let Prepared::Read(Some(identity)) = identity::prepare(&vault, Request::Read)? else {
+    let Some(identity) = identity::current(&vault)? else {
         return Err(BridgeError::Capture("restore-identity-unavailable".into()));
     };
     if identity.instance_id != trusted.instance_id
@@ -154,7 +225,7 @@ impl KeyStore for CheckedKeys {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "trial-read"))]
 mod tests {
     use std::fs;
 

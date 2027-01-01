@@ -13,11 +13,19 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-84-02"
 says = "Select eligible workers by global preferences and task evidence through one endpoint. The rule engine checks hard constraints, and neither similarity nor a worker can admit a route."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/autoRouting.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/src/preferences.js" },
+  { path = "spikes/local-http-api/node/src/providers/openaiApi.js" },
+  { path = "spikes/local-http-api/node/test/autoPreference.test.js" },
+  { path = "spikes/local-http-api/node/test/autoRouting.test.js" },
   { path = "development/epics/epic-84-model-orchestration/epic-84.contract.yaml" },
   { path = "docs/decisions.md" },
   { path = "development/epics/epic-84-model-orchestration/tickets/E84-T06-preference-trial.md" }
 ]
-checks = [{ command = "Deployment awaits E84-T01 and permitted worker bindings", by = "local" }]
+checks = [
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 
@@ -48,3 +56,7 @@ HENCE_AGENT=engineer hence task complete routing-policies development/epics/epic
 Scope revised. The independent trial is E84-T06. This record has no deployment or CI claim.
 
 On 2026-12-31 `node/src/preferences.js` added `auto` resolution to the first model of a provider's ordered preference set in `~/.pneumeral/preferences.json` (or `PNEUMA_PREFERENCES_FILE`), with a clear error when no model id or set exists; OpenAI-compatible providers resolve it per call. `auto` without an `autoRouting` configuration falls back to that preference set rather than the automatic-router refusal, with the offline mock as the last resort. This starts owner-managed preference sets ahead of the full AutoRouter's measured ranking.
+
+### Continuity integration trial
+
+The unchecked preference fallback described above is removed. Both endpoints refuse automatic calls without a verified router. Each remote deployment needs an unexpired host permission for the exact instance, sponsor, task and baseline. A successful assessment alone failed to dispatch. Revocation during the final guard prevented submission. The tests used scripted endpoints. See the [owner decision](../../../../docs/decisions.md#sovereign-continuity-and-release-decisions). No live deployment has been granted access.

@@ -13,6 +13,10 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-84-01"
 says = "The registry describes each provider's capabilities, costs and latency requirements behind one uniform inference interface, and core code never calls a provider SDK directly."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/openrouterAuth.js" },
+  { path = "spikes/local-http-api/node/test/openrouterAuth.test.js" },
+  { path = "spikes/local-http-api/public/onboarding.js" },
+  { path = "spikes/local-http-api/public/app.js" },
   { path = "spikes/local-http-api/node/test/providers.test.js" },
   { path = "spikes/local-http-api/node/src/providerRegistry.js" },
   { path = "spikes/local-http-api/node/src/provider.js" },
@@ -26,7 +30,8 @@ artifacts = [
 ]
 checks = [
   { command = "node --test spikes/local-http-api/node/test/providers.test.js", by = "local" },
-  { command = "cd spikes/local-http-api/node && npm test", by = "local" }
+  { command = "cd spikes/local-http-api/node && npm test", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
 ]
 captured = []
 ```
@@ -61,3 +66,7 @@ A registered worker must match the current identity and vault sponsor. Only the 
 Partly in the spike, unclosed. `node/src/customProviders.js` registers user-added OpenAI-compatible providers from a definitions file outside the repository (mode 0600), with API keys stored in platform key custody and hydrated on startup. `/api/providers/custom` creates, lists and deletes providers live. `public/providerForm.js` offers presets for Groq, OpenRouter, NVIDIA NIM, Cloudflare Workers AI, Cerebras, SambaNova, Ollama, vLLM and SGLang with base URLs only; model ids are typed by the person because model names cannot be hardcoded. The form appears in settings and in the onboarding inference step. Tests cover persistence, key custody, live registration and form submission.
 
 On 2026-12-31 `node/src/openrouterAuth.js` added the provider's OAuth PKCE connection: a loopback callback on 127.0.0.1, S256 challenge, key exchange at `/api/v1/auth/keys`, and the user-controlled key into Keychain and the custom store, with Connect CTAs in settings and onboarding. The auth test simulates the approval callback and checks the exchange and custody. Capability and cost metadata and the sponsor-signed admission record remain open. No CI captures are claimed.
+
+### Continuity integration trial
+
+A connection with no model id now creates library inventory. Older placeholder connections are treated as inventory at load. The host can see candidate nominations without acquiring dispatch authority. Explicit manual ids remain available. A local callback fixture used a scripted catalog and no hosted service.

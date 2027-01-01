@@ -18,7 +18,7 @@ Run `node node/paired-preview.mjs` from this directory and open the printed loop
 
 Select an underlined phrase to inspect the excerpt it matches. The record count opens all the context supplied for that reply, including unmatched snippets. Shared wording is a navigation hint. It gives a statement no evidence or grade. The client sees only the excerpts the server supplies, up to 400 characters per record. The details also show the turn IDs and grade when a capture receipt exists.
 
-Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ctrl/Command + Enter. Enter alone adds a line. **New chat** starts a new session in the page. **End session** also calls the session endpoint. History lives in the page and resets on reload. These actions do not erase vault records.
+Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ctrl/Command + Enter. Enter alone adds a line. **New chat** starts a new session in the page. **End session** also calls the session endpoint. The preview resets on reload. With a vault, [ordinary chat](sealed-chat.md) restores up to six verified pairs and supports private memory commands. These actions do not erase vault records.
 
 ## Running locally
 
@@ -36,7 +36,7 @@ Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ct
    ```sh
    cd node
    npm install
-   PNEUMA_BRIDGE_URL=http://127.0.0.1:<bridge-port> npm start
+   PORT=4317 PNEUMA_BRIDGE_URL=http://127.0.0.1:<bridge-port> npm start
    ```
 
 3. Open the printed chat URL.
@@ -52,7 +52,7 @@ For the optional local layout test, set `PNEUMA_UI_BROWSER` to an installed brow
 
 ## Trial conversation recovery
 
-The [recount and continuity trial](../blind-recall/recount-continuity.md) uses the bridge built with `trial-read` and the chat server started with `PNEUMA_TRIAL_VERIFIED_USE=1`. Set a fixed `PORT` and keep the same disposable vault, keys, browser profile and loopback origin. Use a single tab. The trial stores one random conversation label in browser storage. It recovers the next linked turn and recalls relevant evidence. It does not restore the page transcript. New chat and ending the session rotate the label. Use scripted data only.
+The [recount and continuity trial](../blind-recall/recount-continuity.md) uses the bridge built with `trial-read` and the chat server started with `PNEUMA_TRIAL_VERIFIED_USE=1`. Set a fixed `PORT` and keep the same disposable vault, keys, browser profile and loopback origin. Use a single tab. The trial stores one random conversation label in browser storage. It recovers the next linked turn and recalls relevant evidence. The standalone trial harness retains only a label. The ordinary vault-backed server also replays the recent verified pairs. New chat and ending the session rotate the label. Use scripted data only.
 
 ## Cited answers trial
 
@@ -120,6 +120,10 @@ const trial = createServer({
 });
 trial.listen(0, '127.0.0.1', () => console.log(trial.address().port));
 ```
+
+Alternatively set `PNEUMA_BRIDGE_URL` to the trial bridge's loopback origin, set `PNEUMA_CONTROLLED_SESSION` to a dedicated synthetic session label and run `npm start` in `node`. This starts the same local API listener without loading manual connections. It provides no remote workers, browser UI or management endpoints. Unset the session variable to return to the ordinary application.
+
+After initial identity bootstrap, each controlled read returns a `controlled-session/1` snapshot. The opaque `read_position` binds the vault head, scope, session and signed identity. A stale write fails even if another session advanced the log. The caller must obtain a fresh snapshot before attempting new work. Neither the position nor an identity id grants access. The in-memory projector checks the whole verified prefix before reusing a fold. It rebuilds on divergence and refuses unknown replay versions. The Rust bridge still reads the full prefix. The ordinary free-form listener still has its own in-memory conversation path.
 
 Send JSON to `POST /v1/chat/completions` with a single user message. For the text interface use `POST /api/chat` and replace `messages` with a single `prompt` string. Use the same host-pinned session and `auto` on either interface. The trial rejects browser requests carrying an origin, extra history, control fields and management requests.
 
@@ -201,13 +205,16 @@ The example allows zero cost. The evaluator checks the current model listing and
 // Chat host. Only the public evaluation key and latest record reader are present.
 const autoRouting = {
   policy, bridgeUrl, library,
+  remoteGrants: [], // No remote inference until the host supplies permission.
   evaluations: { publicKey: pinnedEvaluatorKey, read: target => custody.current(target) },
 };
 ```
 
+The host controls `remoteGrants` outside the chat request and preferences UI. Each entry binds `task`, `instanceId`, `sponsorId`, `providerId`, `modelId`, `descriptorDigest`, `baselineDigest` and an integer UTC expiry in milliseconds named `expiresAt`. Require exactly one matching permission, including at submission and on return. An approved worker still needs its own current evaluation. Revoke a grant by removing it from the host's list. A manual id stays explicit. Connecting without one registers a library. Candidate nominations can inform the trusted host's evaluation queue and confer no permissions.
+
 A signed record covers one task, assistant instance, sponsor, deployment, baseline, context limit, challenge seed, issue time and six individual observations. The reader verifies the signature and recomputes results at ranking and before dispatch. It rejects future dates and expires results after 24 hours. The worker must return its exact identifier and all six answers, including both required silences. Compare case-insensitively after trimming whitespace. The worst observed latency enters ranking. Capture has no live suite yet. One-word label and summary checks are deliberately narrow. They do not measure complete writing performance or evidence maturation. The ledger stores the evaluation digest and leaves the capture grade empty.
 
-Automatic API routes request `GET /models` before submission without including the prompt. A missing worker, unreachable endpoint or changed library rate or context excludes that option. The next choice must qualify independently and, for controlled memory, have its own grant for that source. Static deployments can use host-verified metadata where a catalog omits rates or context. An endpoint without the listing cannot participate in automatic switching. Explicit manual choices never switch. After a failed submission the host keeps the reservation, stops that turn and skips the affected deployment for 60 seconds in that server process. No automatic replay occurs.
+Automatic API routes request `GET /models` before submission without including the prompt. A missing worker, unreachable endpoint or changed library rate or context excludes that option. The next choice must qualify independently and, for controlled memory, have its own grant for that source. Only a static loopback endpoint may use signed metadata when the catalog omits pricing or context. Malformed prices cannot establish a free route. An endpoint without the listing cannot participate in automatic switching. Explicit manual choices never switch. After a failed submission the host keeps the reservation, stops that turn and skips the affected deployment for 60 seconds in that server process. No automatic replay occurs.
 
 ### Personal details
 

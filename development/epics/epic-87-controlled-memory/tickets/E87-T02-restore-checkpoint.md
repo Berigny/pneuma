@@ -13,10 +13,16 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-87-02"
 says = "Check a restored vault against an independently retained trusted position and identity, reject stale or divergent histories and demonstrate recovery with a current copy."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/src/restore.rs" }
 ]
-checks = [{ command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --locked --offline --features trial-read", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --locked --offline --features trial-read", by = "local" }
+]
 captured = []
 ```
 
@@ -42,3 +48,7 @@ Run the local bridge tests and replay the failure cases. Follow [the initiation 
 Three recovery tests used independent directories and recovered keys. Checked startup served the verified copy and recovered the original commitment, source id and next ordinal. Older, newer, equal-length divergent, truncated and wrong-vault copies failed against the retained position. The witness must be trusted independently. No network transfer or real second device was tested.
 
 Local checks only. The record remains unpinned pending CI.
+
+### Default bridge integration
+
+The exact-position restore check now runs in the default build. The sealed chat fixture checks the retained witness before serving a declaration and rejects the outdated witness after erasure. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

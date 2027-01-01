@@ -13,10 +13,20 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-83-02"
 says = "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/anchors.rs" },
+  { path = "spikes/local-http-api/src/identity.rs" },
+  { path = "spikes/local-http-api/src/custody.rs" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "development/epics/epic-83-identity-core/epic-83.contract.yaml" },
   { path = "development/epics/epic-83-identity-core/tickets/E83-T01-signed-identity-records.md" }
 ]
-checks = [{ command = "Not run: waits for E83-T01", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" },
+]
 captured = []
 ```
 
@@ -45,3 +55,7 @@ HENCE_AGENT=engineer hence task complete memory-anchors development/epics/epic-8
 ## Result
 
 Not started.
+
+### Default bridge integration
+
+Explicit owner declarations now support session-scoped storage, direct recall, correction, withdrawal, completion and erasure. An owner declaration has no independent fact grade. Admission of derived or model-authored anchors remains outside this implementation. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

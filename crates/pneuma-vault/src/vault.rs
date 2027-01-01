@@ -369,6 +369,52 @@ impl<L: Ledger> Vault<L> {
         sealed: &[Sealed],
         plains: &[(RecordId, BlobPlain)],
     ) -> Result<Written, VaultError> {
+        self.commit_with_tail(blobs, sealed, plains, &[])
+    }
+
+    /// Publish fresh sealed carriers and their signed application descriptors
+    /// under the same writer lease, durability barrier and log transaction.
+    /// The tail is for non-profile objects and their attestations only.
+    /// The application checks the signed bindings on read. No idempotency
+    /// shortcut may acknowledge a descriptor that was never committed.
+    pub fn publish(
+        &mut self,
+        batch: &CaptureBatch,
+        tail: &[Item<'_>],
+    ) -> Result<Written, VaultError> {
+        let sealed = batch
+            .records
+            .iter()
+            .map(Sealed::of)
+            .collect::<Result<Vec<_>, _>>()?;
+        let plains = check_blobs(&batch.blobs, &batch.records, &sealed)?;
+        if tail.is_empty() || plains.iter().any(|(_, plain)| !plain.idem.is_empty()) {
+            return Err(VaultError::Record);
+        }
+        for pair in tail.chunks(2) {
+            let [Item::Object {
+                bytes,
+                if_heads: Some(_),
+            }, Item::Attestation { .. }] = pair
+            else {
+                return Err(VaultError::Record);
+            };
+            let checked = pneuma_evidence::object::check(bytes).map_err(|_| VaultError::Record)?;
+            if pneuma_profile::check_profile(&checked.value).is_ok() {
+                return Err(VaultError::Record);
+            }
+        }
+        self.gate.open_past(Some(self.last))?;
+        self.commit_with_tail(&batch.blobs, &sealed, &plains, tail)
+    }
+
+    fn commit_with_tail(
+        &mut self,
+        blobs: &[(RecordId, SealedBlob)],
+        sealed: &[Sealed],
+        plains: &[(RecordId, BlobPlain)],
+        tail: &[Item<'_>],
+    ) -> Result<Written, VaultError> {
         if !blobs.is_empty() {
             self.write_blobs(blobs)?;
             self.seams.faults.batch(BatchStep::KeysWritten)?;
@@ -379,6 +425,7 @@ impl<L: Ledger> Vault<L> {
                 bytes: &s.bytes,
                 if_heads: s.heads.as_deref(),
             })
+            .chain(tail.iter().copied())
             .collect();
         let receipts = self.log.commit(&items)?;
         if let Some(new) = receipts.iter().find(|r| !r.duplicate) {

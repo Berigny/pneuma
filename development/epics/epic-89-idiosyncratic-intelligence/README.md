@@ -10,6 +10,8 @@ The [individuation and continuity scenarios](tickets/E89-T01-individuation-conti
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E89-T01 · Individuation and continuity scenarios](tickets/E89-T01-individuation-continuity.md) | engineer | E86-T02, E85-T01 | Planned |
-| [E89-T02 · Maturation, restore and fork semantics](tickets/E89-T02-maturation-fork.md) | engineer | E86-T02, E83-T03 | Planned |
+| [E89-T01 · Individuation and continuity scenarios](tickets/E89-T01-individuation-continuity.md) | engineer | E86-T02, E85-T01 and the Phase A and B exit handoffs | Planned |
+| [E89-T02 · Maturation, restore and fork semantics](tickets/E89-T02-maturation-fork.md) | engineer | E89-T01, E86-T02 and E83-T03 | Planned |
 | [E89-T99 · Idiosyncrasy evaluation review](tickets/E89-T99-finalise.md) | reviewer | E89-T01, E89-T02 | Planned |
+
+The [owner decisions](../../../docs/decisions.md#sovereign-continuity-and-release-decisions) allow synthetic preparation. Record a handoff only after reviewing the upstream evidence at its pinned revision. An implementation trial does not supply the handoff.

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
-import { createServer } from '../src/server.js';
+import { startServer } from '../src/server.js';
 
 const binary = process.env.PNEUMA_VERIFIED_BRIDGE;
 const sessionId = 'pilot-surface';
@@ -39,14 +39,11 @@ async function withStack(root, check) {
     const address = line.match(/^bridge listening at (http:\/\/127\.0\.0\.1:\d+)$/);
     assert.ok(address, line);
     const bridgeUrl = address[1];
-    server = createServer({
-      persistentAssistant: { bridgeUrl, sessionId },
-      leaderboard: { recordTurn() {} },
-      providers: [],
-    });
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const url = 'http://127.0.0.1:' + server.address().port;
+    const stack = await startServer({ persistentAssistant: { bridgeUrl, sessionId } });
+    server = stack.server;
+    const { url } = stack;
+    assert.equal(server.customProviders, null);
+    assert.equal((await request(url, '/api/providers')).status, 404);
     const text = (prompt, extra = {}) => request(url, '/api/chat', {
       model: 'auto', session_id: sessionId, prompt, ...extra,
     });

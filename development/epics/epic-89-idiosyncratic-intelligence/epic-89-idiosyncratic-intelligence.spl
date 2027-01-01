@@ -12,6 +12,9 @@
 
 (given agent-engineer-available)
 (given agent-reviewer-available)
+(normally r-pending-identity-restore-handoff-approved agent-reviewer-available (not identity-restore-handoff-approved))
+(normally r-pending-model-swap-handoff-approved agent-reviewer-available (not model-swap-handoff-approved))
+(normally r-pending-epic-88-handoff-accepted agent-reviewer-available (not epic-88-handoff-accepted))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-89-01-reviewed agent-reviewer-available (not claim-89-01-reviewed))
@@ -24,14 +27,14 @@
 (meta task-individuation-continuity
   (description "E89-T01 Individuation and continuity scenarios")
   (acceptance "Two independently authored histories produce distinguishable, source-supported decisions where those histories are relevant, and one mature vault preserves current decisions, corrections, commitments, permissions and intentional refusals across admitted models."))
-(normally r-ready-individuation-continuity (and task-individuation-continuity epic-86-handoff-accepted no-deps-individuation-continuity) ready-individuation-continuity)
+(normally r-ready-individuation-continuity (and task-individuation-continuity epic-86-handoff-accepted no-deps-individuation-continuity epic-88-handoff-accepted model-swap-handoff-approved) ready-individuation-continuity)
 (normally r-assign-individuation-continuity-engineer (and ready-individuation-continuity agent-engineer-available) assign-to-individuation-continuity-engineer)
 
 (given task-maturation-fork)
 (meta task-maturation-fork
   (description "E89-T02 Maturation, restore and fork semantics")
   (acceptance "Maturation happens only through attributable events; restore resumes the same instance and a deliberate fork receives a new instance identity and parent lineage, with no silent rewrite of the past and no operative stale preferences."))
-(normally r-ready-maturation-fork (and task-maturation-fork completed-individuation-continuity) ready-maturation-fork)
+(normally r-ready-maturation-fork (and task-maturation-fork completed-individuation-continuity identity-restore-handoff-approved) ready-maturation-fork)
 (normally r-assign-maturation-fork-engineer (and ready-maturation-fork agent-engineer-available) assign-to-maturation-fork-engineer)
 
 (given task-finalise)

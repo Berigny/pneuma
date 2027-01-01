@@ -13,5 +13,7 @@ The [sealed-content custody ticket](tickets/E86-T01-sealed-payloads.md) is P0. T
 | [E86-T01 · Sealed identity and anchor payloads](tickets/E86-T01-sealed-payloads.md) | engineer | E83-T01 | Planned |
 | [E86-T02 · Identity and anchor state machine with golden vectors](tickets/E86-T02-identity-state-machine.md) | engineer | E86-T01 | Planned |
 | [E86-T03 · Minimum recovery bundle](tickets/E86-T03-recovery-bundle.md) | engineer | E86-T02, E53's sealed exchange | Planned |
-| [E86-T04 · One-position projection and rehydration](tickets/E86-T04-projection-rehydration.md) | engineer | E84-T03 | Planned |
+| [E86-T04 · One-position projection and rehydration](tickets/E86-T04-projection-rehydration.md) | engineer | E86-T03 and E84-T03 | Planned |
 | [E86-T99 · Phase A exit gate](tickets/E86-T99-finalise.md) | reviewer | E86-T01 to T04 | Planned |
+
+The [owner decisions](../../../docs/decisions.md#sovereign-continuity-and-release-decisions) allow synthetic preparation. Record a handoff only after reviewing the upstream evidence at its pinned revision. An implementation trial does not supply the handoff.

@@ -141,6 +141,26 @@ impl Durable for SyncCut {
     }
 }
 
+/// Windows locks prevent a second ordinary read of the test writer's
+/// control files. Take a read-only view of the full synthetic fixture
+/// through the test runner's Python standard library. Keep the lease held.
+#[cfg(windows)]
+fn mapped_control_file(path: &Path) -> Vec<u8> {
+    let read = r#"import mmap, sys
+with open(sys.argv[1], 'rb') as source:
+    with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as view:
+        sys.stdout.buffer.write(view[:])
+"#;
+    let output = std::process::Command::new("python3")
+        .args(["-I", "-S", "-c", read])
+        .arg(path)
+        .output()
+        .expect("Python for Windows fixture inspection");
+    assert!(output.status.success(), "could not read {path:?}");
+    assert_eq!(output.stdout.len() as u64, path.metadata().unwrap().len());
+    output.stdout
+}
+
 /// Every file under a folder, as (path, bytes).
 pub fn files_under(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     let mut out = Vec::new();
@@ -151,7 +171,15 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                let b = std::fs::read(&path).unwrap();
+                let b = std::fs::read(&path).unwrap_or_else(|e| {
+                    #[cfg(windows)]
+                    if e.raw_os_error() == Some(33)
+                        && (path.ends_with("store/LOCK") || path.ends_with("store/log.db-shm"))
+                    {
+                        return mapped_control_file(&path);
+                    }
+                    panic!("reading {path:?}: {e}")
+                });
                 out.push((path, b));
             }
         }

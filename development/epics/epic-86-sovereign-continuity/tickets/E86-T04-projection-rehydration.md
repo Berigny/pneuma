@@ -13,16 +13,35 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-04"
 says = "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "spikes/local-http-api/src/lib.rs" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
+  { path = "spikes/local-http-api/node/src/persistentAssistant.js" },
+  { path = "spikes/local-http-api/node/src/memoryProjection.js" },
+  { path = "spikes/local-http-api/node/test/projectionReplay.test.js" },
+  { path = "spikes/local-http-api/node/test/persistentAssistant.test.js" },
+  { path = "spikes/local-http-api/node/test/surfaceContinuity.test.js" },
+  { path = "spikes/local-http-api/tests/session_position.rs" },
+  { path = "spikes/local-http-api/tests/trial_read.rs" },
+  { path = "docs/decisions.md" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/src/session_read.rs" }
 ]
-checks = [{ command = "Not run: waits for E84-T03", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
+]
 captured = []
 ```
 
 ## Summary
 
-**Role** engineer. **Target** one consistent projection service and its in-flight invalidation. **Depends on** E84-T03.
+**Role** engineer. **Target** one consistent projection service and its in-flight invalidation. **Depends on** E86-T03 and E84-T03.
 
 ## Tasks
 
@@ -44,3 +63,11 @@ HENCE_AGENT=engineer hence task complete projection-rehydration development/epic
 ## Result
 
 Not started. In-memory history remains an authority in the spike and must be removed.
+
+### Continuity integration trial
+
+The controlled-session/1 trial binds reads to the verified vault head, identity, person, scope and session. Another session advancing the head prevents a stale append. The projection checks the prefix before applying a delta and agrees with a full fold on the scripted histories. The bridge still verifies and reads the full prefix. This is an in-memory optimisation only.
+
+### Default bridge integration
+
+The default chat read binds the verified transcript, active declarations, identity and next ordinal to the checked vault head. The local tests cover stale captures, cold replay and a bounded recent suffix. This path uses full verification on each read. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

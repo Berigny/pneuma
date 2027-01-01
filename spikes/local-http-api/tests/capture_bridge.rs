@@ -217,7 +217,7 @@ async fn reopen_preserves_records_identity_and_onboarding_state(
 }
 
 #[test]
-fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
+fn signed_identity_withdrawal_and_explicit_recovery_replay_across_restarts(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (_root, vault, keys) = temp_dirs();
     let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
@@ -246,24 +246,44 @@ fn signed_identity_versions_replay_and_withdraw_without_minting_a_new_instance(
     assert_eq!(third.profile, legacy_edit);
     assert_eq!(third.values, second.values);
     assert_eq!(third.operating_principles, second.operating_principles);
-    bridge.withdraw_identity(third.record_id.clone())?;
-    bridge.withdraw_identity(third.record_id.clone())?;
-    assert_eq!(bridge.identity()?, second);
     bridge.withdraw_identity(first.record_id.clone())?;
-    bridge.withdraw_identity(second.record_id.clone())?;
-    assert!(
-        matches!(bridge.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
-    );
+    bridge.withdraw_identity(first.record_id.clone())?;
+    assert_eq!(bridge.identity()?, third);
     bridge.shutdown()?;
 
-    let reopened = CaptureBridge::start(vault, keys)?;
+    let reopened = CaptureBridge::start(vault.clone(), keys.clone())?;
+    assert_eq!(reopened.identity()?, third);
+    // The second version is still in the history when its successor is withdrawn.
+    reopened.withdraw_identity(third.record_id.clone())?;
+    reopened.withdraw_identity(third.record_id.clone())?;
     assert!(
         matches!(reopened.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
     );
-    let fresh = reopened.update_identity(IdentityRecord::default().into())?;
+    reopened.shutdown()?;
+
+    let reopened = CaptureBridge::start(vault.clone(), keys.clone())?;
+    assert!(
+        matches!(reopened.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
+    );
+    let fresh = reopened.update_identity(
+        IdentityRecord {
+            name: "Harbour Editor".into(),
+            purpose: "Review the new account of the work.".into(),
+            personality: "Measured".into(),
+        }
+        .into(),
+    )?;
     assert_eq!(fresh.instance_id, first.instance_id);
-    assert_eq!(fresh.supersedes, Some(third.record_id));
-    assert!(fresh.values.is_empty());
+    assert_eq!(fresh.sponsor, first.sponsor);
+    assert_eq!(fresh.origin, IdentityOrigin::LocalEdit);
+    assert_eq!(fresh.supersedes.as_ref(), Some(&third.record_id));
+    assert!(fresh.values.is_empty() && fresh.operating_principles.is_empty());
+    reopened.withdraw_identity(third.record_id)?;
+    assert_eq!(reopened.identity()?, fresh);
+    reopened.shutdown()?;
+
+    let reopened = CaptureBridge::start(vault, keys)?;
+    assert_eq!(reopened.identity()?, fresh);
     reopened.shutdown()?;
     Ok(())
 }
@@ -287,7 +307,19 @@ fn legacy_identity_migrates_once_and_the_sidecar_cannot_override_or_revive_it(
     assert!(migrated.operating_principles.is_empty());
     std::fs::write(&path, b"no longer valid JSON")?;
     assert_eq!(bridge.identity()?, migrated);
-    bridge.withdraw_identity(migrated.record_id)?;
+    let successor = bridge.update_identity(
+        IdentityRecord {
+            name: "New harbour identity".into(),
+            ..original.clone()
+        }
+        .into(),
+    )?;
+    assert_eq!(successor.supersedes.as_ref(), Some(&migrated.record_id));
+    bridge.withdraw_identity(successor.record_id)?;
+    std::fs::write(&path, serde_json::to_vec(&original)?)?;
+    assert!(
+        matches!(bridge.identity(), Err(BridgeError::Capture(code)) if code == "identity-withdrawn")
+    );
     bridge.shutdown()?;
     let reopened = CaptureBridge::start(vault, keys)?;
     assert!(
@@ -325,11 +357,14 @@ fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
         ("unsigned", "identity-attestation"),
         ("foreign-key", "identity-attestation"),
         ("fork", "identity-envelope"),
-        ("wrong-supersedes", "identity-version"),
+        ("stale-predecessor", "identity-version"),
+        ("duplicate-genesis", "identity-version"),
+        ("duplicate-predecessor", "E_SHAPE"),
         ("wrong-instance", "identity-instance"),
     ] {
         let (_root, vault, keys) = temp_dirs();
         let bridge = CaptureBridge::start(vault.clone(), keys.clone())?;
+        let first = bridge.identity()?;
         let current = bridge.update_identity(IdentityRecord::default().into())?;
         bridge.shutdown()?;
         let signer = match fault {
@@ -345,9 +380,12 @@ fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
         let mut object: Value = serde_json::from_str(&bytes.bytes)?;
         object["prev"] = json!([current.record_id]);
         let inline = &mut object["content"]["inline"];
-        inline["change"]["name"] = json!("Untrusted");
+        inline["change"]["payload"]["digest"] = json!(pneuma_vault::content_hash(b"untrusted"));
         inline["change"]["supersedes"] = json!(current.record_id);
-        if fault == "wrong-supersedes" {
+        if fault == "stale-predecessor" {
+            inline["change"]["supersedes"] = json!(first.record_id);
+        }
+        if fault == "duplicate-genesis" {
             inline["change"]["supersedes"] = Value::Null;
         }
         if fault == "wrong-instance" {
@@ -358,6 +396,9 @@ fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
             json!(pneuma_vault::content_hash(inline.to_string().as_bytes()));
         if fault == "fork" {
             object["prev"] = json!([]);
+        }
+        if fault == "duplicate-predecessor" {
+            object["prev"] = json!([current.record_id, current.record_id]);
         }
         object.as_object_mut().expect("object").remove("id");
         object.sort_all_objects();
@@ -379,6 +420,13 @@ fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
             items.push(Item::Attestation {
                 line: author.as_bytes(),
             });
+        }
+        if fault == "duplicate-predecessor" {
+            let tip = log.head()?;
+            let refusal = log.commit(&items).expect_err("duplicate predecessor");
+            assert_eq!(refusal.code_str(), reason);
+            assert_eq!(log.head()?, tip);
+            continue;
         }
         log.commit(&items)?;
         assert!(pneuma_store::verify_log(&log, Default::default())?.ok());

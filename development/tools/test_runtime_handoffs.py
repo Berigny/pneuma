@@ -19,7 +19,7 @@ def held(n, *inputs):
     facts, rules, prefers = plan_walk.read(plan)
     # Explicitly simulate missing evidence even when later records are pinned.
     facts = {x for x in facts if not x.startswith("completed-")
-             and not x.endswith("-approved")} | set(inputs)
+             and not x.endswith(("-approved", "-accepted"))} | set(inputs)
     text, clash = plan_walk.rule_set("review", facts, rules, prefers)
     compiled = plan_walk.reason.compile_set(plan_walk.reason.parse_toml(text))
     result = plan_walk.reason.run(compiled, [(f,) for f in sorted(facts - clash)])
@@ -51,6 +51,22 @@ class Runtime(unittest.TestCase):
         for requirement in ("matching ciphertext", "key generations", "independent current witness",
                             "suppression records", "semantic versions", "same-length forks"):
             self.assertIn(requirement, claim)
+
+    def test_roadmap_dependencies_need_each_reviewed_handoff(self):
+        for epic, task, required in (
+            (86, "sealed-payloads", ["identity-records-handoff-approved"]),
+            (86, "recovery-bundle", ["completed-identity-state-machine", "sealed-exchange-handoff-approved"]),
+            (86, "projection-rehydration", ["completed-recovery-bundle", "rehydration-handoff-approved"]),
+            (88, "worker-registry", ["completed-canonical-packet", "provider-registry-handoff-approved"]),
+            (89, "individuation-continuity", ["epic-86-handoff-accepted", "epic-88-handoff-accepted",
+                                               "model-swap-handoff-approved"]),
+            (89, "maturation-fork", ["completed-individuation-continuity", "identity-restore-handoff-approved"]),
+        ):
+            ready = "ready-" + task
+            with self.subTest(task=task):
+                self.assertIn(ready, held(epic, *required))
+                for missing in required:
+                    self.assertNotIn(ready, held(epic, *(f for f in required if f != missing)))
 
     def test_independent_reads_and_prototypes(self):
         self.assertIn("ready-signed-identity-records", held(83))

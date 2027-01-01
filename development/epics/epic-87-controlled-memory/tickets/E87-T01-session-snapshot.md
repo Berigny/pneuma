@@ -13,11 +13,21 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-87-01"
 says = "Read only the requested numbered turns from the current vault with their prompt sources, reject incomplete or unsafe history and resume numbering across restarts."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "spikes/local-http-api/src/lib.rs" },
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/src/session_read.rs" }
 ]
-checks = [{ command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --locked --offline --features trial-read", by = "local" }]
+checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
+  { command = "npm test --prefix spikes/local-http-api/node", by = "local" },
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --locked --offline --features trial-read", by = "local" }
+]
 captured = []
 ```
 
@@ -43,3 +53,7 @@ Run the local bridge tests and replay the failure cases. Follow [the initiation 
 Six session tests checked cold replay, stale writes, gaps, duplicate replies, taint, withdrawal and loss of the corrected source through actual erasure. An unsafe session is withheld in full. Numbered history is bounded to 2,047 recorded pairs. Replaying a full prefix at each command is a correctness trial without a long-history latency claim.
 
 Local checks only. The record remains unpinned pending CI.
+
+### Default bridge integration
+
+The ordinary application now has its own versioned replay alongside the controlled trial. It checks linked multiline pairs, refuses stale appends and restores recent history after a cold start. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

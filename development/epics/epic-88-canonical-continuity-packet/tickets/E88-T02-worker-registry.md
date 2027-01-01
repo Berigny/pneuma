@@ -22,7 +22,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** the complete worker registry and admission lifecycle. **Depends on** E84-T01.
+**Role** engineer. **Target** the complete worker registry and admission lifecycle. **Depends on** E88-T01 and E84-T01.
 
 ## Tasks
 

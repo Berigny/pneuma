@@ -22,7 +22,7 @@ captured = []
 
 ## Summary
 
-**Role** engineer. **Target** the canonical continuity packet and deterministic adapter rendering. **Depends on** E86-T02.
+**Role** engineer. **Target** the canonical continuity packet and deterministic adapter rendering. **Depends on** E86-T02 and the Phase A exit handoff.
 
 ## Tasks
 
