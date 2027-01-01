@@ -35,10 +35,10 @@ pub(super) struct AnchorEvent {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Declaration {
-    kind: String,
-    key: String,
-    value: String,
+pub(crate) struct Declaration {
+    pub(crate) kind: String,
+    pub(crate) key: String,
+    pub(crate) value: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -47,7 +47,15 @@ pub struct AnchorView {
     pub source_id: String,
     pub support: &'static str,
     #[serde(flatten)]
-    body: Declaration,
+    pub(crate) body: Declaration,
+}
+
+impl AnchorView {
+    pub(crate) fn project_marker(&self) -> bool {
+        self.body.kind == "fact"
+            && self.body.key == crate::project::MARKER
+            && self.body.value == crate::project::VERSION
+    }
 }
 
 pub(super) struct AnchorHead {

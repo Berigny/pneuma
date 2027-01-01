@@ -486,7 +486,10 @@ pub fn erase_payload(vault_dir: &Path, keys_dir: &Path, record: &str) -> Result<
     if !vault_dir.join(STORE).join(crate::LOG).is_file() {
         return Err(custody::invalid());
     }
-    let vault = crate::open_vault(vault_dir, keys_dir)?;
+    erase_checked(crate::open_vault(vault_dir, keys_dir)?, record)
+}
+
+pub(crate) fn erase_checked(vault: Vault<SqliteLog>, record: &str) -> Result<(), BridgeError> {
     sponsor(&vault)?;
     let (_, h) = history(&vault, None)?;
     let carrier = h

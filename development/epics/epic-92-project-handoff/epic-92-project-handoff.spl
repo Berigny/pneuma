@@ -1,0 +1,92 @@
+; PNEUMA-EPIC-92
+(meta plan
+  (id "PNEUMA-EPIC-92")
+  (title "Reviewable coding project handoff")
+  (description "Synthetic discovery in an existing coding workflow with local custody and a parallel inference trial.")
+  (version "0.1.0")
+  (status "active")
+  (created "2027-01-01")
+  (updated "2027-01-01")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-92-project-handoff/epic-92.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-92-01-reviewed agent-reviewer-available (not claim-92-01-reviewed))
+(normally r-pending-handoff-broken agent-reviewer-available (not handoff-broken))
+(normally r-pending-claim-92-01-remediation-verified agent-reviewer-available (not claim-92-01-remediation-verified))
+(given no-deps-project-binding)
+
+(given task-project-binding)
+(meta task-project-binding
+  (description "E92-T01 Project continuity")
+  (acceptance "A host enrols one Git project scope across restarts, branches and linked worktrees while refusing unrelated repositories, sibling scopes and ambiguous lineage."))
+(normally r-ready-project-binding (and task-project-binding no-deps-project-binding) ready-project-binding)
+(normally r-assign-project-binding-engineer (and ready-project-binding agent-engineer-available) assign-to-project-binding-engineer)
+
+(given no-deps-project-capture)
+
+(given task-project-capture)
+(meta task-project-capture
+  (description "E92-T02 Explicit capture")
+  (acceptance "One action records or revises a decision, commitment or work item with a source and no command grammar. A stale edit, unsupported transition or proposed model write cannot publish."))
+(normally r-ready-project-capture (and task-project-capture no-deps-project-capture) ready-project-capture)
+(normally r-assign-project-capture-engineer (and ready-project-capture agent-engineer-available) assign-to-project-capture-engineer)
+
+(given no-deps-project-resume)
+
+(given task-project-resume)
+(meta task-project-resume
+  (description "E92-T03 Review and resume")
+  (acceptance "A bounded deterministic brief separates decisions, outstanding work, conflicts and source references, accounts for omissions and withholds unresolved or suppressed material from inference."))
+(normally r-ready-project-resume (and task-project-resume no-deps-project-resume) ready-project-resume)
+(normally r-assign-project-resume-engineer (and ready-project-resume agent-engineer-available) assign-to-project-resume-engineer)
+
+(given no-deps-project-custody)
+
+(given task-project-custody)
+(meta task-project-custody
+  (description "E92-T04 Local custody")
+  (acceptance "A private local channel requires host authority, refuses changed or absent credentials and stale state, and supports recovery and erasure drills without disclosing project text in arguments or public routes."))
+(normally r-ready-project-custody (and task-project-custody no-deps-project-custody) ready-project-custody)
+(normally r-assign-project-custody-engineer (and ready-project-custody agent-engineer-available) assign-to-project-custody-engineer)
+
+(given no-deps-project-switching)
+
+(given task-project-switching)
+(meta task-project-switching
+  (description "E92-T05 Inference switching")
+  (acceptance "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."))
+(normally r-ready-project-switching (and task-project-switching no-deps-project-switching) ready-project-switching)
+(normally r-assign-project-switching-engineer (and ready-project-switching agent-engineer-available) assign-to-project-switching-engineer)
+
+(given no-deps-project-controls)
+
+(given task-project-controls)
+(meta task-project-controls
+  (description "E92-T06 Independent comparison")
+  (acceptance "Independent scripted cases compare the handoff with current Markdown, chronological notes and an existing assistant memory control, scoring mistakes, omissions and appropriate silence separately."))
+(normally r-ready-project-controls (and task-project-controls no-deps-project-controls) ready-project-controls)
+(normally r-assign-project-controls-engineer (and ready-project-controls agent-engineer-available) assign-to-project-controls-engineer)
+
+
+(given task-finalise)
+(meta task-finalise
+  (description "E92-T99 Independent handoff review")
+  (acceptance "Review the combined journey in fresh sessions and worktrees, record independent outcomes and limits, and retain the separate release and worker gates."))
+(normally r-ready-finalise (and task-finalise completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls completed-finalise contract-rules-hold review-evidence-recorded claim-92-01-cleared)
+  epic-92-closure-ready)
+(normally r-review-01 (and claim-92-01-reviewed) claim-92-01-cleared)
+(normally d-handoff-broken (and handoff-broken) (not claim-92-01-cleared))
+(meta d-handoff-broken
+  (description "A stale or inaccessible claim is presented as current, another project or recipient gets a private value, or a baseline comparison is misreported.")
+  (justification "A usable handoff preserves scope, current evidence and honest controls."))
+(normally r-retest-01 (and claim-92-01-reviewed claim-92-01-remediation-verified) claim-92-01-cleared)
+(prefer d-handoff-broken r-review-01)
+(prefer r-retest-01 d-handoff-broken)

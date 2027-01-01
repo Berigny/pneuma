@@ -41,7 +41,6 @@ fn invalid() -> BridgeError {
 }
 
 pub fn save_position(vault_dir: &Path, keys_dir: &Path, out: &Path) -> Result<(), BridgeError> {
-    use std::io::Write;
     refuse_inside_repo(vault_dir)?;
     refuse_inside_repo(keys_dir)?;
     refuse_inside_repo(out)?;
@@ -59,7 +58,12 @@ pub fn save_position(vault_dir: &Path, keys_dir: &Path, out: &Path) -> Result<()
         return Err(invalid());
     }
     let vault = crate::open_vault(vault_dir, keys_dir)?;
-    let id = identity::current(&vault)?.ok_or_else(invalid)?;
+    save_open(&vault, out)
+}
+
+pub(crate) fn save_open(vault: &Vault<SqliteLog>, out: &Path) -> Result<(), BridgeError> {
+    use std::io::Write;
+    let id = identity::current(vault)?.ok_or_else(invalid)?;
     let head = vault.log().head().map_err(store_error)?;
     let witness = Witness {
         version: VERSION.into(),
@@ -119,7 +123,7 @@ impl super::CaptureBridge {
     }
 }
 
-fn open_verified(
+pub(crate) fn open_verified(
     vault_dir: &Path,
     keys_dir: &Path,
     trusted: &TrustedPosition,
