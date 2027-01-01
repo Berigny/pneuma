@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-01"
 says = "A host enrols one Git project scope across restarts, branches and linked worktrees while refusing unrelated repositories, sibling scopes and ambiguous lineage."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/04-development-pilot.md" },
+  { path = "spikes/local-http-api/node/dev.mjs" },
+  { path = "spikes/local-http-api/node/project.mjs" },
+  { path = "spikes/local-http-api/node/src/developmentEvents.js" },
+  { path = "spikes/local-http-api/node/test/developmentEvents.test.js" },
   { path = "development/epics/epic-92-project-handoff/findings/03-coding-pilot.md" },
   { path = "spikes/local-http-api/project-mcp.md" },
   { path = "spikes/local-http-api/node/bench/projectLatency.mjs" },
@@ -53,3 +58,5 @@ Check the named cases against the epic contract. Record local checks separately 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
 
 [First coding trial on Pneuma](../findings/03-coding-pilot.md) adds local observations only.
+
+[Ongoing development pilot](../findings/04-development-pilot.md) records local results only.

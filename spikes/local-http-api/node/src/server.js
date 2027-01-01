@@ -26,7 +26,7 @@ import { PiiVault } from './pii.js';
 import { createPersistentAssistant } from './persistentAssistant.js';
 import { InferencePolicy } from './inferencePolicy.js';
 import { AutoRouter } from './autoRouting.js';
-import { Leaderboard } from './leaderboard.js';
+import { Leaderboard, taskBoard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
 import { requiresRemotePolicy } from './providerRegistry.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
@@ -189,6 +189,10 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
       sessionId, turnId: 'auto-' + randomUUID(), model: JSON.stringify([providerId, modelId, digest]),
       prompt, reply: restored.text,
     }) : null;
+    if (record) {
+      // Reporting is ancillary to a completed delivery. Never trigger a retry.
+      try { policy.attachGrade(result.routeId, record); } catch { /* Leave the grade unreported. */ }
+    }
     return { reply: restored.text, provider: providerId, providerLabel: selected.worker.label,
       model: modelId, model_id: modelId, record, attempt: 1, strategy: prefs.mode,
       route: { id: result.routeId, task: 'chat', revision: digest, reason: prefs.mode, skipped },
@@ -659,7 +663,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
       }
 
       if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
-        sendJson(res, 200, leaderboard.report());
+        sendJson(res, 200, { ...leaderboard.report(), tasks: taskBoard(policy.summary().history) });
         return;
       }
 

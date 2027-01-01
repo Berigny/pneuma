@@ -563,6 +563,21 @@
     try {
       const report = await request('/api/leaderboard');
       body.replaceChildren();
+      if (report.tasks?.length) {
+        body.append(element('h3', 'Automatic work this month'));
+        body.append(element('small', 'Job value combines task checks, delivery reliability and quoted price against your rate limits. Cost per full result includes reservations. Record grades are separate.'));
+        for (const task of report.tasks) {
+          const line = element('article', 'board-entry');
+          line.append(element('strong', task.task + ' · ' + task.provider + ' / ' + task.model));
+          line.append(element('small', 'Revision ' + task.revision.slice(0, 10) + ' · ' +
+            task.correct + '/' + task.cases + ' checks · ' + task.delivered + '/' + task.calls + ' delivered'));
+          line.append(element('p', (task.value336 == null ? 'Unpriced' : task.value336 + '/336 job value') + ' · ' +
+            (task.costPerFull === null ? 'Cost unknown' : '$' + (task.costPerFull / 1e6).toFixed(6) + ' per full result') +
+            ' · ' + (task.graded ? task.fullScores + '/' + task.graded + ' full grades, average ' + task.averageGrade
+              : 'No recorded grade')));
+          body.append(line);
+        }
+      }
       if (!report.providers.length) {
         body.append(element('small', 'No captured turns yet. Full score is 336 (6 × 7 × 8).'));
         return;

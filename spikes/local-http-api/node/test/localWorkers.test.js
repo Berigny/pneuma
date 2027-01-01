@@ -155,7 +155,7 @@ test('two scripted workers receive separate releases from a reconstructed synthe
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { openBridge } = await import('../bench/providerContinuity.mjs');
-    const { exercise } = await import('../bench/liveProject.mjs');
+    const { exercise, switchTrial } = await import('../bench/liveProject.mjs');
     const { cases } = await import('../bench/handoffCases.mjs');
     const { fixture, curate } = await import('../bench/practicalHandoff.mjs');
     const { openProject } = await import('../src/projectHost.js');
@@ -175,6 +175,12 @@ test('two scripted workers receive separate releases from a reconstructed synthe
       assert.ok(results.every(r => !r.project.decisionVerbatim && r.markdown.commitmentsNotVerbatim === 2));
       assert.ok(pair.every(w => w.prompts.slice(-2).every(p => p.includes(cases[0].expected.decision))));
       assert.ok(pair.every(w => w.prompts.slice(-2).some(p => p.endsWith(cases[0].markdown))));
+      const switched = await switchTrial(trial, () => openProject(paths.project), cases[0]);
+      assert.equal(switched.status, 'switched');
+      const [first, second] = switched.turns;
+      assert.notEqual(first.receipt.providerId, second.receipt.providerId);
+      assert.deepEqual(first.receipt.sources, second.receipt.sources);
+      assert.equal(trial.router.cooldowns.size, 0);
     } finally {
       trial?.close();
       await rules?.stop();

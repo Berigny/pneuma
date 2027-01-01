@@ -1154,3 +1154,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## First coding trial on Pneuma
 
 2027-01-01. The owner asked to improve project latency, test stronger identifiable local workers and compare real coding work against maintained Markdown. Use a real code change in disposable copies of Pneuma with scripted handoff material. [E92 pilot](../development/epics/epic-92-project-handoff/findings/03-coding-pilot.md) keeps project release, worker admission, and the participant trial separate. No established store bytes change.
+
+## Ongoing development pilot
+
+2027-01-01. The owner requested automatic technical observations, recurring cross-session trials, a second qualified local worker and a task-specific comparison sensitive to price and quality. [E92](../development/epics/epic-92-project-handoff/findings/04-development-pilot.md) retains evidence grades separately from pricing. Host observations carry no authority to create decisions or publish project data.

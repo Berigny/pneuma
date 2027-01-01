@@ -12,6 +12,7 @@ const help = [
   '  record [decision|work|commitment|conflict]  Select a source and record one statement',
   '  resume [json|counts]         Review the current project without inference',
   '  correct | complete | withdraw | erase      Select a current record to change',
+  '  pilot [check|trial|history|json]  Review verified development events or repeat the local pilot',
   '  witness | recover            Save a new witness or check a restored copy against it',
   '  pair | approve | discard     Pair a client or review or discard its capture proposal',
   '  share | revoke               Select a single resume excerpt or revoke it',
@@ -21,7 +22,7 @@ const help = [
 ].join('\n');
 
 async function main([action = 'help', option, ...extra]) {
-  if (extra.length || (option !== undefined && action !== 'record' && action !== 'resume')) throw Error();
+  if (extra.length || (option !== undefined && !['record', 'resume', 'pilot'].includes(action))) throw Error();
   if (action === 'resume' && ![undefined, 'json', 'counts'].includes(option)) throw Error();
   if (action === 'help' || action === '--help') return help;
   const options = { directory: process.cwd(), clientPath: process.env.PNEUMA_PROJECT_CLIENT, bridge: process.env.PNEUMA_VERIFIED_BRIDGE,
@@ -36,6 +37,22 @@ async function main([action = 'help', option, ...extra]) {
     maxBytes: Number(process.env.PNEUMA_PROJECT_BYTES ?? 8192),
     witness: action === 'recover' ? path : undefined,
   });
+  if (action === 'pilot') {
+    if (![undefined, 'json', 'check', 'trial', 'history'].includes(option)) throw Error();
+    const { developmentSession } = await import('./src/developmentEvents.js');
+    const report = await developmentSession(options, project, option);
+    if (option === 'history') return JSON.stringify(report);
+    if (report.receipt.outcome !== 'passed' || report.trial?.passed === false) process.exitCode = 2;
+    if (option === 'json' || option === 'trial') return JSON.stringify(report);
+    const { receipt } = report;
+    return [
+      'Local capture and resume checks at ' + receipt.commit.slice(0, 12) + ' (committed files only)',
+      receipt.outcome + ' ' + receipt.passed + '/' + receipt.total
+        + ' · ' + new Date(receipt.at).toISOString() + (receipt.cached ? ' · previous check' : ' · new observation'),
+      ...(receipt.outcome === 'unmatched' ? ['The installed test bundle differs from this commit. Refresh it before relying on checks.'] : []),
+      project.markdown(),
+    ].join('\n');
+  }
   if (action === 'witness') {
     await project.saveWitness(path);
     return 'New witness saved. Retain it separately from the backup.';

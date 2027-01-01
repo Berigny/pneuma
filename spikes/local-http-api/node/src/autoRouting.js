@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { ProviderRegistry } from './providerRegistry.js';
 import { independentReader } from './liveEvaluation.js';
+import { taskPerformance, jobValue } from './leaderboard.js';
 import { quote } from './inferencePolicy.js';
 
 const tasks = new Set(['capture', 'interpretation', 'correction', 'retrieval', 'reasoning', 'chat', 'draft', 'summarise']);
@@ -26,11 +27,13 @@ function evidence(report, target, now) {
 function compare(a, b) {
   const p = a.preferences;
   const quality = b.quality - a.quality;
-  const speed = a.report.latencyMs - b.report.latencyMs;
+  const speed = a.latencyMs - b.latencyMs;
   const cost = a.estimate - b.estimate;
-  const target = Number(a.report.latencyMs > p.targetMs) - Number(b.report.latencyMs > p.targetMs);
+  const target = Number(a.latencyMs > p.targetMs) - Number(b.latencyMs > p.targetMs);
   const local = p.privacy === 'prefer-local' ? Number(b.worker.local) - Number(a.worker.local) : 0;
-  const first = { quality, speed, cost, balanced: target || quality }[p.mode];
+  const expected = b.performance.expectedPPM - a.performance.expectedPPM;
+  const expense = (a.performance.costPerFull ?? Infinity) - (b.performance.costPerFull ?? Infinity);
+  const first = { quality, speed, cost, balanced: target || expected || expense }[p.mode];
   const grade = a.task === 'capture' ? b.report.meanGrade - a.report.meanGrade : 0;
   const ka = JSON.stringify([a.providerId, a.modelId]);
   const kb = JSON.stringify([b.providerId, b.modelId]);
@@ -110,10 +113,15 @@ export class AutoRouter {
     if (decision.eligible !== true || !unsigned(reserve) || decision.reserve !== reserve
         || reserve > facts.remaining || inputRate > facts.maxInput || outputRate > facts.maxOutput
         || (facts.localOnly && !facts.local) || report.context < required) return null;
+    const estimate = quote(required - 512, 512, facts);
+    const ceiling = quote(required - 512, 512, { inputRate: preferences.maxInput, outputRate: preferences.maxOutput });
+    const history = this.policy.observations(target, report);
+    const performance = Object.freeze(taskPerformance({ ...report, ...history, cost: estimate }));
+    const latencyMs = history.delivered >= 3 ? history.latencyMs : report.latencyMs;
     return Object.freeze({ target, task, providerId, modelId, digest, report, worker, model, preferences,
       context: report.context, inputRate, outputRate, required, localOnly, reserve,
       quality: Math.floor(report.correct * 1_000_000 / report.cases),
-      estimate: quote(required - 512, 512, facts) });
+      latencyMs, performance, estimate, ceiling, value336: jobValue(performance.expectedPPM, estimate, ceiling) });
   }
 
   async rank(task, { bytes = 1024, localOnly = false } = {}) {

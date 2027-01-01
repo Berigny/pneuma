@@ -13,6 +13,13 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-05"
 says = "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/04-development-pilot.md" },
+  { path = "spikes/local-http-api/node/src/autoRouting.js" },
+  { path = "spikes/local-http-api/node/src/inferencePolicy.js" },
+  { path = "spikes/local-http-api/node/src/leaderboard.js" },
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/public/app.js" },
+  { path = "spikes/local-http-api/node/test/autoRouting.test.js" },
   { path = "development/epics/epic-92-project-handoff/findings/03-coding-pilot.md" },
   { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
   { path = "spikes/local-http-api/project-mcp.md" },
@@ -59,3 +66,5 @@ Local synthetic checks are recorded in the [integration report](../findings/01-t
 The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.
 
 [First coding trial on Pneuma](../findings/03-coding-pilot.md) adds local observations only.
+
+[Ongoing development pilot](../findings/04-development-pilot.md) records local results only.

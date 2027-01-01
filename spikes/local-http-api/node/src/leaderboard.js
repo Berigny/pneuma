@@ -107,3 +107,45 @@ export class Leaderboard {
     };
   }
 }
+
+// A job comparison is distinct from the evidence grade of a record. The
+// evaluation samples describe quality. Delivery telemetry can only discount
+// it. One successful submission alone never proves any answer correct.
+export function taskPerformance({ correct, cases, calls, delivered, cost }) {
+  if (![correct, cases, calls, delivered, cost].every(n => Number.isSafeInteger(n) && n >= 0)
+      || !cases || correct > cases || delivered > calls) throw new Error('Invalid task observations');
+  // Start with one unit of prior reliability for a freshly admitted worker.
+  // Count uncertain reservations against reliability until settled.
+  const numerator = BigInt(correct) * (BigInt(delivered) + 1n);
+  const denominator = BigInt(cases) * (BigInt(calls) + 1n);
+  const costPerFull = numerator ? (BigInt(cost) * denominator + numerator - 1n) / numerator : null;
+  return {
+    expectedPPM: Number(1_000_000n * numerator / denominator),
+    taskPoints: Number(BigInt(FULL_SCORE) * numerator / denominator),
+    costPerFull: costPerFull === null || costPerFull > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(costPerFull),
+  };
+}
+
+// Price relative to the operator's input/output ceilings for the same job.
+// No monetary tariff means no price penalty. Unpriced history has no value.
+export function jobValue(expectedPPM, estimate, ceiling) {
+  if (![expectedPPM, estimate, ceiling].every(n => Number.isSafeInteger(n) && n >= 0)
+      || expectedPPM > 1_000_000 || estimate > ceiling) return null;
+  const price = BigInt(estimate);
+  const cap = BigInt(ceiling || 1);
+  return Number(BigInt(FULL_SCORE) * BigInt(expectedPPM) * cap / (1_000_000n * (cap + price)));
+}
+
+export function taskBoard(history) {
+  return history.filter(r => r.cases > 0 && r.calls > 0).map(r => {
+    const cost = Math.ceil(r.chargedOrReserved / r.calls);
+    const { taskPoints, costPerFull, expectedPPM } = taskPerformance({ ...r, cost });
+    return { task: r.task, provider: r.provider, model: r.model, revision: r.revision, baseline: r.baseline,
+      evaluationDigest: r.evaluationDigest, calls: r.calls, delivered: r.delivered, measured: r.measured,
+      correct: r.correct, cases: r.cases, meanGrade: r.grade, taskPoints, costPerFull,
+      value336: r.quoted === r.calls ? jobValue(expectedPPM, r.estimates, r.ceilings) : null,
+      graded: r.graded, fullScores: r.fullScores ?? 0, averageGrade: r.averageGrade,
+      latencyMs: r.latencyMs, chargedOrReserved: r.chargedOrReserved };
+  }).sort((a, b) => a.task.localeCompare(b.task) || b.taskPoints - a.taskPoints
+    || (a.costPerFull ?? Infinity) - (b.costPerFull ?? Infinity));
+}

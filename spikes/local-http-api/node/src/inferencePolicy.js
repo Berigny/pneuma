@@ -54,6 +54,12 @@ export class InferencePolicy {
       CREATE TABLE IF NOT EXISTS trial_records (
         turn INTEGER PRIMARY KEY REFERENCES turns(id), evaluationDigest TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS job_quotes (
+        turn INTEGER PRIMARY KEY REFERENCES turns(id), estimate INTEGER, ceiling INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS reply_grades (
+        turn INTEGER PRIMARY KEY REFERENCES turns(id), grade INTEGER CHECK(grade BETWEEN 0 AND 336)
+      );
       CREATE INDEX IF NOT EXISTS by_month ON turns(month);`);
     this.#db = db;
     return db;
@@ -80,16 +86,47 @@ export class InferencePolicy {
     return this.db.prepare('SELECT COALESCE(SUM(amount),0) AS used FROM turns WHERE month=?').get(month).used;
   }
 
+  // Scope delivery observations to this exact evaluation. A model change,
+  // a new task or a replacement baseline starts with no delivery history.
+  observations({ providerId, modelId, descriptorDigest, baselineDigest, task }, report) {
+    return this.db.prepare(`SELECT COUNT(*) AS calls,
+      COALESCE(SUM(status IN ('measured','unconfirmed')), 0) AS delivered,
+      ROUND(AVG(CASE WHEN status IN ('measured','unconfirmed') THEN elapsed END)) AS latencyMs
+      FROM turns JOIN evaluations ON evaluations.turn=turns.id
+      LEFT JOIN trial_records ON trial_records.turn=turns.id
+      WHERE month=? AND provider=? AND model=? AND revision=? AND task=? AND baseline=?
+      AND evaluationDigest IS ? AND cases=? AND correct=? AND expected=? AND abstentions=? AND grade IS ?`)
+      .get(this.month, providerId, modelId, descriptorDigest, task, baselineDigest, report.evaluationDigest ?? null,
+        report.cases, report.correct, report.silenceCases, report.correctSilence, report.meanGrade);
+  }
+
+  // Attach only the trusted capture receipt, never a worker-supplied score.
+  // This display aggregate cannot grant admission or change a vault grade.
+  attachGrade(turn, receipt) {
+    const score = receipt?.reply_grade?.score;
+    if (receipt?.written !== 'new' || typeof score !== 'string' || !/^(0|[1-9][0-9]{0,2})$/.test(score)
+        || Number(score) > 336 || !/^sha256:[0-9a-f]{64}$/.test(receipt.reply_id)) return;
+    this.db.prepare(`INSERT OR IGNORE INTO reply_grades(turn,grade)
+      SELECT id,? FROM turns WHERE id=? AND status IN ('measured','unconfirmed')`).run(Number(score), turn);
+  }
+
   summary() {
     const month = this.month;
     return { preferences: this.preferences(), used: this.used(month), month,
       history: this.db.prepare(`SELECT provider, model, revision, task, COUNT(*) AS calls,
         SUM(amount) AS chargedOrReserved, SUM(status='measured') AS measured,
+        SUM(status IN ('measured','unconfirmed')) AS delivered,
         SUM(status='failed') AS failures, ROUND(AVG(elapsed)) AS latencyMs,
-        baseline, cases, correct, abstentions, expected, grade, evaluationDigest
+        baseline, cases, correct, abstentions, expected, evaluations.grade, evaluationDigest,
+        COUNT(job_quotes.estimate) AS quoted, SUM(job_quotes.estimate) AS estimates,
+        SUM(job_quotes.ceiling) AS ceilings,
+        COUNT(reply_grades.grade) AS graded, SUM(reply_grades.grade=336) AS fullScores,
+        ROUND(AVG(reply_grades.grade),2) AS averageGrade
         FROM turns LEFT JOIN evaluations ON evaluations.turn=turns.id
-        LEFT JOIN trial_records ON trial_records.turn=turns.id WHERE month=?
-        GROUP BY provider,model,revision,task,baseline,cases,correct,abstentions,expected,grade,evaluationDigest
+        LEFT JOIN trial_records ON trial_records.turn=turns.id
+        LEFT JOIN reply_grades ON reply_grades.turn=turns.id
+        LEFT JOIN job_quotes ON job_quotes.turn=turns.id WHERE month=?
+        GROUP BY provider,model,revision,task,baseline,cases,correct,abstentions,expected,evaluations.grade,evaluationDigest
         ORDER BY MAX(id) DESC LIMIT 100`).all(month) };
   }
 
@@ -105,6 +142,9 @@ export class InferencePolicy {
         (month,started,task,provider,model,revision,reason,amount,status)
         VALUES (?,?,?,?,?,?,?,?,'reserved')`).run(month, this.now(), task, providerId, modelId,
         digest, preferences.mode + '/' + preferences.privacy, reserve);
+      if (route.ceiling !== undefined) {
+        this.db.prepare('INSERT INTO job_quotes VALUES (?,?,?)').run(row.lastInsertRowid, route.estimate, route.ceiling);
+      }
       if (route.report) {
         const r = route.report;
         this.db.prepare('INSERT INTO evaluations VALUES (?,?,?,?,?,?,?)')

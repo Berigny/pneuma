@@ -25,3 +25,5 @@ The owner extended the synthetic trial on 1 January 2027. T02 and T03 add propos
 [Assistant trial, measured results and limits](findings/02-assistant-trial.md)
 
 [First coding trial on Pneuma and release timings](findings/03-coding-pilot.md)
+
+[Ongoing development pilot and task leaderboard](findings/04-development-pilot.md)
