@@ -15,7 +15,8 @@ use axum::{
 };
 use clap::Parser;
 use pneuma_local_http_api::{
-    BridgeError, CaptureBridge, IdentityUpdate, OnboardingUpdate, RecallRequest, RecordTurnRequest,
+    AnchorRequest, BridgeError, CaptureBridge, IdentityUpdate, OnboardingUpdate, RecallRequest,
+    RecordTurnRequest,
 };
 #[cfg(feature = "trial-read")]
 use pneuma_local_http_api::{TrialReadRequest, TrialSessionRequest, TrialSessionWrite};
@@ -31,6 +32,15 @@ struct Args {
     /// Key store directory (must be outside the repository).
     #[arg(long, env = "PNEUMA_CHAT_KEYS")]
     keys: PathBuf,
+    /// Erase a signed private record by descriptor id offline, then exit.
+    #[arg(long)]
+    erase_payload: Option<String>,
+    /// Save a new independent witness file for this closed vault and exit.
+    #[arg(long, conflicts_with = "erase_payload")]
+    save_position: Option<PathBuf>,
+    /// Require this independently held witness when starting a recovered vault.
+    #[arg(long,conflicts_with_all=["erase_payload","save_position"])]
+    restore_position: Option<PathBuf>,
 }
 
 struct AppState {
@@ -144,6 +154,47 @@ async fn record_trial_session(
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChatWrite {
+    read_position: String,
+    turn: RecordTurnRequest,
+    #[cfg(feature = "trial-read")]
+    receipt: Option<String>,
+}
+
+async fn chat(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<EndSessionBody>,
+) -> impl IntoResponse {
+    identity_response(move || state.bridge.chat_session(req.session_id)).await
+}
+
+async fn change_declaration(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<AnchorRequest>,
+) -> impl IntoResponse {
+    identity_response(move || state.bridge.change_declaration(req)).await
+}
+
+async fn chat_write(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<ChatWrite>,
+) -> impl IntoResponse {
+    #[cfg(feature = "trial-read")]
+    let receipt = req.receipt;
+    #[cfg(not(feature = "trial-read"))]
+    let receipt = None;
+    match state
+        .bridge
+        .capture_at(req.turn, receipt, Some(req.read_position))
+        .await
+    {
+        Ok(value) => Json(value).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn get_identity(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     identity_response(move || state.bridge.identity()).await
 }
@@ -172,7 +223,11 @@ async fn identity_response<T: Serialize + Send + 'static>(
     action: impl FnOnce() -> Result<T, BridgeError> + Send + 'static,
 ) -> axum::response::Response {
     match tokio::task::spawn_blocking(action).await {
-        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Ok(value)) => (
+            [(axum::http::header::CACHE_CONTROL, "no-store")],
+            Json(value),
+        )
+            .into_response(),
         Ok(Err(e)) => error_response(e),
         Err(e) => error_response(BridgeError::Io(e.to_string())),
     }
@@ -211,8 +266,8 @@ fn error_response(e: BridgeError) -> axum::response::Response {
         BridgeError::Capture(_) => StatusCode::UNPROCESSABLE_ENTITY,
         BridgeError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
         #[cfg(feature = "trial-read")]
-        BridgeError::TrialCut | BridgeError::TrialSelection => StatusCode::BAD_REQUEST,
-        #[cfg(feature = "trial-read")]
+        BridgeError::TrialSelection => StatusCode::BAD_REQUEST,
+        BridgeError::TrialCut => StatusCode::BAD_REQUEST,
         BridgeError::TrialBody => StatusCode::UNPROCESSABLE_ENTITY,
     };
     (status, Json(json!({"error": e.to_string()}))).into_response()
@@ -222,6 +277,9 @@ fn app(bridge: CaptureBridge) -> Router {
     let state = Arc::new(AppState { bridge });
     let routes = Router::new()
         .route("/health", get(health))
+        .route("/chat/session", post(chat))
+        .route("/chat/turn", post(chat_write))
+        .route("/chat/anchor", post(change_declaration))
         .route("/routing/check", post(routing::check))
         .route("/record-turn", post(record_turn))
         .route("/recall", post(recall))
@@ -244,7 +302,32 @@ fn app(bridge: CaptureBridge) -> Router {
 async fn main() -> ExitCode {
     let args = Args::parse();
 
-    let bridge = match CaptureBridge::start(args.vault, args.keys) {
+    if let Some(record) = args.erase_payload {
+        return match pneuma_local_http_api::erase_payload(&args.vault, &args.keys, &record) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("private record erasure failed: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    use pneuma_local_http_api::restore::{read_position, save_position};
+    if let Some(path) = args.save_position {
+        return match save_position(&args.vault, &args.keys, &path) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("could not save witness: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    let opened = if let Some(path) = args.restore_position {
+        read_position(&path)
+            .and_then(|position| CaptureBridge::start_restored(args.vault, args.keys, position))
+    } else {
+        CaptureBridge::start(args.vault, args.keys)
+    };
+    let bridge = match opened {
         Ok(b) => b,
         Err(e) => {
             eprintln!("capture bridge failed to start: {e}");

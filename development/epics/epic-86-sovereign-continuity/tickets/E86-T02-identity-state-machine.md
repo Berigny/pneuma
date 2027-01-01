@@ -13,6 +13,12 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-02"
 says = "The identity and anchor state machines define genesis, supersession, correction, conflict, withdrawal, restoration, erasure, completion, stale writers and broken chains, with golden vectors for every valid and invalid transition."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/anchors.rs" },
+  { path = "spikes/local-http-api/src/custody.rs" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
+  { path = "spikes/local-http-api/node/src/chatSession.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
   { path = "spikes/local-http-api/src/identity.rs" },
   { path = "spikes/local-http-api/tests/capture_bridge.rs" },
   { path = "spikes/local-http-api/node/test/projectionReplay.test.js" },
@@ -20,6 +26,7 @@ artifacts = [
   { path = "docs/contracts/README.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" },
   { command = "npm test --prefix spikes/local-http-api/node", by = "local" }
 ]
@@ -54,3 +61,7 @@ Not started.
 ### Continuity integration trial
 
 Head and historical withdrawal are distinguished. Stale prepared edits and malformed genesis fail. Controlled anchor projections cover correction, conflict, withdrawal and completion. Cross-device merges and the full signed anchor transition matrix are open.
+
+### Default bridge integration
+
+Local replay retains the latest slot revision after erasure and refuses a second remember or a stale position. Completion closes a work key. These cases supplement the controlled replay vectors. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

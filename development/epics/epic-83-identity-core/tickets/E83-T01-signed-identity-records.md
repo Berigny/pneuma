@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-83-01"
 says = "The identity core is signed records with a stable instance UUID, a name, values, personality and operating principles, replayed from the log and attributed to its writer, not a sidecar file."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/custody.rs" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
   { path = "spikes/local-http-api/node/test/identityRead.test.js" },
   { path = "spikes/local-http-api/node/src/server.js" },
   { path = "spikes/local-http-api/node/src/identityClient.js" },
@@ -25,6 +28,7 @@ artifacts = [
   { path = "docs/decisions.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
   { command = "node --test spikes/local-http-api/node/test/identityRead.test.js", by = "local" },
   { command = "cargo test --offline --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-read", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" }
@@ -64,3 +68,7 @@ In the isolated bridge, the vault signer attests version and withdrawal events. 
 ### Continuity integration trial
 
 Withdrawing the head now leaves no current version, including on restart. Withdrawing an older version leaves the active version intact. A deliberate signed replacement continues that instance without inheriting suppressed fields. Inline payloads in the legacy synthetic path still require a separate custody migration.
+
+### Default bridge integration
+
+New signed versions publish their value through a sealed carrier and extend the original assertion lane. An inline predecessor remains readable for compatibility. The local bridge replay tests cover the transition. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

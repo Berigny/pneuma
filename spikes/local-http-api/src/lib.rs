@@ -27,16 +27,17 @@ use pneuma_vault::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod custody;
 mod identity;
+pub use identity::anchors::{AnchorRequest, AnchorView, Operation};
+pub use identity::erase_payload;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
-#[cfg(feature = "trial-read")]
 pub mod restore;
-#[cfg(feature = "trial-read")]
 mod session_read;
-#[cfg(feature = "trial-read")]
 pub use session_read::{
-    TrialSessionRequest, TrialSessionResponse, TrialSessionTurn, TrialSessionWrite,
+    ChatPair, ChatSnapshot, TrialSessionRequest, TrialSessionResponse, TrialSessionTurn,
+    TrialSessionWrite,
 };
 
 #[cfg(test)]
@@ -59,13 +60,11 @@ pub enum BridgeError {
     /// A filesystem or other IO error.
     Io(String),
     /// The receipts do not describe the complete experimental capture cut.
-    #[cfg(feature = "trial-read")]
     TrialCut,
     /// The selected IDs are not an ordered subset of the cut's prompts.
     #[cfg(feature = "trial-read")]
     TrialSelection,
     /// A selected prompt body could not be opened as text.
-    #[cfg(feature = "trial-read")]
     TrialBody,
 }
 
@@ -75,13 +74,11 @@ impl std::fmt::Display for BridgeError {
             BridgeError::InsideRepository => write!(f, "vault or keys inside repository"),
             BridgeError::Capture(s) => write!(f, "capture: {s}"),
             BridgeError::Io(s) => write!(f, "io: {s}"),
-            #[cfg(feature = "trial-read")]
             BridgeError::TrialCut => write!(f, "trial receipts do not match the capture cut"),
             #[cfg(feature = "trial-read")]
             BridgeError::TrialSelection => {
                 write!(f, "trial selection is not an ordered prompt subset")
             }
-            #[cfg(feature = "trial-read")]
             BridgeError::TrialBody => write!(f, "trial prompt body unavailable"),
         }
     }
@@ -212,7 +209,12 @@ impl Pending {
 
 /// Commands sent to the actor thread.
 enum BridgeCommand {
+    Chat {
+        session_id: String,
+        reply: std_mpsc::Sender<Result<ChatSnapshot, BridgeError>>,
+    },
     RecordTurn {
+        position: Option<String>,
         receipt: Option<String>,
         req: RecordTurnRequest,
         reply: std_mpsc::Sender<Result<RecordTurnResponse, BridgeError>>,
@@ -315,9 +317,27 @@ impl CaptureBridge {
         req: RecordTurnRequest,
         receipt: Option<String>,
     ) -> Result<RecordTurnResponse, BridgeError> {
+        self.capture_at(req, receipt, None).await
+    }
+
+    pub fn chat_session(&self, session_id: String) -> Result<ChatSnapshot, BridgeError> {
+        let (reply, rx) = std_mpsc::channel();
+        self.tx
+            .send(BridgeCommand::Chat { session_id, reply })
+            .map_err(|e| BridgeError::Io(e.to_string()))?;
+        rx.recv().map_err(|e| BridgeError::Io(e.to_string()))?
+    }
+
+    pub async fn capture_at(
+        &self,
+        req: RecordTurnRequest,
+        receipt: Option<String>,
+        position: Option<String>,
+    ) -> Result<RecordTurnResponse, BridgeError> {
         let (tx, rx) = std_mpsc::channel();
         self.tx
             .send(BridgeCommand::RecordTurn {
+                position,
                 req,
                 receipt,
                 reply: tx,
@@ -438,6 +458,11 @@ impl CaptureBridge {
     pub fn withdraw_identity(&self, record_id: String) -> Result<(), BridgeError> {
         identity::withdrawal_target(&record_id)?;
         self.identity_command(identity::Request::Withdraw(record_id))?;
+        Ok(())
+    }
+
+    pub fn change_declaration(&self, request: AnchorRequest) -> Result<(), BridgeError> {
+        self.identity_command(identity::Request::Anchor(request))?;
         Ok(())
     }
 
@@ -570,6 +595,7 @@ fn run_actor(
         let observing = matches!(
             &cmd,
             BridgeCommand::Search { .. }
+                | BridgeCommand::Chat { .. }
                 | BridgeCommand::Identity {
                     req: identity::Request::Read,
                     ..
@@ -579,11 +605,21 @@ fn run_actor(
         let observing = observing || matches!(&cmd, BridgeCommand::TrialSession { .. });
         let previous = if observing { None } else { pending.take() };
         match cmd {
+            BridgeCommand::Chat { session_id, reply } => {
+                let _ = reply.send(session_read::chat(&mut capturer, session_id));
+            }
             BridgeCommand::RecordTurn {
+                position,
                 req,
                 receipt,
                 reply,
             } => {
+                if let Some(position) = &position {
+                    if let Err(e) = session_read::check_append(&mut capturer, &req, position) {
+                        let _ = reply.send(Err(e));
+                        continue;
+                    }
+                }
                 let managed = receipt
                     .as_deref()
                     .is_some_and(|token| token.starts_with("next-"));
@@ -597,7 +633,16 @@ fn run_actor(
                 let res = capturer
                     .set_use_recount(managed)
                     .map_err(BridgeError::from)
-                    .and_then(|()| record_turn_inner(&mut capturer, req, &hits));
+                    .and_then(|()| record_turn_inner(&mut capturer, req, &hits))
+                    .and_then(|r| {
+                        if position.is_some()
+                            && (r.written != "new" || r.prompt_id.is_none() || r.reply_id.is_none())
+                        {
+                            Err(BridgeError::TrialCut)
+                        } else {
+                            Ok(r)
+                        }
+                    });
                 let _ = reply.send(res);
             }
             BridgeCommand::EndSession { session_id, reply } => {
@@ -670,31 +715,24 @@ fn run_actor(
                 }
             }
             BridgeCommand::Identity { req, reply } => {
-                let write = match identity::prepare(capturer.vault(), req) {
-                    Ok(identity::Prepared::Write(write)) => write,
-                    Ok(identity::Prepared::Read(current)) => {
-                        let _ = reply.send(Ok(current));
-                        continue;
-                    }
-                    Err(e) => {
-                        let _ = reply.send(Err(e));
-                        continue;
-                    }
-                };
-                // The native store transaction needs the writer lease. Resume
-                // only against a checked extension of the detached history.
                 let memory = capturer.detach();
-                drop(vault);
-                let written = write.commit(&vault_dir);
-                let current = match write.reopen(&vault_dir, &keys_dir, written.as_ref().ok()) {
-                    Ok((reopened, current)) => {
-                        vault = reopened;
-                        current
+                let result = match identity::prepare(&mut vault, req) {
+                    Ok(identity::Prepared::Write(write)) => {
+                        let written = write.publish(&mut vault);
+                        drop(vault);
+                        match write.reopen(&vault_dir, &keys_dir, written.as_ref().ok()) {
+                            Ok((reopened, current)) => {
+                                vault = reopened;
+                                written.map(|_| current)
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(e));
+                                break;
+                            }
+                        }
                     }
-                    Err(e) => {
-                        let _ = reply.send(Err(e));
-                        break;
-                    }
+                    Ok(identity::Prepared::Read(current)) => Ok(current),
+                    Err(e) => Err(e),
                 };
                 capturer = match Capturer::resume(&mut vault, memory) {
                     Ok(capturer) => capturer,
@@ -703,7 +741,7 @@ fn run_actor(
                         break;
                     }
                 };
-                let _ = reply.send(written.map(|_| current));
+                let _ = reply.send(result);
             }
             #[cfg(feature = "trial-read")]
             BridgeCommand::TrialRead { req, reply } => {
@@ -902,7 +940,9 @@ fn read_matches(
     let mut scored: Vec<(i32, RecalledRecord)> = Vec::new();
     let items = capturer.vault().facts().items();
     for item in items.iter().rev() {
-        if item.record.kind != Kind::Turn && item.record.kind != Kind::Prompt {
+        if trial_field(&item.record.data, "scope") == Some(custody::PRIVATE)
+            || (item.record.kind != Kind::Turn && item.record.kind != Kind::Prompt)
+        {
             continue;
         }
         if !matches!(item.record.content, Content::Blob { .. }) {
@@ -996,9 +1036,10 @@ fn trial_prompt_ids<'a>(
     }) {
         return Err(BridgeError::TrialCut);
     }
-    let mut captured = items
-        .iter()
-        .filter(|item| matches!(item.record.kind, Kind::Prompt | Kind::Turn));
+    let mut captured = items.iter().filter(|item| {
+        trial_field(&item.record.data, "scope") != Some(custody::PRIVATE)
+            && matches!(item.record.kind, Kind::Prompt | Kind::Turn)
+    });
     let mut prompts = Vec::new();
     let mut session = None;
     for (prompt_id, reply_id) in receipts {
@@ -1036,7 +1077,6 @@ fn trial_prompt_ids<'a>(
     Ok(prompts)
 }
 
-#[cfg(feature = "trial-read")]
 fn trial_field<'a>(data: &'a pneuma_profile::Data, name: &str) -> Option<&'a str> {
     data.get(name)?.as_text()
 }

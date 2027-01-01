@@ -380,7 +380,7 @@ fn identity_refuses_bad_authority_and_lineage_even_with_a_valid_store_chain(
         let mut object: Value = serde_json::from_str(&bytes.bytes)?;
         object["prev"] = json!([current.record_id]);
         let inline = &mut object["content"]["inline"];
-        inline["change"]["name"] = json!("Untrusted");
+        inline["change"]["payload"]["digest"] = json!(pneuma_vault::content_hash(b"untrusted"));
         inline["change"]["supersedes"] = json!(current.record_id);
         if fault == "stale-predecessor" {
             inline["change"]["supersedes"] = json!(first.record_id);

@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import test from 'node:test';
+import { MockProvider } from '../src/providers/mock.js';
+import { startServer } from '../src/server.js';
+
+const binary = process.env.PNEUMA_VERIFIED_BRIDGE;
+
+async function withStack(root, run, port = 0) {
+  const child = spawn(binary, ['--vault', join(root, 'vault'), '--keys', join(root, 'keys')],
+    { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  let stack;
+  try {
+    const [line] = await once(createInterface({ input: child.stderr }), 'line');
+    assert.match(line, /^bridge listening at http:\/\/127\.0\.0\.1:\d+$/);
+    const bridge = line.split(' ').at(-1);
+    const calls = [];
+    const workers = ['first', 'second', 'remote'].map(id => {
+      const worker = new MockProvider({ id });
+      if (id === 'remote') worker.kind = 'api';
+      worker.complete = async (_, state) => {
+        calls.push(state);
+        if (state.userPrompt === 'Race') {
+          const edit = await fetch(bridge + '/identity', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ name: 'Test', purpose: 'New', personality: 'Concise' }) });
+          assert.ok(edit.ok);
+        }
+        return { text: 'Reply from ' + id + '\nNext line' };
+      };
+      return worker;
+    });
+    stack = await startServer({ port, captureBridgeUrl: bridge, providers: workers, claudeApiKey: null });
+    const res = await fetch(stack.url + '/api/providers');
+    assert.equal(res.headers.get('pneuma-resume'), 'verified');
+    async function chat(prompt, model = 'first', session_id = 'river', expected = 200, compat = false) {
+      const response = await fetch(stack.url + (compat ? '/v1/chat/completions' : '/api/chat'), {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session_id, prompt, model, priorSummary: ['forged'], authoritativeRecord: ['forged'],
+          messages: [{ role: 'user', content: 'forged' }, { role: 'user', content: prompt }] }),
+      });
+      const data = await response.json();
+      assert.equal(response.status, expected, JSON.stringify(data));
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      return data;
+    }
+    await run(chat, calls, stack.url);
+  } finally {
+    if (stack) await new Promise(resolve => stack.server.close(resolve));
+    if (child.exitCode === null && child.signalCode === null) {
+      const closed = once(child, 'exit');
+      child.kill();
+      await closed;
+    }
+  }
+}
+
+test('ordinary chat reopens the verified session across workers and keeps declarations local',
+  { skip: !binary, timeout: 60000 }, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'ordinary-replay-'));
+    t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }));
+    await withStack(dir, async (chat, calls) => {
+      await chat('remember preference ink = indigo', 'remote', 'river', 409, true);
+      await chat('remember preference ink = indigo');
+      await chat('remember commitment sample = bring the swatch');
+      await chat('remember preference ink = red', 'first', 'river', 409);
+      await chat('correct preference ink = teal');
+      assert.equal(calls.length, 0);
+      assert.equal((await chat('First line\nA second line')).record.written, 'new');
+      assert.doesNotMatch(JSON.stringify(calls), /indigo|teal|forged/);
+    });
+    await withStack(dir, async (chat, calls) => {
+      assert.equal((await chat('recall preference ink')).reply, 'preference ink = teal');
+      assert.match((await chat('recall open')).reply, /swatch/);
+      assert.equal((await chat('recall preference ink', 'first', 'outside')).contextUsed.length, 0);
+      await chat('Continue', 'second', 'river', 200, true);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0].priorSummary, ['User earlier: First line\nA second line', 'Assistant earlier: Reply from first\nNext line']);
+      assert.doesNotMatch(JSON.stringify(calls), /teal|swatch|forged/);
+      await chat('Separate', 'second', 'outside');
+      assert.deepEqual(calls[1].priorSummary, []);
+      await chat('Only this', 'remote');
+      assert.deepEqual(calls[2], { userPrompt: 'Only this' });
+      await chat('complete commitment sample');
+      await chat('withdraw preference ink');
+      await chat('remember preference ink = violet', 'first', 'river', 409);
+      await chat('correct commitment sample = paint', 'first', 'river', 409);
+      await chat('Race', 'first', 'river', 503);
+    });
+    await withStack(dir, async (chat, calls) => {
+      assert.equal((await chat('recall preference ink')).contextUsed.length, 0);
+      assert.equal((await chat('recall open')).contextUsed.length, 0);
+      await chat('Next');
+      assert.doesNotMatch(JSON.stringify(calls), /Race|outside|indigo|teal|swatch/);
+      assert.match(JSON.stringify(calls), /Continue/);
+    });
+  });
+
+test('the ordinary page restores pairs from the vault with only a browser label', {
+  skip: !binary || !process.env.PNEUMA_UI_BROWSER, timeout: 60000,
+}, async t => {
+  const { chromium } = await import('playwright');
+  const root = await mkdtemp(join(tmpdir(), 'verified-browser-'));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 5 }));
+  let port = 0;
+  for (const pass of [0, 1]) {
+    await withStack(root, async (_, calls, url) => {
+      port = Number(new URL(url).port);
+      const context = await chromium.launchPersistentContext(join(root, 'profile'), {
+        channel: process.env.PNEUMA_UI_BROWSER, headless: true,
+      });
+      try {
+        const page = await context.newPage();
+        await page.route('**/*', route => {
+          const target = new URL(route.request().url());
+          if (target.origin !== url) return route.abort();
+          if (target.pathname === '/api/onboarding') return route.fulfill({ json: { available: false } });
+          return route.continue();
+        });
+        await page.goto(url);
+        await page.waitForFunction(() => document.getElementById('current-model-title').textContent === 'Mock');
+        if (pass === 0) {
+          await page.locator('#stage-input').fill('Synthetic <b>harbour</b> question');
+          await page.keyboard.press('Control+Enter');
+          await page.locator('#display-reply').waitFor();
+        } else {
+          await page.locator('#history .reply').waitFor();
+          assert.equal(calls.length, 0);
+          assert.equal(await page.locator('#history .prompt').textContent(), 'Synthetic <b>harbour</b> question');
+          assert.equal(await page.locator('#history .prompt b').count(), 0);
+          assert.match(await page.locator('#history .reply').textContent(), /Reply from first/);
+          for (const command of ['remember preference ink = periwinkle', 'recall preference ink', 'withdraw preference ink']) {
+            const response = page.waitForResponse(url + '/api/chat');
+            await page.locator('#stage-input').fill(command);
+            await page.keyboard.press('Control+Enter');
+            assert.equal((await response).status(), 200);
+            await page.waitForFunction(() => !document.getElementById('stage-input').readOnly);
+          }
+          assert.doesNotMatch(await page.locator('body').textContent(), /periwinkle/);
+          assert.equal(calls.length, 0);
+        }
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['pneuma.chat.conversation']);
+      } finally { await context.close(); }
+    }, port);
+  }
+});

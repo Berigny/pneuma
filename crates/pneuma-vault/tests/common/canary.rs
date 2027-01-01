@@ -447,7 +447,13 @@ pub fn search(rig: &Rig, needles: &[Needle], record: &RecordId, log: &[String]) 
     let vault = rig.dir();
     let mut out = Vec::new();
     for (path, bytes) in files_under(root) {
-        let shown = path.strip_prefix(root).unwrap().display().to_string();
+        let shown = path
+            .strip_prefix(root)
+            .unwrap()
+            .iter()
+            .map(|part| part.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
         // A path that names a needle, such as a record's blob folder.
         for n in needles {
             if n.forms.iter().any(|f| contains(shown.as_bytes(), f)) {

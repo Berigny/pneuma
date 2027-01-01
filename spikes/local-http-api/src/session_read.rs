@@ -1,5 +1,6 @@
-//! Verified prompt replay for a dedicated numbered trial session.
+//! Verified chat replay and the narrower controlled prompt trial.
 
+#[cfg(feature = "trial-read")]
 use pneuma_capture::{screen_streams, ScreenCounts, Stream};
 use pneuma_match::Form;
 use pneuma_profile::IdemParts;
@@ -9,6 +10,7 @@ use pneuma_vault::{content_hash, BlobState};
 use super::*;
 
 // A semantic change invalidates every prior read token, even at the same head.
+#[cfg(feature = "trial-read")]
 const REPLAY_VERSION: &str = "controlled-session/1";
 
 #[derive(Debug, Deserialize)]
@@ -54,7 +56,7 @@ fn single_line(text: &str) -> bool {
             .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
 }
 
-fn open_prompt(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, BridgeError> {
+fn open_text(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, BridgeError> {
     let Ok((BlobState::Live, Some(bytes))) = vault.open_blob(id) else {
         return Err(BridgeError::TrialBody);
     };
@@ -66,10 +68,16 @@ fn open_prompt(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, Bridge
         return Err(BridgeError::TrialBody);
     }
     let text = std::str::from_utf8(&part.bytes).map_err(|_| BridgeError::TrialBody)?;
-    if !single_line(text) {
+    Ok(text.to_owned())
+}
+
+#[cfg(feature = "trial-read")]
+fn open_prompt(vault: &Vault<SqliteLog>, id: &RecordId) -> Result<String, BridgeError> {
+    let text = open_text(vault, id)?;
+    if !single_line(&text) {
         return Err(BridgeError::TrialBody);
     }
-    Ok(text.to_owned())
+    Ok(text)
 }
 
 fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
@@ -82,6 +90,152 @@ fn checked_head(vault: &Vault<SqliteLog>) -> Result<Head, BridgeError> {
     Ok(head)
 }
 
+/// A verified transcript is conversational context, never a fact witness.
+#[derive(Debug, Serialize)]
+pub struct ChatSnapshot {
+    pub replay_version: &'static str,
+    pub session_id: String,
+    pub identity_id: String,
+    pub read_position: String,
+    pub next_turn: String,
+    pub recent: Vec<ChatPair>,
+    pub anchors: Vec<AnchorView>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ChatPair {
+    pub prompt_id: String,
+    pub reply_id: String,
+    pub prompt: String,
+    pub reply: String,
+}
+
+const CHAT_VERSION: &str = "chat-session/1";
+pub(crate) fn chat_position(
+    vault: &Vault<SqliteLog>,
+    id: &VerifiedIdentity,
+    session_id: &str,
+) -> Result<String, BridgeError> {
+    let head = checked_head(vault)?;
+    Ok(content_hash(
+        json!([
+            CHAT_VERSION,
+            vault.log().log_id(),
+            head.seq.to_string(),
+            head.entry_hash,
+            id.instance_id,
+            id.record_id,
+            id.sponsor,
+            DEFAULT_PERSON,
+            SCOPE,
+            Client::Other.name(),
+            session_id
+        ])
+        .to_string()
+        .as_bytes(),
+    ))
+}
+
+pub(super) fn chat(
+    c: &mut Capturer<'_, SqliteLog>,
+    session_id: String,
+) -> Result<ChatSnapshot, BridgeError> {
+    if !single_line(&session_id) || session_id.len() > 512 {
+        return Err(BridgeError::TrialCut);
+    }
+    let head = checked_head(c.vault())?;
+    let (identity, anchors) = identity::anchors::session(c.vault(), &session_id)?;
+    let session = SessionRef {
+        client: Client::Other,
+        id: session_id.as_bytes().to_vec(),
+    };
+    let next = c
+        .next_numbered_turn(&session)
+        .map_err(|_| BridgeError::TrialCut)?;
+    let vault = c.vault();
+    let mut recent = Vec::new();
+    if next > 1 {
+        let first = vault.idem_key(&IdemParts::Prompt {
+            client: session.client.name(),
+            session: &session.id,
+            prompt: b"turn-1",
+        })?;
+        let id = vault.holder(&first).ok_or(BridgeError::TrialCut)?;
+        let key = vault
+            .facts()
+            .by_id(&id)
+            .and_then(|i| trial_field(&i.record.data, "session"))
+            .ok_or(BridgeError::TrialCut)?;
+        let mut prompt = None;
+        let mut n = 0;
+        for item in vault.facts().items() {
+            let record = &item.record;
+            if record.kind == Kind::NotCaptured && record.subject.key == key {
+                return Err(BridgeError::TrialCut);
+            }
+            if trial_field(&record.data, "session") != Some(key) {
+                continue;
+            }
+            match record.kind {
+                Kind::Prompt => prompt = Some(&item.id),
+                Kind::Turn => {
+                    let source = prompt.take().ok_or(BridgeError::TrialCut)?;
+                    if c.view(&item.id)
+                        .is_none_or(|v| v.erased || v.withdrawn || v.tainted)
+                    {
+                        return Err(BridgeError::TrialCut);
+                    }
+                    n += 1;
+                    // The complete chain is checked above. Only the bounded suffix is released.
+                    if next - n <= 6 {
+                        recent.push(ChatPair {
+                            prompt_id: source.to_string(),
+                            reply_id: item.id.to_string(),
+                            prompt: open_text(vault, source)?,
+                            reply: open_text(vault, &item.id)?,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        if n + 1 != next || prompt.is_some() {
+            return Err(BridgeError::TrialCut);
+        }
+    }
+    let read_position = chat_position(vault, &identity, &session_id)?;
+    if checked_head(vault)? != head {
+        return Err(BridgeError::TrialCut);
+    }
+    Ok(ChatSnapshot {
+        replay_version: CHAT_VERSION,
+        session_id,
+        identity_id: identity.record_id,
+        read_position,
+        next_turn: format!("turn-{next}"),
+        recent,
+        anchors,
+    })
+}
+
+pub(super) fn check_append(
+    c: &mut Capturer<'_, SqliteLog>,
+    r: &RecordTurnRequest,
+    position: &str,
+) -> Result<(), BridgeError> {
+    let snap = chat(c, r.session_id.clone())?;
+    if snap.read_position != position
+        || snap.next_turn != r.turn_id
+        || snap.next_turn == "turn-2048"
+        || r.prompt.trim().is_empty()
+        || r.reply.trim().is_empty()
+    {
+        return Err(BridgeError::TrialCut);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "trial-read")]
 pub(super) fn snapshot(
     capturer: &mut Capturer<'_, SqliteLog>,
     session_id: String,
@@ -92,9 +246,7 @@ pub(super) fn snapshot(
     let head = checked_head(capturer.vault())?;
     // The ordinary identity read can propose bootstrap. The snapshot requires
     // an already signed identity and leaves bootstrap to the identity endpoint.
-    let identity::Prepared::Read(Some(id)) =
-        identity::prepare(capturer.vault(), identity::Request::Read)?
-    else {
+    let Some(id) = identity::current(capturer.vault())? else {
         return Err(BridgeError::Capture("trial identity unavailable".into()));
     };
     let session = SessionRef {
@@ -141,6 +293,7 @@ pub(super) fn snapshot(
     })
 }
 
+#[cfg(feature = "trial-read")]
 fn prompt_rows(
     capturer: &Capturer<'_, SqliteLog>,
     session: &SessionRef,
@@ -201,6 +354,7 @@ fn prompt_rows(
         .collect()
 }
 
+#[cfg(feature = "trial-read")]
 pub(super) fn append(
     capturer: &mut Capturer<'_, SqliteLog>,
     req: TrialSessionWrite,
@@ -236,7 +390,7 @@ pub(super) fn append(
     Ok(saved)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "trial-read"))]
 mod tests {
     use super::*;
     use pneuma_capture::{Act, ActKind, Flag};
@@ -501,6 +655,7 @@ mod tests {
             }
             let bridge = start(&root);
             assert!(read(&bridge, SESSION).await.is_err());
+            assert!(bridge.chat_session(SESSION.into()).is_err());
             bridge.shutdown().expect("closed");
         }
     }
@@ -544,6 +699,7 @@ mod tests {
         drop(removed.vault);
         let bridge = start(&root);
         bridge.identity().expect("identity still available");
+        assert!(bridge.chat_session(SESSION.into()).is_err());
         assert!(read(&bridge, SESSION).await.is_err());
         assert!(bridge
             .record_trial_session(write(&prior, "recall fact pigment"))

@@ -13,6 +13,17 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-01"
 says = "Identity and anchor values live only in sealed, erasable content storage; logs, reasons, indexes and ordinary exports carry identifiers, digests, schema versions and provenance, never plaintext payloads."
 artifacts = [
+  { path = "spikes/local-http-api/sealed-chat.md" },
+  { path = "spikes/local-http-api/src/custody.rs" },
+  { path = "spikes/local-http-api/src/identity.rs" },
+  { path = "spikes/local-http-api/tests/private_chat.rs" },
+  { path = ".github/workflows/ci.yml" },
+  { path = "spikes/local-http-api/src/anchors.rs" },
+  { path = "spikes/local-http-api/README.md" },
+  { path = "crates/pneuma-vault/src/vault.rs" },
+  { path = "crates/pneuma-vault/src/store.rs" },
+  { path = "crates/pneuma-vault/tests/common/canary.rs" },
+  { path = "crates/pneuma-vault/tests/common/mod.rs" },
   { path = "spikes/local-http-api/tests/sealed_custody.rs" },
   { path = "development/epics/epic-86-sovereign-continuity/findings/03-custody.md" },
   { path = "docs/decisions.md" },
@@ -21,6 +32,8 @@ artifacts = [
   { path = "docs/pneumeral-roadmap.md" }
 ]
 checks = [
+  { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
+  { command = "cargo test --offline --locked -p pneuma-vault --no-fail-fast", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked --features trial-read", by = "local" }
 ]
 captured = []
@@ -53,3 +66,7 @@ Not started. The current spike keeps identity fields inline in the test log, whi
 ### Continuity integration trial
 
 The [sealed custody trial](../findings/03-custody.md) exercised five canaries, erasure of the carrier, withdrawal and witnessed restore. A stale unwitnessed copy could expose all three suppressed values. This is a synthetic reuse check. No existing identity bytes changed. The isolated production carrier, atomic publication and migration remain open.
+
+### Default bridge integration
+
+The default bridge publishes a private automated carrier and signed descriptor in one transaction. The local checks exercise canaries, rejection before publication, lost acknowledgement, search isolation, the witnessed read and erasure. Previous plaintext and other copies remain outside this guarantee. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.

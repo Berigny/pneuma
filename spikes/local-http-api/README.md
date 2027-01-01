@@ -18,7 +18,7 @@ Run `node node/paired-preview.mjs` from this directory and open the printed loop
 
 Select an underlined phrase to inspect the excerpt it matches. The record count opens all the context supplied for that reply, including unmatched snippets. Shared wording is a navigation hint. It gives a statement no evidence or grade. The client sees only the excerpts the server supplies, up to 400 characters per record. The details also show the turn IDs and grade when a capture receipt exists.
 
-Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ctrl/Command + Enter. Enter alone adds a line. **New chat** starts a new session in the page. **End session** also calls the session endpoint. History lives in the page and resets on reload. These actions do not erase vault records.
+Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ctrl/Command + Enter. Enter alone adds a line. **New chat** starts a new session in the page. **End session** also calls the session endpoint. The preview resets on reload. With a vault, [ordinary chat](sealed-chat.md) restores up to six verified pairs and supports private memory commands. These actions do not erase vault records.
 
 ## Running locally
 
@@ -36,7 +36,7 @@ Use the model button or Ctrl/Command + K for settings. Send with the arrow or Ct
    ```sh
    cd node
    npm install
-   PNEUMA_BRIDGE_URL=http://127.0.0.1:<bridge-port> npm start
+   PORT=4317 PNEUMA_BRIDGE_URL=http://127.0.0.1:<bridge-port> npm start
    ```
 
 3. Open the printed chat URL.
@@ -52,7 +52,7 @@ For the optional local layout test, set `PNEUMA_UI_BROWSER` to an installed brow
 
 ## Trial conversation recovery
 
-The [recount and continuity trial](../blind-recall/recount-continuity.md) uses the bridge built with `trial-read` and the chat server started with `PNEUMA_TRIAL_VERIFIED_USE=1`. Set a fixed `PORT` and keep the same disposable vault, keys, browser profile and loopback origin. Use a single tab. The trial stores one random conversation label in browser storage. It recovers the next linked turn and recalls relevant evidence. It does not restore the page transcript. New chat and ending the session rotate the label. Use scripted data only.
+The [recount and continuity trial](../blind-recall/recount-continuity.md) uses the bridge built with `trial-read` and the chat server started with `PNEUMA_TRIAL_VERIFIED_USE=1`. Set a fixed `PORT` and keep the same disposable vault, keys, browser profile and loopback origin. Use a single tab. The trial stores one random conversation label in browser storage. It recovers the next linked turn and recalls relevant evidence. The standalone trial harness retains only a label. The ordinary vault-backed server also replays the recent verified pairs. New chat and ending the session rotate the label. Use scripted data only.
 
 ## Cited answers trial
 

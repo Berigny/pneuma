@@ -10,10 +10,10 @@
   const root = document.documentElement;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let session = crypto.randomUUID();
-  const resumeKey = 'pneuma.trial.conversation';
+  let resumeKey = 'pneuma.trial.conversation';
   let resume = false;
 
-  // Local scripted trial only. Keep a conversation label across page
+  // Keep a conversation label across page
   // restarts. The bridge independently checks every turn and receipt.
   function selectSession(restore) {
     if (!resume) return;
@@ -21,7 +21,7 @@
       const saved = restore && localStorage.getItem(resumeKey);
       if (saved && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(saved)) {
         session = saved;
-        notify('Resuming the trial conversation. Earlier turns are in the vault.');
+        return true;
       } else {
         localStorage.setItem(resumeKey, session);
       }
@@ -55,9 +55,14 @@
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Request failed');
-    if (path === '/api/providers' && res.headers?.get?.('Pneuma-Resume') === 'numbered') {
+    const mode = res.headers?.get?.('Pneuma-Resume');
+    if (path === '/api/providers' && !resume && ['numbered', 'verified'].includes(mode)) {
+      if (mode === 'verified') resumeKey = 'pneuma.chat.conversation';
       resume = true;
-      selectSession(true);
+      if (selectSession(true)) {
+        if (mode === 'verified') await restoreRecent(session);
+        else notify('Resuming the trial conversation. Earlier turns are in the vault.');
+      }
     }
     return json;
   }
@@ -429,6 +434,16 @@
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
     try {
       const data = await request('/api/chat', { session_id: session, model: selected.id, prompt });
+      // A previously displayed declaration may now be withdrawn or
+      // superseded. Do not leave its detail button or text in the history.
+      if (resumeKey === 'pneuma.chat.conversation') {
+        for (const old of history.querySelectorAll('[data-declaration]')) old.remove();
+        if (data.declaration) {
+          row.dataset.declaration = 'true';
+          row.querySelector('.prompt').textContent = prompt.split(' = ', 1)[0];
+          speaker.textContent = 'Personal memory';
+        }
+      }
       const turn = {
         reply: String(data.reply || '(empty reply)'),
         provider: data.providerLabel || data.provider || selected.label,
@@ -463,6 +478,25 @@
       toggleBusy(false);
     }
   });
+
+  async function restoreRecent(label) {
+    try {
+      const { recent } = await request('/api/session/recent', { session_id: label });
+      if (label !== session || history.childElementCount) return;
+      for (const { prompt, reply } of recent) {
+        const row = $('pair').content.firstElementChild.cloneNode(true);
+        row.querySelector('time').textContent = 'Earlier';
+        row.querySelector('.prompt').textContent = prompt;
+        row.querySelector('.prompt').classList.toggle('long', prompt.length > 160);
+        row.querySelector('.speaker').textContent = 'Assistant';
+        row.querySelector('.reply').textContent = reply;
+        row.querySelector('.records').hidden = true;
+        history.prepend(row);
+      }
+    } catch {
+      if (label === session) notify('Could not verify the previous conversation. Start a new chat or retry.');
+    }
+  }
 
   function newSession() {
     session = crypto.randomUUID();

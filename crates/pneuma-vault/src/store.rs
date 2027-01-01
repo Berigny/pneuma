@@ -138,6 +138,11 @@ fn resolve(dir: &Path) -> Result<PathBuf, VaultError> {
         };
         match fs::canonicalize(here) {
             Ok(mut resolved) => {
+                // Windows can report a missing child for a component that
+                // is actually a file. Never treat that file as a directory.
+                if !rest.is_empty() && !fs::metadata(&resolved)?.is_dir() {
+                    return Err(std::io::Error::from(std::io::ErrorKind::NotADirectory).into());
+                }
                 resolved.extend(rest.iter().rev());
                 return Ok(resolved);
             }
