@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-01"
 says = "Identity and anchor values live only in sealed, erasable content storage; logs, reasons, indexes and ordinary exports carry identifiers, digests, schema versions and provenance, never plaintext payloads."
 artifacts = [
+  { path = "spikes/local-http-api/src/migration.rs" },
+  { path = "spikes/local-http-api/src/main.rs" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
   { path = "spikes/local-http-api/sealed-chat.md" },
   { path = "spikes/local-http-api/src/custody.rs" },
   { path = "spikes/local-http-api/src/identity.rs" },
@@ -70,3 +73,5 @@ The [sealed custody trial](../findings/03-custody.md) exercised five canaries, e
 ### Default bridge integration
 
 The default bridge publishes a private automated carrier and signed descriptor in one transaction. The local checks exercise canaries, rejection before publication, lost acknowledgement, search isolation, the witnessed read and erasure. Previous plaintext and other copies remain outside this guarantee. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.
+
+The offline importer creates a new sealed instance from an eligible legacy profile. Source plaintext remains. No real profiles were migrated. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

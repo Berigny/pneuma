@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-86-04"
 says = "Identity, claims, session turns and next-turn numbering come from one checked log position, with in-flight invalidation and snapshot-plus-delta equal to a full fold."
 artifacts = [
+  { path = "spikes/local-http-api/src/anchors.rs" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/06-integration-review.md" },
   { path = "spikes/local-http-api/sealed-chat.md" },
   { path = "spikes/local-http-api/src/main.rs" },
   { path = "spikes/local-http-api/src/lib.rs" },
@@ -71,3 +74,5 @@ The controlled-session/1 trial binds reads to the verified vault head, identity,
 ### Default bridge integration
 
 The default chat read binds the verified transcript, active declarations, identity and next ordinal to the checked vault head. The local tests cover stale captures, cold replay and a bounded recent suffix. This path uses full verification on each read. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.
+
+Ordinary chat-session/2 checks identity and history together and counts legacy private pairs withheld from the numbered suffix. No recovery of unnumbered histories is claimed. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

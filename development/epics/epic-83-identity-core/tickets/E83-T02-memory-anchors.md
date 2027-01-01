@@ -13,6 +13,12 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-83-02"
 says = "Memory anchors hold key facts, preferences and relationship history with grades and sources under E59-T08; a model-written anchor follows E14-T05, and a tainted, withdrawn or erased anchor supports nothing."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/interpretDeclaration.js" },
+  { path = "spikes/local-http-api/node/test/interpretDeclaration.test.js" },
+  { path = "spikes/local-http-api/node/test/interpretationCases.js" },
+  { path = "spikes/local-http-api/node/test/interpretationBlind.js" },
+  { path = "spikes/local-http-api/node/bench/interpretation.mjs" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
   { path = "spikes/local-http-api/sealed-chat.md" },
   { path = "spikes/local-http-api/src/anchors.rs" },
   { path = "spikes/local-http-api/src/identity.rs" },
@@ -24,6 +30,7 @@ artifacts = [
   { path = "development/epics/epic-83-identity-core/tickets/E83-T01-signed-identity-records.md" }
 ]
 checks = [
+  { command = "node spikes/local-http-api/node/bench/interpretation.mjs", by = "local" },
   { command = "cargo test --manifest-path spikes/local-http-api/Cargo.toml --offline --locked", by = "local" },
   { command = "npm test --prefix spikes/local-http-api/node", by = "local" },
 ]
@@ -59,3 +66,5 @@ Not started.
 ### Default bridge integration
 
 Explicit owner declarations now support session-scoped storage, direct recall, correction, withdrawal, completion and erasure. An owner declaration has no independent fact grade. Admission of derived or model-authored anchors remains outside this implementation. See [sealed chat](../../../../spikes/local-http-api/sealed-chat.md). Local checks only. CI capture and review remain pending.
+
+A bounded first-person request can author a sealed owner declaration. Independent wording produced no exact proposals on 28 supported examples. Broad automatic promotion remains disabled. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

@@ -73,10 +73,15 @@ async function identity(bridgeUrl) {
 async function sourceFor(bridgeUrl, query, command) {
   const result = await request(bridgeUrl, '/search', { query, limit: 6 });
   assert.equal(result.status, 200);
-  const matches = result.body.records.filter(row => row.kind === 'prompt' && row.text === command);
+  // The public search must withhold both halves of a private pair.
+  assert.deepEqual(result.body.records, []);
+  const scoped = await request(bridgeUrl, '/trial/session', { session_id: sessionId });
+  assert.equal(scoped.status, 200);
+  assert.equal(scoped.body.session_id, sessionId);
+  const matches = scoped.body.turns.filter(row => row.prompt === command);
   assert.equal(matches.length, 1);
-  assert.match(matches[0].id, recordId);
-  return matches[0].id;
+  assert.match(matches[0].prompt_id, recordId);
+  return matches[0].prompt_id;
 }
 
 function assertNoActions(body) {
@@ -188,6 +193,9 @@ test('text and device surfaces recover the same cited state across cold bridge r
     ]) {
       await refused(device, attempted, { messages: [before, user] });
     }
+    const scoped = await request(bridgeUrl, '/trial/session', { session_id: sessionId });
+    assert.equal(scoped.status, 200);
+    assert.ok(scoped.body.turns.every(row => !row.prompt.includes('Telltale')));
     const rejected = await request(bridgeUrl, '/search', { query: 'Telltale', limit: 6 });
     assert.equal(rejected.status, 200);
     assert.deepEqual(rejected.body.records, []);

@@ -13,10 +13,18 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-87-05"
 says = "Apply host-defined task, worker, privacy and size limits to the minimum set of requested current claims and refuse missing or ambiguous authority."
 artifacts = [
+  { path = "spikes/local-http-api/node/src/server.js" },
+  { path = "spikes/local-http-api/node/src/providers/ollama.js" },
+  { path = "spikes/local-http-api/node/test/chatSession.test.js" },
+  { path = "spikes/local-http-api/node/test/providerContinuity.test.js" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/07-migration-and-chat.md" },
+  { path = "development/epics/epic-86-sovereign-continuity/findings/06-integration-review.md" },
   { path = "spikes/local-http-api/node/src/memoryRelease.js" },
   { path = "spikes/local-http-api/node/test/memoryRelease.test.js" }
 ]
-checks = [{ command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
+checks = [
+  { command = "npm.cmd test --prefix spikes/local-http-api/node", by = "local" },
+  { command = "node --test --test-concurrency=3 spikes/local-http-api/node/test/*.test.js", by = "local" }]
 captured = []
 ```
 
@@ -42,3 +50,5 @@ Run the focused Node tests with synthetic inputs and inspect what each interface
 Nine policy tests covered exact host grants, ambiguity, locality, private material and byte limits. Host tests also required the independent adapter pin for local treatment and checked the final transformed bytes. Pattern-based filtering cannot recognise every sensitive phrase. External release always requires a grant for the exact source.
 
 Local checks only. The record remains unpinned pending CI.
+
+Manual external selection in verified chat is refused. Both chat routes denied synthetic ungranted workers with zero calls. Authorised automation remains separately governed. See the [local follow-up checks](../../epic-86-sovereign-continuity/findings/07-migration-and-chat.md). No new CI capture.

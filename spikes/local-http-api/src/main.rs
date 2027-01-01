@@ -41,6 +41,12 @@ struct Args {
     /// Require this independently held witness when starting a recovered vault.
     #[arg(long,conflicts_with_all=["erase_payload","save_position"])]
     restore_position: Option<PathBuf>,
+    /// Import a checked legacy profile into this new vault, then exit.
+    #[arg(long,requires="migration_keys",conflicts_with_all=["save_position","restore_position","erase_payload"])]
+    migrate_profile_to: Option<PathBuf>,
+    /// Fresh, separate key directory for the imported profile.
+    #[arg(long, requires = "migrate_profile_to")]
+    migration_keys: Option<PathBuf>,
 }
 
 struct AppState {
@@ -302,6 +308,23 @@ fn app(bridge: CaptureBridge) -> Router {
 async fn main() -> ExitCode {
     let args = Args::parse();
 
+    if let (Some(destination), Some(fresh_keys)) = (args.migrate_profile_to, args.migration_keys) {
+        return match pneuma_local_http_api::migration::migrate(
+            &args.vault,
+            &args.keys,
+            &destination,
+            &fresh_keys,
+        ) {
+            Ok(()) => {
+                eprintln!("Imported profile into a new instance. The original plaintext and history remain at the source.");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("Profile import failed: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let Some(record) = args.erase_payload {
         return match pneuma_local_http_api::erase_payload(&args.vault, &args.keys, &record) {
             Ok(()) => ExitCode::SUCCESS,

@@ -440,7 +440,7 @@
         for (const old of history.querySelectorAll('[data-declaration]')) old.remove();
         if (data.declaration) {
           row.dataset.declaration = 'true';
-          row.querySelector('.prompt').textContent = prompt.split(' = ', 1)[0];
+          row.querySelector('.prompt').textContent = data.declarationLabel || prompt.split(' = ', 1)[0];
           speaker.textContent = 'Personal memory';
         }
       }
@@ -481,8 +481,10 @@
 
   async function restoreRecent(label) {
     try {
-      const { recent } = await request('/api/session/recent', { session_id: label });
+      const { recent, withheld } = await request('/api/session/recent', { session_id: label });
       if (label !== session || history.childElementCount) return;
+      if (withheld) notify('Private commands were left out of this history.');
+      else if (!recent.length) notify('No numbered turns to restore. Older unnumbered turns cannot be resumed.');
       for (const { prompt, reply } of recent) {
         const row = $('pair').content.firstElementChild.cloneNode(true);
         row.querySelector('time').textContent = 'Earlier';
@@ -517,7 +519,7 @@
       await request('/api/session/end', { session_id: session });
       if (settings.open) settings.close();
       newSession();
-      notify('Session ended');
+      notify(resumeKey === 'pneuma.chat.conversation' ? 'Conversation label changed. Earlier records remain in the vault.' : 'Session ended');
     } catch (err) {
       $('settings-error').textContent = 'Could not end session. ' + err.message;
       if (!settings.open) notify('Could not end session');

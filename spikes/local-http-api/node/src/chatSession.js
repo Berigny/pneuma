@@ -1,9 +1,23 @@
 // The bridge owns the position, ordinal and sealed declarations. Never use
 // text from an outgoing worker or caller-supplied history to rebuild them.
+import { requestedSlot } from './interpretDeclaration.js';
 import { parseCommand } from './memoryProjection.js';
 
 const present = s => typeof s === 'string' && s.trim().length > 0;
 const writes = new Set(['remember', 'correct', 'withdraw', 'complete']);
+
+// The broad proposal experiment cannot author a claim. Require an explicit
+// instruction with one first-person predicate, a known slot and literal value.
+function requestedDeclaration(prompt) {
+  const match = /^(?:please )?remember that (.+)$/i.exec(prompt);
+  if (!match) return null;
+  const text = match[1];
+  const p = requestedSlot(text);
+  if (!p) return null;
+  return parseCommand('remember ' + p.kind + ' ' + p.key + ' = ' + p.value);
+}
+
+class BootstrapRequired extends Error {}
 
 export class ChatSession {
   constructor(baseUrl) {
@@ -15,17 +29,27 @@ export class ChatSession {
       method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (path === 'session' && response.status === 422 &&
+        (await response.json()).error === 'capture: identity-bootstrap-required') throw new BootstrapRequired();
     if (!response.ok) throw new Error('Session change refused. Check the current record before retrying.');
     return response.json();
   }
 
-  async read(sessionId, identity) {
-    const s = await this.post('session', { session_id: sessionId });
+  async read(sessionId, identityClient) {
+    const read = () => this.post('session', { session_id: sessionId });
+    const s = await read().catch(async error => {
+      if (!(error instanceof BootstrapRequired)) throw error;
+      await identityClient.get();
+      return read();
+    });
+    const identity = s.profile;
     const next = Number(s.next_turn?.slice(5));
-    if (s.replay_version !== 'chat-session/1' || s.session_id !== sessionId ||
+    if (s.replay_version !== 'chat-session/2' ||
+        ![identity?.name, identity?.instance_id, identity?.sponsor].every(present) || s.session_id !== sessionId ||
         !present(s.identity_id) || identity?.record_id !== s.identity_id || !present(s.read_position) ||
         !Number.isInteger(next) || next < 1 || next > 2048 || s.next_turn !== 'turn-' + next ||
-        !Array.isArray(s.recent) || s.recent.length !== Math.min(next - 1, 6) ||
+        !Array.isArray(s.recent) || !Number.isSafeInteger(s.withheld_pairs) || s.withheld_pairs < 0 ||
+        s.recent.length + s.withheld_pairs !== Math.min(next - 1, 6) ||
         !Array.isArray(s.anchors)) throw new Error('Unverified session');
     const ids = new Set();
     for (const row of s.recent) {
@@ -53,22 +77,21 @@ export class ChatSession {
   // Reserved commands are served locally. They do not enter a model prompt,
   // the ordinary transcript, search, provider logs or the leaderboard.
   async command(s, prompt, compat) {
-    const cmd = parseCommand(prompt);
+    const cmd = parseCommand(prompt) ?? requestedDeclaration(prompt);
     if (!cmd) {
-      if (/^(remember|correct|withdraw|complete)\s+(fact|preference|relationship|commitment|work)\s/i.test(prompt)) {
+      if (/^(?:please\s+)?(?:remember:?\s+that\b|(?:remember|correct|withdraw|complete|recall|draft|summarise):?\s+(?:fact|preference|relationship|commitment|work|open)\b)/i.test(prompt)) {
         throw new Error('Invalid private command');
       }
       return null;
     }
     if (compat && writes.has(cmd.action)) throw new Error('Private writes require the local chat');
-    if (compat) return null;
     const result = { declaration: true, provider: 'local', providerLabel: 'Personal memory', model: 'local', contextUsed: [] };
     if (writes.has(cmd.action)) {
       await this.post('anchor', { session_id: s.session_id, read_position: s.read_position,
         operation: cmd.action, kind: cmd.kind, key: cmd.key, value: cmd.value });
-      return { ...result, reply: ({ remember: 'Saved.', correct: 'Corrected.', withdraw: 'Withdrawn.', complete: 'Completed.' })[cmd.action] };
+      return { ...result, declarationLabel: [cmd.action, cmd.kind, cmd.key].join(' '), reply: ({ remember: 'Saved.', correct: 'Corrected.', withdraw: 'Withdrawn.', complete: 'Completed.' })[cmd.action] };
     }
-    if (cmd.action !== 'recall' && cmd.action !== 'open') return null;
+    if (cmd.action !== 'recall' && cmd.action !== 'open') throw new Error('Unsupported private command');
     const rows = s.anchors.filter(a => cmd.action === 'open'
       ? ['commitment', 'work'].includes(a.kind) : a.kind === cmd.kind && a.key === cmd.key);
     result.contextUsed = rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value }));

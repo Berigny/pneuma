@@ -33,6 +33,7 @@ pub use identity::anchors::{AnchorRequest, AnchorView, Operation};
 pub use identity::erase_payload;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
+pub mod migration;
 pub mod restore;
 mod session_read;
 pub use session_read::{
@@ -965,8 +966,23 @@ fn read_matches(
             Some(t) => t,
             None => continue,
         };
-        if text.is_empty() {
+        // A reply can quote a legacy command. Withhold the pair even when
+        // only the reply matches the search, or its source cannot be read.
+        if text.is_empty() || session_read::private_instruction(&text) {
             continue;
+        }
+        if item.record.kind == Kind::Turn {
+            let Some([source]) = item.record.data.get("prompt").and_then(|v| v.as_list()) else {
+                continue;
+            };
+            let Some(id) = source.as_text().and_then(RecordId::parse) else {
+                continue;
+            };
+            if open_record_text(capturer.vault(), &id)
+                .is_none_or(|s| session_read::private_instruction(&s))
+            {
+                continue;
+            }
         }
         let lower = text.to_lowercase();
         let mut hits = 0i32;

@@ -157,3 +157,44 @@ async fn transcript_is_bounded_and_competing_turns_cannot_both_publish() -> Test
     b.shutdown()?;
     Ok(())
 }
+
+#[tokio::test]
+async fn legacy_private_pairs_never_reenter_the_checked_suffix() -> Test {
+    let root = tempfile::tempdir()?;
+    let start = || CaptureBridge::start(root.path().join("vault"), root.path().join("keys"));
+    let b = start()?;
+    b.identity()?;
+    b.record_turn(RecordTurnRequest {
+        session_id: SESSION.into(),
+        turn_id: "turn-1".into(),
+        model: "fixture".into(),
+        prompt: format!("Remember preference private-ink = {FIRST}"),
+        reply: FIRST.into(),
+    })
+    .await?;
+    b.shutdown()?;
+    let b = start()?;
+    b.change_declaration(declaration(
+        &b.chat_session(SESSION.into())?,
+        Operation::Remember,
+        Some(FIRST),
+    ))?;
+    b.change_declaration(declaration(
+        &b.chat_session(SESSION.into())?,
+        Operation::Withdraw,
+        None,
+    ))?;
+    let s = b.chat_session(SESSION.into())?;
+    assert_eq!(s.next_turn, "turn-2");
+    assert_eq!(s.withheld_pairs, 1);
+    let query = || RecallRequest {
+        query: FIRST.into(),
+        limit: 6,
+    };
+    assert!(b.search(query()).await?.records.is_empty());
+    assert!(b.recall(query()).await?.records.is_empty());
+    assert!(s.anchors.is_empty() && s.recent.is_empty());
+    assert!(!serde_json::to_string(&s)?.contains(FIRST));
+    b.shutdown()?;
+    Ok(())
+}
