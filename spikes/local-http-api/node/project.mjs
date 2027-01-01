@@ -143,7 +143,12 @@ async function main([action = 'help', option, ...extra]) {
     if (!item) throw Error();
     if (action === 'link' || action === 'link-check') {
       if (!terminal) throw Error();
-      await linkArtifact(options, project, item.recordId, { requiresCheck: action === 'link-check', path: await ask('Tracked input relative to the project folder:') });
+      const path = await ask('Tracked input relative to the project folder:');
+      const check = action === 'link-check' ? {
+        repository: await ask('Repository on the independent report (owner/repository):'),
+        job: await ask('CI job key:'), test: await ask('Exact test ID:'),
+      } : undefined;
+      await linkArtifact(options, project, item.recordId, { requiresCheck: Boolean(check), path, check });
       return 'Linked to this version only. Recheck after changes.';
     }
     if (action === 'erase') {

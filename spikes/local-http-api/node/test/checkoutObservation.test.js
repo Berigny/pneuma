@@ -206,3 +206,10 @@ test('refuses alternate object stores and scoped links to other repositories', a
   await git(repo, 'update-index', '--add', '--cacheinfo', '160000,' + foreign.commit + ',scope/dependency');
   await assert.rejects(observeCheckout(scope, commit), unknown);
 });
+
+test('a change during a linked inspection invalidates the whole observation', async t => {
+  const { scope, commit } = await fixture(t);
+  await assert.rejects(observeCheckout(scope, commit, async () => {
+    await writeFile(join(scope, 'unstaged.txt'), 'changed during observation');
+  }));
+});

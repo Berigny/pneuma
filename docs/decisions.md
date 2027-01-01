@@ -1162,3 +1162,7 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Repository-aware handoff
 
 2027-01-01. The owner endorsed a read-only view of changes since a project decision. E92-T07 to T11 cover scoped Git observations, explicit artifact links, rule decisions, reviewed snapshots and independent controls. Reachable history alone cannot establish current applicability. Keep observational metadata separate from owner statements and CI evidence. No network, other checkout scans, automatic repository changes or established store changes.
+
+## Project inspection, verification and selection
+
+2027-01-01. The owner requested faster inspection, independent current revision receipts and cost-sensitive trials with more workers. Extend E92-T05 and T07 through T11. Keep Git observations offline, verification authority separate, model evaluation synthetic and local, and pricing experiments separate from evidence grades.

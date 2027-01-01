@@ -1,3 +1,4 @@
+import { requireFreshChecks } from './projectChecks.js';
 import { checkoutSnapshot } from './checkoutReview.js';
 // Host-side review for a single paired stdio client. The server cannot mint
 // releases or accept a proposed write over MCP. Temporary files are separate
@@ -135,7 +136,7 @@ async function selection(options, project, ids, includeCheckout) {
     body.project_changes = changes;
     body.project_impact = impact;
   } else if (impact.some(row => row.requiredCheck || (row.reason !== 'unlinked' && row.state !== 'unchanged'))) refuse();
-  return { body, fingerprint };
+  return { body, fingerprint, impact };
 }
 
 export async function grantResume(options, project, ids, review, { includeCheckout = false } = {}) {
@@ -160,6 +161,7 @@ export async function resumeForHost(options, project) {
       bytes !== Buffer.byteLength(JSON.stringify(current.body)) || bytes > 8192) refuse();
   await box.verify();
   open(box, data);
+  requireFreshChecks(current.impact);
   consume(box, data);
   return current.body;
 }

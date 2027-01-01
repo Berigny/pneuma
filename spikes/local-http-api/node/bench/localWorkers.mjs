@@ -58,12 +58,13 @@ function bind(worker, open) {
           reject(new Error('Trial worker timed out'));
         }, timeoutMs);
       });
-      const reply = await Promise.race([complete.call(worker, prompt, maxReplyBytes), deadline]);
-      // The offline callback has no token counter. Use a stricter reply byte ceiling.
+      const answer = await Promise.race([complete.call(worker, prompt, maxReplyBytes), deadline]);
+      const reply = typeof answer === 'string' ? answer : answer?.text;
+      // Retain the reply byte ceiling even if an adapter also supplies usage.
       if (!current() || typeof reply !== 'string' || Buffer.byteLength(reply) > maxReplyBytes) {
         throw new Error('Invalid trial reply');
       }
-      return reply;
+      return maxReplyBytes === 512 ? { text: reply, usage: answer?.usage } : reply;
     } finally {
       clearTimeout(timer);
       busy = false;
@@ -71,7 +72,7 @@ function bind(worker, open) {
   } };
 }
 
-export async function createTrial({ workers, bridgeUrl, task, guided = false } = {}) {
+export async function createTrial({ workers, bridgeUrl, task, guided = false, simulatedRates } = {}) {
   const probes = guided ? [...initialProbes, ...(await import('./freshBaseline.mjs')).probes] : initialProbes;
   if (task !== 'summarise' || !Array.isArray(workers)) throw new TypeError('Expected offline workers and the summarise task');
   bridgeChecker(bridgeUrl);
@@ -96,8 +97,13 @@ export async function createTrial({ workers, bridgeUrl, task, guided = false } =
   };
 
   try {
+    const priced = simulatedRates !== undefined;
+    if (priced && (!(simulatedRates instanceof Map) || workers.some(({ id }) => {
+      const rate = simulatedRates.get(id);
+      return !Number.isSafeInteger(rate) || rate < 1 || rate > 1_000_000;
+    }))) throw new Error('Supply a bounded simulated rate for every offline worker');
     policy.save({ ...defaultPreferences, automatic: true, privacy: 'local-only', discover: false,
-      monthly: 0, maxInput: 0, maxOutput: 0 });
+      ...(priced ? { mode: 'cost', monthly: 100_000 } : { monthly: 0, maxInput: 0, maxOutput: 0 }) });
     const ids = workers.map(worker => worker?.id);
     for (const [index, worker] of workers.entries()) {
       const id = validId(worker?.id) ? worker.id : null;
@@ -119,16 +125,18 @@ export async function createTrial({ workers, bridgeUrl, task, guided = false } =
         continue;
       }
 
-      // The authorising host supplies a truly offline callback. Rates here
-      // describe the zero monetary token tariff of that trial only.
+      // A hypothetical tariff is part of the descriptor. Evaluations from
+      // a differently priced deployment cannot transfer to this one.
+      const rate = simulatedRates?.get(id) ?? 0;
       const metadata = { revision: digest, capabilities: ['text'],
-        cost: { currency: 'USD', inputMicrosPerMillionTokens: 0, outputMicrosPerMillionTokens: 0 },
+        cost: { currency: 'USD', inputMicrosPerMillionTokens: rate, outputMicrosPerMillionTokens: rate * 2 },
         latency: { timeoutMs } };
       const adapter = new Provider({ id, label: id, kind: 'local', descriptor: { ...metadata, models: [{ id, ...metadata }] } });
       adapter.available = async () => binding.current();
       adapter.complete = async (_, input) => {
         if (input.modelName !== id || ![32, 512].includes(input.maxTokens)) throw new Error('Unexpected trial dispatch');
-        return { model: id, text: await binding.invoke(input.userPrompt, input.maxTokens) };
+        const answer = await binding.invoke(input.userPrompt, input.maxTokens);
+        return { model: id, ...(input.maxTokens === 512 ? answer : { text: answer }) };
       };
       const fields = { ...authority, providerId: id, modelId: id, descriptorDigest: providerDescriptorDigest(adapter.describe(), id),
         baselineId: baseline.id, baselineDigest, passedAt: new Date().toISOString() };
@@ -153,7 +161,7 @@ export async function createTrial({ workers, bridgeUrl, task, guided = false } =
       if (report.status !== 'evaluation-refused') continue;
       try {
         const result = await measureWorker({ registry, providerId: report.id, modelId: report.id,
-          task, context, privateKey: evaluator.privateKey, allowance: 0 });
+          task, context, privateKey: evaluator.privateKey, allowance: simulatedRates ? 25_000 : 0 });
         report.evaluation = result;
         evaluations.set(report.id, result.record);
         const checked = await verifyEvaluation(result.record.data.target, authority);

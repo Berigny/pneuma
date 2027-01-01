@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-11"
 says = "Compare changing repositories across sessions with equally maintained Markdown and report action, effort, safety and uncertainty separately."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/06-current-checks-and-cost.md" },
   { path = "spikes/local-http-api/node/bench/checkoutControls.mjs" },
   { path = "spikes/local-http-api/node/test/checkoutControls.test.js" },
   { path = "spikes/local-http-api/node/test/checkoutReview.test.js" },
@@ -45,3 +46,5 @@ Run the named synthetic cases and recheck the combined demonstration before revi
 ## Result
 
 See the [local comparison](../findings/05-repository-aware-restart.md). Independent review and exact revision CI are pending.
+
+[Follow-up observations and remaining checks](../findings/06-current-checks-and-cost.md) are local only.

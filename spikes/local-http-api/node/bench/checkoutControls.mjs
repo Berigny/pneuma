@@ -1,3 +1,5 @@
+import { generateKeyPairSync, sign, createHash } from 'node:crypto';
+import { checkMessage } from '../src/projectChecks.js';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -195,7 +197,7 @@ export function readCheckoutProject(brief, inspection, recordId) {
   const decisions = rows.map(row => row.text);
   return {
     decisions, commitments: brief.open.map(row => row.text), impactState,
-    impactRows: impacts.length, inspectionStatus: inspection?.status ?? null,
+    checkHold: impacts[0]?.requiredCheck, impactRows: impacts.length, inspectionStatus: inspection?.status ?? null,
     eligible: rows.length === 1 && rows[0].recordId === recordId && impactState === 'unchanged' && !impacts[0].requiredCheck,
   };
 }
@@ -280,7 +282,27 @@ async function launched(arm, fields, expected) {
     firstCorrectActionMs: outcome.firstCorrectAction ? coldAttemptMs : null, outcome };
 }
 
-async function prepareProject(options, path, edit, host) {
+// The synthetic check issuer runs outside the consumer process. Only its
+// public key and signed observation cross the restart boundary.
+async function checkIssuer(options) {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const requirement = { repository: 'fixture/feed', job: 'export-feed', test: 'feed::delimiter' };
+  await writeFile(options.credentialPath + '.checks.pub', publicKey.export({ type: 'spki', format: 'der' }),
+    { mode: 0o600, flag: 'wx' });
+  return { requirement, async attest({ job, status, revision }) {
+    const issued = Date.now();
+    const report = { format: 'pneuma-test-report/0', job, run: '101', commit: revision,
+      tests: [{ id: requirement.test, result: status === 'passed' ? 'ok' : 'failed' }] };
+    const payload = { workflow: '.github/workflows/ci.yml', repository: requirement.repository,
+      issued, expires: issued + 300000, conclusion: status === 'passed' ? 'success' : 'failure',
+      reportDigest: createHash('sha256').update(JSON.stringify(report)).digest('hex'), report };
+    const signature = sign(null, checkMessage(payload), privateKey).toString('base64url');
+    await writeFile(options.credentialPath + '.checks', JSON.stringify({ payload, signature }),
+      { mode: 0o600, flag: 'wx' });
+  } };
+}
+
+async function prepareProject(options, path, edit, host, requirement) {
   const started = performance.now();
   await host.enrollProject(options);
   const preparationMs = performance.now() - started;
@@ -298,7 +320,7 @@ async function prepareProject(options, path, edit, host) {
   if (!row) throw new Error('Synthetic decision was not captured');
   // The same task precondition appears in both maintained briefs. The host
   // receives no verdict, expected action, or fixture receipt.
-  await host.linkArtifact(options, project, row.recordId, { path, requiresCheck: path === check });
+  await host.linkArtifact(options, project, row.recordId, { path, requiresCheck: path === check, check: requirement });
   if (edit === 'withdraw') {
     project = await host.openProject(options);
     await project.change({ action: 'withdraw', id });
@@ -327,7 +349,8 @@ export async function checkoutControls({ bridge, only } = {}) {
       const checkout = paths.project.directory;
       const sharedPreparationMs = performance.now() - sharedStart;
 
-      const curated = await prepareProject(paths.project, scenario.path, scenario.edit, host);
+      const issuer = scenario.path === check ? await checkIssuer(paths.project) : null;
+      const curated = await prepareProject(paths.project, scenario.path, scenario.edit, host, issuer?.requirement);
       const markdownFile = join(directory, 'HANDOFF.md');
       const markdownStart = performance.now();
       await write(directory, 'HANDOFF.md', baseline);
@@ -349,6 +372,7 @@ export async function checkoutControls({ bridge, only } = {}) {
         sharedPreparationMs: sharedPreparationMs + curated.anchorMs, sharedChangeMs };
       if (scenario.path === check) {
         const { job, status, revision } = earlierCheck ?? await observeSyntheticCi(checkout);
+        await issuer.attest({ job, status, revision });
         row.syntheticCi = { job, status, matchesCheckout: revision === git(checkout, 'rev-parse', 'HEAD') };
       }
       for (const arm of order) {
@@ -369,7 +393,7 @@ export async function checkoutControls({ bridge, only } = {}) {
       timing: 'Scripted machine wall time. Each arm resumes in a fresh process; OS caches remain.',
       humanEffort: null, humanTaskSuccess: null,
       release: 'No external recipient or release grant is exercised. Action artifact disclosure counts only the private source marker planted in both briefs.',
-      ci: 'The parent runs a named local fixture check. Product inspection receives no CI service evidence.',
+      ci: 'The parent runs a named local fixture check. The consumer receives a signed synthetic observation, never a real CI capture.',
       bytes: 'UTF-8 size of each input brief. Project checkout inspection bytes are reported separately.',
       rework: 'No repair is attempted after a wrong action. Rework time is unmeasured.',
     } };

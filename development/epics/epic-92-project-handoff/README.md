@@ -2,7 +2,7 @@
 
 Synthetic discovery in an existing coding workflow with local custody and a parallel inference trial. A person can resume current decisions and outstanding work in another session without sharing a transcript or silently reviving a stale commitment.
 
-The six trials can start in parallel. They use isolated inputs and interfaces. Only the joint review depends on all six. This work cannot accept the upstream handoffs of E86 or E88. Keep real professional data outside the trial.
+The eleven engineering trials use isolated inputs and interfaces. The joint review depends on all eleven. This work cannot accept the upstream handoffs of E86 or E88. Keep real professional data outside the trial.
 
 [Background](findings/SYNTHESIS.md) · [Contract](epic-92.contract.yaml) · [Claim register](claim-register.yaml) · [Plan](epic-92-project-handoff.spl)
 
@@ -38,3 +38,9 @@ The owner extended the synthetic trial on 1 January 2027. T02 and T03 add propos
 T07 to T11 use independently testable local fixtures. Integration follows checkout observations, explicit links, rule decisions, reviewed release and comparative evaluation in order. T99 reviews all eleven records.
 
 [Checkout observations and comparative restart results](findings/05-repository-aware-restart.md)
+
+## MVP follow-up
+
+T07 and T08 measure bounded repository inspection, T09 and T10 require independently confirmed named results at the exact source revision before lifting a check hold, and T11 repeats the comparison. T05 extends the offline switching trial to metered local inference and explicitly simulated prices. Retain all earlier results. This scope has no paid, remote or real-data authorisation.
+
+[MVP work remaining and measured outcomes](findings/06-current-checks-and-cost.md)

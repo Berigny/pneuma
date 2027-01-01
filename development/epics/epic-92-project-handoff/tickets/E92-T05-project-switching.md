@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-05"
 says = "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/06-current-checks-and-cost.md" },
   { path = "spikes/local-http-api/node/src/providers/combo.js" },
   { path = "spikes/local-http-api/node/test/combo.test.js" },
   { path = "development/epics/epic-92-project-handoff/findings/04-development-pilot.md" },
@@ -40,6 +41,7 @@ artifacts = [
   { path = "development/epics/epic-92-project-handoff/findings/SYNTHESIS.md" }
 ]
 checks = [
+  { command = "node --test spikes/local-http-api/node/test/localWorkers.test.js", by = "local" },
   { command = "npm.cmd test --prefix spikes/local-http-api/node", by = "local" }
 ]
 captured = []
@@ -70,3 +72,5 @@ The [assistant trial](../findings/02-assistant-trial.md) records the local follo
 [First coding trial on Pneuma](../findings/03-coding-pilot.md) adds local observations only.
 
 [Ongoing development pilot](../findings/04-development-pilot.md) records local results only.
+
+[Follow-up observations and remaining checks](../findings/06-current-checks-and-cost.md) are local only.

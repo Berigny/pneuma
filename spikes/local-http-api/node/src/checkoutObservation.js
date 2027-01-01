@@ -127,8 +127,10 @@ async function localConfig(root) {
       throw error;
     }
   };
-  if ((await config('^(filter|include|includeif)[.]', true)).length) throw refuse();
-  const entries = await config('^core[.](filemode|ignorecase|symlinks|autocrlf|eol)$');
+  const [unsupported, entries] = await Promise.all([
+    config('^(filter|include|includeif)[.]', true), config('^core[.](filemode|ignorecase|symlinks|autocrlf|eol)$'),
+  ]);
+  if (unsupported.length) throw refuse();
   const settings = new Map();
   for (const entry of entries) {
     const end = entry.indexOf('\n');
@@ -228,7 +230,7 @@ async function observedChanges(project, scratch) {
 }
 
 /** Observe one enrolled checkout at the expected commit using local evidence. */
-export async function observeCheckout(directory, commit) {
+export async function observeCheckout(directory, commit, inspect) {
   try {
     if (typeof directory !== 'string' || !directory || /[\0\r\n]/u.test(directory)
         || directory.split(process.platform === 'win32' ? /[/\\]/u : '/').includes('..')
@@ -236,8 +238,8 @@ export async function observeCheckout(directory, commit) {
       throw refuse();
     }
     const project = await locate(directory, commit);
-    const branch = await branchStatus(project.root, commit);
-    const settings = await localConfig(project.root);
+    const metadata = () => Promise.all([branchStatus(project.root, commit), localConfig(project.root)]);
+    const [branch, settings] = await metadata();
     const scratch = await mkdtemp(join(tmpdir(), 'checkout-observation-'));
     try {
       await scratchDirectory(scratch, commit, settings, project.common);
@@ -245,11 +247,15 @@ export async function observeCheckout(directory, commit) {
         GIT_DIR: scratch, GIT_OBJECT_DIRECTORY: join(project.common, 'objects'),
       })) !== 'commit') throw refuse();
       const first = await observedChanges(project, scratch);
+      // Bracket the entire linked read with observations in this one scratch
+      // repository. No state or Git result survives into the next request.
+      if (inspect) await inspect();
       const again = await observedChanges(project, scratch);
+      const [end, [endBranch, endSettings]] = await Promise.all([locate(directory, commit), metadata()]);
       if (JSON.stringify(first) !== JSON.stringify(again)
-          || JSON.stringify(project) !== JSON.stringify(await locate(directory, commit))
-          || JSON.stringify(branch) !== JSON.stringify(await branchStatus(project.root, commit))
-          || settings !== await localConfig(project.root)) throw refuse();
+          || JSON.stringify(project) !== JSON.stringify(end)
+          || JSON.stringify(branch) !== JSON.stringify(endBranch)
+          || settings !== endSettings) throw refuse();
       const status = {
         commit, branch: branch.branch, detached: branch.branch === null,
         ...first.counts, upstream: branch.upstream,

@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-07"
 says = "Return bounded Git status and worktree identity for the enrolled scope with explicit unknowns and no remote calls."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/06-current-checks-and-cost.md" },
   { path = "spikes/local-http-api/node/src/checkoutObservation.js" },
   { path = "spikes/local-http-api/node/test/checkoutObservation.test.js" },
   { path = "development/epics/epic-92-project-handoff/findings/05-repository-aware-restart.md" },
@@ -44,3 +45,5 @@ Run the named synthetic cases and recheck the combined demonstration before revi
 ## Result
 
 See the [local comparison](../findings/05-repository-aware-restart.md). Independent review and exact revision CI are pending.
+
+[Follow-up observations and remaining checks](../findings/06-current-checks-and-cost.md) are local only.

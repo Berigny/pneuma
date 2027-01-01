@@ -187,3 +187,21 @@ test('two scripted workers receive separate releases from a reconstructed synthe
       await rm(root, { recursive: true, force: true, maxRetries: 5 });
     }
   });
+
+test('simulated prices rank qualified offline workers and leave the free default intact', async t => {
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const { inputRate, outputRate, context, localOnly } = JSON.parse(options.body);
+    assert.equal(localOnly, true);
+    return Response.json({ eligible: true, reserve: Math.ceil(Math.max(inputRate, outputRate) * context / 1_000_000) });
+  });
+  const workers = [worker('first').adapter, worker('second').adapter, worker('cheap', 'bad-baseline').adapter];
+  for (const [a, b, winner] of [[500000, 200000, 'second'], [100000, 300000, 'first']]) {
+    const simulatedRates = new Map([['first', a], ['second', b], ['cheap', 1]]);
+    const trial = await createTrial({ workers, bridgeUrl, task, simulatedRates });
+    t.after(trial.close);
+    assert.equal(trial.deployments[0].providerId, winner);
+    assert.equal(trial.deployments.length, 2);
+    assert.equal(trial.router.policy.used(), 0);
+  }
+  await assert.rejects(createTrial({ workers, bridgeUrl, task, simulatedRates: new Map() }));
+});

@@ -9,6 +9,7 @@ import { bindProject, resolveProject } from './projectBinding.js';
 import { enrollHost, unlockHost } from './projectAccess.js';
 import { prepareCapture, decodeItems } from './projectCapture.js';
 import { projectBrief, projectMarkdown, sourceReference } from './projectResume.js';
+import { requireFreshChecks } from './projectChecks.js';
 import { runProjectWorker } from './projectSwitch.js';
 
 const fail = () => { throw new Error('Project unavailable or changed. Check access and resume again.'); };
@@ -194,6 +195,7 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
           || (reviewed && reviewed !== snapshot.fingerprint)) fail();
         reviewed = snapshot.fingerprint;
         if (!isDeepStrictEqual(grant, pinned) || await checkGrant(structuredClone(pinned)) !== true) fail();
+        requireFreshChecks(snapshot.impact);
       };
       await currentRelease();
       return runProjectWorker({ router, grant, task, items: visible, guard: currentRelease });

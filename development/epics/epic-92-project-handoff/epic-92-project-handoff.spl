@@ -121,7 +121,7 @@
 (meta task-finalise
   (description "E92-T99 Independent handoff review")
   (acceptance "Review the combined journey in fresh sessions and worktrees, record independent outcomes and limits, and retain the separate release and worker gates."))
-(normally r-ready-finalise (and task-finalise completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls) ready-finalise)
+(normally r-ready-finalise (and task-finalise completed-project-binding completed-project-capture completed-project-resume completed-project-custody completed-project-switching completed-project-controls completed-checkout-observation completed-linked-changes completed-project-applicability completed-project-inspection completed-checkout-controls) ready-finalise)
 (normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
 
 (normally r-closure

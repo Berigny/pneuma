@@ -60,13 +60,17 @@ function runGit(executable, root) {
     GIT_TERMINAL_PROMPT: '0',
   });
   const deadline = Date.now() + 8000;
-  return (args, { input = 'ignore', allowOne = false } = {}) => new Promise((done, fail) => {
+  return (args, { input = 'ignore', allowOne = false, batch } = {}) => new Promise((done, fail) => {
     const wait = Math.min(deadline - Date.now(), 5000);
     if (wait <= 0) { fail(unavailable()); return; }
     const child = spawn(executable, [
       '--no-optional-locks', '--no-replace-objects', '--no-lazy-fetch', '--literal-pathspecs',
       '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false', '-C', root, ...args,
-    ], { cwd: dirname(process.execPath), env, windowsHide: true, stdio: [input, 'pipe', 'ignore'] });
+    ], { cwd: dirname(process.execPath), env, windowsHide: true, stdio: [batch ? 'pipe' : input, 'pipe', 'ignore'] });
+    if (batch) {
+      child.stdin.on('error', () => fail(unavailable()));
+      child.stdin.end(batch);
+    }
     const timer = setTimeout(() => { child.kill(); fail(unavailable()); }, wait);
     let bytes = 0;
     const chunks = [];
@@ -252,8 +256,19 @@ async function historyKind(git, source, current, path, before, after, width, sco
   const revisions = line(await git(['rev-list', '--max-count=' + (maxCommits + 1), source + '..' + current]))
     .split(/\r?\n/u);
   if (revisions.length > maxCommits || revisions[0] !== current) throw unavailable();
-  for (const revision of revisions.slice(1)) {
-    const entry = await blobAt(git, checkedOid(revision, width), path, width);
+  const prior = revisions.slice(1).map(id => checkedOid(id, width));
+  if (!prior.length) return 'unchanged';
+  if (/[\r\n\0]/u.test(path)) throw unavailable();
+  // Compare modes as well as object ids across every reachable parent,
+  // including the side of a merge. Never ask Git for blob contents.
+  const batch = prior.map(id => id + ':' + path + '\n').join('');
+  const result = await git(['cat-file', '--batch-check=%(objectname) %(objecttype) %(objectmode)'], { batch });
+  const entries = line(result).split(/\r?\n/u);
+  if (entries.length !== prior.length) throw unavailable();
+  for (const [i, revision] of prior.entries()) {
+    if (entries[i] === after[1] + ' blob ' + after[0]) continue;
+    // Recheck exceptions, including missing paths, with the strict tree reader.
+    const entry = await blobAt(git, revision, path, width);
     if (!same(entry, after)) {
       if (entry && line(await git(['cat-file', '-t', entry[1]])) !== 'blob') throw unavailable();
       return 'restored';
@@ -284,13 +299,11 @@ export async function linkedChange(directory, sourceCommit, currentCommit, artif
       ])).split(/\r?\n/u);
       return shallow === 'false' && head === currentCommit;
     };
-    if (!await atCurrent() || line(await git(['cat-file', '-t', currentCommit])) !== 'commit') {
-      throw unavailable();
-    }
+    const [isCurrent, type] = await Promise.all([atCurrent(), git(['cat-file', '-t', currentCommit])]);
+    if (!isCurrent || line(type) !== 'commit') throw unavailable();
     const path = [...relative(root, folder).split(sep).filter(Boolean), artifact].join('/');
-    const after = await blobAt(git, currentCommit, path, width);
+    const [after, stages] = await Promise.all([blobAt(git, currentCommit, path, width), indexAt(git, path, width)]);
     if (after && line(await git(['cat-file', '-t', after[1]])) !== 'blob') throw unavailable();
-    const stages = await indexAt(git, path, width);
     const current = stages.find(stage => stage[3] === '0');
     const indexed = current ? current.slice(1, 3) : null;
     const unmerged = stages.some(stage => stage[3] !== '0');

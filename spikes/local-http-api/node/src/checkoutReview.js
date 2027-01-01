@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { unlockHost, readPrivate, writeNew } from './projectAccess.js';
 import { observeCheckout } from './checkoutObservation.js';
+import { pinCheck, checkResult, requireFreshChecks } from './projectChecks.js';
 import { linkedChange } from './linkedChanges.js';
 
 const refuse = () => { throw Error('Checkout unavailable or changed. Review the project again.'); };
@@ -18,7 +19,7 @@ function location(options, access, row) {
     key: keyFor(access, 'content'), aad: Buffer.from(binding) };
 }
 
-export async function linkArtifact(options, project, recordId, { path, requiresCheck = false }) {
+export async function linkArtifact(options, project, recordId, { path, requiresCheck = false, check }) {
   const row = visible(project.brief).find(item => item.recordId === recordId);
   if (typeof requiresCheck !== 'boolean' || !row || row.commit !== project.brief.commit || typeof path !== 'string' || Buffer.byteLength(path) > 512) refuse();
   const access = await unlockHost(options.stateDir, options.credentialPath);
@@ -26,10 +27,12 @@ export async function linkArtifact(options, project, recordId, { path, requiresC
   await project.guard();
   const observation = await linkedChange(options.directory, row.commit, row.commit, path);
   if (observation.kind !== 'unchanged' || observation.dirty) refuse();
+  const requirement = check === undefined ? undefined : await pinCheck(options.credentialPath, check);
+  if (requirement && !requiresCheck) refuse();
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   cipher.setAAD(aad);
-  const data = Buffer.concat([iv, cipher.update(JSON.stringify({ path, requiresCheck }), 'utf8'), cipher.final(), cipher.getAuthTag()]);
+  const data = Buffer.concat([iv, cipher.update(JSON.stringify({ path, requiresCheck, requirement }), 'utf8'), cipher.final(), cipher.getAuthTag()]);
   await project.guard();
   await access.check();
   await writeNew(file, data);
@@ -39,7 +42,7 @@ async function observationFor(options, access, row, commit) {
   const { file, key, aad } = location(options, access, row);
   let data;
   try {
-    ({ data } = await readPrivate(file, 640));
+    ({ data } = await readPrivate(file, 2048));
   } catch (e) {
     if (e.code === 'ENOENT') return { kind: 'unlinked', dirty: false };
     throw e;
@@ -47,11 +50,11 @@ async function observationFor(options, access, row, commit) {
   const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
   decipher.setAAD(aad);
   decipher.setAuthTag(data.subarray(-16));
-  const { path, requiresCheck } = JSON.parse(Buffer.concat([
+  const { path, requiresCheck, requirement } = JSON.parse(Buffer.concat([
     decipher.update(data.subarray(12, -16)), decipher.final(),
   ]).toString('utf8'));
   if (typeof requiresCheck !== 'boolean') refuse();
-  return { ...await linkedChange(options.directory, row.commit, commit, path), requiresCheck };
+  return { ...await linkedChange(options.directory, row.commit, commit, path), requiresCheck, requirement };
 }
 
 function decide(bridge, facts) {
@@ -75,26 +78,34 @@ export async function checkoutSnapshot(options, project, rows) {
   await project.guard();
   const access = await unlockHost(options.stateDir, options.credentialPath);
   const { commit, conflicts, omitted } = project.brief;
-  const { status, digest, worktree } = await observeCheckout(options.directory, commit);
   const blocked = conflicts.length > 0 || omitted.invalid > 0 || omitted.budget > 0;
   const observations = [];
-  for (const row of rows) observations.push(await observationFor(options, access, row, commit));
+  const { status, digest, worktree } = await observeCheckout(options.directory, commit, async () => {
+    // Limit concurrent Git processes even when the owner has many links.
+    for (let i = 0; i < rows.length; i += 2) {
+      observations.push(...await Promise.all(rows.slice(i, i + 2)
+        .map(row => observationFor(options, access, row, commit))));
+    }
+  });
   const facts = observations.map(({ kind, dirty }) => ({ kind, dirty, blocked }));
   const decisions = decide(options.bridge, facts);
-  if (facts.some(row => row.kind !== 'unlinked')
-    && digest !== (await observeCheckout(options.directory, commit)).digest) refuse();
   const changes = rows.map(({ recordId, commit: sourceCommit }, i) => ({
     recordId, sourceCommit, advanced: commit !== sourceCommit,
     linkedInput: facts[i].kind, dirty: facts[i].dirty,
   }));
+  const checks = await Promise.all(observations.map(row => row.requiresCheck
+    ? row.dirty ? { requiredCheck: 'dirty-linked-input' }
+      : checkResult(options.credentialPath, row.requirement, commit, status)
+    : {}));
   const impact = changes.map(({ recordId, sourceCommit, linkedInput }, i) => ({
     recordId, sourceCommit, scope: linkedInput === 'unlinked' ? 'declaration-only' : 'one-tracked-input',
     ...decisions[i],
     // Current named CI evidence is a separate question. No local observation supplies it.
-    ...(observations[i].requiresCheck ? { requiredCheck: 'unconfirmed-at-current-revision' } : {}),
+    ...checks[i],
   }));
   await access.check();
   await project.guard();
+  requireFreshChecks(impact);
   const fingerprint = keyFor(access, JSON.stringify([worktree, digest, observations, impact])).toString('hex');
   return { fingerprint, status, changes, impact };
 }
@@ -121,7 +132,8 @@ export function sinceHandoff(project, report) {
     ' · staged ' + status.staged + ' · unstaged ' + status.unstaged + ' · untracked ' + status.untracked;
   const lines = impact.map(row => '\n- ' + visible(project.brief).find(item => item.recordId === row.recordId).id + ' from ' + row.sourceCommit.slice(0, 12)
     + ' · ' + row.state + ' (' + row.reason + ') · ' + row.resolve
-    + (row.requiredCheck ? ' · obtain the named check at this commit before acting' : ''));
+    + (row.requiredCheck ? ' · obtain the named check at this commit before acting (' + row.requiredCheck + ')' : '')
+    + (row.checked ? ' · named check passed in run ' + row.checked.run : ''));
   const summary = header + lines.join('') + '\nAdditional inputs omitted ' + omitted + '. Local observations only.';
   const body = project.markdown();
   if (Buffer.byteLength(body + summary) <= 8192) return body + summary;

@@ -13,6 +13,12 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-09"
 says = "The rule engine distinguishes unchanged inputs, review, blockage and insufficient evidence without rewriting historical statements or reviving withdrawn items."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/06-current-checks-and-cost.md" },
+  { path = "development/tools/project_check.py" },
+  { path = "development/tools/attest_project_check.mjs" },
+  { path = "development/tools/test_project_check.py" },
+  { path = "spikes/local-http-api/node/src/projectChecks.js" },
+  { path = "spikes/local-http-api/node/test/projectChecks.test.js" },
   { path = "spikes/local-http-api/src/applicability.rs" },
   { path = "spikes/local-http-api/src/applicability.toml" },
   { path = "spikes/local-http-api/src/lib.rs" },
@@ -24,6 +30,7 @@ artifacts = [
   { path = "development/epics/epic-92-project-handoff/findings/SYNTHESIS.md" }
 ]
 checks = [
+  { command = "python3 -I -B -m unittest discover -s development/tools -p test_project_check.py", by = "local" },
   { command = "cargo test --offline --locked --release -p pneuma-rules --test applicability_trial", by = "local" }
 ]
 captured = []
@@ -48,3 +55,5 @@ Run the named synthetic cases and recheck the combined demonstration before revi
 ## Result
 
 See the [local comparison](../findings/05-repository-aware-restart.md). Independent review and exact revision CI are pending.
+
+[Follow-up observations and remaining checks](../findings/06-current-checks-and-cost.md) are local only.
