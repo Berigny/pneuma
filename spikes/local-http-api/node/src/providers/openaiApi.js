@@ -30,15 +30,19 @@ export async function discover(provider, fetchImpl = fetch) {
   const { data } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   if (!Array.isArray(data) || data.length > 4096) throw new Error('Invalid catalog');
   const seen = new Set();
-  return data.map(row => {
-    if (typeof row?.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,127}$/.test(row.id)
-        || seen.has(row.id)) throw new Error('Ambiguous catalog');
+  const rows = [];
+  for (const row of data) {
+    // A catalog can carry alias shapes this app cannot address (prefixed
+    // shortcuts, say). Those rows are unusable, never ambiguous: skip them.
+    if (typeof row?.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,127}$/.test(row.id)) continue;
+    if (seen.has(row.id)) throw new Error('Ambiguous catalog');
     seen.add(row.id);
-    return Object.freeze({ id: row.id,
+    rows.push(Object.freeze({ id: row.id,
       context: Number.isSafeInteger(row.context_length) && row.context_length > 0 ? row.context_length : null,
       catalogPricing: Object.hasOwn(row, 'pricing'),
-      inputRate: tokenRate(row.pricing?.prompt), outputRate: tokenRate(row.pricing?.completion) });
-  });
+      inputRate: tokenRate(row.pricing?.prompt), outputRate: tokenRate(row.pricing?.completion) }));
+  }
+  return rows;
 }
 
 function isPlainObject(value) {

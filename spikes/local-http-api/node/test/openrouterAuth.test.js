@@ -10,7 +10,7 @@ import { OpenRouterAuth } from '../src/openrouterAuth.js';
 import { CustomProviderStore } from '../src/customProviders.js';
 import { readPreferences } from '../src/preferences.js';
 import { ProviderRegistry, providerAdmissionBytes, providerDescriptorDigest } from '../src/providerRegistry.js';
-import { OpenAiApiProvider } from '../src/providers/openaiApi.js';
+import { OpenAiApiProvider, discover } from '../src/providers/openaiApi.js';
 
 function settings(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pneumeral-pref-test-'));
@@ -136,6 +136,22 @@ test('catalog availability requires a known tariff, with an omitted local catalo
   }
   row = { ...row, pricing: { prompt: '0', completion: '0.00' } };
   assert.equal(await remote.available('candidate', limits), true);
+});
+
+test('discovery skips alias id shapes it cannot address but keeps the rest', async () => {
+  const fetchImpl = async () => Response.json({ data: [
+    { id: '~vendor/shortcut-latest', context_length: 4096, pricing: { prompt: '0', completion: '0' } },
+    { id: 'vendor/usable-model:free', context_length: 8192, pricing: { prompt: '0', completion: '0' } },
+    { id: 'vendor/usable-model:free' },
+  ] });
+  // The duplicate usable id is ambiguous and still refuses the catalog.
+  await assert.rejects(() => discover({ baseUrl: 'https://provider.example/v1', apiKey: '' }, fetchImpl), /Ambiguous/);
+  const rows = await discover({ baseUrl: 'https://provider.example/v1', apiKey: '' }, async () => Response.json({ data: [
+    { id: '~vendor/shortcut-latest', context_length: 4096, pricing: { prompt: '0', completion: '0' } },
+    { id: 'vendor/usable-model:free', context_length: 8192, pricing: { prompt: '0', completion: '0' } },
+  ] }));
+  assert.deepEqual(rows.map(r => r.id), ['vendor/usable-model:free']);
+  assert.equal(rows[0].context, 8192);
 });
 
 test('connecting without a model registers a library, preserving nominations across a restart', async t => {
