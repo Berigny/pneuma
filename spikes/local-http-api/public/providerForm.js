@@ -14,6 +14,7 @@
     { label: 'Ollama (local)', base_url: 'http://localhost:11434/v1' },
     { label: 'vLLM (local)', base_url: 'http://localhost:8000/v1' },
     { label: 'SGLang (local)', base_url: 'http://localhost:30000/v1' },
+    { label: 'Local gateway (9Router)', base_url: 'http://127.0.0.1:20128/v1', model: 'free-auto', remote: true },
     { label: 'Custom OpenAI-compatible', base_url: '' },
   ];
 
@@ -42,6 +43,9 @@
     baseUrl.setAttribute('aria-label', 'Base URL');
     preset.addEventListener('change', () => {
       if (preset.value) baseUrl.value = preset.value;
+      const chosen = PRESETS[preset.selectedIndex];
+      model.value = chosen.model || '';
+      remote.checked = chosen.remote === true;
     });
     const model = document.createElement('input');
     model.placeholder = 'Model id (from the provider)';
@@ -55,6 +59,10 @@
     key.placeholder = 'API key · uses the system keychain when available';
     key.setAttribute('aria-label', 'API key');
     key.autocomplete = 'off';
+    const remote = document.createElement('input');
+    remote.type = 'checkbox';
+    remote.setAttribute('aria-label', 'Forwards to remote providers');
+    const remoteField = field('Forwards to remote providers (a local gateway that routes online)', remote);
     const submit = document.createElement('button');
     submit.type = 'submit';
     submit.className = 'ob-primary';
@@ -68,6 +76,7 @@
       field('Base URL', baseUrl),
       manual,
       field('API key (optional for local)', key),
+      remoteField,
       submit,
       status,
     );
@@ -88,6 +97,7 @@
             base_url: baseUrl.value.trim(),
             ...(model.value.trim() ? { model: model.value.trim() } : { library: true }),
             api_key: key.value.trim(),
+            ...(remote.checked ? { remote: true } : {}),
           }),
         });
         const data = await res.json();
