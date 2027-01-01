@@ -115,6 +115,30 @@ See the [coding assistant trial](project-mcp.md) for local MCP capture, selectiv
 
 `node/test/gateway.test.js` covers the provider and the script against a scripted loopback gateway. `node/src/providers/gateway.js` is the adapter for host wiring.
 
+## Combo providers
+
+A combo is one selectable entry standing in front of an ordered list of provider/model steps. The steps can pool several providers behind one alias, or walk the tiers of a single provider's suite — a low tier first, then mid, then high — where each step may also pin a request option such as the suite's effort level. This covers locally what an external gateway offers, with the chat UI's own providers as the pool.
+
+Define a combo from `node/` and restart the chat server:
+
+```sh
+npm run combo -- "Free auto" local-gateway:free-auto ollama:tier-low ollama:tier-high
+```
+
+The definition is written to the combo store outside the repository (`PNEUMA_COMBOS_FILE` overrides it). Per-step options are edited there directly:
+
+```json
+[{ "id": "free-auto", "label": "Free auto",
+   "steps": [
+     { "providerId": "suite", "modelId": "tier-low" },
+     { "providerId": "suite", "modelId": "tier-high", "options": { "effort": "high" } }
+   ] }]
+```
+
+Failover follows the no-replay rule. A step fails over only when nothing was sent (the endpoint is unreachable) or when the endpoint explicitly rejects the request (a 429 or 5xx). Anything after a possible submission — a timeout, a broken stream, a garbled reply — stops the combo instead of replaying the prompt to the next step. A failed or uncertain step cools down for a minute, so the next turn starts from the following step. Every attempt is recorded on the reply as `comboAttempts`. A combo counts as a local worker only while every step resolves to one; a remote-marked step such as the gateway keeps the whole combo external and its traffic pseudonymised.
+
+`node/test/combo.test.js` covers the failover semantics, suite tiers and options, the store and the server wiring.
+
 ## Runtime checks
 
 Keep the local bridge in a throwaway project. See [what the runtime tests establish](../../development/epics/epic-85-continuity-validation/findings/01-runtime-boundaries.md).

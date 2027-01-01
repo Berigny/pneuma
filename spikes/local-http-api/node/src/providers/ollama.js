@@ -37,7 +37,8 @@ export class OllamaProvider extends Provider {
     });
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`Ollama API error (${res.status}): ${text.slice(0, 200)}`);
+      // An explicit rejection is a certain outcome; callers may fail over.
+      throw Object.assign(new Error(`Ollama API error (${res.status}): ${text.slice(0, 200)}`), { status: res.status });
     }
     const data = await res.json();
     const content = data.choices?.[0]?.message?.content || '';
