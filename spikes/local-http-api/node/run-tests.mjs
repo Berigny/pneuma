@@ -19,6 +19,7 @@ try {
       ...process.env,
       PNEUMA_RUN_BROWSER_TESTS: browser ? '1' : '0',
       PNEUMA_PROVIDERS_FILE: join(dir, 'providers.json'),
+      PNEUMA_COMBOS_FILE: join(dir, 'combos.json'),
       PNEUMA_ROUTING_FILE: join(dir, 'routing.sqlite'),
       PNEUMA_PREFERENCES_FILE: join(dir, 'preferences.json'),
       PNEUMA_PII_DIR: join(dir, 'pii'),

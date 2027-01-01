@@ -28,6 +28,8 @@ import { InferencePolicy } from './inferencePolicy.js';
 import { AutoRouter } from './autoRouting.js';
 import { Leaderboard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
+import { ComboProvider } from './providers/combo.js';
+import { readCombos } from './comboStore.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -105,7 +107,7 @@ function serveStatic(publicDir, urlPath, res) {
   return false;
 }
 
-export function createServer({ providers, providerRegistry, captureClient, chatSession, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault, piiProtection = true, leaderboard, persistentAssistant, customProviderStore, autoRouting, publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
+export function createServer({ providers, providerRegistry, captureClient, chatSession, recallClient, identityClient, onboardingClient, clientDetector = detectClients, bridgeHealthUrl = null, keychain = new KeychainStore(), connections = new BrowserConnections(), piiVault, piiProtection = true, leaderboard, persistentAssistant, customProviderStore, autoRouting, combos = [], publicDir = DEFAULT_PUBLIC_DIR, checkOptions, includeRecent = true, verifiedUse = false } = {}) {
   if (providerRegistry !== undefined
     && (typeof providerRegistry?.list !== 'function' || typeof providerRegistry?.resolve !== 'function')) {
     throw new TypeError('Expected a provider registry');
@@ -123,7 +125,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const rawList = pilot ? [] : providers ?? (providerRegistry ? [] : defaultProviders());
   const customProviders = pilot || providerRegistry ? null
     : customProviderStore ?? new CustomProviderStore({ keychain });
-  const wrap = p => piiProtection && p.kind !== 'mock' && !isLocalUrl(p.baseUrl)
+  const wrap = p => piiProtection && p.kind !== 'mock' && (p.local === false || !isLocalUrl(p.baseUrl))
     && !(p.id === 'ollama' && !p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p;
   const providerList = rawList.map(wrap);
   for (const def of customProviders?.list() ?? []) {
@@ -131,6 +133,13 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
     if (provider && !def.library) providerList.push(wrap(provider));
   }
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
+  // Combos resolve their steps live from the map, so later registrations
+  // count. The inner providers carry their own redaction.
+  for (const def of pilot || providerRegistry ? [] : combos) {
+    const combo = new ComboProvider({ ...def, resolve: (id) => providerMap.get(id) });
+    providerList.push(combo);
+    providerMap.set(combo.id, combo);
+  }
   const client = captureClient;
   const capture = (snapshot, turn) => snapshot ? chatSession.save(snapshot, turn) : client.recordTurn(turn);
   const recall = recallClient;
@@ -380,7 +389,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         // Manual selection has no release receipt. External requests must
         // pass the automatic route's task grant, privacy and dispatch checks.
         const local = providerRegistry ? provider.local === true
-          : provider.kind === 'mock' || isLocalUrl(provider.baseUrl);
+          : provider.kind === 'mock' || provider.local === true || isLocalUrl(provider.baseUrl);
         if (snapshot && !local) {
           sendJson(res, 403, { error: 'Choose a local worker or an authorised automatic route.', code: 'release-denied' });
           return;
@@ -859,7 +868,8 @@ export function startServer({ port = 0, persistentAssistant, captureBridgeUrl = 
   const providers = configuredProviders ?? (providerRegistry === undefined
     ? defaultProviders(cdpUrl, userDataDir, claudeApiKey) : []);
   const keychain = new KeychainStore();
-  const server = createServer({ providers, providerRegistry, autoRouting, captureClient, chatSession, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, publicDir,
+  const combos = providerRegistry === undefined ? readCombos() : [];
+  const server = createServer({ providers, providerRegistry, autoRouting, captureClient, chatSession, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, combos, publicDir,
     verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {
     if (!claudeApiKey && providers.some(p => p.id === 'claude-api') && keychain.available()) {

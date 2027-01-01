@@ -10,6 +10,7 @@
     "test:browser": "node run-tests.mjs --browser",
     "acceptance:macos": "node acceptance-macos.mjs",
     "gateway": "node gateway-connect.mjs",
+    "combo": "node combo-connect.mjs",
     "start": "node src/server.js"
   },
   "dependencies": {

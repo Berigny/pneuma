@@ -41,6 +41,10 @@ export async function discover(provider, fetchImpl = fetch) {
   });
 }
 
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export class OpenAiApiProvider extends Provider {
   constructor(options = {}) {
     super({ id: options.id || 'openai-api', label: options.label || 'OpenAI-compatible API', kind: 'api' });
@@ -88,6 +92,9 @@ export class OpenAiApiProvider extends Provider {
       signal: AbortSignal.timeout(this.descriptor?.models?.find(m => m.id === model)?.latency?.timeoutMs ?? 90000),
       headers,
       body: JSON.stringify({
+        // Per-step request options (a suite's effort level, say). The
+        // adapter's own fields always win.
+        ...(isPlainObject(input?.providerOptions) ? input.providerOptions : {}),
         model,
         messages,
         stream: false,
@@ -96,7 +103,8 @@ export class OpenAiApiProvider extends Provider {
     });
     if (!res.ok) {
       await res.body?.cancel();
-      throw new Error(`Provider unavailable (${res.status})`);
+      // An explicit rejection is a certain outcome; callers may fail over.
+      throw Object.assign(new Error(`Provider unavailable (${res.status})`), { status: res.status });
     }
     const data = await res.json();
     const content = data.choices?.[0]?.message?.content || '';
