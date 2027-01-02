@@ -21,4 +21,6 @@ The [recursive subject comparison](findings/08-recursive-reader.md) follows the 
 
 The [task and evidence trial](findings/12-task-subject-evidence.md) separates activity, object and source paths in deeper synthetic projects. Test early ranking bounds against complete scoring.
 
+The [part and quantity follow-up](findings/19-parts-and-lookup.md) compares property bindings and initial lookup within the existing synthetic T04 investigation.
+
 Use a separate decision for any production change to authority, movement rules, storage bytes, grade semantics or mandatory CI.

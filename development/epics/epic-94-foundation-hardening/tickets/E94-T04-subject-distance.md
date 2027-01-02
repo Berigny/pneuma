@@ -13,6 +13,10 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "spikes/blind-recall/part_requests.py" },
+  { path = "spikes/blind-recall/test_part_requests.py" },
+  { path = "spikes/blind-recall/request_units.py" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/19-parts-and-lookup.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/13-deep-histories.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/14-deep-histories.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/15-transfer-histories.json" },
@@ -101,6 +105,10 @@ Run the [automatic subject comparison](../findings/08-recursive-reader.md) befor
 ### Separate task and evidence paths
 
 Run the [deeper comparison](../findings/12-task-subject-evidence.md) on new independently authored histories. Preserve rival interpretations, check each relationship and compare block bounds against full scoring.
+
+### Parts, compatible quantities and initial lookup
+
+Use the [comparison protocol](../findings/19-parts-and-lookup.md) to test property and component associations on fresh phrasing. Check exact lookup and ordered results against the existing projection at the same cut.
 
 ## Acceptance criteria
 

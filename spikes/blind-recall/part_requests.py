@@ -1,0 +1,153 @@
+"""E94 synthetic part and property proposals. Never reads claim states."""
+import re
+from property_requests import heads, named
+from recursive_reader import words
+from role_reader import strength
+from request_units import compatible, DIMENSIONS, families
+
+
+# Alternatives propose field labels only. They never identify a record.
+CUES = (
+    (r"\bper (?:second|minute|hour)\b", "rate"),
+    (r"\bweigh(?:ed|s)?\b|\bhow heavy\b", "mass weight"),
+    (r"\bhow (?:is|was|are|were)\b.*\battached\b", "attachment fastening"),
+    (r"\barranged\b", "arrangement"),
+    (r"\b(?:caption|wording|legend)\b", "caption wording legend"),
+    (r"\bletters?\b", "lettering letter"),
+    (r"\b(?:made|constructed) (?:of|from)\b|\bused to bind\b", "material"),
+    (r"\bwhen\b", "time date day"),
+    (r"\bhow (?:is|was)\b.*\bdrawn\b", "style pattern"),
+    (r"\bhow (?:far|wide) apart\b", "spacing separation distance"),
+    (r"\bhow (?:much|many)\b.*\bhold\b", "capacity volume"),
+    (r"\bhow (?:much|many)\b.*\bweigh", "mass weight"),
+    (r"\bhow (?:hot|cold)\b", "temperature"),
+    (r"\bhow (?:steep|steeply)\b", "slope angle"),
+    (r"\bhow (?:fast|quickly)\b", "speed rate"),
+    (r"\bhow (?:tall|high)\b", "height elevation"),
+)
+EXCLUDE = r"\b(?:except|excluding|not|apart from|other than|rather than|instead of|without|or)\b"
+
+
+def intent(text):
+    terms = set(words(text))
+    if "rated" in terms or "rating" in terms:
+        # A rating request is distinct from a measured mass.
+        return {"rating"}
+    if "axle" in terms and "apart" in terms:
+        return {"wheelbase", "spacing"}
+    for pattern, names in CUES:
+        if re.search(pattern, text, re.I):
+            return set(names.split())
+    explicit = terms & DIMENSIONS
+    if explicit:
+        return explicit
+    return heads(text)
+
+
+def names_for(text, labels, paths):
+    direct = named(text, labels, paths)
+    # Relative positions can complete a registered name. Keep the two
+    # meanings separate when the registry actually contains both.
+    expanded = re.sub(r"\blowest\b", "bottom", text, flags=re.I)
+    expanded = re.sub(r"\blittle\b", "small", expanded, flags=re.I)
+    expanded = re.sub(r"\bhighest\b", "top", expanded, flags=re.I)
+    expanded = re.sub(r"\b(bottom|top) step\b", r"\1 tread", expanded, flags=re.I)
+    matches = named(expanded, labels, paths) if expanded != text else set()
+    combined = direct | matches
+    return combined - {k for child in combined for k in paths[child][:-1]}
+
+
+def identify(part, labels, paths, prior):
+    found = names_for(part, labels, paths)
+    terms = set(words(part))
+    if len(found) == 1:
+        return found
+    if not found:
+        # Allow a shortened root only when no sibling or descendant
+        # shares the named noun. An activity word removed earlier cannot
+        # provide the remaining noun.
+        anchors = {k for k in labels for label in labels[k] if (label & terms)}
+        if len(anchors) == 1 and len(paths[next(iter(anchors))]) == 1:
+            return anchors
+    if prior is None:
+        return found
+    if not found and "that" in terms and any(name & terms for name in labels[prior]):
+        return {prior}
+    if found and terms & {"it", "its", "that", "this"}:
+        return {k for k in found if prior in paths[k][:-1]}
+    if not found and terms & {"it", "its", "that", "this"}:
+        # Follow a named child, without using a property to pick between
+        # siblings. An unqualified "it" may refer to the same object.
+        inherited = set().union(*labels[prior])
+        children = {k for k in labels if paths[k][:-1] == paths[prior]
+                    and any((name - inherited) & terms for name in labels[k])}
+        if children:
+            return children
+        if "it" in terms:
+            return {prior}
+    return found
+
+
+def choose(part, key, labels, fields, strict):
+    terms = set(words(part))
+    request = intent(part)
+    names = set().union(*labels[key])
+    options = []
+    for subject, field in fields:
+        if key != subject or request and not request & field:
+            continue
+        score = strength(terms, field - names)
+        if score or request:
+            options.append((score, field))
+    best = max((score for score, _ in options), default=0)
+    candidates = [field for score, field in options if score == best]
+    if len(candidates) != 1:
+        return None
+    field = candidates[0]
+    if strict:
+        # Check actual nouns against the chosen field, clause by clause.
+        required = (terms - names) & DIMENSIONS
+        if "rating" in field and "load" in field and terms & {"rated", "rating"}:
+            required.discard("weight")
+        if not required <= field or not compatible(part, field):
+            return None
+    return key, field
+
+
+def bind(body, labels, paths, fields, *, strict):
+    if re.search(EXCLUDE, body, re.I):
+        return (), "unresolved-choice"
+    sentences = re.split(r"[.!?;]", body.rstrip(" ?!"))
+    request = sentences[-1].strip()
+    if not request:
+        return (), "missing-request"
+    parts = re.split(r"\b(?:and|followed by|as well as)\b", request, flags=re.I)
+    if len(parts) > 2:
+        return (), "many-parts"
+    prior = names_for(" ".join(sentences[:-1]), labels, paths)
+    prior = next(iter(prior)) if len(prior) == 1 else None
+    candidates = [identify(parts[0], labels, paths, prior)]
+    if len(parts) == 2:
+        left = next(iter(candidates[0])) if len(candidates[0]) == 1 else None
+        candidates.append(identify(parts[1], labels, paths, left))
+        # One object may carry two independently requested fields.
+        for i in range(2):
+            if (not candidates[i] and len(candidates[1-i]) == 1 and intent(parts[i])
+                    and not re.search(r"\b(?:other|another|second)\b", parts[i], re.I)):
+                candidates[i] = candidates[1-i]
+    if any(len(group) != 1 for group in candidates):
+        return (), "unresolved-object"
+    chosen = []
+    for i, group in enumerate(candidates):
+        key = next(iter(group))
+        prop = choose(parts[i], key, labels, fields, strict)
+        if not prop and len(parts) == 2 and group != candidates[1-i]:
+            # Shared property on two named objects. An explicit second
+            # question or unit must never borrow the first answer.
+            if (not intent(parts[i]) and not families(parts[i])
+                    and not re.search(r"\b(?:how|what|which|when|where)\b", parts[i], re.I)):
+                prop = choose(parts[1-i], key, labels, fields, strict)
+        if not prop or prop in chosen:
+            return (), "unresolved-property"
+        chosen.append(prop)
+    return chosen, "proposed"
