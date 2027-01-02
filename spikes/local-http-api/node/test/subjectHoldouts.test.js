@@ -18,7 +18,7 @@ function visible(id) {
 
 // Keep the authorised anchors fixed. Isolate the contribution of exact
 // subject identity from shared modes in the six candidate seeds.
-const orders = ['input', 'exact', 'overlap', 'both'];
+const orders = ['input', 'exact', 'overlap', 'both', 'cube'];
 function evaluate({ subject_ids, exclude_subject_ids = [], candidate_ids, role_id, attribute_id }, order, seeds = []) {
   const choices = subject_ids.filter(id => !exclude_subject_ids.includes(id));
   if (choices.length !== 1 || !visible(choices[0])) return [];
@@ -35,6 +35,10 @@ function evaluate({ subject_ids, exclude_subject_ids = [], candidate_ids, role_i
   const modes = new Set(subjects.get(target).mode_ids);
   const overlap = row => subjects.get(row.subject_id).mode_ids.filter(m => modes.has(m)).length;
   const exact = row => Number(row.subject_id === target);
+  // For root categories grid distance equals the number of modes
+  // present on only one side. Keep the label identities separate.
+  const distance = row => modes.size + subjects.get(row.subject_id).mode_ids.length - 2 * overlap(row);
+  if (order === 'cube') rows.sort((a, b) => exact(b) - exact(a) || distance(a) - distance(b));
   // Compare within the candidate set. Equal keys retain the input order.
   if (order === 'exact') rows.sort((a, b) => exact(b) - exact(a));
   if (order === 'overlap') rows.sort((a, b) => overlap(b) - overlap(a));
@@ -78,7 +82,7 @@ test('separate exact identity from overlap when counting supported seed position
     evaluate(q, order, seeds);
     return seeds.indexOf(q.answer_ids[0]) + 1;
   }));
-  assert.deepEqual(positions, [[3, 5, 3, 1], [1, 5, 1, 1], [2, 3, 1, 1], [1, 3, 1, 1]]);
+  assert.deepEqual(positions, [[3, 5, 3, 1], [1, 5, 1, 1], [2, 3, 1, 1], [1, 3, 1, 1], [1, 3, 1, 1]]);
 });
 
 test('a checked relationship can reach an answer outside the original six seeds', () => {

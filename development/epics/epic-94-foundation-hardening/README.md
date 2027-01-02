@@ -15,4 +15,6 @@ Start with the [independent audit and decision table](findings/SYNTHESIS.md). Fo
 | [E94-T07 · Similarity folder portability](tickets/E94-T07-folder-durability.md) | Storage portability | Independent start |
 | [E94-T99 · Independent review](tickets/E94-T99-finalise.md) | Independent reviewer | T01, T02, T03, T04, T05, T06, T07 |
 
+The [full cubical follow-up](findings/04-cubical-trial.md) checks the proposed distance against flat identity, mode overlap and actual term postings. Its advantage depends on a checked task focus. Keep it experimental.
+
 Use a separate decision for any production change to authority, movement rules, storage bytes, grade semantics or mandatory CI.

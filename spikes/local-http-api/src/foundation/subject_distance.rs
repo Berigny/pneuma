@@ -1,4 +1,8 @@
 //! Test-only comparisons over synthetic places and source identities.
+mod comparison;
+pub(super) use comparison::check_unfocused;
+mod cubical;
+
 use super::{checked_subject, Projection, SCOPE};
 use pneuma_depth::{shared_depth, shared_depth_by_z, steps, Path, PATHS};
 use pneuma_lattice::{lattice_routes, modes_of, route_outward, Category, Place};

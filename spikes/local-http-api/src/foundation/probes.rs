@@ -71,6 +71,8 @@ fn panel() {
                 }
                 // The frozen scripts carry no attested places. Treat this
                 // as the no-focus control for the mode-overlap experiment.
+                let hits = reader.hits(&text);
+                super::subject_distance::check_unfocused(rows.iter().map(|id| hits[id]));
                 let mut shadow = rows.clone();
                 super::subject_distance::order_by_overlap(&mut shadow, None, |_| (0, None));
                 assert_eq!(shadow, rows);

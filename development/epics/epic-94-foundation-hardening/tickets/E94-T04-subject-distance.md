@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/03-subject-questions.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/05-subject-results.csv" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/cubical.rs" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison.rs" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/wording.rs" },
   { path = "development/epics/epic-94-foundation-hardening/findings/04-cubical-trial.md" },
   { path = "crates/pneuma-depth/src/lib.rs" },
   { path = "crates/pneuma-lattice/src/routes.rs" },
@@ -28,7 +33,8 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture", by = "local" },
+checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture --test-threads=1", by = "local" },
+          { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture", by = "local" },
           { command = "node --test spikes/local-http-api/node/test/subjectHoldouts.test.js", by = "local" },
           { command = "python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY", by = "local" }]
 captured = []
@@ -57,3 +63,7 @@ Use the [controls and stop conditions](../findings/SYNTHESIS.md). Add the implem
 ## Result
 
 The local tie cases gained one cited hit and lost one. The independent chains stayed equal. The original 200 questions had no attested subject and retained the same top six. Keep the current order and the dependency on T01. See the [local measurements and outstanding checks](../findings/01-integration.md). Awaiting independently confirmed CI evidence.
+
+### Full cubical follow-up
+
+On 26 independent answerable questions the nearest cubical distance with supplied task focus raised complete top-six coverage from 71.93 to 90.77 percent under equal terms. Four questions regressed. In the pooled wording comparison, exact coverage across possible record orders rose from 83.58 to 89.23 percent, driven by four questions. An automatic focus from the leading terms did not replicate the gain. See the [independent panel and counterexamples](../findings/04-cubical-trial.md). Retain existing openings and ordering pending stronger evidence. These are local checks only.
