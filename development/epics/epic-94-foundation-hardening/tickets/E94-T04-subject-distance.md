@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/04-cubical-trial.md" },
   { path = "crates/pneuma-depth/src/lib.rs" },
   { path = "crates/pneuma-lattice/src/routes.rs" },
   { path = "spikes/local-http-api/src/foundation.rs" },
@@ -40,6 +41,10 @@ captured = []
 ## Tasks
 
 Use E93-T02 and T03 as controls. Enumerate all valid paths, invalid slots, route exceptions and closed ancestors. Compare the original rare questions separately from independent paraphrases, negations and confusing roles. Record first supported hit, top six, answer, silence and citation equivalence. Reject changes to admissibility, authority or historical identity.
+
+### Cubical follow-up
+
+The owner requested a full distance comparison before other work resumes. Use the [fixed comparison](../findings/04-cubical-trial.md) to test all category positions, within-category refinements, multiple checked placements, direct counterexamples and independent questions. Keep the first trial and all current opening rules.
 
 ## Acceptance criteria
 
