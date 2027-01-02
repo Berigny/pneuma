@@ -13,6 +13,11 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/26-relations.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/27-clarification.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/28-relationship-results.csv" },
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/src/verified_use/replay_parity.rs" },
   { path = "spikes/blind-recall/relationship_reader.py" },
   { path = "spikes/blind-recall/test_relationship_reader.py" },
   { path = "spikes/local-http-api/src/verified_use/application_scale.rs" },
@@ -78,7 +83,10 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_relationship_reader.py", by = "local" },
+checks = [{ command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+          { command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml --lib verified_use::application_scale::durable_application_read_probe -- --exact --ignored --nocapture", by = "local" },
+          { command = "python -I -B spikes/blind-recall/test_relationship_reader.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_relationship_reader.py", by = "local" },
           { command = "python -I -B spikes/blind-recall/test_part_requests.py", by = "local" },
           { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_part_requests.py", by = "local" },
           { command = "cargo test --release --locked --offline -p pneuma-recall", by = "local" },

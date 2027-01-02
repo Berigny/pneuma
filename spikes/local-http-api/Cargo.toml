@@ -10,6 +10,7 @@ license = "Apache-2.0"
 
 [features]
 trial-read = []
+trial-lookup = ["trial-read", "pneuma-recall/trial-read-rows"]
 
 [dependencies]
 axum = "0.8"

@@ -8,7 +8,7 @@ import re
 
 from part_requests import bind, EXCLUDE, NEGATIVE, property_head
 from recursive_reader import words
-from request_units import compatible, DIMENSIONS
+from request_units import compatible, DIMENSIONS, LINEAR
 from task_paths import Snapshot, task_request
 
 
@@ -20,7 +20,21 @@ PROMPTS = {
 JOIN = r"\b(?:and|followed by|as well as)\b"
 # Function words may surround a choice. Every remaining word must belong
 # to the same registered option. No answer is appended to the old query.
-FILLER = set(words("I mean meant please one on in at from for under part belonging to it is that"))
+FILLER = set(words("I mean meant please one on in at from for under part belonging to it its is that"))
+FRAME = re.compile(
+    r"^(?:(?:please\s+)?(?:use|choose|select)|"
+    r"i(?:'m| am| was)?(?:\s+(?:looking at|referring to|asking for|after|need|want|mean|meant))?|"
+    r"(?:it|that)(?:'s| is))\s+", re.I)
+BROAD = re.compile(r"\b(?:size|dimensions?|how (?:big|large|small))\b", re.I)
+
+
+def unbound_part(text, known):
+    # A noun in a relational slot can designate an unregistered component.
+    # Withhold the container even if it has the requested property.
+    phrases = re.findall(
+        r"\b(?:the|its|a|an)\s+([\w-]+)\s+(?:inside|within|beneath|attached to|"
+        r"fitted to|mounted on|under|of|on|in)\s+(?:the|a|an|that|this)\b", text, re.I)
+    return any(set(words(noun)) - known for noun in phrases)
 
 
 @dataclass(frozen=True)
@@ -36,9 +50,11 @@ class Choice:
     options: tuple
 
     def narrow(self, reply):
-        if len(reply) > 160 or re.search(EXCLUDE + "|" + JOIN, reply, re.I):
+        if (len(reply) > 160 or re.search(EXCLUDE + "|" + JOIN, reply, re.I)
+                or re.search(r"\b(?:never|no|neither|nor|don.t|isn.t|wasn.t)\b", reply, re.I)):
             return None
-        terms = set(words(reply)) - FILLER
+        core = FRAME.sub("", reply.strip().replace("’", "'"), count=1)
+        terms = set(words(core)) - FILLER
         matches = [key for key, names in self.options
                    if terms and any(terms <= name for name in names)]
         return matches[0] if len(matches) == 1 else None
@@ -93,6 +109,10 @@ def field_options(text, keys, names, fields, structural):
     whole = {field for field in options if field <= terms}
     if whole:
         return {field for field in whole if not any(field < other for other in whole)}
+    if BROAD.search(text):
+        sizes = {f for f in options if f & LINEAR}
+        # A single registered measure cannot define an unknown request.
+        return sizes if len(sizes) > 1 else set()
     if hints:
         return {field for field in options if field & hints}
     partial = {field for field in options if field & terms}
@@ -126,13 +146,19 @@ class Proposal:
         clauses = re.split(JOIN, sentences[-1], flags=re.I)
         if len(clauses) > 2 or not all(p.strip() for p in clauses):
             return (), "unresolved-clause"
-        prior = endpoints(list(witnesses(set(words(" ".join(sentences[:-1]))),
-                                         labels).values()), paths)
+        context = " ".join(sentences[:-1])
+        previous = set(words(context))
+        prior, _, _ = subjects(previous, labels, paths, "or" in previous)
+        # A reference to an earlier alternative can leave the noun out.
+        # Keep every branch until the reply identifies just one.
+        prior_choice = "or" in previous and len(prior) > 1
         proposals = []
         for clause in clauses:
             terms = set(words(clause))
             either = "or" in terms
             keys, names, complete = subjects(terms, labels, paths, either)
+            if not keys and not complete and (prior_choice or BROAD.search(clause)):
+                keys = prior
             if len(prior) == 1 and terms & {"it", "its", "itself", "this", "that", "there"}:
                 parent = next(iter(prior))
                 if not keys and not complete:
@@ -176,6 +202,8 @@ class Proposal:
                 return (), "unresolved-choice"
             if field <= names and not any(words(clause).count(w) > 1 for w in field):
                 return (), "property-in-name"
+            if unbound_part(clause, names | field):
+                return (), "unbound-part"
             # A fragment of a deeper registered name can indicate a
             # component. Its parent's answer cannot fill that gap.
             extra = terms - names - field
@@ -184,6 +212,7 @@ class Proposal:
                 return (), "possible-descendant"
             proposals.append((key, field))
             prior = keys
+            prior_choice = False
         if len(proposals) == len(clauses) and len(set(proposals)) == len(clauses):
             if fallback and set(fallback) != set(proposals):
                 return (), "competing-bindings"

@@ -6,7 +6,18 @@ use pneuma_recall::{Doc, ReadIndex, Scope};
 use pneuma_walks::{check_steps, derive_walk, Open, Verdict};
 use std::collections::BTreeMap;
 
+// The row number belongs only to this admitted projection. Never encode
+// it in receipts, reuse it across cuts or infer it from the log sequence.
+#[cfg(feature = "trial-lookup")]
+struct Binding {
+    id: RecordId,
+    seq: Seq,
+    log_row: Option<usize>,
+}
+
 pub(crate) struct Projection {
+    #[cfg(feature = "trial-lookup")]
+    bindings: Option<Vec<Binding>>,
     index: ReadIndex,
     scope: Scope,
 }
@@ -14,6 +25,8 @@ pub(crate) struct Projection {
 impl Projection {
     fn new(key: &Key, scope: &str) -> Self {
         Self {
+            #[cfg(feature = "trial-lookup")]
+            bindings: Some(Vec::new()),
             index: ReadIndex::new(key),
             scope: Scope {
                 client: Client::Other.name().into(),
@@ -23,6 +36,17 @@ impl Projection {
     }
 
     fn add(&mut self, id: &RecordId, seq: Seq, kind: Kind, text: &str) -> Result<(), BridgeError> {
+        self.add_at(id, seq, kind, text, None)
+    }
+
+    fn add_at(
+        &mut self,
+        id: &RecordId,
+        seq: Seq,
+        kind: Kind,
+        text: &str,
+        _log_row: Option<usize>,
+    ) -> Result<(), BridgeError> {
         let doc = Doc {
             seq,
             kind,
@@ -32,19 +56,84 @@ impl Projection {
         self.index
             .insert(id, doc, text)
             .then_some(())
-            .ok_or(BridgeError::TrialCut)
+            .ok_or(BridgeError::TrialCut)?;
+        #[cfg(feature = "trial-lookup")]
+        if let Some(bindings) = &mut self.bindings {
+            bindings.push(Binding {
+                id: id.clone(),
+                seq,
+                log_row: _log_row,
+            });
+        }
+        Ok(())
     }
 
     fn hits(&self, query: &str) -> BTreeMap<&RecordId, usize> {
         self.index.matches(&self.scope, query)
     }
 
-    fn ranked(&self, query: &str) -> Vec<&RecordId> {
+    #[cfg(feature = "trial-lookup")]
+    fn visit(&self, query: &str) -> Result<Vec<(&Binding, usize)>, BridgeError> {
+        let bindings = self.bindings.as_ref().ok_or(BridgeError::TrialCut)?;
+        let mut result = Vec::new();
+        let mut refused = false;
+        self.index
+            .visit_matches(&self.scope, query, |offset, id, n| {
+                match bindings.get(offset) {
+                    Some(binding) if binding.id == *id => result.push((binding, n)),
+                    _ => refused = true,
+                }
+            });
+        if refused {
+            return Err(BridgeError::TrialCut);
+        }
+        Ok(result)
+    }
+
+    fn ranked(&self, query: &str) -> Result<Vec<&RecordId>, BridgeError> {
+        #[cfg(feature = "trial-lookup")]
+        if self.bindings.is_some() {
+            let mut rows = self.visit(query)?;
+            // Match the stable map order for duplicate sequence numbers.
+            rows.sort_unstable_by(|(a, na), (b, nb)| {
+                (nb, b.seq).cmp(&(na, a.seq)).then_with(|| a.id.cmp(&b.id))
+            });
+            return Ok(rows.into_iter().map(|(row, _)| &row.id).collect());
+        }
         let mut hits: Vec<_> = self.hits(query).into_iter().collect();
         hits.sort_by_key(|(id, count)| {
             std::cmp::Reverse((*count, self.index.doc(id).map(|doc| doc.seq)))
         });
-        hits.into_iter().map(|(id, _)| id).collect()
+        Ok(hits.into_iter().map(|(id, _)| id).collect())
+    }
+
+    fn candidates<'a>(
+        &self,
+        vault: &'a Vault<SqliteLog>,
+        query: &str,
+        all: bool,
+        mut take: impl FnMut(&'a pneuma_profile::LogItem, usize),
+    ) -> Result<(), BridgeError> {
+        #[cfg(feature = "trial-lookup")]
+        if self.bindings.is_some() && !all {
+            let items = vault.facts().items();
+            for (binding, n) in self.visit(query)? {
+                let item = items
+                    .get(binding.log_row.ok_or(BridgeError::TrialCut)?)
+                    .filter(|item| item.id == binding.id && item.seq == binding.seq)
+                    .ok_or(BridgeError::TrialCut)?;
+                take(item, n);
+            }
+            return Ok(());
+        }
+        let mut hits = self.hits(query);
+        if all {
+            hits.extend(vault.facts().items().iter().map(|item| (&item.id, 0)));
+        }
+        for (id, count) in hits {
+            take(vault.facts().by_id(id).ok_or(BridgeError::TrialCut)?, count);
+        }
+        Ok(())
     }
 }
 
@@ -67,7 +156,7 @@ pub(crate) fn focus<'a>(
         rows.insert(id, citation);
     }
     Ok(projection
-        .ranked(query)
+        .ranked(query)?
         .into_iter()
         .map(|id| rows[id].to_owned())
         .collect())
@@ -161,6 +250,8 @@ pub(super) struct Cache {
     saved: Option<(pneuma_store::Head, bool, Projection)>,
     #[cfg(test)]
     pub(super) last_sources: usize,
+    #[cfg(all(test, feature = "trial-lookup"))]
+    reference_map: bool,
 }
 
 fn allowed(c: &Capturer<'_, SqliteLog>, item: &pneuma_profile::LogItem, evidence: bool) -> bool {
@@ -213,6 +304,14 @@ impl ReadClock<'_> {
 }
 
 impl Cache {
+    #[cfg(all(test, feature = "trial-lookup"))]
+    pub(super) fn reference() -> Self {
+        Self {
+            reference_map: true,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn read(
         &mut self,
         c: &Capturer<'_, SqliteLog>,
@@ -269,14 +368,19 @@ impl Cache {
         {
             self.saved = None;
             let mut ix = Projection::new(vault.term_key(), SCOPE);
-            for item in vault
+            #[cfg(all(test, feature = "trial-lookup"))]
+            if self.reference_map || std::env::var_os("PNEUMA_TEST_REFERENCE_SEARCH").is_some() {
+                ix.bindings = None;
+            }
+            for (row, item) in vault
                 .facts()
                 .items()
                 .iter()
-                .filter(|item| allowed(c, item, evidence))
+                .enumerate()
+                .filter(|(_, item)| allowed(c, item, evidence))
             {
                 if let Some(text) = bodies.admitted(vault, item) {
-                    ix.add(&item.id, item.seq, item.record.kind, text)?;
+                    ix.add_at(&item.id, item.seq, item.record.kind, text, Some(row))?;
                 }
             }
             self.saved = Some((head.clone(), evidence, ix));
@@ -287,18 +391,15 @@ impl Cache {
         }
         let ix = &self.saved.as_ref().ok_or(BridgeError::TrialCut)?.2;
         let terms: BTreeSet<_> = pneuma_recall::terms(&req.query).into_iter().collect();
-        let mut hits = ix.hits(&req.query);
-        if req.query.trim().is_empty() && (!bound || search) {
-            hits.extend(vault.facts().items().iter().map(|item| (&item.id, 0)));
-        }
+        let all = req.query.trim().is_empty() && (!bound || search);
         let distinct = terms.len();
         let mut ranked = Vec::new();
         let mut focus = BTreeSet::new();
         let open = Open::none();
-        for (id, count) in hits {
-            let item = vault.facts().by_id(id).ok_or(BridgeError::TrialCut)?;
+        ix.candidates(vault, &req.query, all, |item, count| {
+            let id = &item.id;
             if !allowed(c, item, bound && !search) {
-                continue;
+                return;
             }
             let view = c.view(id);
             let classes = view.map(|v| subjects(v, &open)).unwrap_or_default();
@@ -306,7 +407,7 @@ impl Cache {
                 focus.extend(classes.iter().copied());
             }
             ranked.push((item, count, classes, view));
-        }
+        })?;
         // A shared subject breaks ties only among exact hits. Unknown
         // placements remain candidates and never grant access to a peer.
         ranked.sort_by_key(|(item, count, classes, view)| {

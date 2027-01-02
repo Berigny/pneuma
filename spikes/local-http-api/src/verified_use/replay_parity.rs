@@ -27,6 +27,15 @@ fn control(
         expected
     );
     let reference = serde_json::to_vec(&rebuilt).expect("full response");
+    #[cfg(feature = "trial-lookup")]
+    {
+        let mut map = foundation::Cache::reference();
+        let original = map.read(c, search(), true, true).expect("reference map");
+        assert_eq!(
+            serde_json::to_vec(&original).expect("map response"),
+            reference
+        );
+    }
     for first in [true, false] {
         let (result, timing) = cache.read_timed(c, search());
         let result = result.expect("reusable projection");

@@ -39,6 +39,30 @@ class Clarification(unittest.TestCase):
             self.assertEqual((1,), session.ask(QUERY.replace("pin", "hinge pin")).selected)
             self.assertFalse(session.ask(question.replace("flarn0", "hinge flarn0")).selected)
 
+    def test_unknown_component_and_conversational_reply(self):
+        for structural in (True, False):
+            s = Conversation(TREE, TASKS, ROWS, structural=structural)
+            self.assertFalse(s.ask(QUERY.replace("the pin", "the cladding inside the pin")).selected)
+        s = fixture()
+        for reply in ("Please use the arch", "I was looking at the arch", "I'm referring to the arch"):
+            self.assertEqual("subject", s.ask(QUERY).reason)
+            self.assertEqual((4,), s.reply(reply).selected)
+        for reply in ("please use the arch or hinge", "use the arch instead of the hinge",
+                      "please use the arch length", "use the secret arch"):
+            s.ask(QUERY)
+            self.assertFalse(s.reply(reply).selected)
+
+    def test_measurement_and_previous_choices(self):
+        rows = [dict(ROWS[1], attribute=name) for name in ("length", "depth")]
+        session = Conversation(TREE, TASKS, rows)
+        self.assertEqual("property", session.ask(QUERY.replace("colour", "size")).reason)
+        self.assertEqual((1,), session.reply("I need its depth").selected)
+        self.assertFalse(Conversation(TREE, TASKS, rows[:1]).ask(QUERY.replace("colour", "size")).selected)
+        session = fixture()
+        q = "For renewal, I am repairing the arch pin or hinge pin. Which colour is it?"
+        self.assertEqual("subject", session.ask(q).reason)
+        self.assertEqual((1,), session.reply("the hinge").selected)
+
     def test_fragment_of_child_never_substitutes_parent(self):
         tree = TREE + [node("extra", "inner", "small shard")]
         for structural in (True, False):
@@ -164,7 +188,8 @@ def steps(project, q):
 def score():
     output = csv.writer(sys.stdout, lineterminator="\n")
     output.writerow("panel project item kind step expected selected outcome reason".split())
-    for name in (*PANELS, "26-relations", "27-clarification"):
+    for name in (*PANELS, "26-relations", "27-clarification",
+                 "30-branch-transfer", "31-dialogue-transfer"):
         for h, project in enumerate(json.loads((FINDINGS / f"{name}.json").read_text("utf8")), 1):
             for j, q in enumerate(project["questions"], 1):
                 kind = "ambiguous" if "reply" in q else "direct" if q["targets"] else "negative"

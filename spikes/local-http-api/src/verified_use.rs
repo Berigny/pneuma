@@ -10,7 +10,7 @@ fn query(session: &str, turn: &str) -> String {
     format!("Beacon-{}", if turn == "q" { session } else { turn })
 }
 
-fn in_vault<T>(dir: &TempDir, f: impl FnOnce(&mut Capturer<'_, SqliteLog>) -> T) -> T {
+pub(super) fn in_vault<T>(dir: &TempDir, f: impl FnOnce(&mut Capturer<'_, SqliteLog>) -> T) -> T {
     let mut vault = open_vault(&dir.path().join("vault"), &dir.path().join("keys")).expect("vault");
     let mut c = Capturer::new(
         &mut vault,
@@ -28,7 +28,7 @@ fn in_vault<T>(dir: &TempDir, f: impl FnOnce(&mut Capturer<'_, SqliteLog>) -> T)
     f(&mut c)
 }
 
-fn seed(dir: &TempDir) -> RecordId {
+pub(super) fn seed(dir: &TempDir) -> RecordId {
     in_vault(dir, |c| {
         let part = |turn: u8, text: &str| Turn {
             session: SessionRef {

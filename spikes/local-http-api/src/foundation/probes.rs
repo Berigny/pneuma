@@ -21,10 +21,93 @@ fn projection_never_merges_scopes_or_duplicate_sources() {
     assert!(reader
         .add(&id(1), Seq(3), Kind::Turn, "Blue green")
         .is_err());
-    assert_eq!(reader.ranked("blue blue CAFÉ"), [&id(1), &id(2)]);
+    assert_eq!(
+        reader
+            .ranked("blue blue CAFÉ")
+            .expect("verified projection"),
+        [&id(1), &id(2)]
+    );
     assert!(reader.hits("green blu").is_empty());
     reader.scope.scope = "other".into();
     assert!(reader.hits("blue").is_empty());
+}
+
+#[test]
+#[cfg(feature = "trial-lookup")]
+fn identity_and_tie_order_survive_refused_insertion() {
+    let mut reader = empty();
+    for n in [3, 1, 2] {
+        reader
+            .add(&id(n), Seq(42), Kind::Turn, "glow")
+            .expect("distinct");
+        assert!(reader.add(&id(n), Seq(43), Kind::Turn, "other").is_err());
+    }
+    assert_eq!(
+        reader.ranked("glow").expect("ties"),
+        [&id(1), &id(2), &id(3)]
+    );
+    reader.bindings.as_mut().expect("rows").swap(1, 2);
+    assert!(reader.ranked("glow").is_err());
+}
+
+#[test]
+#[cfg(feature = "trial-lookup")]
+fn wrong_log_positions_fail_closed_across_read_modes() {
+    use crate::verified_use::{in_vault, seed};
+    let dir = tempfile::TempDir::new().expect("fixture");
+    let source = seed(&dir);
+    in_vault(&dir, |c| {
+        let mut rows = Cache::default();
+        let mut map = Cache::reference();
+        for (bound, search) in [(true, true), (true, false), (false, false), (true, true)] {
+            for query in ["", "southern", "southern gate", "unrelated"] {
+                let read = |cache: &mut Cache| {
+                    let request = RecallRequest {
+                        query: query.into(),
+                        limit: 6,
+                    };
+                    let result = cache
+                        .read(c, request, bound, search)
+                        .expect("matching read");
+                    serde_json::to_vec(&result).expect("bytes")
+                };
+                assert_eq!(read(&mut map), read(&mut rows));
+            }
+        }
+        let lookup = |cache: &mut Cache| {
+            let req = RecallRequest {
+                query: "southern".into(),
+                limit: 6,
+            };
+            cache.read(c, req, true, true)
+        };
+        assert!(lookup(&mut rows)
+            .expect("present")
+            .records
+            .iter()
+            .any(|r| r.id == source.as_str()));
+        for bad_row in [false, true] {
+            let binding = rows
+                .saved
+                .as_mut()
+                .expect("warm")
+                .2
+                .bindings
+                .as_mut()
+                .expect("bindings")
+                .iter_mut()
+                .find(|row| row.id == source)
+                .expect("bound");
+            if bad_row {
+                binding.log_row = Some(usize::MAX);
+            } else {
+                binding.seq = Seq(u64::MAX);
+            }
+            assert!(matches!(lookup(&mut rows), Err(BridgeError::TrialCut)));
+            rows = Cache::default();
+            lookup(&mut rows).expect("rebuild");
+        }
+    });
 }
 
 #[test]
@@ -54,7 +137,7 @@ fn panel() {
                 turns.insert(id(n), tag);
             }
             "probe" => {
-                let rows = reader.ranked(&text);
+                let rows = reader.ranked(&text).expect("verified projection");
                 let selected: Vec<_> = rows.iter().take(6).map(|rid| &turns[*rid]).collect();
                 // Compare inverse posting size without introducing a
                 // corpus-specific list of ignored words or a grade change.
@@ -117,7 +200,7 @@ fn scale() {
                     _ => ("shared".to_string(), size),
                 };
                 let before = Instant::now();
-                let rows = reader.ranked(&word);
+                let rows = reader.ranked(&word).expect("verified projection");
                 times.push(before.elapsed().as_micros());
                 assert_eq!(rows.len() as u64, expected);
                 if mode == "exact" {

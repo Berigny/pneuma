@@ -124,27 +124,42 @@ fn run_series(sizes: &[usize], warm_samples: usize) {
             } else {
                 Vec::new()
             };
-            run_child(
-                root.path(),
-                &Plan {
-                    requested,
-                    rows,
-                    turns,
-                    restart,
-                    cold_id: sources[0].clone(),
-                    selective,
-                    common_ids: sources.iter().rev().take(LIMIT).cloned().collect(),
-                },
-            );
+            let plan = Plan {
+                requested,
+                rows,
+                turns,
+                restart,
+                cold_id: sources[0].clone(),
+                selective,
+                common_ids: sources.iter().rev().take(LIMIT).cloned().collect(),
+            };
+            // Alternate which arm goes first on the same durable cut.
+            let reference = cfg!(feature = "trial-lookup") && restart % 2 == 0;
+            let first = run_child(root.path(), &plan, reference);
+            if cfg!(feature = "trial-lookup") {
+                let second = run_child(root.path(), &plan, !reference);
+                assert_eq!(
+                    first.len(),
+                    1 + 2 * plan.selective.len() + usize::from(restart == 0)
+                );
+                assert_eq!(first, second, "ordered responses differed");
+            }
         }
     }
 }
 
-fn run_child(root: &Path, plan: &Plan) {
+fn run_child(root: &Path, plan: &Plan, reference: bool) -> Vec<String> {
     let input = serde_json::to_vec(plan).expect("encode fixture plan");
     assert!(input.len() <= PLAN_LIMIT);
     let started = Instant::now();
-    let mut child = Command::new(std::env::current_exe().expect("test executable"))
+    let mut command = Command::new(std::env::current_exe().expect("test executable"));
+    let mut signatures = Vec::new();
+    if reference {
+        command.env("PNEUMA_TEST_REFERENCE_SEARCH", "1");
+    } else {
+        command.env_remove("PNEUMA_TEST_REFERENCE_SEARCH");
+    }
+    let mut child = command
         .args(["--exact", PROBE, "--ignored", "--nocapture"])
         .env(CHILD, "1")
         .current_dir(root)
@@ -159,8 +174,14 @@ fn run_child(root: &Path, plan: &Plan) {
     for line in BufReader::new(report).lines() {
         let read_at = started.elapsed().as_micros();
         let line = line.expect("read restart output");
+        if let Some(signature) = line.strip_prefix("response-hash ") {
+            signatures.push(signature.to_owned());
+        }
         if let Some(row) = line.strip_prefix("application ") {
             let mut row: Value = serde_json::from_str(row).expect("decode timing row");
+            if cfg!(feature = "trial-lookup") {
+                row["reader"] = json!(if reference { "map" } else { "rows" });
+            }
             if row["phase"] == "cold" {
                 assert!(!saw_cold);
                 saw_cold = true;
@@ -173,6 +194,7 @@ fn run_child(root: &Path, plan: &Plan) {
     let status = child.wait().expect("join test process");
     sent.expect("send fixture plan");
     assert!(status.success() && saw_cold, "restart probe failed");
+    signatures
 }
 
 async fn measure_restart(root: &Path, plan: Plan) {
@@ -282,6 +304,11 @@ async fn lookup<'a>(
             <= actor.actor_read_us
     );
     assert!(actor.queue_us + actor.actor_read_us <= end_to_end_us);
+    #[cfg(feature = "trial-lookup")]
+    eprintln!(
+        "response-hash {}",
+        pneuma_vault::content_hash(&serde_json::to_vec(&result).expect("encode complete response"))
+    );
     Lookup {
         end_to_end_us,
         actor,
