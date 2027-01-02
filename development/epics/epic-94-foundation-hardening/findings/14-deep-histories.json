@@ -1,0 +1,1151 @@
+[
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "slate trail work"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "ridge steps"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "lookout staircase"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "upper landing"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "east rail"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "cliff bracket",
+          "bracket"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s5",
+        "names": [
+          "path bracket",
+          "bracket"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "runoff channel"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "lower ditch"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "stone crossing"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "intake grate"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "intake bracket",
+          "bracket"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "old rope crossing"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "survey records"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "grade sheet"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "fastener card"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "field drawing"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "inspection notebook"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "step survey",
+          "ridge survey"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "culvert walk",
+          "drain check"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "rope inspection"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "tread finish",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "step count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "landing width",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s5",
+        "attribute": "rail height",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "bolt spacing",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s7",
+        "attribute": "bolt spacing",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "bed slope",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "slab thickness",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "opening width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "bolt spacing",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s18",
+        "attribute": "sheet count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "bolt spacing",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "bolt material",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "bolt material",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "landing width",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "joint seal",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "hinge direction",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "joint seal",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "rope span",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "edge stripe",
+        "source": "s17",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s10",
+        "attribute": "entry bevel",
+        "source": "s18",
+        "state": "erased"
+      },
+      {
+        "subject": "s8",
+        "attribute": "runoff direction",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "water depth",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s12",
+        "attribute": "mounting plate thickness",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "step face colour",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "rope tag",
+        "source": "s17",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s11",
+        "attribute": "bar count",
+        "source": "s17",
+        "state": "disputed"
+      },
+      {
+        "subject": "s11",
+        "attribute": "bar count",
+        "source": "s18",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "For the ridge survey, what are the cliff bracket bolts made of?",
+        "targets": [
+          12
+        ]
+      },
+      {
+        "text": "On the culvert walk, how steep was the bed of the lower ditch?",
+        "targets": [
+          6
+        ]
+      },
+      {
+        "text": "How many steps did we count on the lookout staircase during the step survey?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "Which way does the intake grate swing on the drain check?",
+        "targets": [
+          16
+        ]
+      },
+      {
+        "text": "For the step survey, how high is the east rail and how far apart are the bolts on its cliff bracket?",
+        "targets": [
+          3,
+          11
+        ]
+      },
+      {
+        "text": "Before the culvert walk, can you remind me of the width of the intake grate openings and the bolt spacing on its intake bracket?",
+        "targets": [
+          8,
+          9
+        ]
+      },
+      {
+        "text": "How far apart are the bolts on the bracket in the ridge survey?",
+        "targets": []
+      },
+      {
+        "text": "What seal did the step survey settle on for the east rail joint?",
+        "targets": []
+      },
+      {
+        "text": "Where is the scrape mark on the stone crossing from the culvert walk?",
+        "targets": []
+      },
+      {
+        "text": "What span did the rope inspection give for the old rope crossing?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "mobile hoist setup"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "hoist frame"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "north upright"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "north head"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "crosspin seat"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "plain bush",
+          "bush"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s5",
+        "names": [
+          "flanged bush",
+          "bush"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "transfer trolley"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "guide beam"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "far carriage"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "idler fork"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "idler bush",
+          "bush"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "spare lifting hook"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "instrument records"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "load worksheet"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "caliper card"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "alignment tracing"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "component inspection log"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "lift trial",
+          "load check"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "trolley alignment",
+          "tracking trial"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "hook check"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "load rating",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "plumb error",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "cap thickness",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "bore diameter",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s6",
+        "attribute": "bush length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "bush length",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "wheelbase",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "parallel offset",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "stop clearance",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "fork opening",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s12",
+        "attribute": "bush length",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "bore diameter",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "edge bevel",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "flange diameter",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "stop clearance",
+        "source": "s17",
+        "state": "disputed"
+      },
+      {
+        "subject": "s9",
+        "attribute": "guide height",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "fork opening",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "outer diameter",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "mouth opening",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "paint code",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "paint code",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "clamp torque",
+        "source": "s15",
+        "state": "tainted"
+      },
+      {
+        "subject": "s12",
+        "attribute": "face marking",
+        "source": "s18",
+        "state": "erased"
+      },
+      {
+        "subject": "s13",
+        "attribute": "tag marking",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s5",
+        "attribute": "service limit",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s17",
+        "attribute": "sheet count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "rolling sound",
+        "source": "s18",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What weight was the hoist frame rated for on the lift trial?",
+        "targets": [
+          0
+        ]
+      },
+      {
+        "text": "How high is the guide beam in the tracking trial?",
+        "targets": [
+          15
+        ]
+      },
+      {
+        "text": "For the load check, what bevel is specified on the plain bush edge?",
+        "targets": [
+          12
+        ]
+      },
+      {
+        "text": "How far apart are the trolley's axles in the trolley alignment notes?",
+        "targets": [
+          6
+        ]
+      },
+      {
+        "text": "On the lift trial, what are the north head cap thickness and the current bore of its crosspin seat?",
+        "targets": [
+          2,
+          11
+        ]
+      },
+      {
+        "text": "For the trolley alignment, how wide is the idler fork opening, and what is the outside diameter of the bush it carries?",
+        "targets": [
+          16,
+          17
+        ]
+      },
+      {
+        "text": "What length did they record for the bush in the load check?",
+        "targets": []
+      },
+      {
+        "text": "Which stop clearance can we rely on for the far carriage on the tracking trial?",
+        "targets": []
+      },
+      {
+        "text": "What diameter is the crosspin seat bore in the trolley alignment?",
+        "targets": []
+      },
+      {
+        "text": "How wide is the spare lifting hook at the mouth in the hook check?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "spring orchard work"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "drip lines"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "pear row"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "pear manifold"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "end takeoff"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "straight nozzle",
+          "nozzle"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s5",
+        "names": [
+          "angled nozzle",
+          "nozzle"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "windbreak run"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "upper shelter bay"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "corner frame"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "wind gauge arm"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "reference nozzle",
+          "nozzle"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "old frost rig"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "field records"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "pressure register"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "fitting card"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "layout sketch"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "field notebook"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "drip audit",
+          "watering check"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "shelter survey",
+          "windbreak check"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "frost round"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "pipe material",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "emitter count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "outlet pressure",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "union thread",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "spray angle",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s7",
+        "attribute": "spray angle",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "bay height",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "diagonal length",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "arm reach",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "flow rate",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "spray angle",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "flow rate",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "clamp gap",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "clamp gap",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s5",
+        "attribute": "cap colour",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s8",
+        "attribute": "screen pattern",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s8",
+        "attribute": "screen pattern",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "post spacing",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s18",
+        "attribute": "page count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "valve label",
+        "source": "s18",
+        "state": "erased"
+      },
+      {
+        "subject": "s10",
+        "attribute": "base width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "spray angle",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "stake height",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "stake height",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "rim diameter",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "reading time",
+        "source": "s15",
+        "state": "disputed"
+      },
+      {
+        "subject": "s9",
+        "attribute": "screen pitch",
+        "source": "s18",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How many emitters are on the pear row for the watering check?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "What reach did we log for the wind gauge arm in the shelter survey?",
+        "targets": [
+          8
+        ]
+      },
+      {
+        "text": "For the drip audit, what pressure did the pear manifold give at its outlet?",
+        "targets": [
+          2
+        ]
+      },
+      {
+        "text": "How much water per minute did the reference nozzle pass in the windbreak check?",
+        "targets": [
+          9
+        ]
+      },
+      {
+        "text": "On the watering check, which thread is on the end takeoff union and how wide is the spray angle of its straight nozzle?",
+        "targets": [
+          3,
+          10
+        ]
+      },
+      {
+        "text": "For the shelter survey, how high is the upper shelter bay and how long is its corner frame along the diagonal?",
+        "targets": [
+          6,
+          7
+        ]
+      },
+      {
+        "text": "What's the spray angle on the nozzle for the drip audit?",
+        "targets": []
+      },
+      {
+        "text": "Which clamp gap is established for the wind gauge arm in the windbreak check?",
+        "targets": []
+      },
+      {
+        "text": "What colour is the end takeoff cap on the watering check?",
+        "targets": []
+      },
+      {
+        "text": "How fast was the nozzle flowing?",
+        "targets": []
+      }
+    ]
+  }
+]

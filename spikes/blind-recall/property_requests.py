@@ -95,3 +95,26 @@ def bind(text, labels, paths, fields):
             return (), "incomplete-request"
         chosen.append((key, exact[0]))
     return chosen, "proposed"
+
+# Diagnostic after transfer. Require the dimension actually named in a
+# request. Similar descriptions of a part do not cover a different measure.
+MEASURES = frozenset("width length height depth thickness diameter radius angle "
+                     "mass weight temperature volume area count duration".split())
+
+
+def guarded(text, labels, paths, fields, *, original):
+    proposals, reason = bind(text, labels, paths, fields)
+    if not proposals:
+        return proposals, reason
+    request = re.split(r"[.!?;]", original.rstrip(" ?!"))[-1]
+    parts = re.split(r"\band\b", request, flags=re.I)
+    named = [set(words(part)) & MEASURES for part in parts]
+    supplied = [field & MEASURES for _, field in proposals]
+    if len(named) == len(supplied) and all(set(words(p)) & {
+            "how", "which", "what", "when", "where", "whose"} for p in parts):
+        valid = all(left <= right for left, right in zip(named, supplied))
+    else:
+        valid = set().union(*named) <= set().union(*supplied)
+    if not valid:
+        return (), "measurement-mismatch"
+    return proposals, reason

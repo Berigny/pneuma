@@ -87,6 +87,21 @@ class Links(unittest.TestCase):
         self.assertEqual((1,), before.read(QUERY).selected)
         self.assertFalse(Snapshot(TREE, TASKS, mutable).read(QUERY).selected)
 
+    def test_missing_or_blocked_evidence_preserves_competing_fields(self):
+        rows = ROWS[:1] + ROWS[2:] + [
+            dict(ROWS[1], attribute="rim height"),
+            dict(ROWS[1], attribute="cap height", state="withdrawn"),
+        ]
+        snapshot = Snapshot(TREE, TASKS, rows)
+        for blocks in ((), ("card",)):
+            result = snapshot.read("For renewal, how high is the pin?", "guarded", blocked=blocks)
+            self.assertFalse(result.selected)
+            self.assertEqual((("inner", "cap height"), ("inner", "rim height")),
+                             result.open_fields)
+        competing = snapshot.read("For renewal or survey, what colour is the pin?")
+        self.assertEqual(("one", "past"), competing.tasks)
+        self.assertFalse(competing.selected)
+
     def test_structural_errors_and_field_collisions(self):
         for tree in (TREE[1:], TREE + [TREE[0]], [node("root", "case", "museum"), *TREE[1:]]):
             with self.assertRaises(ValueError):
@@ -97,7 +112,7 @@ class Links(unittest.TestCase):
             Snapshot(TREE, TASKS, [dict(ROWS[1], state="unverified")])
 
 
-READERS = ("previous", "scoped", "plain", "walk", "anchored")
+READERS = ("previous", "scoped", "plain", "walk", "anchored", "guarded")
 
 
 def controls(history, rows):
@@ -112,6 +127,7 @@ def controls(history, rows):
             result = index.read(text, mode)
             other = reverse.read(text, mode)
             assert result.selected == tuple(sorted(len(rows)-1-i for i in other.selected))
+            assert result.open_fields == other.open_fields
             if mode == "plain":
                 direct = result
             elif mode == "walk":
@@ -142,7 +158,7 @@ def replay(project, mode="walk"):
             for a, b in zip(answers, expected):
                 assert tuple(i-n for i in a.selected) == b.selected
                 assert a.reason == b.reason and a.alternatives == b.alternatives
-                assert a.traces == b.traces
+                assert a.traces == b.traces and a.open_fields == b.open_fields
         timings.append((n, median(builds), median(reads)))
         if n != 32768:
             continue
@@ -176,7 +192,8 @@ def score():
     out.writerow(["panel", "project", "question", "reader", "expected", "proposed",
                   "outcome", "reason", "mentioned_subjects"])
     for number in (13, 14, 15):
-        panel = json.loads((FINDINGS / f"{number}-deep-histories.json").read_text(encoding="utf8"))
+        name = "15-transfer-histories.json" if number == 15 else f"{number}-deep-histories.json"
+        panel = json.loads((FINDINGS / name).read_text(encoding="utf8"))
         for h, project in enumerate(panel, 1):
             rows = project["claims"]
             proposals = list(controls(project, rows))
@@ -189,7 +206,7 @@ def score():
                     "missed" if not got else "unsafe" if not target else "wrong")
                 out.writerow([number, h, q+1, mode, " ".join(map(str, target)),
                               " ".join(map(str, got)), outcome, reason, " ".join(alternatives)])
-            for check in ("walk", "anchored"):
+            for check in ("walk", "anchored", "guarded"):
                 times, cuts = replay(project, check)
                 print(number, h, check, len(rows), times, dict(cuts), file=sys.stderr)
 

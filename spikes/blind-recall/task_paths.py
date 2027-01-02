@@ -20,6 +20,7 @@ class Result:
     alternatives: tuple = ()
     requests: tuple = ()
     traces: tuple = ()
+    open_fields: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -104,16 +105,20 @@ class Snapshot:
 
     def read(self, text, mode="walk", *, blocked=(), detached=()):
         """A detached triple removes a checked subject/field/artifact link."""
-        if mode not in {"scoped", "plain", "walk", "anchored"}:
+        if mode not in {"scoped", "plain", "walk", "anchored", "guarded"}:
             raise ValueError("unknown control")
         tasks, body = task_request(text, self.tasks)
         traces = []
         alternatives = ()
         requested = ()
+        possible = ()
 
         def result(reason, selected=()):
+            # Preserve unresolved references for inspection only. They
+            # must never be returned as selected evidence.
+            unresolved = () if selected else (tuple(requested) or possible)
             return Result(tuple(sorted(selected)), reason, tasks, alternatives,
-                          tuple(requested), tuple(traces))
+                          tuple(requested), tuple(traces), unresolved)
 
         def verify(kind, path, *, source=True, relation=True, doubt=False):
             if mode == "plain":
@@ -129,7 +134,7 @@ class Snapshot:
             return decision["allowed"]
 
         if len(tasks) != 1:
-            if mode in {"walk", "anchored"}:
+            if mode in {"walk", "anchored", "guarded"}:
                 for t in tasks:
                     verify("task-alternative", (t,), doubt=True)
             return result("task-ambiguous" if tasks else "task-missing")
@@ -156,7 +161,7 @@ class Snapshot:
         # Record explicit scope failures and objections separately. A
         # refusal on a branch does not turn its sibling into a match.
         for k in alternatives:
-            if mode in {"walk", "anchored"}:
+            if mode in {"walk", "anchored", "guarded"}:
                 verify("alternative", self.chains[k], relation=k in scoped)
             if k not in scoped and k not in self.chains[root]:
                 if any(not any(name <= other for other in inside) for name in mentions[k]):
@@ -168,9 +173,21 @@ class Snapshot:
         extra = set(words(expanded)) - set(words(body))
         if any(extra & name for names in labels.values() for name in names):
             expanded = body
-        bind = property_requests.bind if mode == "anchored" else role_reader.bind
-        proposals, reason = bind(expanded, labels, paths, fields)
+        if mode == "guarded":
+            proposals, reason = property_requests.guarded(
+                expanded, labels, paths, fields, original=body)
+        else:
+            bind = property_requests.bind if mode == "anchored" else role_reader.bind
+            proposals, reason = bind(expanded, labels, paths, fields)
         if not proposals:
+            # This is a conservative list of candidate fields on named
+            # subjects, including fields without a live source. It cannot
+            # feed back into identity selection or grant a disclosure.
+            cues = set(words(expanded))
+            possible = tuple(sorted(
+                (key, field) for key, tokens in fields if key in alternatives
+                and role_reader.strength(cues, tokens)
+                for field in self.fields[key, tokens]))
             return result(reason)
         if any(len(self.fields[k]) != 1 for k in proposals):
             return result("field-collision")

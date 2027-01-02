@@ -13,6 +13,14 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/13-deep-histories.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/14-deep-histories.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/15-transfer-histories.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/16-path-results.csv" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/17-path-replay.csv" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/18-traversal.csv" },
+  { path = "spikes/blind-recall/test_changing_cuts.py" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/automatic/blocks.rs" },
   { path = "spikes/blind-recall/property_requests.py" },
   { path = "spikes/blind-recall/test_property_requests.py" },
   { path = "spikes/blind-recall/test_task_paths.py" },
@@ -53,7 +61,12 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib comparison::automatic -- --nocapture --test-threads=1", by = "local" },
+checks = [{ command = "python -I -B spikes/blind-recall/test_task_paths.py", by = "local" },
+          { command = "python -I -B spikes/blind-recall/test_changing_cuts.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_task_paths.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_property_requests.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_changing_cuts.py", by = "local" },
+          { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib comparison::automatic -- --nocapture --test-threads=1", by = "local" },
           { command = "cargo test --locked --release --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
           { command = "python -I -B spikes/blind-recall/test_recursive_reader.py", by = "local" },
           { command = "python -I -B spikes/blind-recall/test_role_reader.py", by = "local" },
@@ -108,3 +121,7 @@ On 26 independent answerable questions the nearest cubical distance with supplie
 ### Recursive identification and traversal
 
 [Local follow-up](../findings/08-recursive-reader.md) at frozen readers `56a93da` and `07fb892`. Separating request cues from context raised complete top-six coverage from the leading-hit 82.51 percent to 100 percent on the original wording, with 75 percent under distraction. Exact inferred focus matched only two of the original 32 tasks. On fresh project histories the second checked reader selected 9 of 20 complete sets with one wrong set and one unsafe selection. A subsequent diagnostic corrected the observed errors on replay. Bounds tied to the primary score preserved ordering on all tested permutations. The cubic grouping did more work than the simple cutoff. Keep current defaults. Independent replication on new histories and confirmed CI evidence remain outstanding.
+
+### Deeper histories and early bounds
+
+In the [independent task and source trial](../findings/12-task-subject-evidence.md), the checked reader found 21/36 complete sets and made one incorrect selection on the first six projects. It withheld all 24 unsupported requests. The property revision transferred to three new projects with 13/18 complete sets and one unsafe selection. After inspection the measurement guard held all 36 unsupported requests across the nine projects and returned 41/54 complete sets. Plain and recursive checks agreed. Replaying 32,768 older rows preserved each decision. Both early bounds retained the full ordered top six in all 25,344 comparisons. Adding cubical distance to the bound saved some scoring and did not improve observed median ranking time. Retain the experiment without changing authority or production behaviour. T01 and independently confirmed CI evidence remain outstanding.

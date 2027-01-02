@@ -4,6 +4,7 @@
 use super::*;
 use pneuma_recall::terms;
 use std::collections::BTreeMap;
+mod blocks;
 mod frames;
 mod schedule;
 type Words = BTreeSet<String>;
@@ -354,8 +355,7 @@ fn original_automatic_comparison() {
     compare("original", &questions, &panel);
 }
 
-#[test]
-fn independently_reworded_queries() {
+fn rewrites() -> [(&'static str, Vec<String>); 2] {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Wording {
@@ -363,10 +363,7 @@ fn independently_reworded_queries() {
         distracted: String,
     }
     let variants:Vec<Wording>=serde_json::from_str(include_str!("../../../../../../development/epics/epic-94-foundation-hardening/findings/06-subject-paraphrases.json")).expect("synthetic questions");
-    let panel = tasks();
-    assert_eq!(variants.len(), panel.len());
-    let mut observed = BTreeSet::new();
-    for (form, questions) in [
+    [
         (
             "plain",
             variants.iter().map(|x| x.plain.clone()).collect::<Vec<_>>(),
@@ -378,7 +375,14 @@ fn independently_reworded_queries() {
                 .map(|x| x.distracted.clone())
                 .collect::<Vec<_>>(),
         ),
-    ] {
+    ]
+}
+
+#[test]
+fn independently_reworded_queries() {
+    let panel = tasks();
+    let mut observed = BTreeSet::new();
+    for (form, questions) in rewrites() {
         for q in &questions {
             assert!(!q.trim().is_empty() && observed.insert(q.clone()));
         }
