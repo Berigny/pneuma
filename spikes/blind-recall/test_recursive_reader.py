@@ -2,9 +2,14 @@
 from collections import Counter
 import json
 from pathlib import Path
+import sys
 import unittest
 
-from recursive_reader import check_path, read
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from recursive_reader import check_path, read
+finally:
+    sys.path.pop(0)
 
 
 FINDINGS = (Path(__file__).resolve().parents[2] /
