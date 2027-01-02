@@ -98,7 +98,9 @@ Under the similarity folder beside the vault's store (foundation 3.3, `pneuma-va
 - **`swap(dir, built)`** reads the new index back from its folder, refusing it unless its model's hash is its folder's, then writes the path to `current.next` and renames that onto `current`: one rename, so a reader finds the old pointer or the new one, never a part. It gives the index as read from disk, so an erasure between build and swap holds.
 - **`open(dir)`** gives the index `current` names, or none before the first swap.
 
-One writer at a time builds, swaps and erases; readers open and search at any moment. Old folders stay: the old index serves until the rename, and a reader that opened it keeps it whole. Nothing here removes a file, so the delete guard (scan.md, section 12) finds no call to mark.
+One writer at a time builds, swaps and erases. During a build or swap, a reader can keep the complete old index. Erasure requires the separate exclusion in section 5.3. No file removal is needed.
+
+The host provides a durable parent directory. First publication can create the similarity root directly under it and must flush the parent even on a retry. A missing ancestor refuses publication. A build flushes the index file, its generation directory, the model directory and the similarity root in order. A swap flushes the staged pointer before rename and the root afterwards. On Windows, the adapter opens directories for read and write with `FILE_FLAG_BACKUP_SEMANTICS`. A failed open, flush or rename returns an error, including after a visible rename. Visibility alone cannot establish durability.
 
 ### 5.2 The index file
 
@@ -108,7 +110,9 @@ One writer at a time builds, swaps and erases; readers open and search at any mo
 
 `erase(dir, id)` takes the record out of every index folder (foundation 3.3; design 6): every `index` file two folders down, whatever the folders' names and whether or not one serves, is rewritten without the record's lines through `index.next` and one rename, and the number of lines taken out is returned. `drop_lines` reads any bytes, a file cut short by a crash too: an entry line goes when its first field, up to a space or the line's end, is the id; the header and version lines always stay. `drop_record` takes the record out of an index in memory.
 
-An `index.next` that a crash left behind holds a subset of its folder's `index`, written by an erasure that never renamed it. The next erasure of any record in that `index` overwrites it, so no erased record stays there.
+An interrupted rewrite can leave `index.next`. While it exists, opening or swapping that generation refuses with `WouldBlock`. Retry the same erasure. Each replacement flushes the staged file before rename. Flush each generation with an index even when a previous attempt already renamed the replacement and no lines remain to remove.
+
+The staged file protects only that generation. It can be absent before staging, between generations or after a crash. The host must exclude readers and swaps throughout erasure, discard already-open copies and complete any pending erasure from durable custody state before serving again. The adapter alone cannot enforce this. Keep it out of service until the host integration and platform recovery tests demonstrate those properties.
 
 ### 5.4 Tests
 

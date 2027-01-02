@@ -171,12 +171,12 @@ A missing local `recall fact` or `recall preference` offers a neutral template f
 For local application measurements set `PNEUMA_VERIFIED_BRIDGE` to the absolute path of the release bridge. Use the repository root and the pinned synthetic scripts.
 
 ~~~sh
-node spikes/local-http-api/node/bench/foundationRuntime.mjs --sizes 8,32 --repeats 10
+node spikes/local-http-api/node/bench/foundationRuntime.mjs --sizes 8,32 --repeats 10 --restarts 5
 node spikes/local-http-api/node/bench/reconfirmationPanel.mjs ORIGINAL_DIRECTORY
-cargo test --offline --locked --release --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib durable_application_read -- --ignored --nocapture
+cargo test --offline --locked --release --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib verified_use::application_scale::durable_application_read -- --exact --ignored --nocapture
 ~~~
 
-The last command creates a large temporary vault and may take tens of minutes. See [the application measurements](../../development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md) for test boundaries.
+The HTTP comparison allows one to five restarts. The last command creates a large temporary vault and may take tens of minutes. Append `_probe` to the test name for a 64-row smoke run. Both Rust cases use five fresh processes per size and check cited source IDs. Total time includes startup through receipt of the first verified search report. The capture distribution includes all writes so far. See [the replay measurements](../../development/epics/epic-94-foundation-hardening/findings/01-integration.md). See [the application measurements](../../development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md) for test boundaries.
 
 ## Runtime checks
 

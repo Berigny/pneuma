@@ -20,7 +20,14 @@ artifacts = [
   { path = "crates/pneuma-walks/tests/foundation_audit.rs" },
   { path = "development/tools/foundation_audit.py" },
   { path = "development/epics/epic-94-foundation-hardening/epic-94.contract.yaml" },
-  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" }
+  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" },
+  { path = "docs/walk-and-foundations-audit.md" },
+  { path = "docs/audit.md" },
+  { path = "docs/audit_2.md" },
+  { path = "docs/recall-audits.md" },
+  { path = "development/roadmap.md" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
 checks = [{ command = "python -I -B tools/make_codes_walks_vectors.py --check", by = "local" },
           { command = "node tests/js/roundtrip.mjs", by = "local" },
@@ -48,4 +55,4 @@ Use the [controls and stop conditions](../findings/SYNTHESIS.md). Add the implem
 
 ## Result
 
-Awaiting independent evidence.
+The eight finite walk tests and independent vector comparisons ran locally. The checks preserve R6 and distinguish equal products from ordered traces. See the [local measurements and outstanding checks](../findings/01-integration.md). Awaiting independently confirmed CI evidence.

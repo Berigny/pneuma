@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc as std_mpsc;
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
+#[cfg(test)]
+use std::time::Instant;
 
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Label, Origin, Prior, SessionRef,
@@ -214,6 +216,23 @@ impl Pending {
     }
 }
 
+#[cfg(test)]
+struct StartupTiming {
+    stages_us: std::collections::BTreeMap<&'static str, u128>,
+    open_started: Instant,
+    open_ended: Instant,
+    capturer_new_us: u128,
+    ready: Instant,
+}
+
+#[cfg(test)]
+#[derive(Serialize)]
+struct SearchTiming {
+    queue_us: u128,
+    actor_read_us: u128,
+    read: foundation::ReadTiming,
+}
+
 /// Commands sent to the actor thread.
 enum BridgeCommand {
     Chat {
@@ -235,6 +254,8 @@ enum BridgeCommand {
     Search {
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
+        #[cfg(test)]
+        timing: Option<(Instant, std_mpsc::Sender<SearchTiming>)>,
     },
     Recall {
         resume: bool,
@@ -272,6 +293,8 @@ pub struct CaptureBridge {
     vault_dir: PathBuf,
     keys_dir: PathBuf,
     onboarding_lock: Mutex<()>,
+    #[cfg(test)]
+    startup_times: std::sync::Arc<std::sync::OnceLock<StartupTiming>>,
 }
 
 impl CaptureBridge {
@@ -290,14 +313,30 @@ impl CaptureBridge {
 
         let (tx, rx) = std_mpsc::channel::<BridgeCommand>();
         let (init_tx, init_rx) = std_mpsc::channel::<Result<(), BridgeError>>();
+        #[cfg(test)]
+        let startup_times = std::sync::Arc::new(std::sync::OnceLock::new());
+        #[cfg(test)]
+        let actor_times = startup_times.clone();
 
         let actor_vault_dir = vault_dir.clone();
         let actor_keys_dir = keys_dir.clone();
         thread::Builder::new()
             .name("pneuma-chat-capture-bridge".into())
             .spawn(move || {
+                #[cfg(test)]
+                let open_started = Instant::now();
                 let vault = open(&actor_vault_dir, &actor_keys_dir);
-                run_actor(rx, vault, actor_vault_dir, actor_keys_dir, init_tx);
+                #[cfg(test)]
+                let open_ended = Instant::now();
+                run_actor(
+                    rx,
+                    vault,
+                    actor_vault_dir,
+                    actor_keys_dir,
+                    init_tx,
+                    #[cfg(test)]
+                    (actor_times, open_started, open_ended),
+                );
             })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
 
@@ -309,6 +348,8 @@ impl CaptureBridge {
             vault_dir: vault_dir.clone(),
             keys_dir: keys_dir.clone(),
             onboarding_lock: Mutex::new(()),
+            #[cfg(test)]
+            startup_times,
         })
     }
 
@@ -403,6 +444,19 @@ impl CaptureBridge {
 
     /// Scoped, read-only excerpts. No turn reservation or credit for a search.
     pub async fn search(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        self.search_inner(
+            req,
+            #[cfg(test)]
+            None,
+        )
+        .await
+    }
+
+    async fn search_inner(
+        &self,
+        req: RecallRequest,
+        #[cfg(test)] timing: Option<std_mpsc::Sender<SearchTiming>>,
+    ) -> Result<RecallResponse, BridgeError> {
         if !(1..=12).contains(&req.limit)
             || req.query.len() > 4096
             || !req.query.split_whitespace().any(|s| s.len() > 2)
@@ -411,7 +465,12 @@ impl CaptureBridge {
         }
         let (reply, response) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::Search { req, reply })
+            .send(BridgeCommand::Search {
+                req,
+                reply,
+                #[cfg(test)]
+                timing: timing.map(|tx| (Instant::now(), tx)),
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || response.recv())
             .await
@@ -573,6 +632,11 @@ fn run_actor(
     vault_dir: PathBuf,
     keys_dir: PathBuf,
     init_tx: std_mpsc::Sender<Result<(), BridgeError>>,
+    #[cfg(test)] (startup_times, open_started, open_ended): (
+        std::sync::Arc<std::sync::OnceLock<StartupTiming>>,
+        Instant,
+        Instant,
+    ),
 ) {
     let mut vault = match opened {
         Ok(v) => {
@@ -596,6 +660,10 @@ fn run_actor(
         }
     };
 
+    #[cfg(test)]
+    let stages_us = vault.open_timing_us();
+    #[cfg(test)]
+    let capturer_started = Instant::now();
     let capturer = Capturer::new(
         &mut vault,
         shipped,
@@ -603,6 +671,8 @@ fn run_actor(
         Box::new(OsEntropy),
         Box::new(SystemClock),
     );
+    #[cfg(test)]
+    let capturer_new_us = capturer_started.elapsed().as_micros();
     let capturer = match capturer {
         Ok(c) => c,
         Err(e) => {
@@ -623,7 +693,27 @@ fn run_actor(
 
     let mut cache = foundation::Cache::default();
     let mut pending: Option<Pending> = None;
+    #[cfg(test)]
+    {
+        // Observe the loop boundary without moving the existing open acknowledgement.
+        let _ = startup_times.set(StartupTiming {
+            stages_us,
+            open_started,
+            open_ended,
+            capturer_new_us,
+            ready: Instant::now(),
+        });
+    }
     for cmd in rx {
+        #[cfg(test)]
+        let dequeued = matches!(
+            &cmd,
+            BridgeCommand::Search {
+                timing: Some(_),
+                ..
+            }
+        )
+        .then(Instant::now);
         // Identity reads and scoped searches leave outstanding reservations intact.
         let observing = matches!(
             &cmd,
@@ -703,7 +793,24 @@ fn run_actor(
                 let res = end_session_inner(&mut capturer, &session_id);
                 let _ = reply.send(res);
             }
-            BridgeCommand::Search { req, reply } => {
+            BridgeCommand::Search {
+                req,
+                reply,
+                #[cfg(test)]
+                timing,
+            } => {
+                #[cfg(test)]
+                if let (Some((queued, tx)), Some(dequeued)) = (timing, dequeued) {
+                    let (response, read) = cache.read_timed(&capturer, req);
+                    let actor_read_us = dequeued.elapsed().as_micros();
+                    let _ = reply.send(response);
+                    let _ = tx.send(SearchTiming {
+                        queue_us: dequeued.duration_since(queued).as_micros(),
+                        actor_read_us,
+                        read,
+                    });
+                    continue;
+                }
                 // Reuse the checked scope and evidence filters without touching
                 // pending receipts, the next turn or the current recount mode.
                 let _ = reply.send(cache.read(&capturer, req, true, true));

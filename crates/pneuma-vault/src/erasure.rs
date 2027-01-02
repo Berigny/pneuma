@@ -700,6 +700,8 @@ impl<L: Ledger> Vault<L> {
             next,
             synced,
             restore,
+            #[cfg(feature = "open-timing")]
+            open_stages,
         } = self;
         let log = log
             .reopen(&store, gate.clock())
@@ -718,6 +720,8 @@ impl<L: Ledger> Vault<L> {
             next,
             synced,
             restore,
+            #[cfg(feature = "open-timing")]
+            open_stages,
         })
     }
 

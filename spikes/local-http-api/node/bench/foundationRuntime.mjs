@@ -111,7 +111,7 @@ export async function openStack(executable, root, calls, deadline) {
   }
 }
 
-async function measureSize(executable, root, size, repeats, deadline) {
+async function measureSize(executable, root, size, repeats, restarts, deadline) {
   const calls = [];
   const captured = [];
   const seen = new Set();
@@ -248,17 +248,28 @@ async function measureSize(executable, root, size, repeats, deadline) {
     ms.supersededRead = await find('coppermark');
     await sampleSpace();
 
-    await stack.stop();
-    stack = undefined;
-    stack = await openStack(executable, root, calls, deadline);
-    ms.restart = stack.startupMs;
-    ms.restartColdSearch = await search(oldTerm, captured[0]);
-    ms.restartRecent = await checkRecent();
-    const { data: restoredIdentity } = await request('/api/identity');
-    for (const field of ['record_id', 'instance_id', 'sponsor']) {
-      assert.equal(restoredIdentity[field], identity[field]);
+    const restartSamples = [];
+    for (let i = 0; i < restarts; i++) {
+      await stack.stop();
+      stack = undefined;
+      const began = performance.now();
+      stack = await openStack(executable, root, calls, deadline);
+      const firstSearch = await search(oldTerm, captured[0]);
+      const untilExcerpt = rounded(performance.now() - began);
+      const recent = await checkRecent();
+      const { data: restoredIdentity } = await request('/api/identity');
+      for (const field of ['record_id', 'instance_id', 'sponsor']) {
+        assert.equal(restoredIdentity[field], identity[field]);
+      }
+      const correctedRead = await find('ambermark', corrected);
+      restartSamples.push({ startup: stack.startupMs, firstSearch, untilExcerpt, recent, correctedRead });
     }
-    ms.restartCorrectedRead = await find('ambermark', corrected);
+    // Preserve the original single-restart comparison fields.
+    const first = restartSamples[0];
+    ms.restart = first.startup;
+    ms.restartColdSearch = first.firstSearch;
+    ms.restartRecent = first.recent;
+    ms.restartCorrectedRead = first.correctedRead;
     ms.withdraw = await local('withdraw fact fixture-coating', 'Withdrawn.');
     ms.withdrawnRead = await find('ambermark');
     assert.deepEqual((await stack.readSession()).anchors, []);
@@ -268,7 +279,7 @@ async function measureSize(executable, root, size, repeats, deadline) {
     checks.mockSilence++;
     await checkRecent();
     await sampleSpace();
-    return { turns: size, ms, checks, peakBytes };
+    return { turns: size, ms, checks, peakBytes, restartSamples };
   } finally {
     await stack?.stop();
   }
@@ -283,7 +294,7 @@ function count(value, min, max) {
 }
 
 export async function runFoundationRuntime({
-  bridgeExecutable = process.env.PNEUMA_VERIFIED_BRIDGE, sizes = [8, 32], repeats = 3, timeoutMs = 100000,
+  bridgeExecutable = process.env.PNEUMA_VERIFIED_BRIDGE, sizes = [8, 32], repeats = 3, restarts = 1, timeoutMs = 100000,
 } = {}) {
   if (typeof bridgeExecutable !== 'string' || bridgeExecutable.trim() === ''
       || !Array.isArray(sizes) || sizes.length === 0 || sizes.length > 6) {
@@ -292,6 +303,7 @@ export async function runFoundationRuntime({
   sizes = Array.from(sizes, size => count(size, 2, 128));
   if (!sizes.every((size, i) => i === 0 || size > sizes[i - 1])) throw new TypeError('Sizes must increase');
   repeats = count(repeats, 1, 20);
+  restarts = count(restarts, 1, 5);
   timeoutMs = count(timeoutMs, 1000, 110000);
   const executable = await realpath(resolve(bridgeExecutable));
   assert.ok((await stat(executable)).isFile(), 'The bridge must be an executable file');
@@ -305,7 +317,7 @@ export async function runFoundationRuntime({
   for (const size of sizes) {
     const root = await mkdtemp(join(temp, 'foundation-runtime-'));
     try {
-      rows.push(await measureSize(executable, root, size, repeats, deadline));
+      rows.push(await measureSize(executable, root, size, repeats, restarts, deadline));
     } finally {
       const target = await realpath(root);
       assert.equal(dirname(target), temp);
@@ -314,17 +326,19 @@ export async function runFoundationRuntime({
     }
   }
   return { workload: 'application-http', platform: process.platform, node: process.version,
-    repeats, bridgeSha256, elapsedMs: rounded(performance.now() - began), rows };
+    repeats, restarts, bridgeSha256, elapsedMs: rounded(performance.now() - began), rows };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { values } = parseArgs({ options: {
     sizes: { type: 'string', default: '8,32' },
     repeats: { type: 'string', default: '3' },
+    restarts: { type: 'string', default: '1' },
     seconds: { type: 'string', default: '100' },
   } });
   const report = await runFoundationRuntime({
-    sizes: values.sizes.split(','), repeats: values.repeats, timeoutMs: count(values.seconds, 1, 110) * 1000,
+    sizes: values.sizes.split(','), repeats: values.repeats, restarts: values.restarts,
+    timeoutMs: count(values.seconds, 1, 110) * 1000,
   });
   console.log(JSON.stringify(report));
 }

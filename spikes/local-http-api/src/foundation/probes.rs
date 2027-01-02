@@ -69,10 +69,16 @@ fn panel() {
                         *weights.entry(*rid).or_default() += weight;
                     }
                 }
+                // The frozen scripts carry no attested places. Treat this
+                // as the no-focus control for the mode-overlap experiment.
+                let mut shadow = rows.clone();
+                super::subject_distance::order_by_overlap(&mut shadow, None, |_| (0, None));
+                assert_eq!(shadow, rows);
+                let overlap: Vec<_> = shadow.iter().take(6).map(|rid| &turns[*rid]).collect();
                 let mut weighted = rows;
                 weighted.sort_by_key(|rid| std::cmp::Reverse(weights[rid]));
                 let rare: Vec<_> = weighted.iter().take(6).map(|rid| &turns[*rid]).collect();
-                eprintln!("selection {}", json!([tag, selected, rare]));
+                eprintln!("selection {}", json!([tag, selected, rare, overlap]));
             }
             _ => panic!("unknown script event"),
         }

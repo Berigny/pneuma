@@ -30,7 +30,7 @@ E49 measures completed replies. E50 is local only. E51 prepares a limited trial 
 
 ## 0. Priority work from the second audit
 
-A second audit, received on 2026-12-21, proposes how to clear Gate C and capture reach sooner and how pneuma could become a long-lived assistant's memory. Its text is not in the repository: it uses internal terms and model names that the scan refuses. Most of its figures come from its author's own models, not from runs of this repository. The epics below measure them. None of its thresholds, rule semantics, capture paths or process changes is an owner decision until a decision ticket records one.
+A second audit, received on 2026-12-21, proposes how to clear Gate C and capture reach sooner and how pneuma could become a long-lived assistant's memory. Read the [archived proposal](../docs/audit_2.md) with the dispositions below. Most of its figures come from its author's own models, not from runs of this repository. The epics below measure them. None of its thresholds, rule semantics, capture paths or process changes is an owner decision until a decision ticket records one.
 
 | Order | Work and dependencies | Why it comes first |
 |---|---|---|

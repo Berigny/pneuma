@@ -2,9 +2,33 @@
 //! starts at node 0. Use 8 for constraint and 9 for adaptation in this model.
 use std::collections::BTreeSet;
 
-use pneuma_walks::{check_prime_walk, check_walk, Half, Open, Verdict};
+use pneuma_lattice::Place;
+use pneuma_walks::{
+    check_prime_walk, check_steps, check_walk, derive_walk, Half, Open, Reason, Rule, Verdict,
+};
 
 const PRIMES: [u64; 10] = [5, 7, 11, 13, 17, 19, 23, 29, 2, 3];
+const SHORT_WRITE: &[&str] = &["p2", "p0", "p1", "p5"];
+const LONG_WRITE: &[&str] = &["p2", "p0", "p1", "p3", "p4", "p0", "p1", "p5"];
+const SHORT_READ: &[&str] = &["p6", "p0", "p1", "p9"];
+const LONG_READ: &[&str] = &["p6", "p0", "p1", "p7", "p8", "p0", "p1", "p9"];
+
+fn refused(at: usize, rule: Rule, reason: Reason) -> Verdict {
+    Verdict::Refused { at, rule, reason }
+}
+
+fn steps(category: &str, positions: &[&str]) -> Vec<String> {
+    positions
+        .iter()
+        .map(|p| format!("{category}.{p}"))
+        .collect()
+}
+
+fn after(walk: &[String], step: &str, open: &Open) -> Verdict {
+    let mut candidate = walk.to_vec();
+    candidate.push(step.to_owned());
+    check_walk(&candidate, open, true, true)
+}
 
 #[test]
 fn prefix_waits_only_at_the_next_unearned_half() {
@@ -22,11 +46,16 @@ fn prefix_waits_only_at_the_next_unearned_half() {
             );
             let pass = check(&["b0.p2", "b0.p0"]);
             if !constraint {
-                assert!(pass.is_refused());
+                assert_eq!(pass, refused(1, Rule::R2, Reason::ConstraintUnearned));
             } else if !adaptation {
                 assert_eq!(pass, waiting(Half::Adaptation));
+                assert_eq!(
+                    check(&["b0.p2", "b0.p0", "b0.p1"]),
+                    refused(2, Rule::R2, Reason::AdaptationUnearned)
+                );
             } else {
                 assert_eq!(pass, Verdict::Lawful);
+                assert_eq!(check(&["b0.p2", "b0.p0", "b0.p1"]), Verdict::Lawful);
             }
         }
     }
@@ -91,25 +120,214 @@ fn every_reachable_stay_agrees_with_the_checker() {
 }
 
 #[test]
-fn incomplete_node_seven_has_different_routes_in_core_and_mode() {
-    // Short write and read passes end with 0, 3, 4, 7 visited.
-    let stay = ["p2", "p0", "p1", "p5", "p6", "p0", "p1", "p9"];
-    let mut walk = stay.map(|part| format!("b0.{part}")).to_vec();
-    let check = |prefix: &[String], step: &str, open: &Open| {
-        let mut test = prefix.to_vec();
-        test.push(step.into());
-        check_walk(&test, open, true, true)
-    };
+fn all_incomplete_node_seven_masks_follow_current_routes_and_openings() {
     let basic = Open::none();
-    assert_eq!(check(&walk, "b1.p2", &basic), Verdict::Lawful);
-    walk.extend(stay.map(|part| format!("b1.{part}")));
-    assert_eq!(check_walk(&walk, &basic, true, true), Verdict::Lawful);
-    assert!(check(&walk, "b0.p2", &basic).is_refused());
-    assert!(check(&walk, "b1.p2", &basic).is_refused());
-    assert!(check(&walk, "b12.p2", &basic).is_refused());
+    let expanded = Open::parse(["b1-s3", "b12", "b7"]).unwrap();
+    for (mask, write, read) in [
+        (0x99, SHORT_WRITE, SHORT_READ),
+        (0x9f, LONG_WRITE, SHORT_READ),
+        (0xf9, SHORT_WRITE, LONG_READ),
+    ] {
+        let mut core = steps("b0", write);
+        core.extend(steps("b0", read));
+        let entry = core.len();
+        assert_eq!(check_walk(&core, &basic, true, true), Verdict::Lawful);
+        assert_eq!(after(&core, "b1.p2", &basic), Verdict::Lawful);
+        assert_eq!(
+            after(&core, "b12.p2", &basic),
+            refused(entry, Rule::R9, Reason::Closed)
+        );
+        assert_eq!(after(&core, "b12.p2", &expanded), Verdict::Lawful);
+
+        let mut mode = core;
+        mode.extend(steps("b1", write));
+        mode.extend(steps("b1", read));
+        let at = mode.len();
+        assert_eq!(check_walk(&mode, &basic, true, true), Verdict::Lawful);
+        for (next, rule, reason) in [
+            ("b0.p2", Rule::R7, Reason::InwardBeforeFullRound),
+            ("b1.p2", Rule::R6, Reason::DownBeforeFullRound),
+            ("b1.p6", Rule::R6, Reason::NoSuchMove),
+            ("b7.p2", Rule::R9, Reason::NoRoute),
+            ("b1-s4.p2", Rule::R9, Reason::Closed),
+        ] {
+            assert_eq!(
+                after(&mode, next, &expanded),
+                refused(at, rule, reason),
+                "mask {mask:#04x}: {next}"
+            );
+        }
+        for next in ["b1-s3.p2", "b12.p2"] {
+            assert_eq!(
+                after(&mode, next, &basic),
+                refused(at, Rule::R9, Reason::Closed)
+            );
+            assert_eq!(after(&mode, next, &expanded), Verdict::Lawful);
+            assert_eq!(
+                after(&mode, next, &basic),
+                refused(at, Rule::R9, Reason::Closed)
+            );
+        }
+    }
+}
+
+#[test]
+fn full_round_survives_local_returns_and_resets_on_each_entry() {
+    let open = Open::none();
+    let mut walk = steps("b1", LONG_WRITE);
+    walk.extend(steps("b1", LONG_READ));
+    assert_eq!(
+        after(&walk, "b1.p6", &open),
+        refused(walk.len(), Rule::R6, Reason::NoSuchMove)
+    );
+    assert_eq!(after(&walk, "b0.p2", &open), Verdict::Lawful);
+    walk.extend(steps("b1", SHORT_WRITE)); // 7 to 0, then back to 3.
+    assert_eq!(after(&walk, "b1.p2", &open), Verdict::Lawful);
+
+    walk.extend(steps("b0", SHORT_WRITE)); // Inward into a fresh core stay.
+    assert_eq!(check_walk(&walk, &open, true, true), Verdict::Lawful);
+    assert_eq!(
+        after(&walk, "b0.p2", &open),
+        refused(walk.len(), Rule::R6, Reason::DownBeforeFullRound)
+    );
+    let mut complete = walk.clone();
+    walk.extend(steps("b1", SHORT_WRITE)); // Re-enter the previously completed mode.
+    assert_eq!(check_walk(&walk, &open, true, true), Verdict::Lawful);
+    assert_eq!(
+        after(&walk, "b1.p2", &open),
+        refused(walk.len(), Rule::R6, Reason::DownBeforeFullRound)
+    );
+    assert_eq!(
+        after(&walk, "b0.p2", &open),
+        refused(walk.len(), Rule::R7, Reason::InwardBeforeFullRound)
+    );
+
+    complete.extend(steps("b1", LONG_WRITE));
+    complete.extend(steps("b1", LONG_READ));
+    assert_eq!(after(&complete, "b0.p2", &open), Verdict::Lawful);
+}
+
+#[test]
+fn first_refusal_wins_over_later_errors_and_competing_checks() {
+    let basic = Open::none();
     let expanded = Open::parse(["b12"]).unwrap();
-    assert_eq!(check(&walk, "b12.p2", &expanded), Verdict::Lawful);
-    assert!(check(&walk, "b7.p2", &expanded).is_refused());
+    for (prefix, open, constraint, adaptation, expected) in [
+        (
+            &["b12.p0"][..],
+            &basic,
+            true,
+            true,
+            refused(0, Rule::R9, Reason::Closed),
+        ),
+        (
+            &["b1.p2", "b1.p2"][..],
+            &basic,
+            false,
+            false,
+            refused(1, Rule::R11, Reason::SelfLoop),
+        ),
+        (
+            &["b1.p2", "b7.p1"][..],
+            &basic,
+            false,
+            false,
+            refused(1, Rule::R7, Reason::HopNotFromExit),
+        ),
+        (
+            &["b1.p2", "b1.p0", "b1.p1", "b1.p5", "b7.p1"][..],
+            &basic,
+            true,
+            true,
+            refused(4, Rule::R9, Reason::NoRoute),
+        ),
+        (
+            &["b1.p2", "b1.p0", "b1.p1", "b1.p5", "b12.p1"][..],
+            &basic,
+            true,
+            true,
+            refused(4, Rule::R9, Reason::Closed),
+        ),
+        (
+            &["b1.p2", "b1.p0", "b1.p1", "b1.p5", "b12.p1"][..],
+            &expanded,
+            true,
+            true,
+            refused(4, Rule::R7, Reason::NotNode0),
+        ),
+        (
+            &["b1.p2", "b1.p0", "b1.p1", "b1.p5", "b0.p1"][..],
+            &basic,
+            true,
+            true,
+            refused(4, Rule::R7, Reason::NotNode0),
+        ),
+        (
+            &["b1.p2", "b1.p1"][..],
+            &basic,
+            false,
+            false,
+            refused(1, Rule::R1, Reason::RestNodeNotToConstraint),
+        ),
+        (
+            &["b1.p2", "b1.p0", "b1.p5"][..],
+            &basic,
+            true,
+            false,
+            refused(2, Rule::R1, Reason::ConstraintNotToAdaptation),
+        ),
+        (
+            &["b1.p2", "b1.invalid"][..],
+            &basic,
+            true,
+            true,
+            refused(1, Rule::R11, Reason::NotInDictionary),
+        ),
+    ] {
+        let mut candidate = prefix.to_vec();
+        candidate.push("invalid");
+        assert_eq!(
+            check_walk(&candidate, open, constraint, adaptation),
+            expected,
+            "{candidate:?}"
+        );
+    }
+    assert_eq!(
+        check_prime_walk(&[5, 7, u64::MAX], &basic, true, true),
+        refused(1, Rule::R1, Reason::RestNodeNotToConstraint)
+    );
+    assert_eq!(
+        check_prime_walk(&[5, u64::MAX, 7], &basic, true, true),
+        refused(1, Rule::R11, Reason::NotInDictionary)
+    );
+}
+
+#[test]
+fn largest_citation_count_saturates_without_changing_stopped_prefixes() {
+    let place = Place::parse("b12-s3").unwrap();
+    let open = Open::parse(["b12", "b12-s3"]).unwrap();
+    let uncited = derive_walk(place, 0, true, true);
+    let below_cap = derive_walk(place, 15, true, true);
+    let cap = derive_walk(place, 16, true, true);
+    let max = derive_walk(place, u32::MAX, true, true);
+    assert_eq!(cap.len() - uncited.len(), 16 * 4);
+    assert_eq!(cap.len() - below_cap.len(), 4);
+    assert_eq!(max, cap);
+    assert_eq!(check_steps(&max, &open, true, true), Verdict::Lawful);
+    for (constraint, adaptation, primes, missing) in [
+        (false, false, &[5][..], Half::Constraint),
+        (false, true, &[5][..], Half::Constraint),
+        (true, false, &[5, 2][..], Half::Adaptation),
+    ] {
+        let stopped = derive_walk(place, u32::MAX, constraint, adaptation);
+        assert_eq!(
+            stopped.iter().map(|step| step.prime()).collect::<Vec<_>>(),
+            primes
+        );
+        assert_eq!(
+            check_steps(&stopped, &Open::none(), constraint, adaptation),
+            Verdict::LawfulStopped { missing }
+        );
+    }
 }
 
 #[test]

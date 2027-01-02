@@ -187,6 +187,31 @@ fn allowed(c: &Capturer<'_, SqliteLog>, item: &pneuma_profile::LogItem, evidence
     }
 }
 
+#[cfg(test)]
+#[derive(Default, Serialize)]
+pub(super) struct ReadTiming {
+    pub(super) head_start_us: u128,
+    pub(super) projection_build_us: Option<u128>,
+    pub(super) lookup_rank_us: u128,
+    pub(super) source_check_and_excerpt_us: u128,
+    pub(super) head_finish_us: u128,
+}
+
+#[cfg(test)]
+struct ReadClock<'a> {
+    at: Instant,
+    timing: &'a mut ReadTiming,
+}
+
+#[cfg(test)]
+impl ReadClock<'_> {
+    fn boundary(&mut self, finish: impl FnOnce(&mut ReadTiming, u128)) {
+        let now = Instant::now();
+        finish(self.timing, now.duration_since(self.at).as_micros());
+        self.at = now;
+    }
+}
+
 impl Cache {
     pub(super) fn read(
         &mut self,
@@ -195,8 +220,46 @@ impl Cache {
         bound: bool,
         search: bool,
     ) -> Result<RecallResponse, BridgeError> {
+        self.read_inner(
+            c,
+            req,
+            bound,
+            search,
+            #[cfg(test)]
+            None,
+        )
+    }
+
+    #[cfg(test)]
+    pub(super) fn read_timed(
+        &mut self,
+        c: &Capturer<'_, SqliteLog>,
+        req: RecallRequest,
+    ) -> (Result<RecallResponse, BridgeError>, ReadTiming) {
+        let mut timing = ReadTiming::default();
+        let result = self.read_inner(c, req, true, true, Some(&mut timing));
+        (result, timing)
+    }
+
+    fn read_inner(
+        &mut self,
+        c: &Capturer<'_, SqliteLog>,
+        req: RecallRequest,
+        bound: bool,
+        search: bool,
+        #[cfg(test)] timing: Option<&mut ReadTiming>,
+    ) -> Result<RecallResponse, BridgeError> {
+        #[cfg(test)]
+        let mut clock = timing.map(|timing| ReadClock {
+            at: Instant::now(),
+            timing,
+        });
         let vault = c.vault();
         let head = session_read::checked_head(vault)?;
+        #[cfg(test)]
+        if let Some(clock) = &mut clock {
+            clock.boundary(|time, us| time.head_start_us = us);
+        }
         let mut bodies = Bodies::default();
         let evidence = bound && !search;
         if self
@@ -217,6 +280,10 @@ impl Cache {
                 }
             }
             self.saved = Some((head.clone(), evidence, ix));
+            #[cfg(test)]
+            if let Some(clock) = &mut clock {
+                clock.boundary(|time, us| time.projection_build_us = Some(us));
+            }
         }
         let ix = &self.saved.as_ref().ok_or(BridgeError::TrialCut)?.2;
         let terms: BTreeSet<_> = pneuma_recall::terms(&req.query).into_iter().collect();
@@ -250,6 +317,10 @@ impl Cache {
                 item.seq,
             ))
         });
+        #[cfg(test)]
+        if let Some(clock) = &mut clock {
+            clock.boundary(|time, us| time.lookup_rank_us = us);
+        }
         let mut records = Vec::new();
         for (item, _, _, view) in ranked {
             if records.len() >= req.limit {
@@ -284,6 +355,10 @@ impl Cache {
                 }),
             });
         }
+        #[cfg(test)]
+        if let Some(clock) = &mut clock {
+            clock.boundary(|time, us| time.source_check_and_excerpt_us = us);
+        }
         if session_read::checked_head(vault)? != head {
             self.saved = None;
             return Err(BridgeError::TrialCut);
@@ -295,6 +370,9 @@ impl Cache {
         }
         #[cfg(test)]
         {
+            if let Some(clock) = &mut clock {
+                clock.boundary(|time, us| time.head_finish_us = us);
+            }
             self.last_sources = bodies.0.len();
         }
         Ok(RecallResponse {
@@ -308,3 +386,6 @@ impl Cache {
 
 #[cfg(test)]
 mod probes;
+
+#[cfg(test)]
+mod subject_distance;

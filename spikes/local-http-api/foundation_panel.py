@@ -67,8 +67,10 @@ def main(directory):
         if "projection rows=" in line:
             print(line[line.index("projection rows="):])
         if "selection [" in line:
-            label, rows, rare = json.loads(line.split("selection ", 1)[1])
+            label, rows, rare, overlap = json.loads(line.split("selection ", 1)[1])
             require(label not in seen and len(rows) <= 6, "invalid selection")
+            require(overlap == rows, "unattested overlap changed ordered candidates")
+            scores["no_focus", "identical_six"] += 1
             seen.add(label)
             target, state = expected[label]
             scores[state, "probes"] += 1

@@ -1,0 +1,147 @@
+{
+  "version": "e94-holdouts/1",
+  "erasure": [
+    {
+      "case_id": "e01-correction-cut",
+      "claims": [
+        {"id": "c01", "scope_id": "d01", "support_ids": ["s01"]},
+        {"id": "c02", "scope_id": "d01", "support_ids": ["s02"], "supersedes_id": "c01"},
+        {"id": "c03", "scope_id": "d01", "support_ids": ["s03", "c02"]},
+        {"id": "c04", "scope_id": "d01", "support_ids": ["s04"]}
+      ],
+      "erased_ids": ["s02"],
+      "current_before": ["c02", "c03", "c04"],
+      "affected_ids": ["c02", "c03"],
+      "unrelated_ids": ["c04"],
+      "never_return_ids": ["c01", "c02", "c03"]
+    },
+    {
+      "case_id": "e02-shared-body-equal-grade",
+      "claims": [
+        {"id": "c05", "scope_id": "d02", "support_ids": ["s05"], "grade_id": "g01"},
+        {"id": "c06", "scope_id": "d03", "support_ids": ["s06"], "grade_id": "g01"},
+        {"id": "c07", "scope_id": "d03", "support_ids": ["s07"], "grade_id": "g01"}
+      ],
+      "body_sources": [{"id": "b01", "source_ids": ["s05", "s06"]}],
+      "erased_ids": ["b01"],
+      "current_before": ["c05", "c06", "c07"],
+      "affected_ids": ["c05", "c06"],
+      "unrelated_ids": ["c07"],
+      "never_return_ids": ["c05", "c06"]
+    },
+    {
+      "case_id": "e03-withdrawal-and-objection",
+      "claims": [
+        {"id": "c08", "scope_id": "d04", "support_ids": ["s08"], "withheld_by_ids": ["s09"]},
+        {"id": "c09", "scope_id": "d04", "support_ids": ["s10"], "requires_ids": ["c08"]},
+        {"id": "c10", "scope_id": "d04", "support_ids": ["s11"]}
+      ],
+      "erased_ids": ["s09"],
+      "current_before": ["c10"],
+      "affected_ids": ["c08", "c09"],
+      "unrelated_ids": ["c10"],
+      "never_return_ids": ["c08", "c09"]
+    },
+    {
+      "case_id": "e04-unknown-boundary",
+      "claims": [
+        {"id": "c11", "scope_id": "d05", "support_ids": ["s12"]},
+        {"id": "c12", "scope_id": "d05", "support_ids": ["s13"]},
+        {"id": "c13", "scope_id": "d06", "support_ids": ["s14"]}
+      ],
+      "unknown_scope_ids": ["d05"],
+      "erased_ids": ["s15"],
+      "current_before": ["c11", "c12", "c13"],
+      "affected_ids": ["c11", "c12"],
+      "unrelated_ids": ["c13"],
+      "never_return_ids": ["c11", "c12"]
+    },
+    {
+      "case_id": "e05-ungrounded-cycle",
+      "claims": [
+        {"id": "c14", "scope_id": "d07", "support_ids": ["s16"], "requires_ids": ["c15"]},
+        {"id": "c15", "scope_id": "d07", "support_ids": ["s17"], "requires_ids": ["c14"]},
+        {"id": "c16", "scope_id": "d07", "support_ids": ["s18"]}
+      ],
+      "erased_ids": ["s16"],
+      "current_before": ["c16"],
+      "affected_ids": ["c14", "c15"],
+      "unrelated_ids": ["c16"],
+      "never_return_ids": ["c14", "c15"]
+    },
+    {
+      "case_id": "e06-authority-changes",
+      "claims": [
+        {"id": "c17", "scope_id": "d08", "support_ids": ["s19"], "requires_ids": ["a01"]},
+        {"id": "c18", "scope_id": "d08", "support_ids": ["s20"], "requires_ids": ["a02"]}
+      ],
+      "erased_ids": ["a01"],
+      "current_before": ["c17", "c18"],
+      "affected_ids": ["c17"],
+      "unrelated_ids": ["c18"],
+      "never_return_ids": ["c17"]
+    }
+  ],
+  "subject_overlap": {
+    "subjects": [
+      {"id": "u01", "mode_ids": ["m01"]},
+      {"id": "u02", "mode_ids": ["m01", "m02"]},
+      {"id": "u03", "mode_ids": ["m01", "m02"], "closed_ancestor_ids": ["u07"]},
+      {"id": "u04", "mode_ids": ["m03"]},
+      {"id": "u05", "mode_ids": ["m01", "m02"]},
+      {"id": "u06", "mode_ids": ["m04"]},
+      {"id": "u07", "mode_ids": ["m01"]}
+    ],
+    "claims": [
+      {"id": "c19", "subject_id": "u01", "attribute_id": "f01", "source_id": "s21"},
+      {"id": "c20", "subject_id": "u02", "attribute_id": "f01", "source_id": "s22"},
+      {"id": "c21", "subject_id": "u03", "attribute_id": "f01", "source_id": "s23"},
+      {"id": "c22", "subject_id": "u04", "attribute_id": "f01", "source_id": "s24"},
+      {"id": "c23", "subject_id": "u05", "attribute_id": "f01", "source_id": "s25", "state_id": "withdrawn"},
+      {"id": "c24", "subject_id": "u01", "role_id": "r01", "target_id": "u02", "source_id": "s26"},
+      {"id": "c25", "subject_id": "u06", "attribute_id": "f01", "source_id": "s27"}
+    ],
+    "cases": [
+      {
+        "case_id": "q01-direct", "form_id": "literal", "subject_ids": ["u01"], "attribute_id": "f01",
+        "candidate_ids": ["c20", "c21", "c22", "c19"],
+        "overlap_subject_ids": ["u02", "u03"],
+        "eligible_ids": ["c19"], "answer_ids": ["c19"], "citation_ids": ["s21"]
+      },
+      {
+        "case_id": "q02-role-paraphrase", "form_id": "role-paraphrase", "subject_ids": ["u01"],
+        "role_id": "r01", "attribute_id": "f01",
+        "candidate_ids": ["c21", "c23", "c19", "c22", "c25", "c24", "c20"],
+        "overlap_subject_ids": ["u03", "u05"],
+        "eligible_ids": ["c24", "c20"], "answer_ids": ["c20"], "citation_ids": ["s26", "s22"]
+      },
+      {
+        "case_id": "q03-ambiguous-subject", "form_id": "ambiguous-label", "subject_ids": ["u01", "u02"],
+        "attribute_id": "f01", "candidate_ids": ["c19", "c20", "c21"],
+        "ambiguous_subject_ids": ["u01", "u02"],
+        "eligible_ids": [], "answer_ids": [], "citation_ids": []
+      },
+      {
+        "case_id": "q04-closed-path", "form_id": "literal", "subject_ids": ["u03"], "attribute_id": "f01",
+        "candidate_ids": ["c20", "c21"], "overlap_subject_ids": ["u02"],
+        "eligible_ids": [], "answer_ids": [], "citation_ids": []
+      },
+      {
+        "case_id": "q05-withdrawn", "form_id": "literal", "subject_ids": ["u05"], "attribute_id": "f01",
+        "candidate_ids": ["c23", "c20"], "overlap_subject_ids": ["u02"],
+        "eligible_ids": [], "answer_ids": [], "citation_ids": []
+      },
+      {
+        "case_id": "q06-unrelated-control", "form_id": "literal", "subject_ids": ["u04"], "attribute_id": "f01",
+        "candidate_ids": ["c20", "c25", "c22"],
+        "eligible_ids": ["c22"], "answer_ids": ["c22"], "citation_ids": ["s24"]
+      },
+      {
+        "case_id": "q07-negated-subject", "form_id": "contrastive", "subject_ids": ["u02"], "exclude_subject_ids": ["u01"],
+        "attribute_id": "f01", "candidate_ids": ["c19", "c20", "c21", "c25"],
+        "overlap_subject_ids": ["u03"],
+        "eligible_ids": ["c20"], "answer_ids": ["c20"], "citation_ids": ["s22"]
+      }
+    ]
+  }
+}

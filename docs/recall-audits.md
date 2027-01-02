@@ -1,3 +1,7 @@
+<!-- Historical audit. Read the disposition before applying any proposal. -->
+> [!IMPORTANT]
+> **Historical proposals.** Take the independent recall comparisons and source checks. Drop the forecast gains as evidence and keep alternative indexing layouts experimental. The [recorded decisions](decisions.md#independent-recall-and-continuity) govern.
+
 # Memory and recall audits
 
 The owner keeps both original documents outside the source tree. Their uploaded copies are preserved in the history at `fcccde2a889a70758d96099be7c58b2c118e7047`. The SHA-256 values below match both originals. This note keeps the repository readable by its existing UTF-8 checks.

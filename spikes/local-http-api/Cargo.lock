@@ -700,6 +700,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-depth"
+version = "0.1.0"
+dependencies = [
+ "pneuma-lattice",
+]
+
+[[package]]
 name = "pneuma-evidence"
 version = "0.1.0"
 dependencies = [
@@ -731,6 +738,7 @@ dependencies = [
  "clap",
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-depth",
  "pneuma-grade",
  "pneuma-lattice",
  "pneuma-match",

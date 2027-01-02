@@ -109,3 +109,7 @@ On Windows the [independent finite controls](../../../tools/foundation_audit.py)
 Keep any formal pilot small. Specify the transition relation independently, check non-vacuity and counterexamples, and compare Rust on all reachable states before investing in translation. Bound integer arithmetic with explicit domains, exercise refusal precedence and kill deliberate changes to visited-mask reset, passage, opening and tie rules. Only consider a new proof tool after a reproducible offline experiment identifies a gap left by exhaustive tests. A translated specification sharing the same bug is weak evidence.
 
 The incoming document on `190844e` produces nine terminology findings with the repository leak scanner. Preserve the original in history, prepare a narrowly edited plain-language copy before publication and run the unchanged scanner on the combined tree. No new exception is proposed. The audit text on main is unchanged by this review.
+
+## Follow-up
+
+The local integration at `6a7b6d0` retains the original audit in history and adds a disposition to the [reviewed copy](../../../../docs/walk-and-foundations-audit.md). The combined tree passed the unchanged terminology check. See the [subsequent measurements and limits](01-integration.md) for the Windows retry, application and independent controls. The earlier results above describe their original revisions.

@@ -17,9 +17,15 @@ artifacts = [
   { path = "spikes/local-http-api/src/custody.rs" },
   { path = "crates/pneuma-vault/src/erasure.rs" },
   { path = "development/epics/epic-94-foundation-hardening/epic-94.contract.yaml" },
-  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" }
+  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" },
+  { path = "spikes/local-http-api/src/verified_use.rs" },
+  { path = "spikes/local-http-api/src/verified_use/erasure_scope.rs" },
+  { path = "spikes/local-http-api/src/verified_use/erasure_scope/holdouts.rs" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/holdouts.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = []
+checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib erasure_scope -- --nocapture", by = "local" }]
 captured = []
 ```
 
@@ -41,4 +47,4 @@ Use the [controls and stop conditions](../findings/SYNTHESIS.md). Add the implem
 
 ## Result
 
-Awaiting independent evidence.
+The shadow reader withheld all affected claims in the independent cuts. It retained five of six unrelated claims. One cycle closed the wider scope. Keep the existing live refusal. The graph is synthetic and the dependency on T02 still applies. See the [local measurements and outstanding checks](../findings/01-integration.md). Awaiting independently confirmed CI evidence.

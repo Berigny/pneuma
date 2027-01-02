@@ -18,9 +18,18 @@ artifacts = [
   { path = "spikes/local-http-api/src/foundation.rs" },
   { path = "spikes/local-http-api/node/src/subjectFocus.js" },
   { path = "development/epics/epic-94-foundation-hardening/epic-94.contract.yaml" },
-  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" }
+  { path = "development/epics/epic-94-foundation-hardening/findings/SYNTHESIS.md" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance.rs" },
+  { path = "spikes/local-http-api/src/foundation/probes.rs" },
+  { path = "spikes/local-http-api/foundation_panel.py" },
+  { path = "spikes/local-http-api/node/test/subjectHoldouts.test.js" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/holdouts.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = []
+checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture", by = "local" },
+          { command = "node --test spikes/local-http-api/node/test/subjectHoldouts.test.js", by = "local" },
+          { command = "python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY", by = "local" }]
 captured = []
 ```
 
@@ -42,4 +51,4 @@ Use the [controls and stop conditions](../findings/SYNTHESIS.md). Add the implem
 
 ## Result
 
-Awaiting independent evidence.
+The local tie cases gained one cited hit and lost one. The independent chains stayed equal. The original 200 questions had no attested subject and retained the same top six. Keep the current order and the dependency on T01. See the [local measurements and outstanding checks](../findings/01-integration.md). Awaiting independently confirmed CI evidence.

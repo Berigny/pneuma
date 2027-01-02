@@ -165,8 +165,15 @@ impl<L: Ledger> Vault<L> {
                 .unwrap_or_default(),
             None => IdemMap::default(),
         };
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("idempotency_map");
         self.hits = Hits::open(&self.log)?;
-        self.follow()
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("checkpoint");
+        self.follow()?;
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("verify_and_apply");
+        Ok(())
     }
 
     /// Read every line after the last one read: each entry's verdict, each

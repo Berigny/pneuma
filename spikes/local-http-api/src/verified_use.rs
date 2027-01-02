@@ -953,3 +953,8 @@ fn warm_search_matches_exhaustive_citations_without_opening_unrelated_bodies() {
         }
     });
 }
+
+#[cfg(test)]
+mod erasure_scope;
+
+mod replay_parity;

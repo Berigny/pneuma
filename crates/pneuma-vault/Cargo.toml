@@ -7,6 +7,10 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[features]
+# Opt in only when collecting timings from a synthetic application fixture.
+open-timing = []
+
 [dependencies]
 # XChaCha20-Poly1305 (foundation 4.3). Default features off, so the AEAD
 # never reaches the system's randomness itself: every nonce and key comes

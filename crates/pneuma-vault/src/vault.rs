@@ -116,6 +116,41 @@ impl Written {
     }
 }
 
+/// Optional elapsed times for a synthetic run. This observer has no access
+/// to keys, records or paths. A stage is charged only when it finishes.
+#[cfg(feature = "open-timing")]
+pub(crate) struct OpenStages {
+    since: std::time::Instant,
+    elapsed: std::collections::BTreeMap<&'static str, u128>,
+}
+
+#[cfg(feature = "open-timing")]
+impl OpenStages {
+    fn start() -> Self {
+        Self {
+            since: std::time::Instant::now(),
+            elapsed: Default::default(),
+        }
+    }
+
+    pub(crate) fn mark(&mut self, stage: &'static str) {
+        let now = std::time::Instant::now();
+        self.elapsed
+            .insert(stage, now.duration_since(self.since).as_micros());
+        self.since = now;
+    }
+}
+
+#[cfg(feature = "open-timing")]
+impl<L: Ledger> Vault<L> {
+    /// Non-overlapping wall times in microseconds for this successful open.
+    /// The log and blob listing are read concurrently. Only the wait left
+    /// at the join is charged to the listing. Never persisted or exported.
+    pub fn open_timing_us(&self) -> std::collections::BTreeMap<&'static str, u128> {
+        self.open_stages.elapsed.clone()
+    }
+}
+
 /// The folder that holds a record's blob: `blobs/` and the 64 hex digits of
 /// its id.
 pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
@@ -146,6 +181,8 @@ pub struct Vault<L: Ledger> {
     pub(crate) synced: Cell<u64>,
     /// What the start-up's comparison with an anchor file found.
     pub(crate) restore: RestoreCheck,
+    #[cfg(feature = "open-timing")]
+    pub(crate) open_stages: OpenStages,
 }
 
 impl<L: Ledger> Vault<L> {
@@ -204,8 +241,19 @@ impl<L: Ledger> Vault<L> {
         let store = dir.join(STORE);
         only_names(&store, &STORE_FILES)?.map_err(|()| VaultError::ForeignFile)?;
         let gate = Gate::new(clock);
+        #[cfg(feature = "open-timing")]
+        let started = std::time::Instant::now();
         let log = L::open(&store, gate.clock())?;
-        Vault::start(dir.to_path_buf(), seams, gate, log, rules, None)
+        #[cfg(feature = "open-timing")]
+        let ledger_us = started.elapsed().as_micros();
+        let vault = Vault::start(dir.to_path_buf(), seams, gate, log, rules, None)?;
+        #[cfg(feature = "open-timing")]
+        let vault = {
+            let mut measured = vault;
+            measured.open_stages.elapsed.insert("ledger", ledger_us);
+            measured
+        };
+        Ok(vault)
     }
 
     /// Close the log's writer and open the vault again, as [`Vault::open`]
@@ -236,8 +284,14 @@ impl<L: Ledger> Vault<L> {
         rules: RuleRecords<'_>,
         anchor: Option<Anchored<'_, '_, '_>>,
     ) -> Result<Vault<L>, VaultError> {
+        #[cfg(feature = "open-timing")]
+        let mut open_stages = OpenStages::start();
         resume(&dir, seams.keys.as_mut(), seams.durable.as_ref())?;
+        #[cfg(feature = "open-timing")]
+        open_stages.mark("resume_generation");
         let keys = open_keys(&dir, seams.keys.as_ref())?;
+        #[cfg(feature = "open-timing")]
+        open_stages.mark("open_keys");
         let last = head_received(&log)?;
         let mut vault = Vault {
             dir,
@@ -253,10 +307,14 @@ impl<L: Ledger> Vault<L> {
             next: 1,
             synced: Cell::new(0),
             restore: RestoreCheck::Unchecked(Unchecked::NoAnchor),
+            #[cfg(feature = "open-timing")]
+            open_stages,
         };
         if let Some((file, recovery, derived)) = anchor {
             vault = vault.check_restore(file, recovery, derived)?;
         }
+        #[cfg(feature = "open-timing")]
+        vault.open_stages.mark("head_and_restore");
         // The sweep's listing of the blobs folder is read while the log is:
         // it reads only that folder, which nothing changes until the sweep.
         let blobs = vault.dir.join(BLOBS);
@@ -269,10 +327,16 @@ impl<L: Ledger> Vault<L> {
             };
             loaded.map(|()| listing)
         })?;
+        #[cfg(feature = "open-timing")]
+        vault.open_stages.mark("listing_join");
         if !vault.hits.damaged() {
             vault.sweep(listing?)?;
         }
+        #[cfg(feature = "open-timing")]
+        vault.open_stages.mark("sweep");
         vault.write_rules(rules)?;
+        #[cfg(feature = "open-timing")]
+        vault.open_stages.mark("rules");
         Ok(vault)
     }
 

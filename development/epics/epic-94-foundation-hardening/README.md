@@ -2,7 +2,7 @@
 
 Verify the walk audit and test bounded improvements to replay, custody and retrieval while preserving the shared reader.
 
-Start with the [independent audit and decision table](findings/SYNTHESIS.md). This is a supporting investigation for E93. Its experiments do not change the MVP release criteria. A measured rejection is a useful outcome. No adoption follows from arithmetic alone.
+Start with the [independent audit and decision table](findings/SYNTHESIS.md). Follow the [local integration evidence](findings/01-integration.md) and [independent review](findings/INDEPENDENT.md) for the first five investigations. This is a supporting investigation for E93. Its experiments do not change the MVP release criteria. A measured rejection is a useful outcome. No adoption follows from arithmetic alone.
 
 | Ticket | Responsibility | Depends on |
 | --- | --- | --- |
