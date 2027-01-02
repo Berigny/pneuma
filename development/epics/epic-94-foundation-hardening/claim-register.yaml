@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-94-01
+    epic: PNEUMA-EPIC-94
+    kind: default
+    text: "Accept only independently reproducible results with unchanged evidence authority and explicit decisions for changed contracts."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "A conclusion exceeds its proof, changes eligibility or overlooks a stale or erased source."
+        mitigating_ticket: E94-T99
+    spl_overturn_rule: d-foundation-overclaim
+    tickets: [E94-T01, E94-T02, E94-T03, E94-T04, E94-T05, E94-T06, E94-T07, E94-T99]

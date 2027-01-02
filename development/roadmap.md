@@ -167,6 +167,8 @@ The owner direction of 2026-12-30 makes Pneumeral a standalone, long-lived assis
 
 [Shared retrieval](epics/epic-93-shared-retrieval/README.md) takes priority before completing the coding MVP.
 
+[Foundation hardening](epics/epic-94-foundation-hardening/README.md) supports that work. Check the walk rules and profile application replay first. Keep geometry, grading and erasure changes experimental pending evidence and separate decisions.
+
 [Project handoff discovery](epics/epic-92-project-handoff/README.md) runs in parallel with these phases. It tests a local coding workflow, explicit custody and worker selection using synthetic projects. It now checks how linked inputs changed across commits and worktrees before a reviewed release. Its results do not advance a release or worker gate.
 
 ## Work allocation
