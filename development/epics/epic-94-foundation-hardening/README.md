@@ -23,4 +23,6 @@ The [task and evidence trial](findings/12-task-subject-evidence.md) separates ac
 
 The [part and quantity follow-up](findings/19-parts-and-lookup.md) compares property bindings and initial lookup within the existing synthetic T04 investigation.
 
+The [application and clarification comparison](findings/25-application-and-clarification.md) measures the experimental reader through verified application search and tests relationship-based interpretation on new projects.
+
 Use a separate decision for any production change to authority, movement rules, storage bytes, grade semantics or mandatory CI.

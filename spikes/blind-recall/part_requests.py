@@ -25,7 +25,8 @@ CUES = (
     (r"\bhow (?:fast|quickly)\b", "speed rate"),
     (r"\bhow (?:tall|high)\b", "height elevation"),
 )
-EXCLUDE = r"\b(?:except|excluding|not|apart from|other than|rather than|instead of|without|or)\b"
+NEGATIVE = r"\b(?:except|excluding|not|apart from|other than|rather than|instead of|without)\b"
+EXCLUDE = NEGATIVE + r"|\bor\b"
 
 
 def intent(text):

@@ -106,9 +106,19 @@ class Snapshot:
 
     def read(self, text, mode="walk", *, blocked=(), detached=()):
         """A detached triple removes a checked subject/field/artifact link."""
+        return self._read(text, mode, blocked=blocked, detached=detached)
+
+    def _read(self, text, mode, *, blocked, detached, propose=None, task=None):
         if mode not in {"scoped", "plain", "walk", "anchored", "guarded", "parts", "compatible", "separate", "paired"}:
             raise ValueError("unknown control")
         tasks, body = task_request(text, self.tasks)
+        if task is not None:
+            if task not in self.tasks or (tasks and task not in tasks):
+                return Result(reason="outside-task")
+            if len(tasks) > 1:
+                # Consume only the connector between the named tasks.
+                body = re.sub(r"^([ ,:]*)(?:for\s+)?or(?=\s*[,.:])", "", body, flags=re.I)
+            tasks = (task,)
         traces = []
         alternatives = ()
         requested = ()
@@ -174,7 +184,9 @@ class Snapshot:
         extra = set(words(expanded)) - set(words(body))
         if any(extra & name for names in labels.values() for name in names):
             expanded = body
-        if mode in {"parts", "compatible", "separate", "paired"}:
+        if propose is not None:
+            proposals, reason = propose(body, labels, paths, fields)
+        elif mode in {"parts", "compatible", "separate", "paired"}:
             proposals, reason = part_requests.bind(
                 body, labels, paths, fields, strict=mode != "parts",
                 separate=mode in {"separate", "paired"}, paired=mode == "paired")
