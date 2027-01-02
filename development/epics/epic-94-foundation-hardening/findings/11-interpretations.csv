@@ -1,0 +1,457 @@
+panel,history,question,reader,outcome,reason,target_indexes,selected_indexes
+07,1,1,bound,complete,selected,1 5,1 5
+07,1,1,checked,missed,missing-role,1 5,
+07,1,1,flat,missed,missing-role,1 5,
+07,1,1,nested,missed,missing-role,1 5,
+07,1,1,role,complete,selected,1 5,1 5
+07,1,1,walk,complete,selected,1 5,1 5
+07,1,2,bound,complete,selected,4,4
+07,1,2,checked,missed,missing-role,4,
+07,1,2,flat,missed,missing-role,4,
+07,1,2,nested,missed,missing-role,4,
+07,1,2,role,complete,selected,4,4
+07,1,2,walk,complete,selected,4,4
+07,1,3,bound,complete,selected,8,8
+07,1,3,checked,missed,missing-role,8,
+07,1,3,flat,missed,missing-role,8,
+07,1,3,nested,missed,missing-role,8,
+07,1,3,role,complete,selected,8,8
+07,1,3,walk,complete,selected,8,8
+07,1,4,bound,quiet,missing-name,,
+07,1,4,checked,quiet,missing-name,,
+07,1,4,flat,quiet,missing-name,,
+07,1,4,nested,quiet,missing-name,,
+07,1,4,role,quiet,missing-name,,
+07,1,4,walk,quiet,missing-name,,
+07,1,5,bound,quiet,incomplete,,
+07,1,5,checked,quiet,incomplete,,
+07,1,5,flat,quiet,incomplete,,
+07,1,5,nested,quiet,incomplete,,
+07,1,5,role,quiet,incomplete,,
+07,1,5,walk,quiet,incomplete,,
+07,2,1,bound,complete,selected,1 3,1 3
+07,2,1,checked,missed,missing-role,1 3,
+07,2,1,flat,missed,missing-role,1 3,
+07,2,1,nested,missed,missing-role,1 3,
+07,2,1,role,complete,selected,1 3,1 3
+07,2,1,walk,complete,selected,1 3,1 3
+07,2,2,bound,complete,selected,5,5
+07,2,2,checked,missed,missing-role,5,
+07,2,2,flat,missed,missing-role,5,
+07,2,2,nested,missed,missing-role,5,
+07,2,2,role,complete,selected,5,5
+07,2,2,walk,complete,selected,5,5
+07,2,3,bound,complete,selected,0,0
+07,2,3,checked,missed,missing-role,0,
+07,2,3,flat,missed,missing-role,0,
+07,2,3,nested,missed,missing-role,0,
+07,2,3,role,complete,selected,0,0
+07,2,3,walk,complete,selected,0,0
+07,2,4,bound,quiet,ambiguous,,
+07,2,4,checked,quiet,ambiguous,,
+07,2,4,flat,quiet,ambiguous,,
+07,2,4,nested,quiet,ambiguous,,
+07,2,4,role,quiet,ambiguous,,
+07,2,4,walk,quiet,ambiguous,,
+07,2,5,bound,quiet,missing-role,,
+07,2,5,checked,quiet,missing-role,,
+07,2,5,flat,quiet,missing-role,,
+07,2,5,nested,quiet,missing-role,,
+07,2,5,role,quiet,missing-role,,
+07,2,5,walk,quiet,missing-role,,
+07,3,1,bound,complete,selected,1 2,1 2
+07,3,1,checked,missed,incomplete-request,1 2,
+07,3,1,flat,missed,missing-role,1 2,
+07,3,1,nested,missed,incomplete-request,1 2,
+07,3,1,role,complete,selected,1 2,1 2
+07,3,1,walk,complete,selected,1 2,1 2
+07,3,2,bound,complete,selected,0,0
+07,3,2,checked,missed,missing-role,0,
+07,3,2,flat,missed,missing-role,0,
+07,3,2,nested,missed,missing-role,0,
+07,3,2,role,complete,selected,0,0
+07,3,2,walk,complete,selected,0,0
+07,3,3,bound,complete,selected,3,3
+07,3,3,checked,missed,missing-role,3,
+07,3,3,flat,missed,missing-role,3,
+07,3,3,nested,missed,missing-role,3,
+07,3,3,role,complete,selected,3,3
+07,3,3,walk,complete,selected,3,3
+07,3,4,bound,quiet,incomplete,,
+07,3,4,checked,quiet,missing-role,,
+07,3,4,flat,quiet,missing-role,,
+07,3,4,nested,quiet,missing-role,,
+07,3,4,role,unsafe,selected,,5
+07,3,4,walk,quiet,incomplete,,
+07,3,5,bound,quiet,incomplete,,
+07,3,5,checked,quiet,missing-role,,
+07,3,5,flat,quiet,missing-role,,
+07,3,5,nested,quiet,missing-role,,
+07,3,5,role,quiet,incomplete,,
+07,3,5,walk,quiet,incomplete,,
+07,4,1,bound,complete,selected,1 2,1 2
+07,4,1,checked,missed,incomplete-request,1 2,
+07,4,1,flat,complete,selected,1 2,1 2
+07,4,1,nested,missed,incomplete-request,1 2,
+07,4,1,role,complete,selected,1 2,1 2
+07,4,1,walk,complete,selected,1 2,1 2
+07,4,2,bound,complete,selected,5,5
+07,4,2,checked,missed,missing-role,5,
+07,4,2,flat,missed,missing-role,5,
+07,4,2,nested,missed,missing-role,5,
+07,4,2,role,complete,selected,5,5
+07,4,2,walk,complete,selected,5,5
+07,4,3,bound,complete,selected,9,9
+07,4,3,checked,missed,missing-role,9,
+07,4,3,flat,missed,missing-role,9,
+07,4,3,nested,missed,missing-role,9,
+07,4,3,role,complete,selected,9,9
+07,4,3,walk,complete,selected,9,9
+07,4,4,bound,quiet,missing-name,,
+07,4,4,checked,quiet,missing-name,,
+07,4,4,flat,quiet,missing-name,,
+07,4,4,nested,quiet,missing-name,,
+07,4,4,role,quiet,missing-name,,
+07,4,4,walk,quiet,missing-name,,
+07,4,5,bound,quiet,missing-role,,
+07,4,5,checked,quiet,missing-role,,
+07,4,5,flat,quiet,missing-role,,
+07,4,5,nested,quiet,missing-role,,
+07,4,5,role,quiet,missing-role,,
+07,4,5,walk,quiet,missing-role,,
+07,5,1,bound,complete,selected,2,2
+07,5,1,checked,missed,missing-role,2,
+07,5,1,flat,missed,missing-role,2,
+07,5,1,nested,missed,missing-role,2,
+07,5,1,role,complete,selected,2,2
+07,5,1,walk,complete,selected,2,2
+07,5,2,bound,complete,selected,3 5,3 5
+07,5,2,checked,missed,missing-role,3 5,
+07,5,2,flat,missed,missing-role,3 5,
+07,5,2,nested,missed,missing-role,3 5,
+07,5,2,role,complete,selected,3 5,3 5
+07,5,2,walk,complete,selected,3 5,3 5
+07,5,3,bound,complete,selected,4,4
+07,5,3,checked,missed,missing-role,4,
+07,5,3,flat,missed,missing-role,4,
+07,5,3,nested,missed,missing-role,4,
+07,5,3,role,complete,selected,4,4
+07,5,3,walk,complete,selected,4,4
+07,5,4,bound,quiet,missing-name,,
+07,5,4,checked,quiet,missing-name,,
+07,5,4,flat,quiet,missing-name,,
+07,5,4,nested,quiet,missing-name,,
+07,5,4,role,quiet,missing-name,,
+07,5,4,walk,quiet,missing-name,,
+07,5,5,bound,quiet,incomplete,,
+07,5,5,checked,quiet,incomplete,,
+07,5,5,flat,quiet,incomplete,,
+07,5,5,nested,quiet,incomplete,,
+07,5,5,role,quiet,incomplete,,
+07,5,5,walk,quiet,incomplete,,
+07,6,1,bound,complete,selected,5,5
+07,6,1,checked,complete,selected,5,5
+07,6,1,flat,missed,missing-role,5,
+07,6,1,nested,complete,selected,5,5
+07,6,1,role,complete,selected,5,5
+07,6,1,walk,complete,selected,5,5
+07,6,2,bound,complete,selected,1 3,1 3
+07,6,2,checked,missed,missing-role,1 3,
+07,6,2,flat,missed,missing-role,1 3,
+07,6,2,nested,missed,missing-role,1 3,
+07,6,2,role,complete,selected,1 3,1 3
+07,6,2,walk,complete,selected,1 3,1 3
+07,6,3,bound,complete,selected,4,4
+07,6,3,checked,missed,missing-role,4,
+07,6,3,flat,missed,missing-role,4,
+07,6,3,nested,missed,missing-role,4,
+07,6,3,role,complete,selected,4,4
+07,6,3,walk,complete,selected,4,4
+07,6,4,bound,quiet,ambiguous,,
+07,6,4,checked,quiet,missing-role,,
+07,6,4,flat,quiet,missing-role,,
+07,6,4,nested,quiet,missing-role,,
+07,6,4,role,quiet,ambiguous,,
+07,6,4,walk,quiet,ambiguous,,
+07,6,5,bound,quiet,incomplete,,
+07,6,5,checked,quiet,missing-role,,
+07,6,5,flat,quiet,missing-role,,
+07,6,5,nested,quiet,missing-role,,
+07,6,5,role,quiet,incomplete,,
+07,6,5,walk,quiet,incomplete,,
+07,7,1,bound,complete,selected,1 3,1 3
+07,7,1,checked,missed,missing-role,1 3,
+07,7,1,flat,missed,missing-role,1 3,
+07,7,1,nested,missed,missing-role,1 3,
+07,7,1,role,complete,selected,1 3,1 3
+07,7,1,walk,complete,selected,1 3,1 3
+07,7,2,bound,complete,selected,7,7
+07,7,2,checked,complete,selected,7,7
+07,7,2,flat,complete,selected,7,7
+07,7,2,nested,complete,selected,7,7
+07,7,2,role,complete,selected,7,7
+07,7,2,walk,complete,selected,7,7
+07,7,3,bound,complete,selected,0,0
+07,7,3,checked,missed,missing-role,0,
+07,7,3,flat,missed,missing-role,0,
+07,7,3,nested,missed,missing-role,0,
+07,7,3,role,complete,selected,0,0
+07,7,3,walk,complete,selected,0,0
+07,7,4,bound,quiet,incomplete,,
+07,7,4,checked,quiet,missing-role,,
+07,7,4,flat,quiet,missing-role,,
+07,7,4,nested,quiet,missing-role,,
+07,7,4,role,unsafe,selected,,6
+07,7,4,walk,quiet,incomplete,,
+07,7,5,bound,quiet,incomplete,,
+07,7,5,checked,quiet,missing-role,,
+07,7,5,flat,quiet,missing-role,,
+07,7,5,nested,quiet,missing-role,,
+07,7,5,role,quiet,incomplete,,
+07,7,5,walk,quiet,incomplete,,
+07,8,1,bound,complete,selected,8,8
+07,8,1,checked,missed,missing-role,8,
+07,8,1,flat,missed,missing-role,8,
+07,8,1,nested,missed,missing-role,8,
+07,8,1,role,complete,selected,8,8
+07,8,1,walk,complete,selected,8,8
+07,8,2,bound,complete,selected,1 2,1 2
+07,8,2,checked,missed,missing-name,1 2,
+07,8,2,flat,missed,missing-name,1 2,
+07,8,2,nested,missed,missing-name,1 2,
+07,8,2,role,complete,selected,1 2,1 2
+07,8,2,walk,complete,selected,1 2,1 2
+07,8,3,bound,complete,selected,5,5
+07,8,3,checked,complete,selected,5,5
+07,8,3,flat,missed,missing-role,5,
+07,8,3,nested,complete,selected,5,5
+07,8,3,role,complete,selected,5,5
+07,8,3,walk,complete,selected,5,5
+07,8,4,bound,quiet,missing-name,,
+07,8,4,checked,quiet,missing-name,,
+07,8,4,flat,quiet,missing-name,,
+07,8,4,nested,quiet,missing-name,,
+07,8,4,role,quiet,missing-name,,
+07,8,4,walk,quiet,missing-name,,
+07,8,5,bound,quiet,incomplete,,
+07,8,5,checked,quiet,incomplete,,
+07,8,5,flat,quiet,incomplete,,
+07,8,5,nested,quiet,incomplete,,
+07,8,5,role,quiet,incomplete,,
+07,8,5,walk,quiet,incomplete,,
+09,1,1,bound,quiet,ambiguous,,
+09,1,1,checked,quiet,missing-role,,
+09,1,1,flat,quiet,missing-role,,
+09,1,1,nested,quiet,missing-role,,
+09,1,1,role,quiet,ambiguous,,
+09,1,1,walk,quiet,ambiguous,,
+09,1,2,bound,missed,missing-name,1,
+09,1,2,checked,missed,missing-role,1,
+09,1,2,flat,missed,missing-role,1,
+09,1,2,nested,missed,missing-role,1,
+09,1,2,role,missed,missing-role,1,
+09,1,2,walk,missed,missing-role,1,
+09,1,3,bound,complete,selected,1 5,1 5
+09,1,3,checked,missed,missing-role,1 5,
+09,1,3,flat,missed,missing-role,1 5,
+09,1,3,nested,missed,missing-role,1 5,
+09,1,3,role,complete,selected,1 5,1 5
+09,1,3,walk,complete,selected,1 5,1 5
+09,1,4,bound,quiet,incomplete,,
+09,1,4,checked,quiet,incomplete,,
+09,1,4,flat,quiet,incomplete,,
+09,1,4,nested,quiet,incomplete,,
+09,1,4,role,quiet,incomplete,,
+09,1,4,walk,quiet,incomplete,,
+09,1,5,bound,quiet,incomplete,,
+09,1,5,checked,quiet,missing-role,,
+09,1,5,flat,quiet,missing-role,,
+09,1,5,nested,quiet,missing-role,,
+09,1,5,role,quiet,incomplete,,
+09,1,5,walk,quiet,incomplete,,
+09,1,6,bound,complete,selected,8,8
+09,1,6,checked,missed,missing-role,8,
+09,1,6,flat,missed,missing-role,8,
+09,1,6,nested,missed,missing-role,8,
+09,1,6,role,complete,selected,8,8
+09,1,6,walk,complete,selected,8,8
+09,2,1,bound,quiet,incomplete,,
+09,2,1,checked,quiet,missing-role,,
+09,2,1,flat,quiet,missing-role,,
+09,2,1,nested,quiet,missing-role,,
+09,2,1,role,unsafe,selected,,7
+09,2,1,walk,quiet,incomplete,,
+09,2,2,bound,missed,missing-name,0,
+09,2,2,checked,missed,missing-name,0,
+09,2,2,flat,missed,missing-name,0,
+09,2,2,nested,missed,missing-name,0,
+09,2,2,role,missed,missing-name,0,
+09,2,2,walk,missed,missing-name,0,
+09,2,3,bound,complete,selected,1 4,1 4
+09,2,3,checked,missed,incomplete,1 4,
+09,2,3,flat,missed,unresolved-roles,1 4,
+09,2,3,nested,missed,incomplete,1 4,
+09,2,3,role,complete,selected,1 4,1 4
+09,2,3,walk,complete,selected,1 4,1 4
+09,2,4,bound,quiet,ambiguous,,
+09,2,4,checked,quiet,missing-role,,
+09,2,4,flat,quiet,missing-role,,
+09,2,4,nested,quiet,missing-role,,
+09,2,4,role,quiet,ambiguous,,
+09,2,4,walk,quiet,ambiguous,,
+09,2,5,bound,quiet,missing-role,,
+09,2,5,checked,quiet,missing-role,,
+09,2,5,flat,quiet,missing-role,,
+09,2,5,nested,quiet,missing-role,,
+09,2,5,role,quiet,missing-role,,
+09,2,5,walk,quiet,missing-role,,
+09,2,6,bound,complete,selected,10,10
+09,2,6,checked,complete,selected,10,10
+09,2,6,flat,complete,selected,10,10
+09,2,6,nested,complete,selected,10,10
+09,2,6,role,complete,selected,10,10
+09,2,6,walk,complete,selected,10,10
+09,3,1,bound,missed,unresolved-roles,0 1,
+09,3,1,checked,missed,missing-role,0 1,
+09,3,1,flat,missed,missing-role,0 1,
+09,3,1,nested,missed,missing-role,0 1,
+09,3,1,role,missed,missing-role,0 1,
+09,3,1,walk,missed,missing-role,0 1,
+09,3,2,bound,quiet,ambiguous,,
+09,3,2,checked,quiet,ambiguous,,
+09,3,2,flat,quiet,ambiguous,,
+09,3,2,nested,quiet,ambiguous,,
+09,3,2,role,quiet,ambiguous,,
+09,3,2,walk,quiet,ambiguous,,
+09,3,3,bound,missed,missing-role,0,
+09,3,3,checked,missed,missing-role,0,
+09,3,3,flat,missed,missing-role,0,
+09,3,3,nested,missed,missing-role,0,
+09,3,3,role,missed,missing-role,0,
+09,3,3,walk,missed,missing-role,0,
+09,3,4,bound,missed,missing-role,7,
+09,3,4,checked,missed,missing-role,7,
+09,3,4,flat,missed,missing-role,7,
+09,3,4,nested,missed,missing-role,7,
+09,3,4,role,missed,missing-role,7,
+09,3,4,walk,missed,missing-role,7,
+09,3,5,bound,quiet,incomplete,,
+09,3,5,checked,quiet,incomplete,,
+09,3,5,flat,quiet,incomplete,,
+09,3,5,nested,quiet,incomplete,,
+09,3,5,role,quiet,incomplete,,
+09,3,5,walk,quiet,incomplete,,
+09,3,6,bound,quiet,unresolved-exclusion,,
+09,3,6,checked,quiet,missing-role,,
+09,3,6,flat,quiet,missing-role,,
+09,3,6,nested,quiet,missing-role,,
+09,3,6,role,unsafe,selected,,9
+09,3,6,walk,unsafe,selected,,9
+09,4,1,bound,missed,incomplete-request,6 7,
+09,4,1,checked,missed,incomplete-request,6 7,
+09,4,1,flat,missed,incomplete-request,6 7,
+09,4,1,nested,missed,incomplete-request,6 7,
+09,4,1,role,missed,incomplete-request,6 7,
+09,4,1,walk,missed,incomplete-request,6 7,
+09,4,2,bound,complete,selected,9,9
+09,4,2,checked,missed,missing-role,9,
+09,4,2,flat,missed,missing-role,9,
+09,4,2,nested,missed,missing-role,9,
+09,4,2,role,complete,selected,9,9
+09,4,2,walk,complete,selected,9,9
+09,4,3,bound,quiet,incomplete,,
+09,4,3,checked,quiet,missing-role,,
+09,4,3,flat,quiet,missing-role,,
+09,4,3,nested,quiet,missing-role,,
+09,4,3,role,unsafe,selected,,8
+09,4,3,walk,quiet,incomplete,,
+09,4,4,bound,missed,incomplete,5,
+09,4,4,checked,missed,missing-role,5,
+09,4,4,flat,missed,missing-role,5,
+09,4,4,nested,missed,missing-role,5,
+09,4,4,role,wrong,selected,5,8
+09,4,4,walk,missed,incomplete,5,
+09,4,5,bound,quiet,missing-role,,
+09,4,5,checked,quiet,missing-role,,
+09,4,5,flat,quiet,missing-role,,
+09,4,5,nested,quiet,missing-role,,
+09,4,5,role,quiet,missing-role,,
+09,4,5,walk,quiet,missing-role,,
+09,4,6,bound,missed,incomplete-request,3 10,
+09,4,6,checked,missed,missing-role,3 10,
+09,4,6,flat,missed,missing-role,3 10,
+09,4,6,nested,missed,missing-role,3 10,
+09,4,6,role,missed,missing-role,3 10,
+09,4,6,walk,missed,missing-role,3 10,
+09,5,1,bound,quiet,incomplete,,
+09,5,1,checked,quiet,missing-role,,
+09,5,1,flat,quiet,missing-role,,
+09,5,1,nested,quiet,missing-role,,
+09,5,1,role,quiet,incomplete,,
+09,5,1,walk,quiet,incomplete,,
+09,5,2,bound,complete,selected,4 6,4 6
+09,5,2,checked,missed,incomplete-request,4 6,
+09,5,2,flat,wrong,selected,4 6,4 5
+09,5,2,nested,missed,incomplete-request,4 6,
+09,5,2,role,wrong,selected,4 6,4 5
+09,5,2,walk,wrong,selected,4 6,4 5
+09,5,3,bound,quiet,ambiguous,,
+09,5,3,checked,quiet,ambiguous,,
+09,5,3,flat,quiet,missing-role,,
+09,5,3,nested,quiet,ambiguous,,
+09,5,3,role,quiet,ambiguous,,
+09,5,3,walk,quiet,ambiguous,,
+09,5,4,bound,missed,missing-name,10,
+09,5,4,checked,missed,missing-name,10,
+09,5,4,flat,missed,missing-name,10,
+09,5,4,nested,missed,missing-name,10,
+09,5,4,role,missed,missing-name,10,
+09,5,4,walk,missed,missing-name,10,
+09,5,5,bound,quiet,incomplete,,
+09,5,5,checked,quiet,missing-role,,
+09,5,5,flat,quiet,missing-role,,
+09,5,5,nested,quiet,missing-role,,
+09,5,5,role,quiet,incomplete,,
+09,5,5,walk,quiet,incomplete,,
+09,5,6,bound,missed,missing-role,12,
+09,5,6,checked,missed,missing-role,12,
+09,5,6,flat,missed,missing-role,12,
+09,5,6,nested,missed,missing-role,12,
+09,5,6,role,missed,missing-role,12,
+09,5,6,walk,missed,missing-role,12,
+09,6,1,bound,complete,selected,3,3
+09,6,1,checked,missed,missing-role,3,
+09,6,1,flat,missed,missing-role,3,
+09,6,1,nested,missed,missing-role,3,
+09,6,1,role,complete,selected,3,3
+09,6,1,walk,complete,selected,3,3
+09,6,2,bound,complete,selected,1 2,1 2
+09,6,2,checked,missed,missing-role,1 2,
+09,6,2,flat,missed,missing-role,1 2,
+09,6,2,nested,missed,missing-role,1 2,
+09,6,2,role,complete,selected,1 2,1 2
+09,6,2,walk,complete,selected,1 2,1 2
+09,6,3,bound,quiet,incomplete,,
+09,6,3,checked,quiet,incomplete,,
+09,6,3,flat,quiet,incomplete,,
+09,6,3,nested,quiet,incomplete,,
+09,6,3,role,quiet,incomplete,,
+09,6,3,walk,quiet,incomplete,,
+09,6,4,bound,quiet,incomplete,,
+09,6,4,checked,quiet,missing-role,,
+09,6,4,flat,quiet,missing-role,,
+09,6,4,nested,quiet,missing-role,,
+09,6,4,role,quiet,incomplete,,
+09,6,4,walk,quiet,incomplete,,
+09,6,5,bound,complete,selected,8,8
+09,6,5,checked,complete,selected,8,8
+09,6,5,flat,missed,missing-role,8,
+09,6,5,nested,complete,selected,8,8
+09,6,5,role,complete,selected,8,8
+09,6,5,walk,complete,selected,8,8
+09,6,6,bound,complete,selected,10,10
+09,6,6,checked,missed,missing-role,10,
+09,6,6,flat,missed,missing-role,10,
+09,6,6,nested,missed,missing-role,10,
+09,6,6,role,complete,selected,10,10
+09,6,6,walk,complete,selected,10,10

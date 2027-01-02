@@ -9,6 +9,7 @@ import { bindProject, resolveProject } from './projectBinding.js';
 import { enrollHost, unlockHost } from './projectAccess.js';
 import { prepareCapture, decodeItems } from './projectCapture.js';
 import { projectBrief, projectMarkdown, sourceReference } from './projectResume.js';
+import { requireFreshChecks } from './projectChecks.js';
 import { runProjectWorker } from './projectSwitch.js';
 
 const fail = () => { throw new Error('Project unavailable or changed. Check access and resume again.'); };
@@ -18,7 +19,7 @@ const inside = (parent, child) => {
 };
 
 // Before creating any files, also reject other checkouts and paths via links.
-async function outside(path, stateDir) {
+export async function outside(path, stateDir) {
   if (!isAbsolute(path) || path !== resolve(path) || (stateDir && inside(stateDir, path))) fail();
   let parent = dirname(path);
   if (relative(parent, await realpath(parent))) fail();
@@ -81,15 +82,18 @@ function advance(host, send, command, previous) {
     if (previous) checkPosition(host, previous, true);
     else if (lstatSync(path, { throwIfNoEntry: false })) fail();
     unchanged = false;
+    let ack;
     try {
-      const ack = send(command);
+      ack = send(command);
       if (!(previous ? ack.applied : ack.created)) fail();
     } catch (error) {
       if (previous) unchanged = send({ action: 'read' }).position === previous;
       throw error;
     }
-    const next = send({ action: 'read' });
-    if (next.version !== 'project-vault/1' || !next.position || next.position === previous) fail();
+    // Older bridges and erasure require a fresh read. Never retry a write.
+    const next = Object.hasOwn(ack, 'next') ? ack.next : send({ action: 'read' });
+    if (next?.version !== 'project-vault/1' || typeof next.position !== 'string' || !next.position
+        || Buffer.byteLength(next.position) > 256 || next.position === previous) fail();
     decodeItems(next.anchors);
     writeFileSync(fd, next.position);
     fsyncSync(fd);
@@ -159,8 +163,20 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
   return Object.freeze({
     // The caller gets copies, never a mutable reference to the release set.
     brief: structuredClone(brief),
+    async find(query) {
+      if (typeof query !== 'string' || !query.trim() || Buffer.byteLength(query) > 2048) fail();
+      await checkHost();
+      checkPosition(host, position);
+      const found = send({ action: 'find', position, query });
+      if (found.position !== position || !Array.isArray(found.ids) ||
+          new Set(found.ids).size !== found.ids.length) fail();
+      await guard();
+      const allowed = new Map(visible.map(row => [row.recordId, row]));
+      return structuredClone(found.ids.filter(id => allowed.has(id)).map(id => allowed.get(id)));
+    },
     markdown: () => projectMarkdown(brief, maxBytes),
     authority: Object.freeze({ instanceId, sponsorId }),
+    position,
     guard,
     async change(input) {
       if (input?.action !== 'record') current(input?.id);
@@ -180,10 +196,17 @@ export async function openProject(options, { maxBytes = 8192, witness } = {}) {
       if (typeof checkGrant !== 'function' || grant?.instanceId !== instanceId || grant.sponsorId !== sponsorId ||
           items.some(item => item.kind === 'conflict') || Object.values(brief.omitted).some(Boolean)) fail();
       const pinned = structuredClone(grant);
+      const { checkoutSnapshot } = await import('./checkoutReview.js');
+      const selected = visible.filter(row => pinned.sources?.some(source => source.recordId === row.recordId));
+      let reviewed;
       const currentRelease = async () => {
         if (await checkGrant(structuredClone(pinned)) !== true) fail();
-        await guard();
-        if (!isDeepStrictEqual(grant, pinned)) fail();
+        const snapshot = await checkoutSnapshot(host, { brief, guard }, selected);
+        if (snapshot.impact.some(row => row.requiredCheck || (row.reason !== 'unlinked' && row.state !== 'unchanged'))
+          || (reviewed && reviewed !== snapshot.fingerprint)) fail();
+        reviewed = snapshot.fingerprint;
+        if (!isDeepStrictEqual(grant, pinned) || await checkGrant(structuredClone(pinned)) !== true) fail();
+        requireFreshChecks(snapshot.impact);
       };
       await currentRelease();
       return runProjectWorker({ router, grant, task, items: visible, guard: currentRelease });

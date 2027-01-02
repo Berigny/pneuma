@@ -186,20 +186,24 @@ impl ExactIndex {
             let parts = texts.parts(&item.id)?.unwrap_or_default();
             let borrowed: Vec<(Form, &str)> = parts.iter().map(|(f, t)| (*f, t.as_str())).collect();
             let terms: BTreeSet<String> = record_terms(&borrowed).into_iter().collect();
-            let scope = doc.scope.clone();
-            let handle = self.hold(&item.id, doc);
-            if !terms.is_empty() {
-                let rows = self.postings.entry(scope).or_default();
-                for term in terms {
-                    let handles = rows.entry(TermId::of(&self.key, &term)).or_default();
-                    if let Err(at) = handles.binary_search(&handle) {
-                        handles.insert(at, handle);
-                    }
-                }
-            }
+            self.insert_terms(&item.id, doc, terms);
         }
         self.seq = item.seq;
         Ok(())
+    }
+
+    fn insert_terms(&mut self, id: &RecordId, doc: Doc, terms: BTreeSet<String>) {
+        let scope = doc.scope.clone();
+        let handle = self.hold(id, doc);
+        if !terms.is_empty() {
+            let rows = self.postings.entry(scope).or_default();
+            for term in terms {
+                let handles = rows.entry(TermId::of(&self.key, &term)).or_default();
+                if let Err(at) = handles.binary_search(&handle) {
+                    handles.insert(at, handle);
+                }
+            }
+        }
     }
 
     /// Take a record and its rows out.
@@ -363,4 +367,115 @@ fn document(item: &LogItem) -> Option<Doc> {
 /// A text member of profile data.
 fn text_of<'a>(data: &'a Data, field: &str) -> Option<&'a str> {
     data.get(field).and_then(Data::as_text)
+}
+
+/// A transient projection of texts already admitted by a reader. It shares
+/// compact postings with the exact index but cannot save a snapshot, create
+/// a use fact or change the kinds admitted by log replay.
+pub struct ReadIndex(ExactIndex);
+
+impl ReadIndex {
+    /// Start a new read projection with the vault term key.
+    pub fn new(key: &Key) -> Self {
+        Self(ExactIndex::new(key))
+    }
+
+    /// Index a unique record. A second spelling or scope is refused.
+    pub fn insert(&mut self, id: &RecordId, doc: Doc, text: &str) -> bool {
+        if self.0.doc(id).is_some() {
+            return false;
+        }
+        self.0
+            .insert_terms(id, doc, crate::terms(text).into_iter().collect());
+        true
+    }
+
+    /// Original metadata for a projected record.
+    pub fn doc(&self, id: &RecordId) -> Option<&Doc> {
+        self.0.doc(id)
+    }
+
+    /// Count distinct matching terms within one scope. This proposes
+    /// candidates only. The caller must recheck eligibility before use.
+    pub fn matches(&self, scope: &Scope, query: &str) -> BTreeMap<&RecordId, usize> {
+        let mut counts = BTreeMap::new();
+        let Some(rows) = self.0.postings.get(scope) else {
+            return counts;
+        };
+        for word in crate::terms(query).into_iter().collect::<BTreeSet<_>>() {
+            if let Some(handles) = rows.get(&self.0.term_id(&word)) {
+                for handle in handles {
+                    if let Some(Some(id)) = self.0.ids.get(*handle) {
+                        *counts.entry(id).or_default() += 1;
+                    }
+                }
+            }
+        }
+        counts
+    }
+
+    /// Experimental traversal for development comparisons only. The
+    /// ordinal belongs solely to this projection, in successful insertion
+    /// order. Consumers must retain the original identity and recheck
+    /// eligibility. The callback order carries no ranking information.
+    #[cfg(feature = "trial-read-rows")]
+    pub fn visit_matches(
+        &self,
+        scope: &Scope,
+        query: &str,
+        mut visit: impl FnMut(usize, &RecordId, usize),
+    ) {
+        let Some(rows) = self.0.postings.get(scope) else {
+            return;
+        };
+        let terms: BTreeSet<_> = crate::terms(query).into_iter().collect();
+        let postings: Vec<_> = terms
+            .iter()
+            .filter_map(|word| rows.get(&self.0.term_id(word)))
+            .collect();
+        let mut emit = |handle: usize, count| {
+            if let Some(Some(id)) = self.0.ids.get(handle) {
+                visit(handle, id, count);
+            }
+        };
+
+        // No per-projection scratch for absent or single-term results.
+        match postings.as_slice() {
+            [] => return,
+            [only] => {
+                for &handle in *only {
+                    emit(handle, 1);
+                }
+                return;
+            }
+            _ => {}
+        }
+        let total = postings
+            .iter()
+            .fold(0usize, |n, p| n.saturating_add(p.len()));
+        // Keep sparse scratch below one word per 64 projected rows.
+        // This is a memory budget, not a change in eligibility.
+        if total <= self.0.ids.len() / 64 {
+            let mut handles = Vec::with_capacity(total);
+            for posting in postings {
+                handles.extend_from_slice(posting);
+            }
+            handles.sort_unstable();
+            for equal in handles.chunk_by(|a, b| a == b) {
+                emit(equal[0], equal.len());
+            }
+            return;
+        }
+        let mut counts = vec![0usize; self.0.ids.len()];
+        for posting in postings {
+            for &handle in posting {
+                counts[handle] += 1;
+            }
+        }
+        for (handle, count) in counts.into_iter().enumerate() {
+            if count > 0 {
+                emit(handle, count);
+            }
+        }
+    }
 }

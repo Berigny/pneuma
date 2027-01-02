@@ -104,6 +104,24 @@ async function sameDirectory(expected) {
   return current.device === expected.device && current.inode === expected.inode;
 }
 
+// Only the current resolution owns these results. A new read or a guard
+// starts from a fresh inspection, including after a branch switch.
+function ancestryReader(project) {
+  let recent;
+  return async prior => {
+    if (typeof prior !== 'string' || prior.length !== project.commit.length || !commitId.test(prior)) return false;
+    try {
+      if (!await sameDirectory(project)) return false;
+      // A bounded walk emits commit IDs, never tags or replacement refs.
+      // Fall back to the full check for older or unrelated commits.
+      recent ??= git(['--git-dir', project.commonDir],
+        ['rev-list', '--max-count=512', project.commit]).then(text => new Set(text.split(/\r?\n/)));
+      if ((await recent).has(prior)) return await sameDirectory(project);
+    } catch { /* An incomplete walk proves nothing. */ }
+    return isAncestorAt(project, prior);
+  };
+}
+
 async function isAncestorAt(project, prior) {
   if (typeof prior !== 'string' || prior.length !== project.commit.length || !commitId.test(prior)) return false;
   try {
@@ -132,12 +150,13 @@ export async function bindProject(directory) {
 export async function resolveProject(directory, binding) {
   try {
     const project = await inspect(directory);
+    const isAncestor = ancestryReader(project);
     if (binding?.format !== format || binding.commonDir !== project.commonDir
         || binding.scope !== project.scope || binding.device !== project.device
-        || binding.inode !== project.inode || (binding.enrollmentCommit !== project.commit && !await isAncestorAt(project, binding.enrollmentCommit))) {
+        || binding.inode !== project.inode || (binding.enrollmentCommit !== project.commit && !await isAncestor(binding.enrollmentCommit))) {
       throw refusal();
     }
-    return { commit: project.commit, isAncestor: prior => isAncestorAt(project, prior) };
+    return { commit: project.commit, isAncestor };
   } catch {
     throw refusal();
   }

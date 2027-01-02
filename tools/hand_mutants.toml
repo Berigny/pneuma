@@ -2015,8 +2015,8 @@ test = { package = "pneuma-vault", target = "vectors", name = "recovery_copies_r
 [[mutant]]
 name = "vault restore: the erasures a restored log lacks are re-applied after it is read"
 file = "crates/pneuma-vault/src/vault.rs"
-old = "        if let Some((file, recovery, derived)) = anchor {\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        // The sweep's listing of the blobs folder is read while the log is:\n        // it reads only that folder, which nothing changes until the sweep.\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = vault.load();"
-new = "        let restored = anchor.is_some();\n        if let Some((file, recovery, derived)) = anchor {\n            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = if restored { Ok(()) } else { vault.load() };"
+old = "        if let Some((file, recovery, derived)) = anchor {\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        #[cfg(feature = \"open-timing\")]\n        vault.open_stages.mark(\"head_and_restore\");\n        // The sweep's listing of the blobs folder is read while the log is:\n        // it reads only that folder, which nothing changes until the sweep.\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = vault.load();"
+new = "        let restored = anchor.is_some();\n        if let Some((file, recovery, derived)) = anchor {\n            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        #[cfg(feature = \"open-timing\")]\n        vault.open_stages.mark(\"head_and_restore\");\n        // The sweep's listing of the blobs folder is read while the log is:\n        // it reads only that folder, which nothing changes until the sweep.\n        let blobs = vault.dir.join(BLOBS);\n        let listing = std::thread::scope(|scope| {\n            let listing = scope.spawn(|| Listing::read(&blobs));\n            let loaded = if restored { Ok(()) } else { vault.load() };"
 test = { package = "pneuma-vault", target = "restore", name = "an_erasure_undone_by_a_restore_is_reapplied_before_any_read" }
 
 [[mutant]]
@@ -2162,3 +2162,10 @@ file = "spikes/local-http-api/src/routing.toml"
 old = '["within-budget"],["fits-context"]'
 new = '["fits-context"]'
 test = { package = "pneuma-rules", target = "routing_trial", name = "only_a_complete_set_of_checked_constraints_allows_a_route" }
+
+[[mutant]]
+name = "Project applicability lets a changed input bypass a blocker (E92-T09)"
+file = "spikes/local-http-api/src/applicability.toml"
+old = 'body = [["checkout", "changed", "clear", "?working"]]'
+new = 'body = [["checkout", "changed", "?scope", "?working"]]'
+test = { package = "pneuma-rules", target = "applicability_trial", name = "every_checkout_observation_has_one_applicability_with_blockers_first" }

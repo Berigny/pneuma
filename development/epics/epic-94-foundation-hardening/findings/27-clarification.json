@@ -1,0 +1,827 @@
+[
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "dawn stable work"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "turnout lane"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "lane pen"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "lane pen trough",
+          "trough"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "lane pen float",
+          "float"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "lane float arm",
+          "float arm"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s2",
+        "names": [
+          "shelter pen"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s7",
+        "names": [
+          "shelter pen trough",
+          "trough"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s1",
+        "names": [
+          "feed passage"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "west hay bin",
+          "hay bin"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "west bin scoop",
+          "scoop"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s9",
+        "names": [
+          "east hay bin",
+          "hay bin"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s12",
+        "names": [
+          "east bin scoop",
+          "scoop"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "old foal stall"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s1",
+        "names": [
+          "stable record box"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s15",
+        "names": [
+          "trough card"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s15",
+        "names": [
+          "ration slip"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s15",
+        "names": [
+          "inspection book"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "paddock check",
+          "turnout round"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "hay round",
+          "ration check"
+        ],
+        "root": "s9",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "bottle round"
+        ],
+        "root": "s14",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "round count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "gate height",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "trough depth",
+        "source": "s18",
+        "state": "superseded"
+      },
+      {
+        "subject": "s4",
+        "attribute": "trough width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "float travel",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "arm length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "floor slope",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "trough width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "round count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "hay capacity",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "mouth width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "hay capacity",
+        "source": "s18",
+        "state": "superseded"
+      },
+      {
+        "subject": "s13",
+        "attribute": "mouth width",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "trough depth",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "arm thickness",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "filled weight",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "hay capacity",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "trough volume",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "trough volume",
+        "source": "s18",
+        "state": "disputed"
+      },
+      {
+        "subject": "s14",
+        "attribute": "bottle volume",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s14",
+        "attribute": "stall label",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s10",
+        "attribute": "divider spacing",
+        "source": "s18",
+        "state": "erased"
+      },
+      {
+        "subject": "s13",
+        "attribute": "empty weight",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s8",
+        "attribute": "drain position",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "fastener count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "lip height",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "lip height",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s18",
+        "attribute": "line count",
+        "source": "s16",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How high is the gate to the lane pen on the paddock check?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "At the hay round, what does a full scoop from the west hay bin weigh?",
+        "targets": [
+          15
+        ]
+      },
+      {
+        "text": "How far does the lane pen float move as it rises on the turnout round?",
+        "targets": [
+          4
+        ]
+      },
+      {
+        "text": "During the paddock check, how deep is the lane pen trough, and how long is the arm on its float?",
+        "targets": [
+          13,
+          5
+        ]
+      },
+      {
+        "text": "For the hay round, can you give me the widths across the mouths of the west and east bin scoops, west first?",
+        "targets": [
+          10,
+          12
+        ]
+      },
+      {
+        "text": "How wide is the trough on the paddock check?",
+        "targets": [],
+        "reply": "The one in the shelter pen.",
+        "after": [
+          7
+        ]
+      },
+      {
+        "text": "What size is the lane float arm on the turnout round?",
+        "targets": [],
+        "reply": "I need its thickness.",
+        "after": [
+          14
+        ]
+      },
+      {
+        "text": "For the ration check, what capacity should I put down for the hay bin, west or east?",
+        "targets": [],
+        "reply": "Use the east hay bin.",
+        "after": [
+          16
+        ]
+      },
+      {
+        "text": "How many rounds did we log?",
+        "targets": [],
+        "reply": "I meant the hay round.",
+        "after": [
+          8
+        ]
+      },
+      {
+        "text": "How thick are the walls of the shelter pen trough on the turnout round?",
+        "targets": []
+      },
+      {
+        "text": "What volume did the paddock check confirm for the lane pen trough?",
+        "targets": []
+      },
+      {
+        "text": "How much does the bottle for the old foal stall hold in the bottle round?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "weekend sail loft"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "patch table"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "reef panel"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "upper seam"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "upper seam patch",
+          "patch"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "patch binding",
+          "binding"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s3",
+        "names": [
+          "lower seam"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s7",
+        "names": [
+          "lower seam patch",
+          "patch"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s1",
+        "names": [
+          "eyelet bench"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "jib corner"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "jib eyelet",
+          "eyelet"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s9",
+        "names": [
+          "tack corner"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s12",
+        "names": [
+          "tack eyelet",
+          "eyelet"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "old gaff cover"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s1",
+        "names": [
+          "bench records"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s15",
+        "names": [
+          "cut sheet"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s15",
+        "names": [
+          "gauge card"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s15",
+        "names": [
+          "weigh slip"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "seam check",
+          "seam review"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "eyelet fitting",
+          "ring fit"
+        ],
+        "root": "s9",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "gaff review"
+        ],
+        "root": "s14",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "inspection date",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "cloth type",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "fold depth",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "patch width",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s6",
+        "attribute": "binding length",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "fold depth",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "patch width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "inspection date",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "hole spacing",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "inner diameter",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "outer diameter",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "edge clearance",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "finish colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "patch width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "reinforcement thickness",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "eyelet weight",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "eyelet weight",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "rim depth",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "rim depth",
+        "source": "s16",
+        "state": "disputed"
+      },
+      {
+        "subject": "s11",
+        "attribute": "washer width",
+        "source": "s16",
+        "state": "erased"
+      },
+      {
+        "subject": "s14",
+        "attribute": "strap length",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s14",
+        "attribute": "shelf location",
+        "source": "s16",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s6",
+        "attribute": "binding width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "patch weight",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s3",
+        "attribute": "border colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "border colour",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "outer diameter",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s13",
+        "attribute": "outer diameter",
+        "source": "s17",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What kind of cloth is the reef panel made from for the seam check?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "How far apart are the holes at the jib corner in the eyelet fitting?",
+        "targets": [
+          8
+        ]
+      },
+      {
+        "text": "What's the colour of the finish on the tack eyelet for the ring fit?",
+        "targets": [
+          12
+        ]
+      },
+      {
+        "text": "For the seam review, how thick is the upper seam reinforcement and how wide is the patch over it?",
+        "targets": [
+          14,
+          13
+        ]
+      },
+      {
+        "text": "What do the jib and tack eyelets weigh, respectively, in the eyelet fitting?",
+        "targets": [
+          16,
+          15
+        ]
+      },
+      {
+        "text": "In the seam review, how wide is the patch on the reef panel?",
+        "targets": [],
+        "reply": "I was looking at the lower seam patch.",
+        "after": [
+          6
+        ]
+      },
+      {
+        "text": "For the ring fit, what's the size of the jib eyelet?",
+        "targets": [],
+        "reply": "Across the opening.",
+        "after": [
+          9
+        ]
+      },
+      {
+        "text": "What fold depth did we record during the seam check for the seam I marked, upper or lower?",
+        "targets": [],
+        "reply": "Use the upper seam.",
+        "after": [
+          2
+        ]
+      },
+      {
+        "text": "When was the inspection?",
+        "targets": [],
+        "reply": "The eyelet fitting inspection.",
+        "after": [
+          7
+        ]
+      },
+      {
+        "text": "What thread count does the seam review give for the patch binding?",
+        "targets": []
+      },
+      {
+        "text": "What's the washer width of the jib eyelet from the ring fit?",
+        "targets": []
+      },
+      {
+        "text": "How deep is the rim of the tack eyelet in the eyelet fitting?",
+        "targets": []
+      }
+    ]
+  }
+]

@@ -3,7 +3,7 @@
 use super::*;
 use pneuma_capture::ScreenCounts;
 use pneuma_profile::{seal, Actor, Data, Record, Subject, SubjectType};
-use pneuma_vault::{BlobState, CaptureBatch, HitCheck};
+use pneuma_vault::{CaptureBatch, HitCheck};
 
 pub(crate) const PRIVATE: &str = "ac86ac86ac86ac86ac86ac86ac86ac86";
 
@@ -80,10 +80,7 @@ impl Binding {
         if vault.is_erased(&id) {
             return Ok(None);
         }
-        if vault.verify_hit(&id)? != HitCheck::Verified {
-            return Err(invalid());
-        }
-        let (BlobState::Live, Some(bytes)) = vault.open_blob(&id)? else {
+        let (HitCheck::Verified, Some(bytes)) = vault.verified_body(&id)? else {
             return Err(invalid());
         };
         serde_json::from_slice(&bytes)

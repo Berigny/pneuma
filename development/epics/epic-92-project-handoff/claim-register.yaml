@@ -9,4 +9,4 @@ claims:
       - text: "A stale or inaccessible claim is presented as current, another project or recipient gets a private value, or a baseline comparison is misreported."
         mitigating_ticket: E92-T99
     spl_overturn_rule: d-handoff-broken
-    tickets: [E92-T01, E92-T02, E92-T03, E92-T04, E92-T05, E92-T06, E92-T99]
+    tickets: [E92-T01, E92-T02, E92-T03, E92-T04, E92-T05, E92-T06, E92-T07, E92-T08, E92-T09, E92-T10, E92-T11, E92-T99]

@@ -1,0 +1,226 @@
+[
+  {
+    "question": "I'm proofreading the entrance cards for Friday's book fair. Which room should I put on the late pickup card?",
+    "focus": ["b15"],
+    "pool": ["b2","b8","b16","b1","b20","b7","b12","b6"],
+    "targets": [3],
+    "why": "The signed reassignment is the authority for the Friday late pickup card. The other artifacts show layouts, logistics, or an earlier room assignment. In pool order, the matching artifacts are the early entrance-card photograph, a pickup-card placement board, the Friday room-capacity sheet, the signed Friday room reassignment, the illustrated entrance setup checklist, the pickup-sign images with a narrated tour, the earlier card printing instructions, the card delivery checklist."
+  },
+  {
+    "question": "For the clock exhibit's bell edit, how many chimes actually sounded after the pause on the final take?",
+    "focus": ["b3"],
+    "pool": ["b11","b5","b7","b16","b3","b21","b9","b1"],
+    "targets": [6],
+    "why": "The event marks on the final audio trace distinguish the recorded chimes after the pause from the planned count and rehearsal. In pool order, the matching artifacts are the script timed to the clock exhibit audio, a duration reading for the pause, a rehearsal clip of the chimes, the proposed chime-count table with cue labels, the earlier take's isolated chimes, the printed meter labels with accompanying rehearsal commentary, the final take's audio trace with marked chime events, the editor's planned chime count."
+  },
+  {
+    "question": "I'm rehearsing the ribbon routine. Does the right hand cross above or below the left on the second sweep of the approved version?",
+    "focus": ["b4"],
+    "pool": ["b1","b17","b13","b2","b14","b7","b18","b12"],
+    "targets": [1],
+    "why": "Only the approved second-sweep clip shows the order of both hands at the crossing. Still frames and first-sweep materials cannot settle it. In pool order, the matching artifacts are a note on the first sweep, a silent front-view clip of the approved second sweep, the coach's beat and arm-motion demo for the old routine, a still of the crossing at an uncertain point, the movement practice for a different set of hand crossings, an alternate routine's performance recording, the height readings from the first sweep, the rehearsal order sheet."
+  },
+  {
+    "question": "I'm checking whether the drawer insert will fit the narrow cabinet. What's the width of that opening after the spacer was installed?",
+    "focus": ["b5"],
+    "pool": ["b15","b18","b22","b4","b8","b1","b26","b16"],
+    "targets": [7],
+    "why": "The labelled post-installation reading directly measures the narrow opening. The drawing and other tests apply to an earlier state or different cabinet. In pool order, the matching artifacts are the pre-installation cabinet drawing with width labels, a motion and clearance trace for the wider cabinet, a worksheet for cutting and measuring the spacer, a clip tracing the drawer swing path, the photographed spacer-install sequence, the note requesting a narrower opening, the sliding fit check for a different drawer, the labelled final width reading taken with the spacer in place."
+  },
+  {
+    "question": "When I pack the take-home tea kits, which way should the paper sleeve face before I tuck the flap under?",
+    "focus": ["b6"],
+    "pool": ["b15","b12","b2","b5","b8","b17","b11","b20"],
+    "targets": [4],
+    "why": "The current packing step shows the sleeve face at the moment the flap goes under. The completed kit, artwork and old instructions lack that orientation for this step. In pool order, the matching artifacts are the sleeve artwork sheet with flap labels, the standard packing steps for the old sleeve, the finished kit photographed from outside, the sleeve width measurements, the current illustrated packing step showing the open flap and sleeve face, a clip of the sealed kit rotating on a table, the narrated recap of the pilot packing session, the illustrated label-placement checklist."
+  },
+  {
+    "question": "I'm making the accessible caption for the tide exhibit. Which caption is prescribed for the sound that actually follows the latch click in the installed loop?",
+    "focus": ["b11","b15"],
+    "pool": ["b19","b9","b3","b2","b13","b16","b7","b1"],
+    "targets": [2,7],
+    "why": "The installed audio identifies the sound following the click. The glossary supplies the prescribed caption for that sound. The audio carries no approved caption and the glossary carries no timing. In pool order, the matching artifacts are a preview with temporary captions and a replacement loop, a level reading at the latch click, the audio pulled from the installed loop, the caption lettering proof, a timing demo of the moving latch and its click, the text-labelled duration sheet for the audio cues, a recording of last season's exhibit running, the current accessibility glossary mapping sound identities to approved captions."
+  },
+  {
+    "question": "I'm adjusting the greenhouse watering schedule. What moisture level did the north tray reach just before yesterday's second watering?",
+    "focus": ["b10"],
+    "pool": ["b16","b18","b5","b12","b2","b22","b3","b15"],
+    "targets": [0],
+    "why": "The dated run sheet records the requested tray immediately before the second watering. Schedules and measurements from other trays or runs do not supply that reading. In pool order, the matching artifacts are the north-tray readings labelled by date and watering run, the tray movement and moisture trace for the first watering, the south-tray moisture reading, the written watering schedule and actions, the photograph of the north-tray marker, the prior week's water-and-measure worksheet, a recording of the watering timer, an illustrated handout showing the soil sensor positions."
+  },
+  {
+    "question": "I'm matching loose panels to the painted backdrop. Which emblem is visible on the reverse of the finished river panel?",
+    "focus": ["b2"],
+    "pool": ["b1","b15","b17","b6","b22","b2","b7","b8"],
+    "targets": [5],
+    "why": "The intake photo shows the finished river panel's reverse directly. The front and drafts cannot establish what was painted there. In pool order, the matching artifacts are the order note for painting the emblem, the labelled draft drawing of the river-panel reverse, a silent turntable clip of the unpainted panel, the completion checklist for the painted panels, the panel dimension and completion register, the approved intake photo of the finished river panel's reverse, the narrated footage of the front of the river panel, the photo sequence for mounting the hill panel."
+  },
+  {
+    "question": "For the bicycle bell drill timing sheet, how many seconds elapsed from the second bell to the front wheel crossing the blue stripe?",
+    "focus": ["b25"],
+    "pool": ["b3","b9","b17","b21","b13","b2","b18","b26"],
+    "targets": [1,6],
+    "why": "The current microphone data fixes one timestamp and the wheel-motion trace fixes the other on the same clock. Neither trace alone measures the requested interval. In pool order, the matching artifacts are the unmarked bell recording from the practice run, the synchronized microphone trace marking the second bell, the side view of the practice stripe crossing, an annotated schedule with expected bell timing, the uncalibrated sound and motion rehearsal, a photo of the blue stripe layout, the synchronized wheel-motion trace marking the blue stripe crossing, the braking distance and timing test ending at the red stripe."
+  },
+  {
+    "question": "I'm laying out the plate for the pottery studio's sample book. Which mug is the accepted example for the salt glaze spread?",
+    "focus": ["b15"],
+    "pool": ["b20","b5","b12","b2","b1","b17","b8","b19"],
+    "targets": [2],
+    "why": "The curator's current selection list identifies the accepted sample for this spread. The photographs and measurements label candidates without making that selection. In pool order, the matching artifacts are the illustrated page assembly plan for the first draft, the salt glaze firing measurements, the curator's signed add-and-remove list selecting the mug for the salt glaze spread, a contact sheet of all the mugs, an earlier selection memo, a spin clip of the rejected salt glaze mug, the photographed studio packing steps for the examples, the narrated walkthrough with provisional sample names."
+  },
+  {
+    "question": "I'm setting the stops on the cabinet clamp. How far am I allowed to move the left stop from where it sits now?",
+    "focus": ["b26"],
+    "pool": ["b1","b14","b16","b8","b2","b18","b5","b10","b12"],
+    "targets": [0,6],
+    "why": "The build note sets the permitted endpoint and the gauge gives the current position. The remaining movement depends on both. In pool order, the matching artifacts are the current cabinet build note stating the permitted final left-stop position, the prior clamp movement drill, the settings table for the right stop, the illustrated steps for installing the clamp, the left stop photographed before the reset, the movement trace for the setup demonstration, the verified current left-stop position from the gauge, the force settings recorded when fastening the clamp, the earlier left-stop adjustment card."
+  },
+  {
+    "question": "As I align the field camera with the moving bridge model, which mounting notch did the installer actually lock it into this morning?",
+    "focus": ["b17","b14"],
+    "pool": ["b17","b15","b26","b8","b16","b4","b20","b6"],
+    "targets": [7],
+    "why": "The lock-in record logs the completed setting for this camera. The videos and plans show viewing angles, possibilities or an earlier setting. In pool order, the matching artifacts are yesterday's camera angle clip showing bridge motion, the diagram naming the available mounting notches, the travel and locking test at a spare notch, the photographed camera-mount installation guide, the proposed notch setting with calibration readings, the bridge model's motion-only capture, the illustrated list of mounting options awaiting approval, the witnessed morning lock-in record for the field camera."
+  },
+  {
+    "question": "I'm lining up the rehearsal recording with the conductor view. Which visible cue lines up with the oboe's first note in the accepted take?",
+    "focus": ["b7"],
+    "pool": ["b13","b3","b2","b23","b11","b17","b5","b19"],
+    "targets": [3],
+    "why": "The accepted synchronized take shows the visible cue at the actual first note. Isolated parts and alternate recordings cannot establish the alignment. In pool order, the matching artifacts are a sound-and-gesture rehearsal cue at the second entry, the accepted take's oboe recording without the conductor view, a still of the conductor after the opening, the synchronized conductor clip and sound from the accepted take, the annotated audio from the preceding rehearsal, the silent study of the opening gestures, the timing marks from a different take, the labelled audiovisual rehearsal of the alternate cue."
+  },
+  {
+    "question": "I'm closing the balance calibration checklist. Was the balance released for use after the afternoon weight check?",
+    "focus": ["b22"],
+    "pool": ["b16","b2","b10","b12","b6","b15","b21","b5"],
+    "targets": [4],
+    "why": "The release register records the completed release after this check. A passing measurement and a procedure do not establish that the release happened. In pool order, the matching artifacts are the annotated afternoon weight readings, the calibration sticker photographed before the check, the test weights and handling steps in the run log, the morning balance release procedure, the afternoon release register entry for this balance, the updated calibration station diagram, the metrology walkthrough with recorded readings and notes, the certified masses of the weight set."
+  },
+  {
+    "question": "For the workshop FAQ, which exception did the final return policy keep for cracked jars brought to the swap table?",
+    "focus": ["b1"],
+    "pool": ["b15","b6","b11","b16","b1","b19","b12","b2"],
+    "targets": [4],
+    "why": "The adopted policy identifies the exception that survived review. The earlier proof, staff draft and anecdotal returns cannot establish the final wording. In pool order, the matching artifacts are the illustrated first proof of the return FAQ, last month's exception log from the swap table, the consultation transcript with competing exception wording, the annotated tally of cracked-jar returns, the adopted return policy with the swap-table exception, the earlier narrated orientation with on-screen return signs, the draft instructions for staff processing jar returns, the photo of the jar-return sign before the policy revision."
+  },
+  {
+    "question": "For the returned-books cart test, at which marker did its left wheel first leave the taped lane on the last run?",
+    "focus": ["b14"],
+    "pool": ["b17","b18","b15","b25","b4","b20","b5","b24"],
+    "targets": [1],
+    "why": "The surveyed wheel track registers the last run against the lane and markers. Controller paths and demonstrations do not establish where the physical wheel left the lane. In pool order, the matching artifacts are the silent camera test from the prior run, the last run's surveyed wheel track and marker positions, the aisle diagram with labelled markers, a ranging trace with audible marker calls from an earlier run, the path animation from the cart controller, the illustrated aisle setup checklist, the measurement sheet for the tape width, the three-part demonstration of guiding the cart and watching the lane."
+  },
+  {
+    "question": "I'm weighing ingredients for the tasting bake. How much flour goes into the small tray, and which paper liner marks that tray on the bench?",
+    "focus": ["b10","b8"],
+    "pool": ["b20","b12","b16","b5","b17","b8","b22","b1","b2"],
+    "targets": [2,8],
+    "why": "The approved ingredient sheet gives the flour amount and the current bench photograph identifies the liner. Each resolves a separate part of the setup. In pool order, the matching artifacts are the photographed and labelled setup sheet for the previous bake, the standard mixing instructions, the approved weighed ingredient sheet with a row for the small tray, the empty tray weights, a bench clip showing unlined trays being moved, the old photos of lining a large tray, the weight and handling worksheet for the large batch, the schedule for the tasting bake, the current bench photo showing the liner on the marked small tray."
+  },
+  {
+    "question": "I'm setting the table for the evening puppet scene. Which bowl was signed off to sit beside the small lamp?",
+    "focus": ["b8"],
+    "pool": ["b20","b2","b24","b1","b12","b5","b7","b17"],
+    "targets": [0],
+    "why": "The signed setup sheet binds the pictured bowl to the evening lamp placement. The other records show candidates or other scene changes. In pool order, the matching artifacts are the signed evening setup sheet with the lamp and approved bowl pictured, the uncaptioned bowl contact sheet, the visual rehearsal of carrying the bowls in and setting them down, the draft prop list for the afternoon scene, the instructions for putting away the lamp, the sizes of the candidate bowls, the filmed afternoon changeover, a clip of moving the table during rehearsal."
+  },
+  {
+    "question": "On the opening check for the tactile trail, which direction should the raised arrow point at the courtyard marker on the accessible route?",
+    "focus": ["b4","b17"],
+    "pool": ["b15","b18","b20","b2","b24","b12","b1","b5"],
+    "targets": [3,6],
+    "why": "The access notice identifies the applicable branch and the approved drawing supplies that branch's arrow orientation. The installation guide does not select a branch. In pool order, the matching artifacts are the annotated drawing of the original courtyard route, the walked track and distance to the old marker, the illustrated trail opening checklist, the approved marker drawing giving the orientation of each arrow symbol, the demonstration of installing a marker in the practice area, the printed steps for replacing a damaged raised arrow, the current access notice specifying which branch leaves the courtyard marker, the measured height of the marker."
+  },
+  {
+    "question": "I'm fitting the mouthpiece for the practice instrument. What insertion depth did the technician approve for the short barrel?",
+    "focus": ["b5"],
+    "pool": ["b10","b2","b17","b26","b1","b16","b12","b22"],
+    "targets": [5],
+    "why": "Only the signed depth table approves a number for the short barrel. A demonstration and trial readings do not carry that approval. In pool order, the matching artifacts are the depth readings taken while fitting the long barrel, the photograph of both barrels laid out, a short-barrel insertion demonstration without a scale, the motion, depth and handling trial for the spare mouthpiece, a memo proposing a revised depth, the signed table labelling the approved depth as the short-barrel setting, the written mouthpiece cleaning steps, a worksheet recording trial settings and fitting actions."
+  },
+  {
+    "question": "For the replacement sign in the mock ferry cabin, what wording did the floor team approve for the door used in the boarding demo?",
+    "focus": ["b20"],
+    "pool": ["b7","b15","b16","b2","b20","b12","b5","b11"],
+    "targets": [5],
+    "why": "The signed replacement instruction gives the approved wording for the boarding-demo door. Proofs and rehearsals still carry draft or alternate wording. In pool order, the matching artifacts are the filmed boarding demo with a mocked-up door sign, the sign PDF bearing the drawing revision before approval, the board-width measurements with text labels, the cabin picture showing both doors, the illustrated sign-placement plan before the wording review, the signed replacement instruction naming the exact boarding-demo wording, the height measurements from the display team, the rehearsal narration with the older wording transcribed."
+  },
+  {
+    "question": "I'm proofreading the subtitle for the short film. Does the voice on the final track say 'gate' or 'grate' just before the screen goes dark?",
+    "focus": ["b19"],
+    "pool": ["b15","b11","b3","b2","b21","b7","b23","b1"],
+    "targets": [2],
+    "why": "The final voice track supplies the actual line. The script and temporary tracks are plausible matches with different authority. In pool order, the matching artifacts are the subtitle proof laid out against an end-frame image, a draft transcript aligned to the rehearsal audio, the isolated final voice track with the line just before blackout, the last visible frame before blackout, the timing sheet with notes read over the rehearsal line, the rough cut pairing the final images with a temporary voice, the sound-and-motion edit preview of another ending, the shooting script's intended wording."
+  },
+  {
+    "question": "I'm running the paper drying cabinet. Which rack has already completed its low-heat cycle and can be unloaded?",
+    "focus": ["b10","b6"],
+    "pool": ["b22","b26","b6","b15","b2","b16","b14","b5"],
+    "targets": [2],
+    "why": "The signed completion log names the rack whose cycle finished. Settings and temperature readings do not show which loaded rack completed the cycle. In pool order, the matching artifacts are the cycle schedule with target readings and operator steps, the motion and heat test for opening an empty rack, the signed completed-cycle action log identifying the eligible rack, an image guide to the rack numbers, today's snapshot of the paper racks, the operator's labelled heater settings, the unloading motion practice for empty racks, the readings from a cycle on a different rack."
+  },
+  {
+    "question": "I'm checking a repaired exhibit keyboard. What was the delay from the pressed key reaching its stop to the first chime on the right-hand key?",
+    "focus": ["b9","b18"],
+    "pool": ["b23","b18","b3","b14","b16","b21","b25","b17"],
+    "targets": [1,6],
+    "why": "The displacement trace fixes the stop time, and the synchronized microphone trace fixes the chime time. They share the current test clock and each supplies one endpoint. In pool order, the matching artifacts are an ordinary rehearsal clip with moving keys and chimes, the displacement trace with the right-hand key stop timestamp, the audible keyboard recording without the shared timing marks, the repair technician's motion exercise, the timing table from the left-hand key, the commented audio calibration with probe readings, the synchronized microphone, key-motion and clock log with the first right-hand chime timestamp, a silent clip of the keys moving in the first test."
+  },
+  {
+    "question": "I'm filming a stop-motion workshop demo. Which hand movement is used to expose the hidden star at the last checkpoint?",
+    "focus": ["b24"],
+    "pool": ["b20","b4","b15","b7","b12","b17","b26","b8"],
+    "targets": [5],
+    "why": "The approved sequence shows how the hand moves at the last checkpoint. Earlier steps and alternate reveals cannot substitute. In pool order, the matching artifacts are the provisional illustrated setup and filming checklist, the warm-up motion sequence, the labelled star prop diagram, the filmed rehearsal with spoken directions for exposing the moon, the earlier instructions for revealing the star in the opening shot, the approved silent hand-motion sequence for the last checkpoint, the measured reach test for the workshop table, the photographs of assembling the hidden-star prop."
+  },
+  {
+    "question": "For the print archive, did the fine-grid scan of the approved cover pass the margin check, and which side is marked for trimming?",
+    "focus": ["b15","b16"],
+    "pool": ["b5","b2","b20","b12","b16","b17","b22","b1"],
+    "targets": [1,4],
+    "why": "The overlay shows the trim side while the signed report records the outcome of the approved cover's fine-grid margin check. In pool order, the matching artifacts are margin measurements from the draft cover, the approved cover's trimming overlay clearly marking the side, the old illustrated scanning and trimming guide, the trimming procedure for a different cover stock, the signed fine-grid margin check for the approved cover, the tray-scan motion demo without recorded margins, the scan settings and check procedure sheet, the summary of the draft cover review."
+  },
+  {
+    "question": "For the fountain's maintenance record, what pressure did the east nozzle reach during the third run after the filter change?",
+    "focus": ["b5","b10"],
+    "pool": ["b16","b26","b2","b21","b12","b18","b6","b5"],
+    "targets": [],
+    "why": "The east nozzle's third post-change run has no pressure record. The matching readings belong to other runs, another nozzle, or the earlier setup. In pool order, the matching artifacts are the labelled measurements from the east nozzle's first two runs, the measured movement and test steps for the west nozzle, an east-nozzle photo from the filter change, the pressure readings read aloud for the west nozzle's third run, the written filter-change procedure, a pressure and motion trace from before the filter change, the east-nozzle filter-change completion record, a bench reading for an uninstalled spare nozzle."
+  },
+  {
+    "question": "I'm reprinting labels for the seed display drawers. Which drawer number is current for the round seed sample in the new layout?",
+    "focus": ["b15","b8"],
+    "pool": ["b15","b2","b8","b20","b6","b22","b1","b17"],
+    "targets": [],
+    "why": "Two drafts disagree and neither is adopted. The completed drawer move and the signed old-layout checklist do not identify a current new-layout number. In pool order, the matching artifacts are two competing draft label boards for the new layout, a photograph showing the round sample before the move, the illustrated actions for moving sample drawers, the photographed drawer checklist signed for the old layout, the packing record for the round sample with no drawer number, the annotated inventory with measured drawer capacity and transfer steps, the request to assign the round sample a new drawer, the tray movement footage before labels were chosen."
+  },
+  {
+    "question": "I'm editing the station exhibit's captions. What sentence is audible immediately before the bell in the published cut?",
+    "focus": ["b11"],
+    "pool": ["b1","b3","b7","b19","b9","b2","b21","b11"],
+    "targets": [],
+    "why": "The available published audio is bell-only and the matching transcript was withdrawn. The drafts and rehearsals cannot establish the sentence in the published cut. In pool order, the matching artifacts are the narration script for the station exhibit, the final bell stem with no voices, a recording of the spoken rehearsal and bell together, the mixed preview with a caption layer and a temporary narration, the published cut's bell level reading, the studio photo showing the caption list, the marked commentary and readings from the rehearsal, the timestamped transcript of a cut that was withdrawn."
+  },
+  {
+    "question": "In the accepted model train test, did the rear axle clear the last switch before the warning tone?",
+    "focus": ["b13","b25"],
+    "pool": ["b9","b17","b18","b7","b5","b23","b14","b16"],
+    "targets": [],
+    "why": "The accepted axle trace and warning tone use clocks with no known alignment. The other synchronized clips are from the wrong switch or run. In pool order, the matching artifacts are the warning tone timestamp on the accepted run's microphone clock, a last-switch camera clip from a rehearsal, the accepted axle measurement made on an unaligned controller clock, the rough video with warning audio added later, the static gap between the last switch and rear axle, the synchronized audiovisual clip of the first switch, the checklist for moving the model train past the switch, the duration table for the accepted run without the sync offset."
+  },
+  {
+    "question": "I'm setting up the ink-bottle pour demonstration. What volume was approved for the flat-bottom bottle after its spout was replaced?",
+    "focus": ["b22"],
+    "pool": ["b10","b16","b2","b26","b6","b22","b15","b17"],
+    "targets": [],
+    "why": "No volume is approved for the current spout. Successful trials and approval of the replacement itself do not extend the earlier volume decision. In pool order, the matching artifacts are post-replacement pour trials from the flat-bottom bottle, the signed volume approval for the bottle's original spout, a photo of the new spout on the right bottle, the pour movement and measurement test for the rounded bottle, the replacement sign-off covering the spout change only, the unsigned worksheets proposing two new volumes, the labelled bottle and spout diagram, a silent clip of the new pour without a visible scale."
+  },
+  {
+    "question": "I'm opening the temporary play area. Which coloured mat is approved for the quiet entrance after this morning's relocation?",
+    "focus": ["b8","b20"],
+    "pool": ["b8","b6","b15","b2","b24","b12","b17","b20"],
+    "targets": [],
+    "why": "The current quiet-entrance checklist has no approved mat. The drafts disagree, and the old placement and activity-entrance approval cannot settle it. In pool order, the matching artifacts are the illustrated relocation steps for two different entrances, the relocation completion record without mat colours, two annotated floor-plan drafts assigning different mats, a photograph showing the quiet entrance before the relocation, the silent film of staff laying the old mat, the written approval of a mat for the activity entrance, a walkthrough of the relocated space before any mat was laid, the current illustrated setup checklist with the mat approval left blank."
+  }
+]

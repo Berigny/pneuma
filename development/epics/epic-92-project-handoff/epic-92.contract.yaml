@@ -17,6 +17,13 @@ rules:
   - RULE-92-04: "A private local channel requires host authority, refuses changed or absent credentials and stale state, and supports recovery and erasure drills without disclosing project text in arguments or public routes."
   - RULE-92-05: "An opt-in local trial checks task, worker, current evidence, availability and exact release before sending a bounded handoff, rechecks before presentation and never retries an uncertain dispatch."
   - RULE-92-06: "Independent scripted cases compare the handoff with current Markdown, chronological notes and an existing assistant memory control, scoring mistakes, omissions and appropriate silence separately."
+  - RULE-92-07: "Return bounded Git status and worktree identity for the enrolled scope with explicit unknowns and no remote calls."
+  - RULE-92-08: "Compare explicitly linked tracked inputs at their source and current revisions and distinguish subsequent working changes, restoration and unavailable evidence."
+  - RULE-92-09: "The rule engine distinguishes unchanged inputs, review, blockage and insufficient evidence without rewriting historical statements or reviving withdrawn items."
+  - RULE-92-10: "An owner can inspect a bounded current snapshot and grant one client one selected release which stops on changed evidence or worktree."
+  - RULE-92-11: "Compare changing repositories across sessions with equally maintained Markdown and report action, effort, safety and uncertainty separately."
   - RULE-92-99: "Review the combined journey in fresh sessions and worktrees, record independent outcomes and limits, and retain the separate release and worker gates."
-open_items: []
+open_items:
+  - owner: "reviewer"
+    decision: "Check local MCP proposal and release boundaries, forwarding gateway classification, independent offline worker results and the practical Markdown comparison and checkout applicability before T99."
 handoff: "Report scripted outcomes and limitations before considering any external pilot."

@@ -5,11 +5,12 @@
 import fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { readPreferences } from './preferences.js';
-import { ProviderRegistry } from './providerRegistry.js';
+import { ProviderRegistry, requiresRemotePolicy } from './providerRegistry.js';
 import { writePrivate } from './privateFile.js';
 import os from 'node:os';
 import path from 'node:path';
 import { OpenAiApiProvider, discover } from './providers/openaiApi.js';
+import { RemoteApiProvider } from './providers/gateway.js';
 
 export function isLocalUrl(url) {
   if (!url) return false;
@@ -21,6 +22,15 @@ export function isLocalUrl(url) {
   } catch {
     return false;
   }
+}
+
+function definitionIsRemote(def) {
+  return requiresRemotePolicy({ baseUrl: def.base_url, remote: def.remote !== undefined && def.remote !== false });
+}
+
+function createAdapter(def, apiKey = '', forwarding = false) {
+  const Adapter = forwarding || definitionIsRemote(def) ? RemoteApiProvider : OpenAiApiProvider;
+  return new Adapter({ id: def.id, label: def.label, baseUrl: def.base_url, model: def.model, apiKey });
 }
 
 function slugify(label) {
@@ -50,13 +60,7 @@ export class CustomProviderStore {
         def.model = '';
         def.library = true;
       }
-      this.providers.set(def.id, new OpenAiApiProvider({
-        id: def.id,
-        label: def.label,
-        baseUrl: def.base_url,
-        model: def.model,
-        apiKey: '',
-      }));
+      this.providers.set(def.id, createAdapter(def));
     }
   }
 
@@ -72,7 +76,8 @@ export class CustomProviderStore {
       base_url: def.base_url,
       model: def.model,
       // A marked gateway binds a loopback address but forwards remotely.
-      local: def.remote ? false : isLocalUrl(def.base_url),
+      local: !definitionIsRemote(def) && !requiresRemotePolicy(this.providers.get(def.id))
+        && isLocalUrl(def.base_url),
       ...(def.library && { library: true, count: this.catalogs.get(def.id)?.rows.length ?? 0 }),
       has_key: Boolean(def.has_key) || Boolean(this.providers.get(def.id)?.apiKey),
     }));
@@ -130,8 +135,7 @@ export class CustomProviderStore {
         } catch { /* No independent evaluation for this revision. */ }
       }
       if (!models.length || adapter !== this.providers.get(def.id)) continue;
-      const worker = new OpenAiApiProvider({ id: def.id, label: def.label,
-        apiKey: adapter.apiKey, baseUrl: def.base_url });
+      const worker = createAdapter(def, adapter.apiKey, requiresRemotePolicy(adapter));
       worker.library = true;
       worker.descriptor = { revision: createHash('sha256').update(def.base_url).digest('hex'),
         capabilities: ['text'], cost: null, latency: { timeoutMs: 30000 }, models };
@@ -168,11 +172,12 @@ export class CustomProviderStore {
       n += 1;
       id = `${slugify(label)}-${n}`;
     }
+    remote = definitionIsRemote({ base_url, remote });
     const definition = { id, label, base_url, model, ...(library && { library: true }), ...(remote && { remote: true }), has_key: Boolean(api_key) };
     if (api_key && this.keychain?.available()) {
       await this.keychain.set(id, api_key);
     }
-    const provider = new OpenAiApiProvider({ id, label, baseUrl: base_url, model, apiKey: api_key || '' });
+    const provider = createAdapter(definition, api_key || '');
     this.definitions.push(definition);
     this.providers.set(id, provider);
     this._save();

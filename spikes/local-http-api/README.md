@@ -88,9 +88,9 @@ The first answer should cite “Jade” and the second should quote “seven lit
 
 ## Local gateway trial
 
-A local gateway (9Router) presents several OpenAI-compatible providers behind one loopback address and one combo alias, so the chat UI keeps one provider entry while the gateway rotates and falls back across whatever sits behind it. Phase 1 points the combo at free online endpoints; a later phase points the same alias at local Ollama models, with no change in this app.
+The gateway can rotate providers behind one loopback address and combo alias. Keep the existing setup and catalogue discovery for scripted connectivity checks. Providers may log requests. Use synthetic inputs only.
 
-The gateway binds a loopback address but forwards remotely in phase 1, so it is registered as a **remote** provider: it never qualifies as a local disclosure zone and never takes the static-local tariff carve-out, whatever its address says. Free online endpoints may log prompts, so use scripted data only until every backend behind the alias is local.
+The gateway always uses **remote policy**. The local listener cannot establish which deployment answered, whether it stayed offline, or whether a later request will reach the same model. Verified manual chat refuses dispatch. Automatic remote selection still requires independent evidence, current rates, a permitted task and an exact release. A key, alias or successful catalogue check grants none of these.
 
 1. Install and start the gateway bound to loopback, and change its default dashboard password straight away:
 
@@ -109,7 +109,9 @@ The gateway binds a loopback address but forwards remotely in phase 1, so it is 
 
    The script probes the combo catalog, refuses a gateway that is not loopback or lacks the alias, stores the key in platform custody where available and records one remote definition in the provider store outside the repository. Re-running replaces the earlier definition. Overrides: `PNEUMA_GATEWAY_URL`, `PNEUMA_GATEWAY_MODEL`, `PNEUMA_PROVIDERS_FILE`.
 
-The settings form offers the same path: the **Local gateway (9Router)** preset fills the loopback address and the combo alias and ticks **Forwards to remote providers**. To move offline later, add the local Ollama address to the same combo in the gateway dashboard; nothing here changes.
+The settings preset marks the provider as forwarding. Keep this flag on every custom forwarding endpoint. The server also treats loopback listeners on the default and configured gateway ports as remote. With a custom port set the same `PNEUMA_GATEWAY_URL` at registration and startup. The host cannot detect an unmarked proxy on an arbitrary port. For project handoff, pin and evaluate each offline worker separately. Never attach one combo result to every worker behind it.
+
+See the [coding assistant trial](project-mcp.md) for local MCP capture, selective resume, and the offline comparison.
 
 `node/test/gateway.test.js` covers the provider and the script against a scripted loopback gateway. `node/src/providers/gateway.js` is the adapter for host wiring.
 
@@ -136,6 +138,47 @@ The definition is written to the combo store outside the repository (`PNEUMA_COM
 Failover follows the no-replay rule. A step fails over only when nothing was sent (the endpoint is unreachable) or when the endpoint explicitly rejects the request (a 429 or 5xx). Anything after a possible submission — a timeout, a broken stream, a garbled reply — stops the combo instead of replaying the prompt to the next step. A failed or uncertain step cools down for a minute, so the next turn starts from the following step. Every attempt is recorded on the reply as `comboAttempts`. A combo counts as a local worker only while every step resolves to one; a remote-marked step such as the gateway keeps the whole combo external and its traffic pseudonymised.
 
 `node/test/combo.test.js` covers the failover semantics, suite tiers and options, the store and the server wiring.
+
+## Finding evidence locally
+
+For a synthetic application comparison, build from the repository root with `cargo build --release --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-lookup`. This includes `trial-read`. It binds compact posting rows to the current admitted source IDs for verified search, recall and citation focus. A mismatched binding stops the read. Blank searches keep the existing path. This feature is off by default. The [protocol and measurements](../../development/epics/epic-94-foundation-hardening/findings/25-application-and-clarification.md) distinguish lookup from startup and source checks. The synthetic clarification experiment is separate.
+
+The shared reader selects exact terms through the vault term key. A match identifies a source. It cannot confirm an answer, restore a withdrawn statement or grant worker access.
+
+- **Recall only** in the local UI searches the scoped transcript. The bridge supplies matched terms from the excerpt. Search creates no use receipt. A second query at the same position can reuse postings. Returned sources are checked again.
+- In ordinary local chat, type `find memory ink` to search current declarations in this conversation. The response cites both the declaration and its sealed source. The command stays local. Use `recall preference ink` for a specific slot. The ordinary conversation still has a six-pair window. Only matching sources within that permitted window get references in local context.
+- In an enrolled throwaway checkout run `node /path/to/project.mjs find`. Enter terms on standard input. Results include matching items in the current bounded brief, unresolved conflicts and omission counts. Use `share-find` in an interactive owner terminal to choose, inspect and grant one excerpt to a paired client. There is no worker query tool.
+- A registered worker still receives only the task by default. A permitted project handoff binds the selected source IDs in its local receipt. Automatic routing rechecks the deployment, task qualification and policy on receipt. An uncertain submission cannot be tried again.
+
+The separate verified-use trial remains opt-in. It can supply unconfirmed captured hook text for a quotation check. It keeps that text out of the factual section. Discovery, price, quality ranking and search hits alone never earn credit.
+
+For a synthetic comparison run `python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY` at the repository root with the original four paired trial and plain scripts. This runs the application selector on each historical cut and two in-memory sizes. Full vault timings and evidence admission require separate runs.
+
+### Related subjects and reconfirmation
+
+In a synthetic local conversation, save these three declarations in order.
+
+~~~text
+remember fact badge-colour = Red
+remember relationship badge-holder = Iris
+remember fact iris-colour = Blue
+~~~
+
+The separate read-only vault search waits up to 30 seconds for the local bridge to answer once. Its first search can include building a projection. A timeout reports unavailability and never retries or calls a provider.
+
+Use `find memory What colour is the badge?` and `find memory What colour is the badge holder?` to compare the direct fact with the two-source chain. `find memory What is the colour of the holder of the badge?` spells out the relationship. Use ordinary keywords for navigation. Missing links, competing interpretations and cycles withhold the chain. The resolver only accepts explicit current declarations and a bounded set of question forms. It does not infer a relationship from a name in a value.
+
+A missing local `recall fact` or `recall preference` offers a neutral template for a new slot. Only a fresh explicit write supplies content. A withdrawn or erased slot remains protected. Compatibility clients receive the ordinary absence response.
+
+For local application measurements set `PNEUMA_VERIFIED_BRIDGE` to the absolute path of the release bridge. Use the repository root and the pinned synthetic scripts.
+
+~~~sh
+node spikes/local-http-api/node/bench/foundationRuntime.mjs --sizes 8,32 --repeats 10 --restarts 5
+node spikes/local-http-api/node/bench/reconfirmationPanel.mjs ORIGINAL_DIRECTORY
+cargo test --offline --locked --release --features trial-read --manifest-path spikes/local-http-api/Cargo.toml --lib verified_use::application_scale::durable_application_read -- --exact --ignored --nocapture
+~~~
+
+The HTTP comparison allows one to five restarts. The last command creates a large temporary vault and may take tens of minutes. Append `_probe` to the test name for a 64-row smoke run. Both Rust cases use five fresh processes per size and check cited source IDs. Total time includes startup through receipt of the first verified search report. The capture distribution includes all writes so far. See [the replay measurements](../../development/epics/epic-94-foundation-hardening/findings/01-integration.md). See [the application measurements](../../development/epics/epic-93-shared-retrieval/findings/SYNTHESIS.md) for test boundaries.
 
 ## Runtime checks
 

@@ -168,7 +168,7 @@ test('an unreachable step fails over; an exhausted combo names its attempts', as
   assert.equal(result.text, 'backup answered');
   assert.equal(result.comboAttempts[0].outcome, 'unreachable');
 
-  const failing = await fakeEndpoint(t, { 'm-one': { status: 500 } }, 'only');
+  const failing = await fakeEndpoint(t, { 'm-one': { status: 403 } }, 'only');
   const empty = new ComboProvider({
     id: 'combo2', label: 'Empty', resolve: resolverFor(failing.provider),
     steps: [{ providerId: 'only', modelId: 'm-one' }, { providerId: 'missing', modelId: 'm-two' }],
@@ -176,7 +176,7 @@ test('an unreachable step fails over; an exhausted combo names its attempts', as
   await assert.rejects(
     () => empty.complete('s1', { userPrompt: 'Scripted prompt.' }),
     (err) => err.code === 'combo-exhausted'
-      && err.comboAttempts[0].outcome === 'refused-500'
+      && err.comboAttempts[0].outcome === 'refused-403'
       && err.comboAttempts[1].outcome === 'unavailable',
   );
 });
@@ -242,4 +242,51 @@ test('the chat server lists combos and chats through them with redacted steps', 
   assert.equal(gateway.calls.length, 1);
   const sent = JSON.stringify(gateway.calls[0]);
   assert.ok(!sent.includes('ada@example.com'), 'a remote-marked gateway step is pseudonymised');
+});
+
+test('empty answers, timeouts and server failures never send to a second tier', async () => {
+  for (const status of [null, 408, 500, 503]) {
+    const calls = [];
+    const combo = new ComboProvider({ id: 'fixture', resolve: () => ({
+      complete: async (_, input) => {
+        calls.push(input.modelName);
+        if (status) throw Object.assign(new Error(), { status });
+        return { text: ' ' };
+      },
+    }), steps: ['a', 'b'].map(modelId => ({ providerId: 'suite', modelId })) });
+    await assert.rejects(combo.complete('s', {}), { code: 'delivery-uncertain' });
+    assert.deepEqual(calls, ['a']);
+  }
+});
+
+test('a changed fallback cannot receive a previously local selection', async () => {
+  let sent = false;
+  const replacement = { local: false, complete() { sent = true; } };
+  let next = { kind: 'mock', complete() { throw Error(); } };
+  const first = { kind: 'mock', async complete() {
+    next = replacement;
+    throw Object.assign(Error(), { status: 429 });
+  } };
+  const combo = new ComboProvider({ id: 'test', steps: [
+    { providerId: 'first', modelId: 'one' }, { providerId: 'second', modelId: 'two' },
+  ], resolve: id => id === 'first' ? first : next });
+  assert.equal(combo.local, true);
+  await assert.rejects(combo.complete('s', { userPrompt: 'Continue.', priorSummary: ['Synthetic'] }),
+    { code: 'release-denied' });
+  assert.equal(sent, false);
+});
+
+test('a stale conversation stops a local fallback before it receives the selection', async () => {
+  const calls = [];
+  let current = true;
+  const combo = new ComboProvider({ id: 'test', steps: [
+    { providerId: 'first', modelId: 'one' }, { providerId: 'second', modelId: 'two' },
+  ], resolve: id => ({ kind: 'mock', async complete() {
+    calls.push(id);
+    current = false;
+    throw Object.assign(Error(), { status: 429 });
+  } }) });
+  await assert.rejects(combo.complete('s', { userPrompt: 'Test', priorSummary: ['Private'] },
+    async () => { if (!current) throw Error('Position changed'); }), /Position changed/);
+  assert.deepEqual(calls, ['first']);
 });

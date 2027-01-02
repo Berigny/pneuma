@@ -1,0 +1,93 @@
+; PNEUMA-EPIC-93
+(meta plan
+  (id "PNEUMA-EPIC-93")
+  (title "Shared foundation retrieval")
+  (description "One verified memory reader for local chat, project handoff, authorised workers and future hosts.")
+  (version "0.1.0")
+  (status "active")
+  (created "2027-01-01")
+  (updated "2027-01-01")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-93-shared-retrieval/epic-93.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-93-01-reviewed agent-reviewer-available (not claim-93-01-reviewed))
+(normally r-pending-retrieval-broken agent-reviewer-available (not retrieval-broken))
+(normally r-pending-claim-93-01-remediation-verified agent-reviewer-available (not claim-93-01-remediation-verified))
+(given no-deps-exact-retrieval)
+(given task-exact-retrieval)
+(meta task-exact-retrieval
+  (description "E93-T01 Compact exact retrieval")
+  (acceptance "Use the compact exact postings for scoped session and project candidates without changing stored kinds or the legacy snapshot format."))
+(normally r-ready-exact-retrieval (and task-exact-retrieval no-deps-exact-retrieval) ready-exact-retrieval)
+(normally r-assign-exact-retrieval-engineer (and ready-exact-retrieval agent-engineer-available) assign-to-exact-retrieval-engineer)
+
+(given no-deps-subject-passes)
+(given task-subject-passes)
+(meta task-subject-passes
+  (description "E93-T02 Subject and recursive constraint checks")
+  (acceptance "Use checked subject identity and native placement to trace constraint and adaptation through the hierarchy. Missing or defeated parents grant no support."))
+(normally r-ready-subject-passes (and task-subject-passes no-deps-subject-passes) ready-subject-passes)
+(normally r-assign-subject-passes-engineer (and ready-subject-passes agent-engineer-available) assign-to-subject-passes-engineer)
+
+(given no-deps-early-filter)
+(given task-early-filter)
+(meta task-early-filter
+  (description "E93-T03 Selective affinity")
+  (acceptance "Intersect permitted subjects and postings before opening candidate bodies on reuse. Compare the resulting citations with the unfiltered control."))
+(normally r-ready-early-filter (and task-early-filter no-deps-early-filter) ready-early-filter)
+(normally r-assign-early-filter-engineer (and ready-early-filter agent-engineer-available) assign-to-early-filter-engineer)
+
+(given no-deps-read-verification)
+(given task-read-verification)
+(meta task-read-verification
+  (description "E93-T04 One check per immutable read")
+  (acceptance "Share successful or failed source checks only within the same read and invalidate derived indexes on scope, position or authority changes."))
+(normally r-ready-read-verification (and task-read-verification no-deps-read-verification) ready-read-verification)
+(normally r-assign-read-verification-engineer (and ready-read-verification agent-engineer-available) assign-to-read-verification-engineer)
+
+(given no-deps-evidence-use)
+(given task-evidence-use)
+(meta task-evidence-use
+  (description "E93-T05 Verified use and grades")
+  (acceptance "Expose current evidence grades and tie use credit to delivered qualifying sources only. A declaration or a lookup cannot mature evidence."))
+(normally r-ready-evidence-use (and task-evidence-use no-deps-evidence-use) ready-evidence-use)
+(normally r-assign-evidence-use-engineer (and ready-evidence-use agent-engineer-available) assign-to-evidence-use-engineer)
+
+(given no-deps-cited-release)
+(given task-cited-release)
+(meta task-cited-release
+  (description "E93-T06 Cited memory across workers")
+  (acceptance "Use the same scoped selection and source references across local clients and permitted worker changes, with drift, revocation and no replay controls."))
+(normally r-ready-cited-release (and task-cited-release no-deps-cited-release) ready-cited-release)
+(normally r-assign-cited-release-engineer (and ready-cited-release agent-engineer-available) assign-to-cited-release-engineer)
+
+(given no-deps-application-controls)
+(given task-application-controls)
+(meta task-application-controls
+  (description "E93-T07 Application comparisons")
+  (acceptance "Compare the fixed coding pilot and prior recall with the shared application reader on the original 200 rare questions and 50000 records. Report timing scope and exclusions."))
+(normally r-ready-application-controls (and task-application-controls no-deps-application-controls) ready-application-controls)
+(normally r-assign-application-controls-engineer (and ready-application-controls agent-engineer-available) assign-to-application-controls-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E93-T99 Independent review")
+  (acceptance "Review the seven engineering records and independently replay scope, drift, claims and comparison controls before returning to MVP release work."))
+(normally r-ready-finalise (and task-finalise completed-exact-retrieval completed-subject-passes completed-early-filter completed-read-verification completed-evidence-use completed-cited-release completed-application-controls) ready-finalise)
+(normally r-assign-finalise-reviewer (and ready-finalise agent-reviewer-available) assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-exact-retrieval completed-subject-passes completed-early-filter completed-read-verification completed-evidence-use completed-cited-release completed-application-controls completed-finalise contract-rules-hold review-evidence-recorded claim-93-01-cleared)
+  epic-93-closure-ready)
+(normally r-review-01 (and claim-93-01-reviewed) claim-93-01-cleared)
+(normally d-retrieval-broken (and retrieval-broken) (not claim-93-01-cleared))
+(meta d-retrieval-broken
+  (description "A stale or inaccessible claim is presented as current, another project or recipient gets a private value, or a baseline comparison is misreported.")
+  (justification "A usable handoff preserves scope, current evidence and honest controls."))
+(normally r-retest-01 (and claim-93-01-reviewed claim-93-01-remediation-verified) claim-93-01-cleared)
+(prefer d-retrieval-broken r-review-01)
+(prefer r-retest-01 d-retrieval-broken)

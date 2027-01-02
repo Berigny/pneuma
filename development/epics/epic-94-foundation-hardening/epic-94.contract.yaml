@@ -1,0 +1,26 @@
+contract_id: epic-94-foundation-hardening
+version: 0.1.0
+epic: PNEUMA-EPIC-94
+name: "Foundation hardening"
+scope: "Verify the walk audit and test bounded improvements to replay, custody and retrieval while preserving the shared reader."
+goals:
+  - "Accept only independently reproducible results with unchanged evidence authority and explicit decisions for changed contracts."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Synthetic controls only. Follow the full process for trust or mixed changes."
+rules:
+  - RULE-94-01: "Check lawful prefixes, terminal states, route openings, path counts and ordered step identity against independent finite controls without changing R6."
+  - RULE-94-02: "Measure each stage of durable application open and lookup, then compare any replay shortcut with complete replay across cuts and restores."
+  - RULE-94-03: "Demonstrate in shadow replay which claims remain independent after loss of evidence while keeping production refusal and preventing resurrection."
+  - RULE-94-04: "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
+  - RULE-94-05: "Compare grade-first presentation with the sorted profile on all 64 labelled level triples while preserving the 336 display, labelled factors, use credit and rule decisions."
+  - RULE-94-06: "Test deterministic candidate filters only on a measured bottleneck and keep full search unless ordered results match and the existing adoption threshold holds."
+  - RULE-94-07: "Reproduce the Windows directory failure and require recoverable index publication, swap and erasure on every supported platform before enabling the adapter."
+  - RULE-94-99: "Independently replay the seven decisions at their pins, distinguish counterexamples from measured gains and check evidence, custody and compatibility before recommending adoption."
+open_items:
+  - owner: "reviewer"
+    decision: "Verify the evidence and the scope of each recommendation."
+handoff: "Return bounded results to the existing E93, custody and scale reviews."

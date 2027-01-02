@@ -6,6 +6,7 @@
 // prompt (the automatic route's no-replay rule, applied to manual choice).
 // Every attempt is recorded on the result for the chat record.
 
+import { requiresRemotePolicy } from '../providerRegistry.js';
 import { Provider } from '../provider.js';
 import { isLocalUrl } from '../customProviders.js';
 
@@ -35,6 +36,20 @@ export function validateComboSteps(steps) {
   }));
 }
 
+// Reuse the owner's named set as a restriction on automatic selection.
+// A step with custom parameters is a different, unevaluated configuration.
+export function libraryScope(steps) {
+  const entries = validateComboSteps(steps);
+  const providerId = entries[0].providerId;
+  if (entries.some(step => step.providerId !== providerId || step.options !== undefined)) return null;
+  return Object.freeze({ providerId, models: Object.freeze(entries.map(step => step.modelId)) });
+}
+
+function localStep(provider) {
+  return Boolean(provider) && !requiresRemotePolicy(provider)
+    && (provider.kind === 'mock' || isLocalUrl(provider.baseUrl));
+}
+
 export class ComboProvider extends Provider {
   constructor({ id, label = 'Combo', steps, resolve, cooldownMs = 60_000, now = Date.now }) {
     if (typeof resolve !== 'function') throw new TypeError('A combo needs a provider resolver');
@@ -51,23 +66,29 @@ export class ComboProvider extends Provider {
   get local() {
     return this.steps.every((step) => {
       const provider = this.resolve(step.providerId);
-      return Boolean(provider) && provider.local !== false
-        && (provider.kind === 'mock' || isLocalUrl(provider.baseUrl));
+      return localStep(provider);
     });
   }
 
-  async complete(sessionId, input) {
+  async complete(sessionId, input, checkRelease) {
     const attempts = [];
+    const privateContext = ['priorSummary', 'authoritativeRecord', 'identity', 'posture']
+      .some(field => Object.hasOwn(input, field));
     for (const step of this.steps) {
-      const key = step.providerId + '/' + step.modelId;
+      const key = JSON.stringify([step.providerId, step.modelId]);
       if ((this.cooldowns.get(key) ?? 0) > this.now()) {
         attempts.push({ ...step, outcome: 'cooldown' });
         continue;
       }
+      if (checkRelease) await checkRelease();
       const provider = this.resolve(step.providerId);
       if (!provider || typeof provider.complete !== 'function') {
         attempts.push({ ...step, outcome: 'unavailable' });
         continue;
+      }
+      // Resolution can change while a previous step is in flight.
+      if (privateContext && !localStep(provider)) {
+        throw Object.assign(new Error('Local context cannot switch to this worker.'), { code: 'release-denied' });
       }
       try {
         const result = await provider.complete(sessionId, {
@@ -76,15 +97,13 @@ export class ComboProvider extends Provider {
           ...(step.options ? { providerOptions: step.options } : {}),
         });
         if (typeof result?.text !== 'string' || !result.text.trim()) {
-          this.cooldowns.set(key, this.now() + this.cooldownMs);
-          attempts.push({ ...step, outcome: 'empty' });
-          continue;
+          throw new Error('No answer after submission');
         }
         attempts.push({ ...step, outcome: 'answered' });
         return { ...result, providerId: this.id, comboAttempts: attempts };
       } catch (err) {
         this.cooldowns.set(key, this.now() + this.cooldownMs);
-        const refused = Number.isSafeInteger(err?.status);
+        const refused = [400, 401, 403, 404, 405, 413, 415, 422, 429].includes(err?.status);
         if (!refused && !NOT_SENT.has(err?.cause?.code)) {
           // The submission may have reached the provider. Never replay it.
           attempts.push({ ...step, outcome: 'uncertain' });

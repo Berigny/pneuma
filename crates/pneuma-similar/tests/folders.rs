@@ -216,6 +216,33 @@ fn erasure_between_build_and_swap_holds() {
 }
 
 #[test]
+fn a_staged_pointer_and_stale_builds_cannot_revive_an_erased_record() {
+    let s = Scratch::new("erase-stale");
+    let first = build(s.path(), OLD);
+    let second = build(s.path(), NEW);
+    let old = SimilarIndex::swap(s.path(), first.clone()).unwrap();
+    // A swap stopped after staging the pointer to the second generation.
+    let staged = s.path().join("current.next");
+    std::fs::write(&staged, format!("{}\n", second.folder().path())).unwrap();
+    assert_eq!(SimilarIndex::open(s.path()), Ok(Some(old)));
+
+    assert_eq!(SimilarIndex::erase(s.path(), "rec-3"), Ok(2));
+    for built in [second, first] {
+        let swapped = SimilarIndex::swap(s.path(), built).unwrap();
+        assert!(swapped.get("rec-3").is_none());
+        assert!(swapped.get("rec-1").is_some());
+        for _ in 0..2 {
+            assert_eq!(
+                SimilarIndex::open(s.path()).unwrap().as_ref(),
+                Some(&swapped)
+            );
+        }
+    }
+    assert!(!staged.exists());
+    assert_eq!(SimilarIndex::erase(s.path(), "rec-3"), Ok(0));
+}
+
+#[test]
 fn erasure_overwrites_a_file_left_by_a_crash() {
     let s = Scratch::new("erase-crash");
     let built = build(s.path(), NEW);

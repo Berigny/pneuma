@@ -13,7 +13,7 @@ import { GoogleSearchAiProvider } from './providers/googleSearchAi.js';
 import { OllamaProvider } from './providers/ollama.js';
 import { OpenAiApiProvider } from './providers/openaiApi.js';
 import { ClaudeApiProvider } from './providers/claudeApi.js';
-import { ChatSession } from './chatSession.js';
+import { ChatSession, localMemorySearch } from './chatSession.js';
 import { CaptureClient } from './captureClient.js';
 import { RecallClient } from './recallClient.js';
 import { IdentityClient } from './identityClient.js';
@@ -26,9 +26,10 @@ import { PiiVault } from './pii.js';
 import { createPersistentAssistant } from './persistentAssistant.js';
 import { InferencePolicy } from './inferencePolicy.js';
 import { AutoRouter } from './autoRouting.js';
-import { Leaderboard } from './leaderboard.js';
+import { Leaderboard, taskBoard } from './leaderboard.js';
 import { CustomProviderStore, isLocalUrl } from './customProviders.js';
-import { ComboProvider } from './providers/combo.js';
+import { requiresRemotePolicy } from './providerRegistry.js';
+import { ComboProvider, libraryScope } from './providers/combo.js';
 import { readCombos } from './comboStore.js';
 import { OpenRouterAuth } from './openrouterAuth.js';
 
@@ -125,8 +126,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const rawList = pilot ? [] : providers ?? (providerRegistry ? [] : defaultProviders());
   const customProviders = pilot || providerRegistry ? null
     : customProviderStore ?? new CustomProviderStore({ keychain });
-  const wrap = p => piiProtection && p.kind !== 'mock' && (p.local === false || !isLocalUrl(p.baseUrl))
-    && !(p.id === 'ollama' && !p.baseUrl) ? new RedactingProvider(p, { vault: piiVault }) : p;
+  const wrap = p => piiProtection && (requiresRemotePolicy(p) || (p.kind !== 'mock' && !isLocalUrl(p.baseUrl)
+    && !(p.id === 'ollama' && !p.baseUrl))) ? new RedactingProvider(p, { vault: piiVault }) : p;
   const providerList = rawList.map(wrap);
   for (const def of customProviders?.list() ?? []) {
     const provider = customProviders.provider(def.id);
@@ -135,8 +136,19 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const providerMap = new Map(providerList.map((p) => [p.id, p]));
   // Combos resolve their steps live from the map, so later registrations
   // count. The inner providers carry their own redaction.
-  for (const def of pilot || providerRegistry ? [] : combos) {
-    const combo = new ComboProvider({ ...def, resolve: (id) => providerMap.get(id) });
+  const suites = new Map();
+  const reserved = new Set(['auto', ...providerMap.keys(), ...(providerRegistry?.list() ?? []).map(p => p.id)]);
+  for (const def of pilot ? [] : combos) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(def.id) || reserved.has(def.id)
+        || combos.filter(other => other.id === def.id).length !== 1) continue;
+    const scope = libraryScope(def.steps);
+    const name = 'auto:' + def.id;
+    if (scope && !reserved.has(name)) suites.set(name, { scope, label: 'Automatic · ' + def.label });
+    if (providerRegistry) continue;
+    const combo = new ComboProvider({ ...def, resolve: id => {
+      const provider = providerMap.get(id);
+      return provider?.kind === 'combo' ? undefined : provider;
+    } });
     providerList.push(combo);
     providerMap.set(combo.id, combo);
   }
@@ -152,10 +164,12 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
   const inventory = () => {
     const list = providerRegistry ? providerRegistry.list()
       : providerList.map(({ id, label, kind }) => ({ id, label, kind }));
-    return policy.preferences().automatic ? [automatic, ...list] : list;
+    if (!policy.preferences().automatic) return list;
+    const scoped = [...suites].map(([id, { label }]) => ({ id, label, kind: 'automatic' }));
+    return [automatic, ...scoped, ...list];
   };
 
-  async function automaticChat(prompt, sessionId, snapshot) {
+  async function automaticChat(prompt, sessionId, snapshot, scope) {
     const prefs = policy.preferences();
     if (!prefs.automatic || !routingConfigured(prefs)) throw new Error();
     const identity = snapshot?.profile ?? await identityClient.get();
@@ -174,7 +188,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
     const sensitive = /\b(?:private|confidential|do not share|don['’]t share|local only)\b/i
       .test(prompt.normalize('NFKC').replace(/[\s_-]+/g, ' '))
       || Object.keys(request.counts).some(kind => !prefs.allowContactTokens || !['email', 'phone'].includes(kind));
-    const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive });
+    const choices = await router.rank('chat', { bytes: Buffer.byteLength(request.text), localOnly: sensitive, scope });
     let selected;
     let skipped = 0;
     for (const choice of choices) {
@@ -197,6 +211,10 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
       sessionId, turnId: 'auto-' + randomUUID(), model: JSON.stringify([providerId, modelId, digest]),
       prompt, reply: restored.text,
     }) : null;
+    if (record) {
+      // Reporting is ancillary to a completed delivery. Never trigger a retry.
+      try { policy.attachGrade(result.routeId, record); } catch { /* Leave the grade unreported. */ }
+    }
     return { reply: restored.text, provider: providerId, providerLabel: selected.worker.label,
       model: modelId, model_id: modelId, record, attempt: 1, strategy: prefs.mode,
       route: { id: result.routeId, task: 'chat', revision: digest, reason: prefs.mode, skipped },
@@ -284,10 +302,14 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           const result = await recall.search(query, limit);
           if (!Array.isArray(result.records) || result.records.length > limit
               || result.receipt || result.next_turn) throw new Error();
-          const records = result.records.map(({ id, kind, text }) => {
+          const records = result.records.map(({ id, kind, text, matched_terms }) => {
             if (typeof id !== 'string' || !id || !['prompt', 'turn'].includes(kind)
                 || typeof text !== 'string') throw new Error();
-            return { id, kind, text };
+            if (matched_terms === undefined) return { id, kind, text };
+            if (!Array.isArray(matched_terms) || matched_terms.length > 8 ||
+                matched_terms.some(term => typeof term !== 'string' || !term ||
+                  !text.toLowerCase().includes(term))) throw new Error();
+            return { id, kind, text, matched_terms };
           });
           sendJson(res, 200, { records });
         } catch {
@@ -321,9 +343,13 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
 
         let snapshot;
         let verifiedIdentity;
+        if (!chatSession && localMemorySearch(prompt)) {
+          sendJson(res, 503, { error: 'Local memory search requires a verified conversation.' });
+          return;
+        }
         if (chatSession) {
           try {
-            snapshot = await chatSession.read(sessionId, identityClient);
+            snapshot = await chatSession.read(sessionId, identityClient, prompt);
             verifiedIdentity = snapshot.profile;
           } catch {
             sendJson(res, 503, { error: 'Unable to verify this conversation.' });
@@ -342,12 +368,12 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
             return;
           }
         }
-        if (model === 'auto') {
+        if (model === 'auto' || suites.has(model)) {
           if (body.model_id !== undefined) {
             sendJson(res, 400, { error: 'Automatic selection cannot pin a model' });
             return;
           }
-          try { return await automaticChat(prompt, sessionId, snapshot); }
+          try { return await automaticChat(prompt, sessionId, snapshot, suites.get(model)?.scope); }
           catch (error) {
             if (error?.code === 'delivery-uncertain') {
               sendJson(res, 503, { code: error.code, error: 'Delivery is uncertain. The prompt was not sent again.' });
@@ -388,8 +414,9 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
 
         // Manual selection has no release receipt. External requests must
         // pass the automatic route's task grant, privacy and dispatch checks.
-        const local = providerRegistry ? provider.local === true
-          : provider.kind === 'mock' || provider.local === true || isLocalUrl(provider.baseUrl);
+        const remote = requiresRemotePolicy(provider);
+        const local = !remote && (providerRegistry ? provider.local === true
+          : provider.kind === 'mock' || (provider.kind === 'combo' && provider.local === true) || isLocalUrl(provider.baseUrl));
         if (snapshot && !local) {
           sendJson(res, 403, { error: 'Choose a local worker or an authorised automatic route.', code: 'release-denied' });
           return;
@@ -423,9 +450,9 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         }
 
         // Build prior conversation summary from session history.
-        const taskOnly = Boolean(providerRegistry);
+        const taskOnly = Boolean(providerRegistry) || remote;
         const history = snapshot ? snapshot.recent.flatMap(pair => [
-          { role: 'user', text: pair.prompt }, { role: 'assistant', text: pair.reply },
+          { role: 'user', text: pair.prompt, id: pair.prompt_id }, { role: 'assistant', text: pair.reply, id: pair.reply_id },
         ]) : histories.get(sessionId) || [];
         // A gated experiment can suppress the second, unfiltered context path.
         const recent = includeRecent ? history.slice(-12) : [];
@@ -435,10 +462,13 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         }
         for (let i = 0; i < recent.length; i++) {
           const turn = recent[i];
+          // Keep chronology and the six-pair limit. Only a source already
+          // in this session's permitted suffix can receive a reference.
+          const cite = turn.id && snapshot?.focus?.includes(turn.id) ? ' [record://' + turn.id + ']' : '';
           if (turn.role === 'user') {
-            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}`);
+            priorSummary.push(`User earlier: ${turn.text.slice(0, 300)}${cite}`);
           } else {
-            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}`);
+            priorSummary.push(`Assistant earlier: ${turn.text.slice(0, 300)}${cite}`);
           }
         }
 
@@ -482,6 +512,10 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           authoritativeRecord.push(...(Array.isArray(body.authoritativeRecord) ? body.authoritativeRecord : [body.authoritativeRecord]));
         }
         for (const rec of recalled) {
+          if (rec.context_only) {
+            priorSummary.push(`Transcript only, unconfirmed ${rec.kind} record://${rec.id}: ${rec.text}`);
+            continue;
+          }
           if (verifiedUse) {
             authoritativeRecord.push(`${rec.kind} record://${rec.id}: ${rec.text}`);
             continue;
@@ -507,7 +541,23 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
         // A registry admission does not exempt a worker from pseudonymisation.
         const worker = providerRegistry && piiProtection
           ? new RedactingProvider(provider, { vault: piiVault }) : provider;
-        const result = await completeWithRetry(worker, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState, checkOptions || {});
+        // Check just before every local release, including each fallback.
+        // An unchanged ordinal alone would miss an erasure or a correction.
+        const checkRelease = async () => {
+          const current = await chatSession.read(sessionId, identityClient, undefined, receipt);
+          if (!snapshot.read_position || current.read_position !== snapshot.read_position ||
+              current.identity_id !== snapshot.identity_id || current.next_turn !== snapshot.next_turn ||
+              requiresRemotePolicy(worker)) throw new Error('Conversation changed before dispatch.');
+        };
+        const guarded = !snapshot || taskOnly ? worker : {
+          async complete(id, input) {
+            if (worker.kind === 'combo') return worker.complete(id, input, checkRelease);
+            await checkRelease();
+            return worker.complete(id, input);
+          },
+        };
+        const result = await completeWithRetry(guarded, (taskOnly || snapshot) ? randomUUID() : sessionId, promptState,
+          provider.kind === 'combo' ? { ...checkOptions, maxAttempts: 1 } : checkOptions || {});
 
         const turnId = reserved ?? binding?.turn_id ?? nextTurn();
         let record = null;
@@ -574,7 +624,8 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           return sendJson(res, 400, { error: 'Automatic mode accepts one current message' });
         }
         const textOf = (m) => typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map((p) => (p && p.text) || '').join('\n') : '';
-        const userText = chatSession
+        const currentOnly = chatSession || requiresRemotePolicy(providerMap.get(body.model));
+        const userText = currentOnly
           ? (messages.at(-1)?.role === 'user' ? textOf(messages.at(-1)).trim() : '')
           : messages.filter((m) => m.role === 'user').map(textOf).join('\n').trim();
         if (!userText) {
@@ -665,7 +716,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
       }
 
       if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
-        sendJson(res, 200, leaderboard.report());
+        sendJson(res, 200, { ...leaderboard.report(), tasks: taskBoard(policy.summary().history) });
         return;
       }
 
@@ -779,7 +830,7 @@ export function createServer({ providers, providerRegistry, captureClient, chatS
           id: p.id,
           label: p.label,
           kind: p.kind,
-          available: p.apiKey !== undefined ? Boolean(p.apiKey) || isLocalUrl(p.baseUrl) : true,
+          available: p.apiKey !== undefined ? Boolean(p.apiKey) || isLocalUrl(p.baseUrl ?? p.inner?.baseUrl) : true,
           connected: p.kind === 'playwright' ? connections.isConnected(p.id) : undefined,
         }));
         sendJson(res, 200, data);
@@ -868,7 +919,7 @@ export function startServer({ port = 0, persistentAssistant, captureBridgeUrl = 
   const providers = configuredProviders ?? (providerRegistry === undefined
     ? defaultProviders(cdpUrl, userDataDir, claudeApiKey) : []);
   const keychain = new KeychainStore();
-  const combos = providerRegistry === undefined ? readCombos() : [];
+  const combos = readCombos();
   const server = createServer({ providers, providerRegistry, autoRouting, captureClient, chatSession, recallClient, identityClient, onboardingClient, bridgeHealthUrl: captureBridgeUrl || null, keychain, combos, publicDir,
     verifiedUse: process.env.PNEUMA_TRIAL_VERIFIED_USE === '1' });
   return (async () => {

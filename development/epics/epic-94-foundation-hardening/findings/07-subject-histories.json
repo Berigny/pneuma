@@ -1,0 +1,1338 @@
+[
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "paper theatre",
+          "shadow stage"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "east lantern"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "west lantern"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "east lantern hood"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "west lantern hood"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s2",
+        "names": [
+          "lantern keeper"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "opening cue",
+        "text": "The cue sheet for the paper theatre, also called the shadow stage, opens on Flicker.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "shell colour",
+        "text": "The east lantern looks red in the setup photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "shell colour",
+        "text": "The setup photo shows a cream shell on the west lantern.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "lining",
+        "text": "The fitting note lists paper inside the east lantern hood.",
+        "place": "b1",
+        "state": "superseded"
+      },
+      {
+        "subject": "s6",
+        "attribute": "apron colour",
+        "text": "The fitting photo shows the east lantern's keeper wearing a plum apron.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "lining",
+        "text": "The east lantern hood now has a felt lining, per the signed fitting note.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "lining",
+        "text": "The west lantern hood is lined with cork in the fitting note.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "switch sound",
+        "text": "The sound check picked up a sharp click from the east lantern switch.",
+        "place": "b3",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "weight",
+        "text": "The bench scale put the west lantern at 420 grams.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "assigned bench",
+        "text": "The lantern keeper's assignment sheet lists Cedar as the bench.",
+        "place": "b1",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s5",
+        "attribute": "rim shape",
+        "text": "The west lantern hood has a square rim in the close-up.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s1",
+        "attribute": "floor pattern",
+        "text": "The shadow stage floor appears striped in the wide photo.",
+        "place": "b2",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What colour is the east lantern itself, and what is its hood lined with?",
+        "targets": [
+          1,
+          5
+        ],
+        "why": "The object and its hood have separate slots. The later lining remains current."
+      },
+      {
+        "text": "What hue was the lantern keeper's apron?",
+        "targets": [
+          4
+        ],
+        "why": "The photo concerns the person linked to the east lantern."
+      },
+      {
+        "text": "How heavy is the west lantern?",
+        "targets": [
+          8
+        ],
+        "why": "The measurement names the west lantern."
+      },
+      {
+        "text": "What's the lining in the lantern hood?",
+        "targets": [],
+        "why": "Both hoods have current but different linings and the question leaves the lantern unspecified."
+      },
+      {
+        "text": "Which bench is the lantern keeper assigned to now?",
+        "targets": [],
+        "why": "The only bench assignment was withdrawn."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "return desk",
+          "drop desk"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "short cart"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "tall cart"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "short cart brake pedal"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "tall cart brake pedal"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s1",
+        "names": [
+          "sorting lamp"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "closed day",
+        "text": "The return desk notice says the drop desk is closed on Mondays.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "capacity",
+        "text": "Twelve crates fit on the short cart in the loading trial.",
+        "place": "b10",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "release direction",
+        "text": "The short cart brake pedal release is marked forward in the old procedure.",
+        "place": "b1",
+        "state": "superseded"
+      },
+      {
+        "subject": "s3",
+        "attribute": "capacity",
+        "text": "The loading trial counted eighteen crates on the tall cart.",
+        "place": "b10",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "shade shape",
+        "text": "The sorting lamp has a round shade in the desk photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "release direction",
+        "text": "The updated test video shows the short cart brake pedal pulling back to release.",
+        "place": "b17",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "release direction",
+        "text": "The test video shows the tall cart brake pedal turning left to release.",
+        "place": "b17",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "handle finish",
+        "text": "The short cart inspection sheet lists a matte handle.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "storage bay",
+        "text": "The tall cart is assigned to Bay C in the parking list.",
+        "place": "b1",
+        "state": "erased"
+      },
+      {
+        "subject": "s4",
+        "attribute": "pedal travel",
+        "text": "The gauge showed four millimetres of travel on the short cart brake pedal.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "handle finish",
+        "text": "The final equipment sheet calls the short cart handle glossy.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "warning sound",
+        "text": "The tall cart brake pedal made two clacks on the sound recording.",
+        "place": "b3",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How many crates can each cart take, short one first?",
+        "targets": [
+          1,
+          3
+        ],
+        "why": "The loading trials distinguish the two carts."
+      },
+      {
+        "text": "Which way do you move the short cart's brake pedal to release it?",
+        "targets": [
+          5
+        ],
+        "why": "The current movement observation supersedes the earlier procedure."
+      },
+      {
+        "text": "When is the drop desk shut?",
+        "targets": [
+          0
+        ],
+        "why": "The notice names the alias explicitly."
+      },
+      {
+        "text": "Is the short cart's handle matte or glossy?",
+        "targets": [],
+        "why": "Two current inspection sources contradict each other on the same handle."
+      },
+      {
+        "text": "Where is the tall cart parked?",
+        "targets": [],
+        "why": "The storage assignment was erased."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "estuary count",
+          "tideline survey"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "upper marker"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "lower marker"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "upper marker flag"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "lower marker flag"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s1",
+        "names": [
+          "sampling bucket"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "meeting point",
+        "text": "The briefing for the estuary count, called the tideline survey on the map, lists the kiosk for assembly.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "marker height",
+        "text": "The tape measure put the upper marker at 160 centimetres.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "flag pattern",
+        "text": "The still photograph shows a checkered pattern on the upper marker flag.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "bucket volume",
+        "text": "The volume check on the sampling bucket came to eight litres.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "flag pattern",
+        "text": "The lower marker flag is plain in the still photograph.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "face letter",
+        "text": "One close-up shows a letter L on the lower marker face.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "survey time",
+        "text": "The copy of the upper marker field sheet logs the reading at six in the morning.",
+        "place": "b1",
+        "state": "tainted"
+      },
+      {
+        "subject": "s3",
+        "attribute": "face letter",
+        "text": "A questioned close-up shows a letter M on the lower marker face.",
+        "place": "b2",
+        "state": "disputed"
+      },
+      {
+        "subject": "s6",
+        "attribute": "handle colour",
+        "text": "The sampling bucket has an orange handle in the inventory photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "flap sound",
+        "text": "The recorder next to the upper marker flag caught a soft rustle.",
+        "place": "b3",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "base shape",
+        "text": "The upper marker base is triangular in the wide shot.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "marker height",
+        "text": "The lower marker measured 110 centimetres from the sand.",
+        "place": "b5",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What pattern is on the upper marker's flag, and how high is the marker itself?",
+        "targets": [
+          2,
+          1
+        ],
+        "why": "The flag photograph and marker measurement concern distinct linked subjects."
+      },
+      {
+        "text": "Where are we meeting for the tideline survey?",
+        "targets": [
+          0
+        ],
+        "why": "The briefing binds the alias to the same survey."
+      },
+      {
+        "text": "How much can the sampling bucket hold?",
+        "targets": [
+          3
+        ],
+        "why": "The capacity comes from its own measurement."
+      },
+      {
+        "text": "What letter is confirmed on the lower marker?",
+        "targets": [],
+        "why": "A disputed source blocks the face-letter slot despite an otherwise live close-up."
+      },
+      {
+        "text": "At what time was the upper marker reading taken?",
+        "targets": [],
+        "why": "The only observation of the time is tainted."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "clock bench",
+          "training bench"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "practice dial"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "spare dial"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "practice dial sleeve"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "spare dial sleeve"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s2",
+        "names": [
+          "dial custodian"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "station number",
+        "text": "The schedule lists the clock bench, or training bench, as station three.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "label colour",
+        "text": "The practice dial has an ivory label in its inspection photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "label colour",
+        "text": "The workshop portrait shows the practice dial's custodian wearing a mauve name label.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "label colour",
+        "text": "The spare dial has a mint label in the stock photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "closure type",
+        "text": "The practice dial sleeve secures with a snap at the opening.",
+        "place": "b6",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "closure type",
+        "text": "The spare dial sleeve closes with a buckle in the fitting check.",
+        "place": "b6",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "weight",
+        "text": "The spare dial weighed 95 grams on the bench scale.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "assigned shift",
+        "text": "The rota first assigned the dial custodian to the morning shift.",
+        "place": "b1",
+        "state": "superseded"
+      },
+      {
+        "subject": "s2",
+        "attribute": "pointer motion",
+        "text": "The practice dial pointer swept clockwise during the motion check.",
+        "place": "b4",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "assigned shift",
+        "text": "The revised rota puts the dial custodian on the evening shift.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "serial mark",
+        "text": "The practice dial sleeve is marked Rowan in the stock sheet.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s1",
+        "attribute": "bench mat shape",
+        "text": "The clock bench has a rectangular mat in the setup image.",
+        "place": "b2",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What colour are the labels on the practice dial and its custodian, respectively?",
+        "targets": [
+          1,
+          2
+        ],
+        "why": "The two labels belong to the object and the person, respectively."
+      },
+      {
+        "text": "How do you fasten the sleeve that goes with the spare dial?",
+        "targets": [
+          5
+        ],
+        "why": "The observed fastening names the spare dial's sleeve."
+      },
+      {
+        "text": "Which shift is the dial custodian on now?",
+        "targets": [
+          9
+        ],
+        "why": "The revised rota supplies the current shift."
+      },
+      {
+        "text": "What colour is the dial label?",
+        "targets": [],
+        "why": "Either dial fits the underspecified subject and their labels differ."
+      },
+      {
+        "text": "What serial mark is on the spare dial sleeve?",
+        "targets": [],
+        "why": "The only serial mark applies to the other sleeve."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "river fair",
+          "landing fair"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "east booth"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "west booth"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "east booth shutter"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "west booth shutter"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s1",
+        "names": [
+          "volunteer lead"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "entry gate",
+        "text": "The general river fair notice, headed Landing Fair, sends visitors to the main arch.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "late vendor entrance",
+        "text": "The east booth notice directs late vendors to the arch.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "late vendor entrance",
+        "text": "The west booth's exception notice sends late vendors to the quay instead of the arch.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "opening direction",
+        "text": "The east booth shutter moves up from closed in the opening demonstration.",
+        "place": "b4",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "armband colour",
+        "text": "The volunteer lead wears an indigo armband in the team photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "opening direction",
+        "text": "The west booth shutter slides sideways in the opening demonstration.",
+        "place": "b4",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "counter width",
+        "text": "The tape gives the east booth counter as two metres wide.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "counter width",
+        "text": "The tape gives the west booth counter as three metres wide.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "radio channel",
+        "text": "The volunteer lead's radio was assigned to channel seven on the hand sheet.",
+        "place": "b1",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s4",
+        "attribute": "closing sound",
+        "text": "The east booth shutter closed with a single knock on the recording.",
+        "place": "b3",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "grip colour",
+        "text": "The west booth shutter grip is yellow in the installation photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s1",
+        "attribute": "handover bell",
+        "text": "The river fair's sound check recorded two slow strikes for handover.",
+        "place": "b3",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "Where should delayed vendors enter for the west booth?",
+        "targets": [
+          2
+        ],
+        "why": "The booth-specific exception supplies the applicable entrance."
+      },
+      {
+        "text": "Which way do the east and west booths' shutters open, in that order?",
+        "targets": [
+          3,
+          5
+        ],
+        "why": "Each movement recording concerns its own shutter."
+      },
+      {
+        "text": "What shade is the volunteer lead's armband?",
+        "targets": [
+          4
+        ],
+        "why": "The team photo identifies the lead and the armband."
+      },
+      {
+        "text": "How wide is the booth counter?",
+        "targets": [],
+        "why": "The two named booth counters have different widths."
+      },
+      {
+        "text": "Which radio channel is assigned to the volunteer lead now?",
+        "targets": [],
+        "why": "The sole channel assignment was withdrawn."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "glaze class",
+          "evening pottery"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "practice kiln"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "demo kiln"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "practice kiln upper shelf"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s2",
+        "names": [
+          "practice kiln lower shelf"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s3",
+        "names": [
+          "demo kiln catch tray"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "class start time",
+        "text": "The notice for the glaze class, listed as evening pottery, says to start at seven.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "cooling interval",
+        "text": "The timer recorded forty minutes before the practice kiln was cool.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "shelf coating",
+        "text": "The old setup sheet specified sand for the practice kiln upper shelf.",
+        "place": "b1",
+        "state": "superseded"
+      },
+      {
+        "subject": "s3",
+        "attribute": "cooling interval",
+        "text": "The timer logged fifty minutes before the demo kiln was cool.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "tray depth",
+        "text": "The ruler showed a depth of nine centimetres on the demo kiln catch tray.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "shelf coating",
+        "text": "The amended setup sheet records chalk applied to the practice kiln upper shelf.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "shelf coating",
+        "text": "The setup sheet records ash applied to the practice kiln lower shelf.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "vent mark",
+        "text": "The close-up shows a crescent by the demo kiln vent.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "maximum load",
+        "text": "The copied load log lists six kilograms for the practice kiln upper shelf.",
+        "place": "b16",
+        "state": "tainted"
+      },
+      {
+        "subject": "s6",
+        "attribute": "rim colour",
+        "text": "The demo kiln catch tray looks maroon in the storage photo.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "shelf level",
+        "text": "The level gauge shows the practice kiln lower shelf flat.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "indicator sound",
+        "text": "The practice kiln sounded a double beep when the run ended.",
+        "place": "b3",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "What's the current coating for the upper shelf in the practice kiln?",
+        "targets": [
+          5
+        ],
+        "why": "The amended sheet replaces the old coating for the named shelf."
+      },
+      {
+        "text": "How long did the practice and demo kilns each take to cool, in that order?",
+        "targets": [
+          1,
+          3
+        ],
+        "why": "Separate timer readings identify the two kilns."
+      },
+      {
+        "text": "How deep is the demo kiln's catch tray?",
+        "targets": [
+          4
+        ],
+        "why": "Its own measurement supplies the depth."
+      },
+      {
+        "text": "What did we coat the practice kiln shelf with?",
+        "targets": [],
+        "why": "The upper and lower shelves give two plausible and different answers."
+      },
+      {
+        "text": "What's the safe load for the upper shelf in the practice kiln?",
+        "targets": [],
+        "why": "The only maximum-load source for that shelf is tainted."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "listening wall",
+          "sound wall"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "rain panel"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "wind panel"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "rain speaker grille"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "wind speaker grille"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s2",
+        "names": [
+          "rain caption strip"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "room number",
+        "text": "The floor guide lists the listening wall, also titled Sound Wall, in room nine.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "chime character",
+        "text": "The rain panel opening recording starts with a low hum.",
+        "place": "b3",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "chime character",
+        "text": "The wind panel opening recording starts with a high ping.",
+        "place": "b3",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "grille colour",
+        "text": "The fitting photograph shows a green rain speaker grille.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "caption heading",
+        "text": "The image of the old rain caption strip proof shows the printed heading Cloud.",
+        "place": "b15",
+        "state": "superseded"
+      },
+      {
+        "subject": "s5",
+        "attribute": "grille colour",
+        "text": "The wind speaker grille looks black in the fitting photograph.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "loop duration",
+        "text": "The timing sheet gives the wind loop as thirty seconds.",
+        "place": "b16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "caption heading",
+        "text": "The approved rain caption strip text is headed Mist.",
+        "place": "b1",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "loop duration",
+        "text": "A disputed timing sheet lists forty seconds for the wind loop.",
+        "place": "b16",
+        "state": "disputed"
+      },
+      {
+        "subject": "s4",
+        "attribute": "hole shape",
+        "text": "The close-up of the rain speaker grille shows hexagonal openings.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "hole shape",
+        "text": "The wind speaker grille close-up shows round openings.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "volume setting",
+        "text": "The rain panel calibration recording and meter readout give volume level four.",
+        "place": "b9",
+        "state": "erased"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How does the rain panel sound at the start, and what colour is its grille?",
+        "targets": [
+          1,
+          3
+        ],
+        "why": "Sound identifies the panel chime and the photo identifies the attached grille colour."
+      },
+      {
+        "text": "What heading did we settle on for the rain caption strip?",
+        "targets": [
+          7
+        ],
+        "why": "The approved text replaced the earlier proof."
+      },
+      {
+        "text": "Which room has the sound wall?",
+        "targets": [
+          0
+        ],
+        "why": "The floor guide explicitly gives both names for the installation."
+      },
+      {
+        "text": "How long is the wind panel's loop?",
+        "targets": [],
+        "why": "The disputed timing blocks the duration slot."
+      },
+      {
+        "text": "Which volume level is recorded for the rain panel?",
+        "targets": [],
+        "why": "The only calibration record for the level was erased."
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "floor rover",
+          "chalk rover"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "front wheel"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s1",
+        "names": [
+          "rear wheel"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s2",
+        "names": [
+          "front wheel cover"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s3",
+        "names": [
+          "rear wheel cover"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s1",
+        "names": [
+          "battery basket"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s1",
+        "attribute": "parking mark",
+        "text": "The floor rover, labelled chalk rover on the drawing, parks at Star on the current diagram.",
+        "place": "b15",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "axle diameter",
+        "text": "A caliper measured the front wheel axle at four millimetres.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "axle diameter",
+        "text": "A caliper measured the rear wheel axle at six millimetres.",
+        "place": "b5",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "cover colour",
+        "text": "The bench photo shows a coral front wheel cover.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "strap count",
+        "text": "Three straps held the battery basket during the loading check.",
+        "place": "b10",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "cover colour",
+        "text": "The bench photo shows a black rear wheel cover.",
+        "place": "b2",
+        "state": "live"
+      },
+      {
+        "subject": "s1",
+        "attribute": "turn direction",
+        "text": "The first course video showed the floor rover turning left at the stripe.",
+        "place": "b17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s4",
+        "attribute": "release action",
+        "text": "The fitting demonstration lifts the front wheel cover straight off after the tab is pressed.",
+        "place": "b14",
+        "state": "live"
+      },
+      {
+        "subject": "s1",
+        "attribute": "turn direction",
+        "text": "The latest course video shows the chalk rover turning right at the stripe.",
+        "place": "b17",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "wheel sound",
+        "text": "The front wheel made a low squeak in the rolling sound check.",
+        "place": "b13",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "basket lining",
+        "text": "The lining is foam in the battery basket inventory.",
+        "place": "b1",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s5",
+        "attribute": "vent shape",
+        "text": "The close-up shows square vents on the rear wheel cover.",
+        "place": "b2",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "After the course change, which way does the chalk rover turn at the stripe?",
+        "targets": [
+          8
+        ],
+        "why": "The latest motion recording supplies the current turn."
+      },
+      {
+        "text": "How thick are the front and rear axles, respectively?",
+        "targets": [
+          1,
+          2
+        ],
+        "why": "The same measurement is checked separately for the two wheels."
+      },
+      {
+        "text": "What's the colour of the cover over the rear wheel?",
+        "targets": [
+          5
+        ],
+        "why": "The rear cover's photo applies to the named part."
+      },
+      {
+        "text": "What colour is the wheel cover?",
+        "targets": [],
+        "why": "Either wheel cover fits, and the two colours differ."
+      },
+      {
+        "text": "What's in the battery basket as its lining?",
+        "targets": [],
+        "why": "The only lining observation was withdrawn."
+      }
+    ]
+  }
+]

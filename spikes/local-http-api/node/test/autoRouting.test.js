@@ -13,6 +13,7 @@ import { ProviderRegistry, providerAdmissionBytes, providerDescriptorDigest } fr
 import { OpenAiApiProvider } from '../src/providers/openaiApi.js';
 import { measureWorker } from '../src/liveEvaluation.js';
 import { PiiVault } from '../src/pii.js';
+import { taskBoard, taskPerformance, jobValue } from '../src/leaderboard.js';
 import { AutoRouter } from '../src/autoRouting.js';
 import { InferencePolicy, defaultPreferences } from '../src/inferencePolicy.js';
 import { MockProvider } from '../src/providers/mock.js';
@@ -337,4 +338,71 @@ test('remote authority must be unambiguous, current and exact even after ranking
   }));
   assert.equal(scope.policy.used(), 0);
   assert.deepEqual(scope.calls, []);
+});
+
+test('balanced selection responds to failed deliveries only for the same task and revision', options, async t => {
+  const scope = setup(t);
+  const router = new AutoRouter({ ...scope, bridgeUrl: await checker(t) });
+  const [careful] = await router.rank('correction');
+  assert.equal(careful.modelId, 'careful');
+  const failed = scope.policy.reserve(careful);
+  scope.policy.finish(failed, careful, 100, null, true);
+  assert.equal((await router.rank('correction'))[0].modelId, 'fast');
+  assert.equal((await router.rank('chat'))[0].modelId, 'fast');
+  const original = router.assess;
+  router.assess = async target => ({ ...await original(target), evaluationDigest: sha('replacement') });
+  assert.equal((await router.rank('correction'))[0].modelId, 'careful');
+  const [fast] = await router.rank('chat');
+  const ok = scope.policy.reserve(fast);
+  scope.policy.finish(ok, fast, 86, { prompt_tokens: 40, completion_tokens: 10 }, false);
+  const receipt = { written: 'new', reply_id: 'sha256:' + sha('sample'), reply_grade: { score: '336' } };
+  scope.policy.attachGrade(failed, receipt);
+  scope.policy.attachGrade(ok, { ...receipt, written: 'erased' });
+  assert.ok(taskBoard(scope.policy.summary().history).every(row => row.graded === 0));
+  scope.policy.attachGrade(ok, receipt);
+  scope.policy.attachGrade(ok, { ...receipt, reply_grade: { score: '0' } });
+  const rows = taskBoard(scope.policy.summary().history);
+  assert.equal(rows.find(row => row.task === 'chat').fullScores, 1);
+  assert.equal(rows.find(row => row.task === 'chat').value336, fast.value336);
+  assert.ok(fast.value336 < fast.performance.taskPoints);
+  assert.equal(rows.find(row => row.task === 'correction').graded, 0);
+  assert.ok(!JSON.stringify(rows).includes(receipt.reply_id));
+});
+
+test('cost per full result respects price and quality without inventing evidence grades', () => {
+  const input = { correct: 10, cases: 10, cost: 8, calls: 10, delivered: 10 };
+  assert.deepEqual(taskPerformance(input), { taskPoints: 336, expectedPPM: 1000000, costPerFull: 8 });
+  assert.equal(taskPerformance({ ...input, correct: 5 }).costPerFull, 16);
+  assert.equal(taskPerformance({ ...input, correct: 0 }).costPerFull, null);
+  assert.equal(taskPerformance({ ...input, cost: 0 }).costPerFull, 0);
+  assert.equal(jobValue(1000000, 0, 0), 336);
+  assert.equal(jobValue(1000000, 20, 20), 168);
+  assert.equal(jobValue(1000000, 21, 20), null);
+  assert.ok(jobValue(990000, 10, 100) > jobValue(880000, 15, 100));
+  assert.throws(() => taskPerformance({ ...input, delivered: 11 }));
+});
+
+test('a named library restricts task ranking without granting unevaluated tiers', options, async t => {
+  const scope = setup(t);
+  const bridgeUrl = await checker(t);
+  const { instanceId: instance_id, sponsorId: sponsor } = scope.records.get('fast');
+  const combo = (id, models) => ({ id, label: id, steps: models.map(modelId => ({ providerId: 'fixture', modelId })) });
+  const host = await listen(t, createServer({ providerRegistry: scope.registry,
+    combos: [combo('within', ['careful', 'fast']), combo('only', ['careful', 'unreviewed']),
+      combo('unknown', ['unreviewed']), { id: 'custom', label: 'Custom',
+        steps: [{ providerId: 'fixture', modelId: 'fast', options: { level: 2 } }] }],
+    identityClient: { get: async () => ({ instance_id, sponsor, record_id: 'current' }) },
+    autoRouting: { ...scope, bridgeUrl },
+  }));
+  const inventory = await (await fetch(host + '/api/providers')).json();
+  assert.deepEqual(inventory.filter(row => row.id.startsWith('auto:')).map(row => row.id),
+    ['auto:within', 'auto:only', 'auto:unknown']);
+  const ask = id => fetch(host + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'auto:' + id, session_id: 'trial', prompt: 'List the synthetic notes.' }) });
+  assert.equal((await (await ask('within')).json()).model_id, 'fast');
+  assert.equal((await (await ask('only')).json()).model_id, 'careful');
+  assert.equal((await ask('unknown')).status, 503);
+  scope.policy.save({ ...preferences, automatic: false });
+  assert.equal((await ask('within')).status, 503);
+  assert.deepEqual(scope.calls.map(row => row.modelName), ['fast', 'careful']);
 });

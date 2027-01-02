@@ -427,6 +427,10 @@ fn blob_states_on<L: Ledger>() {
     let (state, bytes) = v.open_blob(turn).unwrap();
     assert_eq!(state, BlobState::Live);
     assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::Live);
+    assert_eq!(
+        v.verified_body(turn).unwrap(),
+        (HitCheck::Verified, bytes.clone())
+    );
     assert_eq!(bytes.unwrap().as_slice(), b"synthetic text 1.1");
     // Not a blob record, or not held.
     let witness = id(&batch.records[2]);
@@ -452,6 +456,10 @@ fn blob_states_on<L: Ledger>() {
     let altered = |v: &Vault<L>, detail: BlobDetail| {
         assert_eq!(v.blob_detail(turn).unwrap(), detail);
         assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Altered, None));
+        assert_eq!(
+            v.verified_body(turn).unwrap(),
+            (HitCheck::Blob(BlobState::Altered), None)
+        );
         assert_eq!(
             v.verify_hit(turn).unwrap(),
             HitCheck::Blob(BlobState::Altered)
@@ -497,6 +505,10 @@ fn blob_states_on<L: Ledger>() {
     let renamed = folder.join("00".repeat(16));
     fs::rename(&path, &renamed).unwrap();
     assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Missing, None));
+    assert_eq!(
+        v.verified_body(turn).unwrap(),
+        (HitCheck::Blob(BlobState::Missing), None)
+    );
     assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::NoKey);
     fs::rename(&renamed, &path).unwrap();
     assert_eq!(v.open_blob(turn).unwrap().0, BlobState::Live);
@@ -526,6 +538,10 @@ fn blob_states_on<L: Ledger>() {
                                                                // after a reopen.
     v.append_events(&[erasure(turn)]).unwrap();
     assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Erased, None));
+    assert_eq!(
+        v.verified_body(turn).unwrap(),
+        (HitCheck::Blob(BlobState::Erased), None)
+    );
     assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::Erased);
     assert_eq!(
         v.verify_hit(turn).unwrap(),
@@ -533,6 +549,10 @@ fn blob_states_on<L: Ledger>() {
     );
     let v = v.reopen(&shipped).unwrap();
     assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Erased, None));
+    assert_eq!(
+        v.verified_body(turn).unwrap(),
+        (HitCheck::Blob(BlobState::Erased), None)
+    );
     assert_eq!(v.verify_hit(&witness).unwrap(), HitCheck::Verified);
 }
 

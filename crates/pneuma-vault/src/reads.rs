@@ -116,6 +116,10 @@ impl BlobDetail {
 /// dropped.
 pub type OpenedBlob = (BlobState, Option<Zeroizing<Vec<u8>>>);
 
+/// The result of checking a record together with any verified live bytes.
+/// The byte buffer is cleared on drop.
+pub type VerifiedBody = (HitCheck, Option<Zeroizing<Vec<u8>>>);
+
 /// What the check of one hit found (contract section 11).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HitCheck {
@@ -161,8 +165,15 @@ impl<L: Ledger> Vault<L> {
                 .unwrap_or_default(),
             None => IdemMap::default(),
         };
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("idempotency_map");
         self.hits = Hits::open(&self.log)?;
-        self.follow()
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("checkpoint");
+        self.follow()?;
+        #[cfg(feature = "open-timing")]
+        self.open_stages.mark("verify_and_apply");
+        Ok(())
     }
 
     /// Read every line after the last one read: each entry's verdict, each
@@ -520,32 +531,35 @@ impl<L: Ledger> Vault<L> {
     /// hashed, then its blob, if it has one, opened and hashed. No proof
     /// is run. `unknown-record` when the log holds no object of that id.
     pub fn verify_hit(&self, id: &RecordId) -> Result<HitCheck, VaultError> {
+        self.verified_body(id).map(|(check, _)| check)
+    }
+
+    /// The same check as verify_hit, returning the bytes of a live blob
+    /// from that check. Failed checks never expose bytes. A verified
+    /// record with no blob has no body.
+    pub fn verified_body(&self, id: &RecordId) -> Result<VerifiedBody, VaultError> {
         let (_, verified) = self
             .hits
             .object(id.as_str())
             .ok_or(VaultError::UnknownRecord)?;
         if !verified {
-            return Ok(HitCheck::Unverified);
+            return Ok((HitCheck::Unverified, None));
         }
         let record = self
             .log
             .object(id.as_str())?
             .and_then(|held| object_record(held.bytes.as_bytes(), id.as_str()));
         let Some(record) = record else {
-            return Ok(HitCheck::ObjectAltered);
+            return Ok((HitCheck::ObjectAltered, None));
         };
         let Content::Blob { hash } = &record.content else {
-            return Ok(HitCheck::Verified);
+            return Ok((HitCheck::Verified, None));
         };
-        Ok(
-            match read_blob(&self.dir, &self.keys, &self.erased, id, hash)?
-                .0
-                .state()
-            {
-                BlobState::Live => HitCheck::Verified,
-                state => HitCheck::Blob(state),
-            },
-        )
+        let (detail, body) = read_blob(&self.dir, &self.keys, &self.erased, id, hash)?;
+        Ok(match detail.state() {
+            BlobState::Live => (HitCheck::Verified, body.map(|plain| plain.bytes)),
+            state => (HitCheck::Blob(state), None),
+        })
     }
 
     /// Export the log to `out` (contract sections 12 and 14.5): CER's

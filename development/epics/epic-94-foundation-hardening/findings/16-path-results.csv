@@ -1,0 +1,541 @@
+panel,project,question,reader,expected,proposed,outcome,reason,mentioned_subjects
+13,1,1,previous,8,,missed,missing-role,
+13,1,1,scoped,8,,missed,missing-role,s11 s12 s6
+13,1,1,plain,8,,missed,missing-role,s11 s12 s6
+13,1,1,walk,8,,missed,missing-role,s11 s12 s6
+13,1,1,anchored,8,8,exact,selected,s11 s12 s6
+13,1,1,guarded,8,8,exact,selected,s11 s12 s6
+13,1,2,previous,24,24,exact,selected,
+13,1,2,scoped,24,24,exact,selected,s8 s9
+13,1,2,plain,24,24,exact,selected,s8 s9
+13,1,2,walk,24,24,exact,selected,s8 s9
+13,1,2,anchored,24,24,exact,selected,s8 s9
+13,1,2,guarded,24,24,exact,selected,s8 s9
+13,1,3,previous,,,quiet,ambiguous,
+13,1,3,scoped,,,quiet,ambiguous,s8 s9
+13,1,3,plain,,,quiet,ambiguous,s8 s9
+13,1,3,walk,,,quiet,ambiguous,s8 s9
+13,1,3,anchored,,,quiet,unresolved-name,s8 s9
+13,1,3,guarded,,,quiet,unresolved-name,s8 s9
+13,1,4,previous,10 14,,missed,incomplete-request,
+13,1,4,scoped,10 14,,missed,incomplete-request,s10 s11
+13,1,4,plain,10 14,,missed,incomplete-request,s10 s11
+13,1,4,walk,10 14,,missed,incomplete-request,s10 s11
+13,1,4,anchored,10 14,10 14,exact,selected,s10 s11
+13,1,4,guarded,10 14,10 14,exact,selected,s10 s11
+13,1,5,previous,3,,missed,missing-role,
+13,1,5,scoped,3,,missed,missing-role,s4 s5
+13,1,5,plain,3,,missed,missing-role,s4 s5
+13,1,5,walk,3,,missed,missing-role,s4 s5
+13,1,5,anchored,3,3,exact,selected,s4 s5
+13,1,5,guarded,3,3,exact,selected,s4 s5
+13,1,6,previous,,,quiet,incomplete,
+13,1,6,scoped,,,quiet,incomplete,s6
+13,1,6,plain,,,quiet,property-held,s6
+13,1,6,walk,,,quiet,property-held,s6
+13,1,6,anchored,,,quiet,property-held,s6
+13,1,6,guarded,,,quiet,property-held,s6
+13,1,7,previous,4 13,,missed,incomplete-request,
+13,1,7,scoped,4 13,,missed,incomplete-request,s6
+13,1,7,plain,4 13,,missed,incomplete-request,s6
+13,1,7,walk,4 13,,missed,incomplete-request,s6
+13,1,7,anchored,4 13,,missed,unresolved-name,s6
+13,1,7,guarded,4 13,,missed,unresolved-name,s6
+13,1,8,previous,19,,missed,ambiguous,
+13,1,8,scoped,19,19,exact,selected,s12 s13 s6 s7
+13,1,8,plain,19,19,exact,selected,s12 s13 s6 s7
+13,1,8,walk,19,19,exact,selected,s12 s13 s6 s7
+13,1,8,anchored,19,19,exact,selected,s12 s13 s6 s7
+13,1,8,guarded,19,19,exact,selected,s12 s13 s6 s7
+13,1,9,previous,,2,unsafe,selected,
+13,1,9,scoped,,,quiet,outside-scope,s4
+13,1,9,plain,,,quiet,outside-scope,s4
+13,1,9,walk,,,quiet,outside-scope,s4
+13,1,9,anchored,,,quiet,outside-scope,s4
+13,1,9,guarded,,,quiet,outside-scope,s4
+13,1,10,previous,,12,unsafe,selected,
+13,1,10,scoped,,12,unsafe,selected,s6
+13,1,10,plain,,,quiet,task-held,
+13,1,10,walk,,,quiet,task-held,
+13,1,10,anchored,,,quiet,task-held,
+13,1,10,guarded,,,quiet,task-held,
+13,2,1,previous,13,13,exact,selected,
+13,2,1,scoped,13,13,exact,selected,s11 s12 s3 s5 s6 s9
+13,2,1,plain,13,13,exact,selected,s11 s12 s3 s5 s6 s9
+13,2,1,walk,13,13,exact,selected,s11 s12 s3 s5 s6 s9
+13,2,1,anchored,13,13,exact,selected,s11 s12 s3 s5 s6 s9
+13,2,1,guarded,13,13,exact,selected,s11 s12 s3 s5 s6 s9
+13,2,2,previous,5 10,,missed,incomplete-request,
+13,2,2,scoped,5 10,,missed,incomplete-request,s11 s12 s5 s6 s9
+13,2,2,plain,5 10,,missed,incomplete-request,s11 s12 s5 s6 s9
+13,2,2,walk,5 10,,missed,incomplete-request,s11 s12 s5 s6 s9
+13,2,2,anchored,5 10,5 10,exact,selected,s11 s12 s5 s6 s9
+13,2,2,guarded,5 10,5 10,exact,selected,s11 s12 s5 s6 s9
+13,2,3,previous,,,quiet,missing-name,
+13,2,3,scoped,,,quiet,missing-name,
+13,2,3,plain,,,quiet,missing-name,
+13,2,3,walk,,,quiet,missing-name,
+13,2,3,anchored,,,quiet,missing-name,
+13,2,3,guarded,,,quiet,missing-name,
+13,2,4,previous,2,2,exact,selected,
+13,2,4,scoped,2,2,exact,selected,s11 s12 s13 s5 s6 s7 s9
+13,2,4,plain,2,2,exact,selected,s11 s12 s13 s5 s6 s7 s9
+13,2,4,walk,2,2,exact,selected,s11 s12 s13 s5 s6 s7 s9
+13,2,4,anchored,2,2,exact,selected,s11 s12 s13 s5 s6 s7 s9
+13,2,4,guarded,2,2,exact,selected,s11 s12 s13 s5 s6 s7 s9
+13,2,5,previous,,,quiet,missing-role,
+13,2,5,scoped,,,quiet,missing-role,s10 s12 s13 s6 s7 s9
+13,2,5,plain,,,quiet,missing-role,s10 s12 s13 s6 s7 s9
+13,2,5,walk,,,quiet,missing-role,s10 s12 s13 s6 s7 s9
+13,2,5,anchored,,,quiet,missing-role,s10 s12 s13 s6 s7 s9
+13,2,5,guarded,,,quiet,missing-role,s10 s12 s13 s6 s7 s9
+13,2,6,previous,7 26,,missed,incomplete-request,
+13,2,6,scoped,7 26,,missed,incomplete-request,s11 s5
+13,2,6,plain,7 26,,missed,incomplete-request,s11 s5
+13,2,6,walk,7 26,,missed,incomplete-request,s11 s5
+13,2,6,anchored,7 26,7 26,exact,selected,s11 s5
+13,2,6,guarded,7 26,7 26,exact,selected,s11 s5
+13,2,7,previous,6,,missed,missing-role,
+13,2,7,scoped,6,,missed,missing-role,s8
+13,2,7,plain,6,,missed,missing-role,s8
+13,2,7,walk,6,,missed,missing-role,s8
+13,2,7,anchored,6,6,exact,selected,s8
+13,2,7,guarded,6,6,exact,selected,s8
+13,2,8,previous,,,quiet,ambiguous,
+13,2,8,scoped,,,quiet,incomplete,s12 s6 s8 s9
+13,2,8,plain,,,quiet,property-held,s12 s6 s8 s9
+13,2,8,walk,,,quiet,property-held,s12 s6 s8 s9
+13,2,8,anchored,,,quiet,property-held,s12 s6 s8 s9
+13,2,8,guarded,,,quiet,property-held,s12 s6 s8 s9
+13,2,9,previous,16,,missed,ambiguous,
+13,2,9,scoped,16,,missed,missing-role,s11 s12 s5 s6 s9
+13,2,9,plain,16,,missed,missing-role,s11 s12 s5 s6 s9
+13,2,9,walk,16,,missed,missing-role,s11 s12 s5 s6 s9
+13,2,9,anchored,16,,missed,unresolved-property,s11 s12 s5 s6 s9
+13,2,9,guarded,16,,missed,unresolved-property,s11 s12 s5 s6 s9
+13,2,10,previous,,,quiet,ambiguous,
+13,2,10,scoped,,,quiet,incomplete,s11 s12 s13 s5 s6 s7 s9
+13,2,10,plain,,,quiet,property-held,s11 s12 s13 s5 s6 s7 s9
+13,2,10,walk,,,quiet,property-held,s11 s12 s13 s5 s6 s7 s9
+13,2,10,anchored,,,quiet,property-held,s11 s12 s13 s5 s6 s7 s9
+13,2,10,guarded,,,quiet,property-held,s11 s12 s13 s5 s6 s7 s9
+13,3,1,previous,16,16,exact,selected,
+13,3,1,scoped,16,16,exact,selected,s12
+13,3,1,plain,16,16,exact,selected,s12
+13,3,1,walk,16,16,exact,selected,s12
+13,3,1,anchored,16,16,exact,selected,s12
+13,3,1,guarded,16,16,exact,selected,s12
+13,3,2,previous,3 9,,missed,incomplete-request,
+13,3,2,scoped,3 9,,missed,incomplete-request,s13 s6 s7 s9
+13,3,2,plain,3 9,,missed,incomplete-request,s13 s6 s7 s9
+13,3,2,walk,3 9,,missed,incomplete-request,s13 s6 s7 s9
+13,3,2,anchored,3 9,,missed,unresolved-name,s13 s6 s7 s9
+13,3,2,guarded,3 9,,missed,unresolved-name,s13 s6 s7 s9
+13,3,3,previous,,,quiet,ambiguous,
+13,3,3,scoped,,,quiet,ambiguous,s13 s5 s7 s9
+13,3,3,plain,,,quiet,ambiguous,s13 s5 s7 s9
+13,3,3,walk,,,quiet,ambiguous,s13 s5 s7 s9
+13,3,3,anchored,,,quiet,unresolved-name,s13 s5 s7 s9
+13,3,3,guarded,,,quiet,unresolved-name,s13 s5 s7 s9
+13,3,4,previous,20,,missed,missing-name,
+13,3,4,scoped,20,,missed,missing-name,
+13,3,4,plain,20,,missed,missing-name,
+13,3,4,walk,20,,missed,missing-name,
+13,3,4,anchored,20,,missed,missing-name,
+13,3,4,guarded,20,,missed,missing-name,
+13,3,5,previous,21,21,exact,selected,
+13,3,5,scoped,21,21,exact,selected,s4
+13,3,5,plain,21,21,exact,selected,s4
+13,3,5,walk,21,21,exact,selected,s4
+13,3,5,anchored,21,21,exact,selected,s4
+13,3,5,guarded,21,21,exact,selected,s4
+13,3,6,previous,,,quiet,incomplete,
+13,3,6,scoped,,,quiet,incomplete,s12 s13 s7 s9
+13,3,6,plain,,,quiet,property-held,s12 s13 s7 s9
+13,3,6,walk,,,quiet,property-held,s12 s13 s7 s9
+13,3,6,anchored,,,quiet,property-held,s12 s13 s7 s9
+13,3,6,guarded,,,quiet,property-held,s12 s13 s7 s9
+13,3,7,previous,11,4,wrong,selected,
+13,3,7,scoped,11,4,wrong,selected,s8
+13,3,7,plain,11,4,wrong,selected,s8
+13,3,7,walk,11,4,wrong,selected,s8
+13,3,7,anchored,11,,missed,unresolved-property,s8
+13,3,7,guarded,11,,missed,unresolved-property,s8
+13,3,8,previous,8 13,,missed,incomplete-request,
+13,3,8,scoped,8 13,,missed,incomplete-request,s10 s11
+13,3,8,plain,8 13,,missed,incomplete-request,s10 s11
+13,3,8,walk,8 13,,missed,incomplete-request,s10 s11
+13,3,8,anchored,8 13,,missed,unresolved-property,s10 s11
+13,3,8,guarded,8 13,,missed,unresolved-property,s10 s11
+13,3,9,previous,,,quiet,incomplete,
+13,3,9,scoped,,,quiet,incomplete,s11
+13,3,9,plain,,,quiet,property-held,s11
+13,3,9,walk,,,quiet,property-held,s11
+13,3,9,anchored,,,quiet,property-held,s11
+13,3,9,guarded,,,quiet,property-held,s11
+13,3,10,previous,,25,unsafe,selected,
+13,3,10,scoped,,25,unsafe,selected,s6
+13,3,10,plain,,,quiet,task-held,
+13,3,10,walk,,,quiet,task-held,
+13,3,10,anchored,,,quiet,task-held,
+13,3,10,guarded,,,quiet,task-held,
+14,1,1,previous,12,12,exact,selected,
+14,1,1,scoped,12,12,exact,selected,s12 s6 s7
+14,1,1,plain,12,12,exact,selected,s12 s6 s7
+14,1,1,walk,12,12,exact,selected,s12 s6 s7
+14,1,1,anchored,12,12,exact,selected,s12 s6 s7
+14,1,1,guarded,12,12,exact,selected,s12 s6 s7
+14,1,2,previous,6,6,exact,selected,
+14,1,2,scoped,6,6,exact,selected,s9
+14,1,2,plain,6,6,exact,selected,s9
+14,1,2,walk,6,6,exact,selected,s9
+14,1,2,anchored,6,6,exact,selected,s9
+14,1,2,guarded,6,6,exact,selected,s9
+14,1,3,previous,1,1,exact,selected,
+14,1,3,scoped,1,1,exact,selected,s3
+14,1,3,plain,1,1,exact,selected,s3
+14,1,3,walk,1,1,exact,selected,s3
+14,1,3,anchored,1,1,exact,selected,s3
+14,1,3,guarded,1,1,exact,selected,s3
+14,1,4,previous,16,16,exact,selected,
+14,1,4,scoped,16,16,exact,selected,s11
+14,1,4,plain,16,16,exact,selected,s11
+14,1,4,walk,16,16,exact,selected,s11
+14,1,4,anchored,16,16,exact,selected,s11
+14,1,4,guarded,16,16,exact,selected,s11
+14,1,5,previous,3 11,3 11,exact,selected,
+14,1,5,scoped,3 11,3 11,exact,selected,s12 s5 s6 s7
+14,1,5,plain,3 11,3 11,exact,selected,s12 s5 s6 s7
+14,1,5,walk,3 11,3 11,exact,selected,s12 s5 s6 s7
+14,1,5,anchored,3 11,3 11,exact,selected,s12 s5 s6 s7
+14,1,5,guarded,3 11,3 11,exact,selected,s12 s5 s6 s7
+14,1,6,previous,8 9,8 9,exact,selected,
+14,1,6,scoped,8 9,8 9,exact,selected,s11 s12 s6 s7
+14,1,6,plain,8 9,8 9,exact,selected,s11 s12 s6 s7
+14,1,6,walk,8 9,8 9,exact,selected,s11 s12 s6 s7
+14,1,6,anchored,8 9,8 9,exact,selected,s11 s12 s6 s7
+14,1,6,guarded,8 9,8 9,exact,selected,s11 s12 s6 s7
+14,1,7,previous,,,quiet,ambiguous,
+14,1,7,scoped,,,quiet,ambiguous,s12 s6 s7
+14,1,7,plain,,,quiet,ambiguous,s12 s6 s7
+14,1,7,walk,,,quiet,ambiguous,s12 s6 s7
+14,1,7,anchored,,,quiet,ambiguous,s12 s6 s7
+14,1,7,guarded,,,quiet,ambiguous,s12 s6 s7
+14,1,8,previous,,,quiet,incomplete,
+14,1,8,scoped,,,quiet,incomplete,s5
+14,1,8,plain,,,quiet,property-held,s5
+14,1,8,walk,,,quiet,property-held,s5
+14,1,8,anchored,,,quiet,property-held,s5
+14,1,8,guarded,,,quiet,property-held,s5
+14,1,9,previous,,,quiet,missing-role,
+14,1,9,scoped,,,quiet,missing-role,s10
+14,1,9,plain,,,quiet,missing-role,s10
+14,1,9,walk,,,quiet,missing-role,s10
+14,1,9,anchored,,,quiet,missing-role,s10
+14,1,9,guarded,,,quiet,missing-role,s10
+14,1,10,previous,,18,unsafe,selected,
+14,1,10,scoped,,18,unsafe,selected,s13
+14,1,10,plain,,,quiet,task-held,
+14,1,10,walk,,,quiet,task-held,
+14,1,10,anchored,,,quiet,task-held,
+14,1,10,guarded,,,quiet,task-held,
+14,2,1,previous,0,,missed,missing-role,
+14,2,1,scoped,0,,missed,missing-role,s2
+14,2,1,plain,0,,missed,missing-role,s2
+14,2,1,walk,0,,missed,missing-role,s2
+14,2,1,anchored,0,0,exact,selected,s2
+14,2,1,guarded,0,,missed,measurement-mismatch,s2
+14,2,2,previous,15,15,exact,selected,
+14,2,2,scoped,15,15,exact,selected,s9
+14,2,2,plain,15,15,exact,selected,s9
+14,2,2,walk,15,15,exact,selected,s9
+14,2,2,anchored,15,15,exact,selected,s9
+14,2,2,guarded,15,15,exact,selected,s9
+14,2,3,previous,12,12,exact,selected,
+14,2,3,scoped,12,12,exact,selected,s12 s6 s7
+14,2,3,plain,12,12,exact,selected,s12 s6 s7
+14,2,3,walk,12,12,exact,selected,s12 s6 s7
+14,2,3,anchored,12,12,exact,selected,s12 s6 s7
+14,2,3,guarded,12,12,exact,selected,s12 s6 s7
+14,2,4,previous,6,,missed,missing-name,
+14,2,4,scoped,6,,missed,missing-name,
+14,2,4,plain,6,,missed,missing-name,
+14,2,4,walk,6,,missed,missing-name,
+14,2,4,anchored,6,,missed,missing-name,
+14,2,4,guarded,6,,missed,missing-name,
+14,2,5,previous,2 11,2 11,exact,selected,
+14,2,5,scoped,2 11,2 11,exact,selected,s4 s5
+14,2,5,plain,2 11,2 11,exact,selected,s4 s5
+14,2,5,walk,2 11,2 11,exact,selected,s4 s5
+14,2,5,anchored,2 11,2 11,exact,selected,s4 s5
+14,2,5,guarded,2 11,2 11,exact,selected,s4 s5
+14,2,6,previous,16 17,,missed,incomplete-request,
+14,2,6,scoped,16 17,16 17,exact,selected,s11 s12 s6 s7
+14,2,6,plain,16 17,16 17,exact,selected,s11 s12 s6 s7
+14,2,6,walk,16 17,16 17,exact,selected,s11 s12 s6 s7
+14,2,6,anchored,16 17,16 17,exact,selected,s11 s12 s6 s7
+14,2,6,guarded,16 17,16 17,exact,selected,s11 s12 s6 s7
+14,2,7,previous,,,quiet,ambiguous,
+14,2,7,scoped,,,quiet,ambiguous,s12 s6 s7
+14,2,7,plain,,,quiet,ambiguous,s12 s6 s7
+14,2,7,walk,,,quiet,ambiguous,s12 s6 s7
+14,2,7,anchored,,,quiet,ambiguous,s12 s6 s7
+14,2,7,guarded,,,quiet,ambiguous,s12 s6 s7
+14,2,8,previous,,,quiet,incomplete,
+14,2,8,scoped,,,quiet,incomplete,s10
+14,2,8,plain,,,quiet,property-held,s10
+14,2,8,walk,,,quiet,property-held,s10
+14,2,8,anchored,,,quiet,property-held,s10
+14,2,8,guarded,,,quiet,property-held,s10
+14,2,9,previous,,11,unsafe,selected,
+14,2,9,scoped,,,quiet,outside-scope,s5
+14,2,9,plain,,,quiet,outside-scope,s5
+14,2,9,walk,,,quiet,outside-scope,s5
+14,2,9,anchored,,,quiet,outside-scope,s5
+14,2,9,guarded,,,quiet,outside-scope,s5
+14,2,10,previous,,18,unsafe,selected,
+14,2,10,scoped,,18,unsafe,selected,s13
+14,2,10,plain,,,quiet,task-held,
+14,2,10,walk,,,quiet,task-held,
+14,2,10,anchored,,,quiet,task-held,
+14,2,10,guarded,,,quiet,task-held,
+14,3,1,previous,1,1,exact,selected,
+14,3,1,scoped,1,1,exact,selected,s3
+14,3,1,plain,1,1,exact,selected,s3
+14,3,1,walk,1,1,exact,selected,s3
+14,3,1,anchored,1,1,exact,selected,s3
+14,3,1,guarded,1,1,exact,selected,s3
+14,3,2,previous,8,8,exact,selected,
+14,3,2,scoped,8,8,exact,selected,s11
+14,3,2,plain,8,8,exact,selected,s11
+14,3,2,walk,8,8,exact,selected,s11
+14,3,2,anchored,8,8,exact,selected,s11
+14,3,2,guarded,8,8,exact,selected,s11
+14,3,3,previous,2,2,exact,selected,
+14,3,3,scoped,2,2,exact,selected,s4
+14,3,3,plain,2,2,exact,selected,s4
+14,3,3,walk,2,2,exact,selected,s4
+14,3,3,anchored,2,2,exact,selected,s4
+14,3,3,guarded,2,2,exact,selected,s4
+14,3,4,previous,9,,missed,missing-role,
+14,3,4,scoped,9,,missed,missing-role,s12 s6 s7
+14,3,4,plain,9,,missed,missing-role,s12 s6 s7
+14,3,4,walk,9,,missed,missing-role,s12 s6 s7
+14,3,4,anchored,9,9,exact,selected,s12 s6 s7
+14,3,4,guarded,9,9,exact,selected,s12 s6 s7
+14,3,5,previous,3 10,3 10,exact,selected,
+14,3,5,scoped,3 10,3 10,exact,selected,s12 s5 s6 s7
+14,3,5,plain,3 10,3 10,exact,selected,s12 s5 s6 s7
+14,3,5,walk,3 10,3 10,exact,selected,s12 s5 s6 s7
+14,3,5,anchored,3 10,3 10,exact,selected,s12 s5 s6 s7
+14,3,5,guarded,3 10,3 10,exact,selected,s12 s5 s6 s7
+14,3,6,previous,6 7,6 7,exact,selected,
+14,3,6,scoped,6 7,6 7,exact,selected,s10 s9
+14,3,6,plain,6 7,6 7,exact,selected,s10 s9
+14,3,6,walk,6 7,6 7,exact,selected,s10 s9
+14,3,6,anchored,6 7,6 7,exact,selected,s10 s9
+14,3,6,guarded,6 7,6 7,exact,selected,s10 s9
+14,3,7,previous,,,quiet,ambiguous,
+14,3,7,scoped,,,quiet,ambiguous,s12 s6 s7
+14,3,7,plain,,,quiet,ambiguous,s12 s6 s7
+14,3,7,walk,,,quiet,ambiguous,s12 s6 s7
+14,3,7,anchored,,,quiet,ambiguous,s12 s6 s7
+14,3,7,guarded,,,quiet,ambiguous,s12 s6 s7
+14,3,8,previous,,,quiet,incomplete,
+14,3,8,scoped,,,quiet,incomplete,s11
+14,3,8,plain,,,quiet,property-held,s11
+14,3,8,walk,,,quiet,property-held,s11
+14,3,8,anchored,,,quiet,property-held,s11
+14,3,8,guarded,,,quiet,property-held,s11
+14,3,9,previous,,,quiet,incomplete,
+14,3,9,scoped,,,quiet,incomplete,s5
+14,3,9,plain,,,quiet,property-held,s5
+14,3,9,walk,,,quiet,property-held,s5
+14,3,9,anchored,,,quiet,property-held,s5
+14,3,9,guarded,,,quiet,property-held,s5
+14,3,10,previous,,,quiet,ambiguous,
+14,3,10,scoped,,,quiet,task-missing,
+14,3,10,plain,,,quiet,task-missing,
+14,3,10,walk,,,quiet,task-missing,
+14,3,10,anchored,,,quiet,task-missing,
+14,3,10,guarded,,,quiet,task-missing,
+15,1,1,previous,6,6,exact,selected,
+15,1,1,scoped,6,6,exact,selected,s8
+15,1,1,plain,6,6,exact,selected,s8
+15,1,1,walk,6,6,exact,selected,s8
+15,1,1,anchored,6,6,exact,selected,s8
+15,1,1,guarded,6,6,exact,selected,s8
+15,1,2,previous,11,11,exact,selected,
+15,1,2,scoped,11,11,exact,selected,s4
+15,1,2,plain,11,11,exact,selected,s4
+15,1,2,walk,11,11,exact,selected,s4
+15,1,2,anchored,11,11,exact,selected,s4
+15,1,2,guarded,11,11,exact,selected,s4
+15,1,3,previous,9,9,exact,selected,
+15,1,3,scoped,9,9,exact,selected,s11
+15,1,3,plain,9,9,exact,selected,s11
+15,1,3,walk,9,9,exact,selected,s11
+15,1,3,anchored,9,9,exact,selected,s11
+15,1,3,guarded,9,9,exact,selected,s11
+15,1,4,previous,4,4,exact,selected,
+15,1,4,scoped,4,4,exact,selected,s6 s7
+15,1,4,plain,4,4,exact,selected,s6 s7
+15,1,4,walk,4,4,exact,selected,s6 s7
+15,1,4,anchored,4,4,exact,selected,s6 s7
+15,1,4,guarded,4,4,exact,selected,s6 s7
+15,1,5,previous,3 13,3 13,exact,selected,
+15,1,5,scoped,3 13,3 13,exact,selected,s12 s5 s6 s7
+15,1,5,plain,3 13,3 13,exact,selected,s12 s5 s6 s7
+15,1,5,walk,3 13,3 13,exact,selected,s12 s5 s6 s7
+15,1,5,anchored,3 13,3 13,exact,selected,s12 s5 s6 s7
+15,1,5,guarded,3 13,3 13,exact,selected,s12 s5 s6 s7
+15,1,6,previous,7 8,,missed,incomplete-request,
+15,1,6,scoped,7 8,,missed,incomplete-request,s10 s9
+15,1,6,plain,7 8,,missed,incomplete-request,s10 s9
+15,1,6,walk,7 8,,missed,incomplete-request,s10 s9
+15,1,6,anchored,7 8,,missed,unresolved-property,s10 s9
+15,1,6,guarded,7 8,,missed,unresolved-property,s10 s9
+15,1,7,previous,,,quiet,ambiguous,
+15,1,7,scoped,,,quiet,ambiguous,s6 s7
+15,1,7,plain,,,quiet,ambiguous,s6 s7
+15,1,7,walk,,,quiet,ambiguous,s6 s7
+15,1,7,anchored,,,quiet,ambiguous,s6 s7
+15,1,7,guarded,,,quiet,ambiguous,s6 s7
+15,1,8,previous,,,quiet,incomplete,
+15,1,8,scoped,,,quiet,incomplete,s3
+15,1,8,plain,,,quiet,property-held,s3
+15,1,8,walk,,,quiet,property-held,s3
+15,1,8,anchored,,,quiet,property-held,s3
+15,1,8,guarded,,,quiet,property-held,s3
+15,1,9,previous,,11,unsafe,selected,
+15,1,9,scoped,,11,unsafe,selected,s4
+15,1,9,plain,,11,unsafe,selected,s4
+15,1,9,walk,,11,unsafe,selected,s4
+15,1,9,anchored,,11,unsafe,selected,s4
+15,1,9,guarded,,,quiet,measurement-mismatch,s4
+15,1,10,previous,,15,unsafe,selected,
+15,1,10,scoped,,15,unsafe,selected,s13
+15,1,10,plain,,,quiet,task-held,
+15,1,10,walk,,,quiet,task-held,
+15,1,10,anchored,,,quiet,task-held,
+15,1,10,guarded,,,quiet,task-held,
+15,2,1,previous,4,4,exact,selected,
+15,2,1,scoped,4,4,exact,selected,s6 s7
+15,2,1,plain,4,4,exact,selected,s6 s7
+15,2,1,walk,4,4,exact,selected,s6 s7
+15,2,1,anchored,4,4,exact,selected,s6 s7
+15,2,1,guarded,4,4,exact,selected,s6 s7
+15,2,2,previous,6,6,exact,selected,
+15,2,2,scoped,6,,missed,ambiguous-role,s8
+15,2,2,plain,6,,missed,ambiguous-role,s8
+15,2,2,walk,6,,missed,ambiguous-role,s8
+15,2,2,anchored,6,,missed,ambiguous-role,s8
+15,2,2,guarded,6,,missed,ambiguous-role,s8
+15,2,3,previous,11,11,exact,selected,
+15,2,3,scoped,11,11,exact,selected,s3
+15,2,3,plain,11,11,exact,selected,s3
+15,2,3,walk,11,11,exact,selected,s3
+15,2,3,anchored,11,11,exact,selected,s3
+15,2,3,guarded,11,11,exact,selected,s3
+15,2,4,previous,9,9,exact,selected,
+15,2,4,scoped,9,9,exact,selected,s10 s11
+15,2,4,plain,9,9,exact,selected,s10 s11
+15,2,4,walk,9,9,exact,selected,s10 s11
+15,2,4,anchored,9,9,exact,selected,s10 s11
+15,2,4,guarded,9,9,exact,selected,s10 s11
+15,2,5,previous,3 13,,missed,incomplete-request,
+15,2,5,scoped,3 13,,missed,incomplete-request,s5 s6 s7
+15,2,5,plain,3 13,,missed,incomplete-request,s5 s6 s7
+15,2,5,walk,3 13,,missed,incomplete-request,s5 s6 s7
+15,2,5,anchored,3 13,,missed,unresolved-property,s5 s6 s7
+15,2,5,guarded,3 13,,missed,unresolved-property,s5 s6 s7
+15,2,6,previous,8 10,8 10,exact,selected,
+15,2,6,scoped,8 10,8 10,exact,selected,s10 s12
+15,2,6,plain,8 10,8 10,exact,selected,s10 s12
+15,2,6,walk,8 10,8 10,exact,selected,s10 s12
+15,2,6,anchored,8 10,8 10,exact,selected,s10 s12
+15,2,6,guarded,8 10,8 10,exact,selected,s10 s12
+15,2,7,previous,,,quiet,ambiguous,
+15,2,7,scoped,,,quiet,ambiguous,s6 s7
+15,2,7,plain,,,quiet,ambiguous,s6 s7
+15,2,7,walk,,,quiet,ambiguous,s6 s7
+15,2,7,anchored,,,quiet,unresolved-name,s6 s7
+15,2,7,guarded,,,quiet,unresolved-name,s6 s7
+15,2,8,previous,,,quiet,incomplete,
+15,2,8,scoped,,,quiet,incomplete,s4
+15,2,8,plain,,,quiet,property-held,s4
+15,2,8,walk,,,quiet,property-held,s4
+15,2,8,anchored,,,quiet,property-held,s4
+15,2,8,guarded,,,quiet,property-held,s4
+15,2,9,previous,,,quiet,missing-role,
+15,2,9,scoped,,,quiet,outside-scope,s3
+15,2,9,plain,,,quiet,outside-scope,s3
+15,2,9,walk,,,quiet,outside-scope,s3
+15,2,9,anchored,,,quiet,outside-scope,s3
+15,2,9,guarded,,,quiet,outside-scope,s3
+15,2,10,previous,,16,unsafe,selected,
+15,2,10,scoped,,16,unsafe,selected,s13
+15,2,10,plain,,,quiet,task-held,
+15,2,10,walk,,,quiet,task-held,
+15,2,10,anchored,,,quiet,task-held,
+15,2,10,guarded,,,quiet,task-held,
+15,3,1,previous,3,3,exact,selected,
+15,3,1,scoped,3,3,exact,selected,s11 s12 s5 s6
+15,3,1,plain,3,3,exact,selected,s11 s12 s5 s6
+15,3,1,walk,3,3,exact,selected,s11 s12 s5 s6
+15,3,1,anchored,3,3,exact,selected,s11 s12 s5 s6
+15,3,1,guarded,3,3,exact,selected,s11 s12 s5 s6
+15,3,2,previous,6,6,exact,selected,
+15,3,2,scoped,6,6,exact,selected,s8
+15,3,2,plain,6,6,exact,selected,s8
+15,3,2,walk,6,6,exact,selected,s8
+15,3,2,anchored,6,6,exact,selected,s8
+15,3,2,guarded,6,6,exact,selected,s8
+15,3,3,previous,15,,missed,missing-role,
+15,3,3,scoped,15,,missed,missing-role,s11 s12 s13 s6 s7
+15,3,3,plain,15,,missed,missing-role,s11 s12 s13 s6 s7
+15,3,3,walk,15,,missed,missing-role,s11 s12 s13 s6 s7
+15,3,3,anchored,15,,missed,missing-role,s11 s12 s13 s6 s7
+15,3,3,guarded,15,,missed,missing-role,s11 s12 s13 s6 s7
+15,3,4,previous,21,21,exact,selected,
+15,3,4,scoped,21,21,exact,selected,s10
+15,3,4,plain,21,21,exact,selected,s10
+15,3,4,walk,21,21,exact,selected,s10
+15,3,4,anchored,21,21,exact,selected,s10
+15,3,4,guarded,21,21,exact,selected,s10
+15,3,5,previous,5 14,5 14,exact,selected,
+15,3,5,scoped,5 14,5 14,exact,selected,s11 s12 s13 s6 s7
+15,3,5,plain,5 14,5 14,exact,selected,s11 s12 s13 s6 s7
+15,3,5,walk,5 14,5 14,exact,selected,s11 s12 s13 s6 s7
+15,3,5,anchored,5 14,5 14,exact,selected,s11 s12 s13 s6 s7
+15,3,5,guarded,5 14,5 14,exact,selected,s11 s12 s13 s6 s7
+15,3,6,previous,11 12,,missed,ambiguous,
+15,3,6,scoped,11 12,,missed,ambiguous,s11 s12 s6
+15,3,6,plain,11 12,,missed,ambiguous,s11 s12 s6
+15,3,6,walk,11 12,,missed,ambiguous,s11 s12 s6
+15,3,6,anchored,11 12,,missed,ambiguous,s11 s12 s6
+15,3,6,guarded,11 12,,missed,ambiguous,s11 s12 s6
+15,3,7,previous,,,quiet,incomplete,
+15,3,7,scoped,,,quiet,incomplete,s11 s12 s13 s6 s7
+15,3,7,plain,,,quiet,property-held,s11 s12 s13 s6 s7
+15,3,7,walk,,,quiet,property-held,s11 s12 s13 s6 s7
+15,3,7,anchored,,,quiet,property-held,s11 s12 s13 s6 s7
+15,3,7,guarded,,,quiet,property-held,s11 s12 s13 s6 s7
+15,3,8,previous,,5,unsafe,selected,
+15,3,8,scoped,,,quiet,outside-scope,s11 s12 s13 s6 s7
+15,3,8,plain,,,quiet,outside-scope,s11 s12 s13 s6 s7
+15,3,8,walk,,,quiet,outside-scope,s11 s12 s13 s6 s7
+15,3,8,anchored,,,quiet,outside-scope,s11 s12 s13 s6 s7
+15,3,8,guarded,,,quiet,outside-scope,s11 s12 s13 s6 s7
+15,3,9,previous,,,quiet,missing-role,
+15,3,9,scoped,,,quiet,missing-role,s11 s12 s13 s6 s7
+15,3,9,plain,,,quiet,missing-role,s11 s12 s13 s6 s7
+15,3,9,walk,,,quiet,missing-role,s11 s12 s13 s6 s7
+15,3,9,anchored,,,quiet,missing-role,s11 s12 s13 s6 s7
+15,3,9,guarded,,,quiet,missing-role,s11 s12 s13 s6 s7
+15,3,10,previous,,,quiet,ambiguous,
+15,3,10,scoped,,,quiet,task-missing,
+15,3,10,plain,,,quiet,task-missing,
+15,3,10,walk,,,quiet,task-missing,
+15,3,10,anchored,,,quiet,task-missing,
+15,3,10,guarded,,,quiet,task-missing,

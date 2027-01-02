@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc as std_mpsc;
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
+#[cfg(test)]
+use std::time::Instant;
 
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Label, Origin, Prior, SessionRef,
@@ -28,11 +30,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 mod custody;
+mod foundation;
 mod identity;
 pub use identity::anchors::{AnchorRequest, AnchorView, Operation};
 pub use identity::erase_payload;
 pub use identity::{IdentityOrigin, IdentityRecord, IdentityUpdate, VerifiedIdentity};
 
+pub mod applicability;
 pub mod migration;
 pub mod project;
 pub mod restore;
@@ -145,6 +149,9 @@ pub struct RecalledRecord {
     pub text: String,
     pub grade: Option<String>,
     pub score: Option<String>,
+    pub context_only: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub matched_terms: Option<Vec<String>>,
 }
 
 /// Result of a recall.
@@ -209,10 +216,29 @@ impl Pending {
     }
 }
 
+#[cfg(test)]
+struct StartupTiming {
+    stages_us: std::collections::BTreeMap<&'static str, u128>,
+    open_started: Instant,
+    open_ended: Instant,
+    capturer_new_us: u128,
+    ready: Instant,
+}
+
+#[cfg(test)]
+#[derive(Serialize)]
+struct SearchTiming {
+    queue_us: u128,
+    actor_read_us: u128,
+    read: foundation::ReadTiming,
+}
+
 /// Commands sent to the actor thread.
 enum BridgeCommand {
     Chat {
         session_id: String,
+        receipt: Option<String>,
+        query: Option<String>,
         reply: std_mpsc::Sender<Result<ChatSnapshot, BridgeError>>,
     },
     RecordTurn {
@@ -228,6 +254,8 @@ enum BridgeCommand {
     Search {
         req: RecallRequest,
         reply: std_mpsc::Sender<Result<RecallResponse, BridgeError>>,
+        #[cfg(test)]
+        timing: Option<(Instant, std_mpsc::Sender<SearchTiming>)>,
     },
     Recall {
         resume: bool,
@@ -265,6 +293,8 @@ pub struct CaptureBridge {
     vault_dir: PathBuf,
     keys_dir: PathBuf,
     onboarding_lock: Mutex<()>,
+    #[cfg(test)]
+    startup_times: std::sync::Arc<std::sync::OnceLock<StartupTiming>>,
 }
 
 impl CaptureBridge {
@@ -283,14 +313,30 @@ impl CaptureBridge {
 
         let (tx, rx) = std_mpsc::channel::<BridgeCommand>();
         let (init_tx, init_rx) = std_mpsc::channel::<Result<(), BridgeError>>();
+        #[cfg(test)]
+        let startup_times = std::sync::Arc::new(std::sync::OnceLock::new());
+        #[cfg(test)]
+        let actor_times = startup_times.clone();
 
         let actor_vault_dir = vault_dir.clone();
         let actor_keys_dir = keys_dir.clone();
         thread::Builder::new()
             .name("pneuma-chat-capture-bridge".into())
             .spawn(move || {
+                #[cfg(test)]
+                let open_started = Instant::now();
                 let vault = open(&actor_vault_dir, &actor_keys_dir);
-                run_actor(rx, vault, actor_vault_dir, actor_keys_dir, init_tx);
+                #[cfg(test)]
+                let open_ended = Instant::now();
+                run_actor(
+                    rx,
+                    vault,
+                    actor_vault_dir,
+                    actor_keys_dir,
+                    init_tx,
+                    #[cfg(test)]
+                    (actor_times, open_started, open_ended),
+                );
             })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
 
@@ -302,6 +348,8 @@ impl CaptureBridge {
             vault_dir: vault_dir.clone(),
             keys_dir: keys_dir.clone(),
             onboarding_lock: Mutex::new(()),
+            #[cfg(test)]
+            startup_times,
         })
     }
 
@@ -323,9 +371,32 @@ impl CaptureBridge {
     }
 
     pub fn chat_session(&self, session_id: String) -> Result<ChatSnapshot, BridgeError> {
+        self.chat_focus(session_id, None)
+    }
+
+    pub fn chat_focus(
+        &self,
+        session_id: String,
+        query: Option<String>,
+    ) -> Result<ChatSnapshot, BridgeError> {
+        self.chat_at_reservation(session_id, query, None)
+    }
+
+    /// Observe the current session without consuming its pending use receipt.
+    pub fn chat_at_reservation(
+        &self,
+        session_id: String,
+        query: Option<String>,
+        receipt: Option<String>,
+    ) -> Result<ChatSnapshot, BridgeError> {
         let (reply, rx) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::Chat { session_id, reply })
+            .send(BridgeCommand::Chat {
+                session_id,
+                receipt,
+                query,
+                reply,
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         rx.recv().map_err(|e| BridgeError::Io(e.to_string()))?
     }
@@ -373,6 +444,19 @@ impl CaptureBridge {
 
     /// Scoped, read-only excerpts. No turn reservation or credit for a search.
     pub async fn search(&self, req: RecallRequest) -> Result<RecallResponse, BridgeError> {
+        self.search_inner(
+            req,
+            #[cfg(test)]
+            None,
+        )
+        .await
+    }
+
+    async fn search_inner(
+        &self,
+        req: RecallRequest,
+        #[cfg(test)] timing: Option<std_mpsc::Sender<SearchTiming>>,
+    ) -> Result<RecallResponse, BridgeError> {
         if !(1..=12).contains(&req.limit)
             || req.query.len() > 4096
             || !req.query.split_whitespace().any(|s| s.len() > 2)
@@ -381,7 +465,12 @@ impl CaptureBridge {
         }
         let (reply, response) = std_mpsc::channel();
         self.tx
-            .send(BridgeCommand::Search { req, reply })
+            .send(BridgeCommand::Search {
+                req,
+                reply,
+                #[cfg(test)]
+                timing: timing.map(|tx| (Instant::now(), tx)),
+            })
             .map_err(|e| BridgeError::Io(e.to_string()))?;
         tokio::task::spawn_blocking(move || response.recv())
             .await
@@ -543,6 +632,11 @@ fn run_actor(
     vault_dir: PathBuf,
     keys_dir: PathBuf,
     init_tx: std_mpsc::Sender<Result<(), BridgeError>>,
+    #[cfg(test)] (startup_times, open_started, open_ended): (
+        std::sync::Arc<std::sync::OnceLock<StartupTiming>>,
+        Instant,
+        Instant,
+    ),
 ) {
     let mut vault = match opened {
         Ok(v) => {
@@ -566,6 +660,10 @@ fn run_actor(
         }
     };
 
+    #[cfg(test)]
+    let stages_us = vault.open_timing_us();
+    #[cfg(test)]
+    let capturer_started = Instant::now();
     let capturer = Capturer::new(
         &mut vault,
         shipped,
@@ -573,6 +671,8 @@ fn run_actor(
         Box::new(OsEntropy),
         Box::new(SystemClock),
     );
+    #[cfg(test)]
+    let capturer_new_us = capturer_started.elapsed().as_micros();
     let capturer = match capturer {
         Ok(c) => c,
         Err(e) => {
@@ -591,8 +691,29 @@ fn run_actor(
         }
     };
 
+    let mut cache = foundation::Cache::default();
     let mut pending: Option<Pending> = None;
+    #[cfg(test)]
+    {
+        // Observe the loop boundary without moving the existing open acknowledgement.
+        let _ = startup_times.set(StartupTiming {
+            stages_us,
+            open_started,
+            open_ended,
+            capturer_new_us,
+            ready: Instant::now(),
+        });
+    }
     for cmd in rx {
+        #[cfg(test)]
+        let dequeued = matches!(
+            &cmd,
+            BridgeCommand::Search {
+                timing: Some(_),
+                ..
+            }
+        )
+        .then(Instant::now);
         // Identity reads and scoped searches leave outstanding reservations intact.
         let observing = matches!(
             &cmd,
@@ -605,10 +726,31 @@ fn run_actor(
         );
         #[cfg(feature = "trial-read")]
         let observing = observing || matches!(&cmd, BridgeCommand::TrialSession { .. });
+        if !observing && !matches!(&cmd, BridgeCommand::Recall { .. }) {
+            cache = foundation::Cache::default();
+        }
         let previous = if observing { None } else { pending.take() };
         match cmd {
-            BridgeCommand::Chat { session_id, reply } => {
-                let _ = reply.send(session_read::chat(&mut capturer, session_id));
+            BridgeCommand::Chat {
+                session_id,
+                query,
+                receipt,
+                reply,
+            } => {
+                if let Some(token) = receipt {
+                    if pending
+                        .as_ref()
+                        .is_none_or(|p| p.receipt != token || p.binding.session_id != session_id)
+                    {
+                        let _ = reply.send(Err(BridgeError::TrialCut));
+                        continue;
+                    }
+                }
+                let _ = reply.send(session_read::chat(
+                    &mut capturer,
+                    session_id,
+                    query.as_deref(),
+                ));
             }
             BridgeCommand::RecordTurn {
                 position,
@@ -651,10 +793,27 @@ fn run_actor(
                 let res = end_session_inner(&mut capturer, &session_id);
                 let _ = reply.send(res);
             }
-            BridgeCommand::Search { req, reply } => {
+            BridgeCommand::Search {
+                req,
+                reply,
+                #[cfg(test)]
+                timing,
+            } => {
+                #[cfg(test)]
+                if let (Some((queued, tx)), Some(dequeued)) = (timing, dequeued) {
+                    let (response, read) = cache.read_timed(&capturer, req);
+                    let actor_read_us = dequeued.elapsed().as_micros();
+                    let _ = reply.send(response);
+                    let _ = tx.send(SearchTiming {
+                        queue_us: dequeued.duration_since(queued).as_micros(),
+                        actor_read_us,
+                        read,
+                    });
+                    continue;
+                }
                 // Reuse the checked scope and evidence filters without touching
                 // pending receipts, the next turn or the current recount mode.
-                let _ = reply.send(read_matches(&mut capturer, req, true, true));
+                let _ = reply.send(cache.read(&capturer, req, true, true));
             }
             BridgeCommand::Recall {
                 req,
@@ -678,7 +837,7 @@ fn run_actor(
                 let mut res = capturer
                     .set_use_recount(resume)
                     .map_err(BridgeError::from)
-                    .and_then(|()| recall_inner(&mut capturer, req, binding.is_some()));
+                    .and_then(|()| cache.read(&capturer, req, binding.is_some(), false));
                 if let (Some(binding), Ok(response)) = (binding, &mut res) {
                     let mut nonce = [0u8; 16];
                     if !binding.session_id.is_empty()
@@ -896,141 +1055,30 @@ fn record_turn_inner(
     })
 }
 
+#[cfg(test)]
 fn recall_inner(
     capturer: &mut Capturer<'_, SqliteLog>,
     req: RecallRequest,
     bound: bool,
 ) -> Result<RecallResponse, BridgeError> {
-    read_matches(capturer, req, bound, false)
+    foundation::Cache::default().read(capturer, req, bound, false)
 }
 
 // A search excerpt should show the match. Other reads keep the exact
 // historical prefix required by the capture receipt.
-fn search_excerpt(text: &str, lower: &str, terms: &[String]) -> String {
+fn search_excerpt(text: &str, terms: &BTreeSet<String>) -> String {
     const WINDOW: usize = 1500;
-    let first = terms
-        .iter()
-        .filter_map(|t| lower.find(t))
-        .min()
-        .unwrap_or(0);
-    let mut offset = 0;
-    let mut before = 0;
-    for c in text.chars() {
-        if offset >= first {
-            break;
-        }
-        offset += c.to_lowercase().map(char::len_utf8).sum::<usize>();
-        before += 1usize;
-    }
+    let before = pneuma_match::words(text)
+        .find(|w| terms.contains(&text[w.start..w.end].to_lowercase()))
+        .map_or(0, |w| text[..w.start].chars().count());
     let start = if before < WINDOW / 2 { 0 } else { before - 120 };
     text.chars().skip(start).take(WINDOW).collect()
 }
 
-fn read_matches(
-    capturer: &mut Capturer<'_, SqliteLog>,
-    req: RecallRequest,
-    bound: bool,
-    search: bool,
-) -> Result<RecallResponse, BridgeError> {
-    let query_terms: Vec<String> = req
-        .query
-        .split_whitespace()
-        .filter(|w| w.len() > 2)
-        .map(|w| w.to_lowercase())
-        .collect();
-
-    let mut scored: Vec<(i32, RecalledRecord)> = Vec::new();
-    let items = capturer.vault().facts().items();
-    for item in items.iter().rev() {
-        if trial_field(&item.record.data, "scope") == Some(custody::PRIVATE)
-            || (item.record.kind != Kind::Turn && item.record.kind != Kind::Prompt)
-        {
-            continue;
-        }
-        if !matches!(item.record.content, Content::Blob { .. }) {
-            continue;
-        }
-        if bound
-            && (item.record.data.get("scope").and_then(|s| s.as_text()) != Some(SCOPE)
-                || (item.record.kind == Kind::Turn
-                    && capturer
-                        .view(&item.id)
-                        .is_none_or(|v| v.erased || v.withdrawn || v.tainted))
-                || !matches!(
-                    capturer.vault().verify_hit(&item.id),
-                    Ok(pneuma_vault::HitCheck::Verified)
-                ))
-        {
-            continue;
-        }
-        let text = match open_record_text(capturer.vault(), &item.id) {
-            Some(t) => t,
-            None => continue,
-        };
-        // A reply can quote a legacy command. Withhold the pair even when
-        // only the reply matches the search, or its source cannot be read.
-        if text.is_empty() || session_read::private_instruction(&text) {
-            continue;
-        }
-        if item.record.kind == Kind::Turn {
-            let Some([source]) = item.record.data.get("prompt").and_then(|v| v.as_list()) else {
-                continue;
-            };
-            let Some(id) = source.as_text().and_then(RecordId::parse) else {
-                continue;
-            };
-            if open_record_text(capturer.vault(), &id)
-                .is_none_or(|s| session_read::private_instruction(&s))
-            {
-                continue;
-            }
-        }
-        let lower = text.to_lowercase();
-        let mut hits = 0i32;
-        for term in &query_terms {
-            if lower.contains(term) {
-                hits += 1;
-            }
-        }
-        if !query_terms.is_empty() && hits == 0 {
-            continue;
-        }
-        let view = capturer.view(&item.id);
-        let rec = RecalledRecord {
-            id: item.id.as_str().to_string(),
-            kind: match item.record.kind {
-                Kind::Prompt => "prompt".into(),
-                Kind::Turn => "turn".into(),
-                _ => format!("{:?}", item.record.kind),
-            },
-            text: if search {
-                search_excerpt(&text, &lower, &query_terms)
-            } else {
-                text.chars().take(1500).collect()
-            },
-            grade: view.map(|v| v.graded.grade.name().to_string()),
-            score: view.map(|v| v.score.to_string()),
-        };
-        // Recency tie-break via sequence position; we iterate in reverse so later items come first.
-        scored.push((hits, rec));
-        if scored.len() >= req.limit.saturating_mul(3) {
-            break;
-        }
-    }
-
-    scored.sort_by_key(|a| std::cmp::Reverse(a.0));
-    let records: Vec<RecalledRecord> = scored.into_iter().take(req.limit).map(|(_, r)| r).collect();
-    Ok(RecallResponse {
-        query: req.query,
-        records,
-        receipt: None,
-        next_turn: None,
-    })
-}
-
 fn open_record_text(vault: &Vault<SqliteLog>, id: &RecordId) -> Option<String> {
-    let (_state, plain) = vault.open_blob(id).ok()?;
-    let bytes = plain?;
+    let (pneuma_vault::HitCheck::Verified, Some(bytes)) = vault.verified_body(id).ok()? else {
+        return None;
+    };
     let parts = decode_body(&bytes).ok()?;
     let texts: Vec<String> = parts
         .into_iter()

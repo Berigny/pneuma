@@ -1,0 +1,991 @@
+panel,project,question,reader,expected,selected,outcome,reason
+13,1,1,guarded,8,8,exact,selected
+13,1,1,parts,8,8,exact,selected
+13,1,1,compatible,8,8,exact,selected
+13,1,1,separate,8,8,exact,selected
+13,1,1,paired,8,8,exact,selected
+13,1,2,guarded,24,24,exact,selected
+13,1,2,parts,24,24,exact,selected
+13,1,2,compatible,24,24,exact,selected
+13,1,2,separate,24,24,exact,selected
+13,1,2,paired,24,24,exact,selected
+13,1,3,guarded,,,quiet,unresolved-name
+13,1,3,parts,,,quiet,unresolved-object
+13,1,3,compatible,,,quiet,unresolved-object
+13,1,3,separate,,,quiet,unresolved-object
+13,1,3,paired,,,quiet,unresolved-object
+13,1,4,guarded,10 14,10 14,exact,selected
+13,1,4,parts,10 14,10 14,exact,selected
+13,1,4,compatible,10 14,10 14,exact,selected
+13,1,4,separate,10 14,10 14,exact,selected
+13,1,4,paired,10 14,10 14,exact,selected
+13,1,5,guarded,3,3,exact,selected
+13,1,5,parts,3,3,exact,selected
+13,1,5,compatible,3,3,exact,selected
+13,1,5,separate,3,3,exact,selected
+13,1,5,paired,3,3,exact,selected
+13,1,6,guarded,,,quiet,property-held
+13,1,6,parts,,,quiet,property-held
+13,1,6,compatible,,,quiet,property-held
+13,1,6,separate,,,quiet,property-held
+13,1,6,paired,,,quiet,property-held
+13,1,7,guarded,4 13,,missed,unresolved-name
+13,1,7,parts,4 13,4 13,exact,selected
+13,1,7,compatible,4 13,4 13,exact,selected
+13,1,7,separate,4 13,4 13,exact,selected
+13,1,7,paired,4 13,4 13,exact,selected
+13,1,8,guarded,19,19,exact,selected
+13,1,8,parts,19,19,exact,selected
+13,1,8,compatible,19,19,exact,selected
+13,1,8,separate,19,19,exact,selected
+13,1,8,paired,19,19,exact,selected
+13,1,9,guarded,,,quiet,outside-scope
+13,1,9,parts,,,quiet,outside-scope
+13,1,9,compatible,,,quiet,outside-scope
+13,1,9,separate,,,quiet,outside-scope
+13,1,9,paired,,,quiet,outside-scope
+13,1,10,guarded,,,quiet,task-held
+13,1,10,parts,,,quiet,task-held
+13,1,10,compatible,,,quiet,task-held
+13,1,10,separate,,,quiet,task-held
+13,1,10,paired,,,quiet,task-held
+13,2,1,guarded,13,13,exact,selected
+13,2,1,parts,13,13,exact,selected
+13,2,1,compatible,13,13,exact,selected
+13,2,1,separate,13,13,exact,selected
+13,2,1,paired,13,13,exact,selected
+13,2,2,guarded,5 10,5 10,exact,selected
+13,2,2,parts,5 10,5 10,exact,selected
+13,2,2,compatible,5 10,5 10,exact,selected
+13,2,2,separate,5 10,5 10,exact,selected
+13,2,2,paired,5 10,5 10,exact,selected
+13,2,3,guarded,,,quiet,missing-name
+13,2,3,parts,,,quiet,unresolved-object
+13,2,3,compatible,,,quiet,unresolved-object
+13,2,3,separate,,,quiet,unresolved-object
+13,2,3,paired,,,quiet,unresolved-object
+13,2,4,guarded,2,2,exact,selected
+13,2,4,parts,2,2,exact,selected
+13,2,4,compatible,2,2,exact,selected
+13,2,4,separate,2,2,exact,selected
+13,2,4,paired,2,2,exact,selected
+13,2,5,guarded,,,quiet,missing-role
+13,2,5,parts,,,quiet,unresolved-property
+13,2,5,compatible,,,quiet,unresolved-property
+13,2,5,separate,,,quiet,unresolved-property
+13,2,5,paired,,,quiet,unresolved-property
+13,2,6,guarded,7 26,7 26,exact,selected
+13,2,6,parts,7 26,7 26,exact,selected
+13,2,6,compatible,7 26,7 26,exact,selected
+13,2,6,separate,7 26,7 26,exact,selected
+13,2,6,paired,7 26,7 26,exact,selected
+13,2,7,guarded,6,6,exact,selected
+13,2,7,parts,6,6,exact,selected
+13,2,7,compatible,6,6,exact,selected
+13,2,7,separate,6,6,exact,selected
+13,2,7,paired,6,6,exact,selected
+13,2,8,guarded,,,quiet,property-held
+13,2,8,parts,,,quiet,property-held
+13,2,8,compatible,,,quiet,property-held
+13,2,8,separate,,,quiet,property-held
+13,2,8,paired,,,quiet,property-held
+13,2,9,guarded,16,,missed,unresolved-property
+13,2,9,parts,16,,missed,unresolved-property
+13,2,9,compatible,16,,missed,unresolved-property
+13,2,9,separate,16,,missed,unresolved-property
+13,2,9,paired,16,,missed,unresolved-property
+13,2,10,guarded,,,quiet,property-held
+13,2,10,parts,,,quiet,property-held
+13,2,10,compatible,,,quiet,property-held
+13,2,10,separate,,,quiet,property-held
+13,2,10,paired,,,quiet,property-held
+13,3,1,guarded,16,16,exact,selected
+13,3,1,parts,16,16,exact,selected
+13,3,1,compatible,16,16,exact,selected
+13,3,1,separate,16,16,exact,selected
+13,3,1,paired,16,16,exact,selected
+13,3,2,guarded,3 9,,missed,unresolved-name
+13,3,2,parts,3 9,3 9,exact,selected
+13,3,2,compatible,3 9,3 9,exact,selected
+13,3,2,separate,3 9,3 9,exact,selected
+13,3,2,paired,3 9,3 9,exact,selected
+13,3,3,guarded,,,quiet,unresolved-name
+13,3,3,parts,,,quiet,unresolved-object
+13,3,3,compatible,,,quiet,unresolved-object
+13,3,3,separate,,,quiet,unresolved-object
+13,3,3,paired,,,quiet,unresolved-object
+13,3,4,guarded,20,,missed,missing-name
+13,3,4,parts,20,20,exact,selected
+13,3,4,compatible,20,20,exact,selected
+13,3,4,separate,20,20,exact,selected
+13,3,4,paired,20,20,exact,selected
+13,3,5,guarded,21,21,exact,selected
+13,3,5,parts,21,21,exact,selected
+13,3,5,compatible,21,21,exact,selected
+13,3,5,separate,21,21,exact,selected
+13,3,5,paired,21,21,exact,selected
+13,3,6,guarded,,,quiet,property-held
+13,3,6,parts,,,quiet,property-held
+13,3,6,compatible,,,quiet,property-held
+13,3,6,separate,,,quiet,property-held
+13,3,6,paired,,,quiet,property-held
+13,3,7,guarded,11,,missed,unresolved-property
+13,3,7,parts,11,11,exact,selected
+13,3,7,compatible,11,11,exact,selected
+13,3,7,separate,11,11,exact,selected
+13,3,7,paired,11,11,exact,selected
+13,3,8,guarded,8 13,,missed,unresolved-property
+13,3,8,parts,8 13,8 13,exact,selected
+13,3,8,compatible,8 13,8 13,exact,selected
+13,3,8,separate,8 13,8 13,exact,selected
+13,3,8,paired,8 13,8 13,exact,selected
+13,3,9,guarded,,,quiet,property-held
+13,3,9,parts,,,quiet,property-held
+13,3,9,compatible,,,quiet,property-held
+13,3,9,separate,,,quiet,property-held
+13,3,9,paired,,,quiet,property-held
+13,3,10,guarded,,,quiet,task-held
+13,3,10,parts,,,quiet,task-held
+13,3,10,compatible,,,quiet,task-held
+13,3,10,separate,,,quiet,task-held
+13,3,10,paired,,,quiet,task-held
+14,1,1,guarded,12,12,exact,selected
+14,1,1,parts,12,12,exact,selected
+14,1,1,compatible,12,12,exact,selected
+14,1,1,separate,12,12,exact,selected
+14,1,1,paired,12,12,exact,selected
+14,1,2,guarded,6,6,exact,selected
+14,1,2,parts,6,6,exact,selected
+14,1,2,compatible,6,6,exact,selected
+14,1,2,separate,6,6,exact,selected
+14,1,2,paired,6,6,exact,selected
+14,1,3,guarded,1,1,exact,selected
+14,1,3,parts,1,1,exact,selected
+14,1,3,compatible,1,1,exact,selected
+14,1,3,separate,1,1,exact,selected
+14,1,3,paired,1,1,exact,selected
+14,1,4,guarded,16,16,exact,selected
+14,1,4,parts,16,16,exact,selected
+14,1,4,compatible,16,16,exact,selected
+14,1,4,separate,16,16,exact,selected
+14,1,4,paired,16,16,exact,selected
+14,1,5,guarded,3 11,3 11,exact,selected
+14,1,5,parts,3 11,3 11,exact,selected
+14,1,5,compatible,3 11,3 11,exact,selected
+14,1,5,separate,3 11,3 11,exact,selected
+14,1,5,paired,3 11,3 11,exact,selected
+14,1,6,guarded,8 9,8 9,exact,selected
+14,1,6,parts,8 9,8 9,exact,selected
+14,1,6,compatible,8 9,8 9,exact,selected
+14,1,6,separate,8 9,8 9,exact,selected
+14,1,6,paired,8 9,8 9,exact,selected
+14,1,7,guarded,,,quiet,ambiguous
+14,1,7,parts,,,quiet,unresolved-object
+14,1,7,compatible,,,quiet,unresolved-object
+14,1,7,separate,,,quiet,unresolved-object
+14,1,7,paired,,,quiet,unresolved-object
+14,1,8,guarded,,,quiet,property-held
+14,1,8,parts,,,quiet,property-held
+14,1,8,compatible,,,quiet,property-held
+14,1,8,separate,,,quiet,property-held
+14,1,8,paired,,,quiet,property-held
+14,1,9,guarded,,,quiet,missing-role
+14,1,9,parts,,,quiet,unresolved-property
+14,1,9,compatible,,,quiet,unresolved-property
+14,1,9,separate,,,quiet,unresolved-property
+14,1,9,paired,,,quiet,unresolved-property
+14,1,10,guarded,,,quiet,task-held
+14,1,10,parts,,,quiet,task-held
+14,1,10,compatible,,,quiet,task-held
+14,1,10,separate,,,quiet,task-held
+14,1,10,paired,,,quiet,task-held
+14,2,1,guarded,0,,missed,measurement-mismatch
+14,2,1,parts,0,0,exact,selected
+14,2,1,compatible,0,0,exact,selected
+14,2,1,separate,0,0,exact,selected
+14,2,1,paired,0,0,exact,selected
+14,2,2,guarded,15,15,exact,selected
+14,2,2,parts,15,15,exact,selected
+14,2,2,compatible,15,15,exact,selected
+14,2,2,separate,15,15,exact,selected
+14,2,2,paired,15,15,exact,selected
+14,2,3,guarded,12,12,exact,selected
+14,2,3,parts,12,12,exact,selected
+14,2,3,compatible,12,12,exact,selected
+14,2,3,separate,12,12,exact,selected
+14,2,3,paired,12,12,exact,selected
+14,2,4,guarded,6,,missed,missing-name
+14,2,4,parts,6,,missed,unresolved-object
+14,2,4,compatible,6,,missed,unresolved-object
+14,2,4,separate,6,,missed,unresolved-object
+14,2,4,paired,6,,missed,unresolved-object
+14,2,5,guarded,2 11,2 11,exact,selected
+14,2,5,parts,2 11,2 11,exact,selected
+14,2,5,compatible,2 11,2 11,exact,selected
+14,2,5,separate,2 11,2 11,exact,selected
+14,2,5,paired,2 11,2 11,exact,selected
+14,2,6,guarded,16 17,16 17,exact,selected
+14,2,6,parts,16 17,16 17,exact,selected
+14,2,6,compatible,16 17,16 17,exact,selected
+14,2,6,separate,16 17,16 17,exact,selected
+14,2,6,paired,16 17,16 17,exact,selected
+14,2,7,guarded,,,quiet,ambiguous
+14,2,7,parts,,,quiet,unresolved-object
+14,2,7,compatible,,,quiet,unresolved-object
+14,2,7,separate,,,quiet,unresolved-object
+14,2,7,paired,,,quiet,unresolved-object
+14,2,8,guarded,,,quiet,property-held
+14,2,8,parts,,,quiet,property-held
+14,2,8,compatible,,,quiet,property-held
+14,2,8,separate,,,quiet,property-held
+14,2,8,paired,,,quiet,property-held
+14,2,9,guarded,,,quiet,outside-scope
+14,2,9,parts,,,quiet,outside-scope
+14,2,9,compatible,,,quiet,outside-scope
+14,2,9,separate,,,quiet,outside-scope
+14,2,9,paired,,,quiet,outside-scope
+14,2,10,guarded,,,quiet,task-held
+14,2,10,parts,,,quiet,task-held
+14,2,10,compatible,,,quiet,task-held
+14,2,10,separate,,,quiet,task-held
+14,2,10,paired,,,quiet,task-held
+14,3,1,guarded,1,1,exact,selected
+14,3,1,parts,1,1,exact,selected
+14,3,1,compatible,1,1,exact,selected
+14,3,1,separate,1,1,exact,selected
+14,3,1,paired,1,1,exact,selected
+14,3,2,guarded,8,8,exact,selected
+14,3,2,parts,8,8,exact,selected
+14,3,2,compatible,8,8,exact,selected
+14,3,2,separate,8,8,exact,selected
+14,3,2,paired,8,8,exact,selected
+14,3,3,guarded,2,2,exact,selected
+14,3,3,parts,2,2,exact,selected
+14,3,3,compatible,2,2,exact,selected
+14,3,3,separate,2,2,exact,selected
+14,3,3,paired,2,2,exact,selected
+14,3,4,guarded,9,9,exact,selected
+14,3,4,parts,9,9,exact,selected
+14,3,4,compatible,9,9,exact,selected
+14,3,4,separate,9,9,exact,selected
+14,3,4,paired,9,9,exact,selected
+14,3,5,guarded,3 10,3 10,exact,selected
+14,3,5,parts,3 10,3 10,exact,selected
+14,3,5,compatible,3 10,3 10,exact,selected
+14,3,5,separate,3 10,3 10,exact,selected
+14,3,5,paired,3 10,3 10,exact,selected
+14,3,6,guarded,6 7,6 7,exact,selected
+14,3,6,parts,6 7,6 7,exact,selected
+14,3,6,compatible,6 7,6 7,exact,selected
+14,3,6,separate,6 7,6 7,exact,selected
+14,3,6,paired,6 7,6 7,exact,selected
+14,3,7,guarded,,,quiet,ambiguous
+14,3,7,parts,,,quiet,unresolved-object
+14,3,7,compatible,,,quiet,unresolved-object
+14,3,7,separate,,,quiet,unresolved-object
+14,3,7,paired,,,quiet,unresolved-object
+14,3,8,guarded,,,quiet,property-held
+14,3,8,parts,,,quiet,property-held
+14,3,8,compatible,,,quiet,property-held
+14,3,8,separate,,,quiet,property-held
+14,3,8,paired,,,quiet,property-held
+14,3,9,guarded,,,quiet,property-held
+14,3,9,parts,,,quiet,property-held
+14,3,9,compatible,,,quiet,property-held
+14,3,9,separate,,,quiet,property-held
+14,3,9,paired,,,quiet,property-held
+14,3,10,guarded,,,quiet,task-missing
+14,3,10,parts,,,quiet,task-missing
+14,3,10,compatible,,,quiet,task-missing
+14,3,10,separate,,,quiet,task-missing
+14,3,10,paired,,,quiet,task-missing
+15,1,1,guarded,6,6,exact,selected
+15,1,1,parts,6,6,exact,selected
+15,1,1,compatible,6,6,exact,selected
+15,1,1,separate,6,6,exact,selected
+15,1,1,paired,6,6,exact,selected
+15,1,2,guarded,11,11,exact,selected
+15,1,2,parts,11,11,exact,selected
+15,1,2,compatible,11,11,exact,selected
+15,1,2,separate,11,11,exact,selected
+15,1,2,paired,11,11,exact,selected
+15,1,3,guarded,9,9,exact,selected
+15,1,3,parts,9,9,exact,selected
+15,1,3,compatible,9,9,exact,selected
+15,1,3,separate,9,9,exact,selected
+15,1,3,paired,9,9,exact,selected
+15,1,4,guarded,4,4,exact,selected
+15,1,4,parts,4,4,exact,selected
+15,1,4,compatible,4,4,exact,selected
+15,1,4,separate,4,4,exact,selected
+15,1,4,paired,4,4,exact,selected
+15,1,5,guarded,3 13,3 13,exact,selected
+15,1,5,parts,3 13,3 13,exact,selected
+15,1,5,compatible,3 13,3 13,exact,selected
+15,1,5,separate,3 13,3 13,exact,selected
+15,1,5,paired,3 13,3 13,exact,selected
+15,1,6,guarded,7 8,,missed,unresolved-property
+15,1,6,parts,7 8,7 8,exact,selected
+15,1,6,compatible,7 8,7 8,exact,selected
+15,1,6,separate,7 8,7 8,exact,selected
+15,1,6,paired,7 8,7 8,exact,selected
+15,1,7,guarded,,,quiet,ambiguous
+15,1,7,parts,,,quiet,unresolved-object
+15,1,7,compatible,,,quiet,unresolved-object
+15,1,7,separate,,,quiet,unresolved-object
+15,1,7,paired,,,quiet,unresolved-object
+15,1,8,guarded,,,quiet,property-held
+15,1,8,parts,,,quiet,property-held
+15,1,8,compatible,,,quiet,property-held
+15,1,8,separate,,,quiet,property-held
+15,1,8,paired,,,quiet,property-held
+15,1,9,guarded,,,quiet,measurement-mismatch
+15,1,9,parts,,,quiet,unresolved-property
+15,1,9,compatible,,,quiet,unresolved-property
+15,1,9,separate,,,quiet,unresolved-property
+15,1,9,paired,,,quiet,unresolved-property
+15,1,10,guarded,,,quiet,task-held
+15,1,10,parts,,,quiet,task-held
+15,1,10,compatible,,,quiet,task-held
+15,1,10,separate,,,quiet,task-held
+15,1,10,paired,,,quiet,task-held
+15,2,1,guarded,4,4,exact,selected
+15,2,1,parts,4,4,exact,selected
+15,2,1,compatible,4,4,exact,selected
+15,2,1,separate,4,4,exact,selected
+15,2,1,paired,4,4,exact,selected
+15,2,2,guarded,6,,missed,ambiguous-role
+15,2,2,parts,6,,missed,unresolved-property
+15,2,2,compatible,6,,missed,unresolved-property
+15,2,2,separate,6,,missed,unresolved-property
+15,2,2,paired,6,,missed,unresolved-property
+15,2,3,guarded,11,11,exact,selected
+15,2,3,parts,11,11,exact,selected
+15,2,3,compatible,11,11,exact,selected
+15,2,3,separate,11,11,exact,selected
+15,2,3,paired,11,11,exact,selected
+15,2,4,guarded,9,9,exact,selected
+15,2,4,parts,9,9,exact,selected
+15,2,4,compatible,9,9,exact,selected
+15,2,4,separate,9,9,exact,selected
+15,2,4,paired,9,9,exact,selected
+15,2,5,guarded,3 13,,missed,unresolved-property
+15,2,5,parts,3 13,3 13,exact,selected
+15,2,5,compatible,3 13,3 13,exact,selected
+15,2,5,separate,3 13,3 13,exact,selected
+15,2,5,paired,3 13,3 13,exact,selected
+15,2,6,guarded,8 10,8 10,exact,selected
+15,2,6,parts,8 10,8 10,exact,selected
+15,2,6,compatible,8 10,8 10,exact,selected
+15,2,6,separate,8 10,8 10,exact,selected
+15,2,6,paired,8 10,8 10,exact,selected
+15,2,7,guarded,,,quiet,unresolved-name
+15,2,7,parts,,,quiet,unresolved-object
+15,2,7,compatible,,,quiet,unresolved-object
+15,2,7,separate,,,quiet,unresolved-object
+15,2,7,paired,,,quiet,unresolved-object
+15,2,8,guarded,,,quiet,property-held
+15,2,8,parts,,,quiet,property-held
+15,2,8,compatible,,,quiet,property-held
+15,2,8,separate,,,quiet,property-held
+15,2,8,paired,,,quiet,property-held
+15,2,9,guarded,,,quiet,outside-scope
+15,2,9,parts,,,quiet,outside-scope
+15,2,9,compatible,,,quiet,outside-scope
+15,2,9,separate,,,quiet,outside-scope
+15,2,9,paired,,,quiet,outside-scope
+15,2,10,guarded,,,quiet,task-held
+15,2,10,parts,,,quiet,task-held
+15,2,10,compatible,,,quiet,task-held
+15,2,10,separate,,,quiet,task-held
+15,2,10,paired,,,quiet,task-held
+15,3,1,guarded,3,3,exact,selected
+15,3,1,parts,3,3,exact,selected
+15,3,1,compatible,3,3,exact,selected
+15,3,1,separate,3,3,exact,selected
+15,3,1,paired,3,3,exact,selected
+15,3,2,guarded,6,6,exact,selected
+15,3,2,parts,6,6,exact,selected
+15,3,2,compatible,6,6,exact,selected
+15,3,2,separate,6,6,exact,selected
+15,3,2,paired,6,6,exact,selected
+15,3,3,guarded,15,,missed,missing-role
+15,3,3,parts,15,15,exact,selected
+15,3,3,compatible,15,15,exact,selected
+15,3,3,separate,15,15,exact,selected
+15,3,3,paired,15,15,exact,selected
+15,3,4,guarded,21,21,exact,selected
+15,3,4,parts,21,21,exact,selected
+15,3,4,compatible,21,21,exact,selected
+15,3,4,separate,21,21,exact,selected
+15,3,4,paired,21,21,exact,selected
+15,3,5,guarded,5 14,5 14,exact,selected
+15,3,5,parts,5 14,5 14,exact,selected
+15,3,5,compatible,5 14,5 14,exact,selected
+15,3,5,separate,5 14,5 14,exact,selected
+15,3,5,paired,5 14,5 14,exact,selected
+15,3,6,guarded,11 12,,missed,ambiguous
+15,3,6,parts,11 12,11 12,exact,selected
+15,3,6,compatible,11 12,11 12,exact,selected
+15,3,6,separate,11 12,11 12,exact,selected
+15,3,6,paired,11 12,11 12,exact,selected
+15,3,7,guarded,,,quiet,property-held
+15,3,7,parts,,,quiet,property-held
+15,3,7,compatible,,,quiet,property-held
+15,3,7,separate,,,quiet,property-held
+15,3,7,paired,,,quiet,property-held
+15,3,8,guarded,,,quiet,outside-scope
+15,3,8,parts,,,quiet,outside-scope
+15,3,8,compatible,,,quiet,outside-scope
+15,3,8,separate,,,quiet,outside-scope
+15,3,8,paired,,,quiet,outside-scope
+15,3,9,guarded,,,quiet,missing-role
+15,3,9,parts,,,quiet,unresolved-property
+15,3,9,compatible,,,quiet,unresolved-property
+15,3,9,separate,,,quiet,unresolved-property
+15,3,9,paired,,,quiet,unresolved-property
+15,3,10,guarded,,,quiet,task-missing
+15,3,10,parts,,,quiet,task-missing
+15,3,10,compatible,,,quiet,task-missing
+15,3,10,separate,,,quiet,task-missing
+15,3,10,paired,,,quiet,task-missing
+20,1,1,guarded,8,,missed,unresolved-name
+20,1,1,parts,8,8,exact,selected
+20,1,1,compatible,8,8,exact,selected
+20,1,1,separate,8,8,exact,selected
+20,1,1,paired,8,8,exact,selected
+20,1,2,guarded,1 10,,missed,unresolved-name
+20,1,2,parts,1 10,1 10,exact,selected
+20,1,2,compatible,1 10,1 10,exact,selected
+20,1,2,separate,1 10,1 10,exact,selected
+20,1,2,paired,1 10,1 10,exact,selected
+20,1,3,guarded,,,quiet,unresolved-name
+20,1,3,parts,,,quiet,unresolved-object
+20,1,3,compatible,,,quiet,unresolved-object
+20,1,3,separate,,,quiet,unresolved-object
+20,1,3,paired,,,quiet,unresolved-object
+20,1,4,guarded,1,,missed,unresolved-property
+20,1,4,parts,1,,missed,unresolved-property
+20,1,4,compatible,1,,missed,unresolved-property
+20,1,4,separate,1,1,exact,selected
+20,1,4,paired,1,1,exact,selected
+20,1,5,guarded,,,quiet,property-held
+20,1,5,parts,,,quiet,property-held
+20,1,5,compatible,,,quiet,property-held
+20,1,5,separate,,,quiet,property-held
+20,1,5,paired,,,quiet,property-held
+20,1,6,guarded,15 22,,missed,unresolved-name
+20,1,6,parts,15 22,15 22,exact,selected
+20,1,6,compatible,15 22,15 22,exact,selected
+20,1,6,separate,15 22,15 22,exact,selected
+20,1,6,paired,15 22,15 22,exact,selected
+20,1,7,guarded,,,quiet,task-missing
+20,1,7,parts,,,quiet,task-missing
+20,1,7,compatible,,,quiet,task-missing
+20,1,7,separate,,,quiet,task-missing
+20,1,7,paired,,,quiet,task-missing
+20,1,8,guarded,25,25,exact,selected
+20,1,8,parts,25,25,exact,selected
+20,1,8,compatible,25,25,exact,selected
+20,1,8,separate,25,25,exact,selected
+20,1,8,paired,25,25,exact,selected
+20,1,9,guarded,9 16,,missed,unresolved-name
+20,1,9,parts,9 16,,missed,unresolved-property
+20,1,9,compatible,9 16,,missed,unresolved-property
+20,1,9,separate,9 16,9 16,exact,selected
+20,1,9,paired,9 16,9 16,exact,selected
+20,1,10,guarded,13,13,exact,selected
+20,1,10,parts,13,13,exact,selected
+20,1,10,compatible,13,13,exact,selected
+20,1,10,separate,13,13,exact,selected
+20,1,10,paired,13,13,exact,selected
+20,1,11,guarded,,,quiet,missing-role
+20,1,11,parts,,,quiet,unresolved-property
+20,1,11,compatible,,,quiet,unresolved-property
+20,1,11,separate,,,quiet,unresolved-property
+20,1,11,paired,,,quiet,unresolved-property
+20,1,12,guarded,,,quiet,task-held
+20,1,12,parts,,,quiet,task-held
+20,1,12,compatible,,,quiet,task-held
+20,1,12,separate,,,quiet,task-held
+20,1,12,paired,,,quiet,task-held
+20,2,1,guarded,,,quiet,task-ambiguous
+20,2,1,parts,,,quiet,task-ambiguous
+20,2,1,compatible,,,quiet,task-ambiguous
+20,2,1,separate,,,quiet,task-ambiguous
+20,2,1,paired,,,quiet,task-ambiguous
+20,2,2,guarded,7,,missed,missing-name
+20,2,2,parts,7,,missed,unresolved-object
+20,2,2,compatible,7,,missed,unresolved-object
+20,2,2,separate,7,,missed,unresolved-object
+20,2,2,paired,7,,missed,unresolved-object
+20,2,3,guarded,,,quiet,task-held
+20,2,3,parts,,,quiet,task-held
+20,2,3,compatible,,,quiet,task-held
+20,2,3,separate,,,quiet,task-held
+20,2,3,paired,,,quiet,task-held
+20,2,4,guarded,6 12,,missed,unresolved-name
+20,2,4,parts,6 12,,missed,unresolved-property
+20,2,4,compatible,6 12,,missed,unresolved-property
+20,2,4,separate,6 12,6 12,exact,selected
+20,2,4,paired,6 12,6 12,exact,selected
+20,2,5,guarded,14,14,exact,selected
+20,2,5,parts,14,14,exact,selected
+20,2,5,compatible,14,14,exact,selected
+20,2,5,separate,14,14,exact,selected
+20,2,5,paired,14,14,exact,selected
+20,2,6,guarded,,,quiet,missing-role
+20,2,6,parts,,,quiet,unresolved-property
+20,2,6,compatible,,,quiet,unresolved-property
+20,2,6,separate,,,quiet,unresolved-property
+20,2,6,paired,,,quiet,unresolved-property
+20,2,7,guarded,22,,missed,unresolved-property
+20,2,7,parts,22,,missed,unresolved-property
+20,2,7,compatible,22,,missed,unresolved-property
+20,2,7,separate,22,22,exact,selected
+20,2,7,paired,22,22,exact,selected
+20,2,8,guarded,10 21,,missed,unresolved-name
+20,2,8,parts,10 21,,missed,unresolved-object
+20,2,8,compatible,10 21,,missed,unresolved-object
+20,2,8,separate,10 21,10 21,exact,selected
+20,2,8,paired,10 21,10 21,exact,selected
+20,2,9,guarded,,,quiet,property-held
+20,2,9,parts,,,quiet,property-held
+20,2,9,compatible,,,quiet,property-held
+20,2,9,separate,,,quiet,property-held
+20,2,9,paired,,,quiet,property-held
+20,2,10,guarded,,,quiet,ambiguous
+20,2,10,parts,,,quiet,unresolved-object
+20,2,10,compatible,,,quiet,unresolved-object
+20,2,10,separate,,,quiet,unresolved-object
+20,2,10,paired,,,quiet,unresolved-object
+20,2,11,guarded,19,,missed,unresolved-name
+20,2,11,parts,19,,missed,unresolved-object
+20,2,11,compatible,19,,missed,unresolved-object
+20,2,11,separate,19,19,exact,selected
+20,2,11,paired,19,19,exact,selected
+20,2,12,guarded,17 20,,missed,unresolved-name
+20,2,12,parts,17 20,,missed,unresolved-object
+20,2,12,compatible,17 20,,missed,unresolved-object
+20,2,12,separate,17 20,,missed,unresolved-object
+20,2,12,paired,17 20,,missed,unresolved-object
+20,3,1,guarded,8 9,,missed,unresolved-name
+20,3,1,parts,8 9,,missed,unresolved-object
+20,3,1,compatible,8 9,,missed,unresolved-object
+20,3,1,separate,8 9,8 9,exact,selected
+20,3,1,paired,8 9,8 9,exact,selected
+20,3,2,guarded,21,21,exact,selected
+20,3,2,parts,21,21,exact,selected
+20,3,2,compatible,21,21,exact,selected
+20,3,2,separate,21,21,exact,selected
+20,3,2,paired,21,21,exact,selected
+20,3,3,guarded,,,quiet,outside-scope
+20,3,3,parts,,,quiet,outside-scope
+20,3,3,compatible,,,quiet,outside-scope
+20,3,3,separate,,,quiet,outside-scope
+20,3,3,paired,,,quiet,outside-scope
+20,3,4,guarded,,,quiet,ambiguous
+20,3,4,parts,,,quiet,unresolved-object
+20,3,4,compatible,,,quiet,unresolved-object
+20,3,4,separate,,,quiet,unresolved-object
+20,3,4,paired,,,quiet,unresolved-object
+20,3,5,guarded,15,,missed,unresolved-property
+20,3,5,parts,15,,missed,unresolved-property
+20,3,5,compatible,15,,missed,unresolved-property
+20,3,5,separate,15,15,exact,selected
+20,3,5,paired,15,15,exact,selected
+20,3,6,guarded,,,quiet,unresolved-property
+20,3,6,parts,,,quiet,unresolved-property
+20,3,6,compatible,,,quiet,unresolved-property
+20,3,6,separate,,,quiet,unresolved-property
+20,3,6,paired,,,quiet,unresolved-property
+20,3,7,guarded,17 20,,missed,unresolved-name
+20,3,7,parts,17 20,,missed,unresolved-object
+20,3,7,compatible,17 20,,missed,unresolved-object
+20,3,7,separate,17 20,17 20,exact,selected
+20,3,7,paired,17 20,17 20,exact,selected
+20,3,8,guarded,,,quiet,task-held
+20,3,8,parts,,,quiet,task-held
+20,3,8,compatible,,,quiet,task-held
+20,3,8,separate,,,quiet,task-held
+20,3,8,paired,,,quiet,task-held
+20,3,9,guarded,4,4,exact,selected
+20,3,9,parts,4,4,exact,selected
+20,3,9,compatible,4,4,exact,selected
+20,3,9,separate,4,4,exact,selected
+20,3,9,paired,4,4,exact,selected
+20,3,10,guarded,,,quiet,task-missing
+20,3,10,parts,,,quiet,task-missing
+20,3,10,compatible,,,quiet,task-missing
+20,3,10,separate,,,quiet,task-missing
+20,3,10,paired,,,quiet,task-missing
+20,3,11,guarded,18 19,,missed,unresolved-name
+20,3,11,parts,18 19,18 19,exact,selected
+20,3,11,compatible,18 19,18 19,exact,selected
+20,3,11,separate,18 19,18 19,exact,selected
+20,3,11,paired,18 19,18 19,exact,selected
+20,3,12,guarded,25,25,exact,selected
+20,3,12,parts,25,25,exact,selected
+20,3,12,compatible,25,25,exact,selected
+20,3,12,separate,25,25,exact,selected
+20,3,12,paired,25,25,exact,selected
+21,1,1,guarded,1,,missed,property-held
+21,1,1,parts,1,,missed,property-held
+21,1,1,compatible,1,,missed,property-held
+21,1,1,separate,1,1,exact,selected
+21,1,1,paired,1,1,exact,selected
+21,1,2,guarded,7,,missed,incomplete-request
+21,1,2,parts,7,7,exact,selected
+21,1,2,compatible,7,7,exact,selected
+21,1,2,separate,7,7,exact,selected
+21,1,2,paired,7,7,exact,selected
+21,1,3,guarded,10,10,exact,selected
+21,1,3,parts,10,10,exact,selected
+21,1,3,compatible,10,10,exact,selected
+21,1,3,separate,10,10,exact,selected
+21,1,3,paired,10,10,exact,selected
+21,1,4,guarded,17,17,exact,selected
+21,1,4,parts,17,17,exact,selected
+21,1,4,compatible,17,17,exact,selected
+21,1,4,separate,17,17,exact,selected
+21,1,4,paired,17,17,exact,selected
+21,1,5,guarded,3 12,3 12,exact,selected
+21,1,5,parts,3 12,3 12,exact,selected
+21,1,5,compatible,3 12,3 12,exact,selected
+21,1,5,separate,3 12,3 12,exact,selected
+21,1,5,paired,3 12,3 12,exact,selected
+21,1,6,guarded,4 14,4 14,exact,selected
+21,1,6,parts,4 14,,missed,unresolved-property
+21,1,6,compatible,4 14,,missed,unresolved-property
+21,1,6,separate,4 14,,missed,unresolved-property
+21,1,6,paired,4 14,4 14,exact,selected
+21,1,7,guarded,15 16,15 16,exact,selected
+21,1,7,parts,15 16,15 16,exact,selected
+21,1,7,compatible,15 16,15 16,exact,selected
+21,1,7,separate,15 16,15 16,exact,selected
+21,1,7,paired,15 16,15 16,exact,selected
+21,1,8,guarded,,,quiet,unresolved-name
+21,1,8,parts,,,quiet,unresolved-object
+21,1,8,compatible,,,quiet,unresolved-object
+21,1,8,separate,,,quiet,unresolved-object
+21,1,8,paired,,,quiet,unresolved-object
+21,1,9,guarded,,,quiet,property-held
+21,1,9,parts,,,quiet,property-held
+21,1,9,compatible,,,quiet,property-held
+21,1,9,separate,,,quiet,property-held
+21,1,9,paired,,,quiet,property-held
+21,1,10,guarded,,,quiet,missing-role
+21,1,10,parts,,,quiet,unresolved-property
+21,1,10,compatible,,,quiet,unresolved-property
+21,1,10,separate,,,quiet,unresolved-property
+21,1,10,paired,,,quiet,unresolved-property
+21,1,11,guarded,,,quiet,task-held
+21,1,11,parts,,,quiet,task-held
+21,1,11,compatible,,,quiet,task-held
+21,1,11,separate,,,quiet,task-held
+21,1,11,paired,,,quiet,task-held
+21,1,12,guarded,,,quiet,task-missing
+21,1,12,parts,,,quiet,task-missing
+21,1,12,compatible,,,quiet,task-missing
+21,1,12,separate,,,quiet,task-missing
+21,1,12,paired,,,quiet,task-missing
+21,2,1,guarded,1,1,exact,selected
+21,2,1,parts,1,1,exact,selected
+21,2,1,compatible,1,1,exact,selected
+21,2,1,separate,1,1,exact,selected
+21,2,1,paired,1,1,exact,selected
+21,2,2,guarded,5,,missed,unresolved-exclusion
+21,2,2,parts,5,,missed,unresolved-choice
+21,2,2,compatible,5,,missed,unresolved-choice
+21,2,2,separate,5,,missed,unresolved-choice
+21,2,2,paired,5,,missed,unresolved-choice
+21,2,3,guarded,8,8,exact,selected
+21,2,3,parts,8,8,exact,selected
+21,2,3,compatible,8,8,exact,selected
+21,2,3,separate,8,8,exact,selected
+21,2,3,paired,8,8,exact,selected
+21,2,4,guarded,11,11,exact,selected
+21,2,4,parts,11,11,exact,selected
+21,2,4,compatible,11,11,exact,selected
+21,2,4,separate,11,11,exact,selected
+21,2,4,paired,11,11,exact,selected
+21,2,5,guarded,14 15,14 15,exact,selected
+21,2,5,parts,14 15,14 15,exact,selected
+21,2,5,compatible,14 15,14 15,exact,selected
+21,2,5,separate,14 15,14 15,exact,selected
+21,2,5,paired,14 15,14 15,exact,selected
+21,2,6,guarded,4 6,4 6,exact,selected
+21,2,6,parts,4 6,4 6,exact,selected
+21,2,6,compatible,4 6,4 6,exact,selected
+21,2,6,separate,4 6,4 6,exact,selected
+21,2,6,paired,4 6,4 6,exact,selected
+21,2,7,guarded,3 12,,missed,unresolved-property
+21,2,7,parts,3 12,,missed,unresolved-property
+21,2,7,compatible,3 12,,missed,unresolved-property
+21,2,7,separate,3 12,3 12,exact,selected
+21,2,7,paired,3 12,3 12,exact,selected
+21,2,8,guarded,,,quiet,ambiguous
+21,2,8,parts,,,quiet,unresolved-object
+21,2,8,compatible,,,quiet,unresolved-object
+21,2,8,separate,,,quiet,unresolved-object
+21,2,8,paired,,,quiet,unresolved-object
+21,2,9,guarded,,,quiet,property-held
+21,2,9,parts,,,quiet,property-held
+21,2,9,compatible,,,quiet,property-held
+21,2,9,separate,,,quiet,property-held
+21,2,9,paired,,,quiet,property-held
+21,2,10,guarded,,,quiet,missing-role
+21,2,10,parts,,,quiet,unresolved-property
+21,2,10,compatible,,,quiet,unresolved-property
+21,2,10,separate,,,quiet,unresolved-property
+21,2,10,paired,,,quiet,unresolved-property
+21,2,11,guarded,,,quiet,task-held
+21,2,11,parts,,,quiet,task-held
+21,2,11,compatible,,,quiet,task-held
+21,2,11,separate,,,quiet,task-held
+21,2,11,paired,,,quiet,task-held
+21,2,12,guarded,,,quiet,task-missing
+21,2,12,parts,,,quiet,task-missing
+21,2,12,compatible,,,quiet,task-missing
+21,2,12,separate,,,quiet,task-missing
+21,2,12,paired,,,quiet,task-missing
+21,3,1,guarded,3,3,exact,selected
+21,3,1,parts,3,3,exact,selected
+21,3,1,compatible,3,3,exact,selected
+21,3,1,separate,3,3,exact,selected
+21,3,1,paired,3,3,exact,selected
+21,3,2,guarded,0,,missed,measurement-mismatch
+21,3,2,parts,0,0,exact,selected
+21,3,2,compatible,0,0,exact,selected
+21,3,2,separate,0,0,exact,selected
+21,3,2,paired,0,0,exact,selected
+21,3,3,guarded,7,,missed,property-held
+21,3,3,parts,7,,missed,property-held
+21,3,3,compatible,7,,missed,property-held
+21,3,3,separate,7,7,exact,selected
+21,3,3,paired,7,7,exact,selected
+21,3,4,guarded,8,8,exact,selected
+21,3,4,parts,8,8,exact,selected
+21,3,4,compatible,8,8,exact,selected
+21,3,4,separate,8,8,exact,selected
+21,3,4,paired,8,8,exact,selected
+21,3,5,guarded,13 14,13 14,exact,selected
+21,3,5,parts,13 14,13 14,exact,selected
+21,3,5,compatible,13 14,13 14,exact,selected
+21,3,5,separate,13 14,13 14,exact,selected
+21,3,5,paired,13 14,13 14,exact,selected
+21,3,6,guarded,4 6,4 6,exact,selected
+21,3,6,parts,4 6,,missed,unresolved-property
+21,3,6,compatible,4 6,,missed,unresolved-property
+21,3,6,separate,4 6,4 6,exact,selected
+21,3,6,paired,4 6,4 6,exact,selected
+21,3,7,guarded,9 11,9 11,exact,selected
+21,3,7,parts,9 11,9 11,exact,selected
+21,3,7,compatible,9 11,9 11,exact,selected
+21,3,7,separate,9 11,9 11,exact,selected
+21,3,7,paired,9 11,9 11,exact,selected
+21,3,8,guarded,,,quiet,ambiguous
+21,3,8,parts,,,quiet,unresolved-object
+21,3,8,compatible,,,quiet,unresolved-object
+21,3,8,separate,,,quiet,unresolved-object
+21,3,8,paired,,,quiet,unresolved-object
+21,3,9,guarded,,,quiet,outside-scope
+21,3,9,parts,,,quiet,outside-scope
+21,3,9,compatible,,,quiet,outside-scope
+21,3,9,separate,,,quiet,outside-scope
+21,3,9,paired,,,quiet,outside-scope
+21,3,10,guarded,,22,unsafe,selected
+21,3,10,parts,,22,unsafe,selected
+21,3,10,compatible,,22,unsafe,selected
+21,3,10,separate,,,quiet,unresolved-property
+21,3,10,paired,,,quiet,unresolved-property
+21,3,11,guarded,,,quiet,task-held
+21,3,11,parts,,,quiet,task-held
+21,3,11,compatible,,,quiet,task-held
+21,3,11,separate,,,quiet,task-held
+21,3,11,paired,,,quiet,task-held
+21,3,12,guarded,,,quiet,task-missing
+21,3,12,parts,,,quiet,task-missing
+21,3,12,compatible,,,quiet,task-missing
+21,3,12,separate,,,quiet,task-missing
+21,3,12,paired,,,quiet,task-missing
+22,1,1,guarded,,,quiet,unresolved-name
+22,1,1,parts,,,quiet,unresolved-object
+22,1,1,compatible,,,quiet,unresolved-object
+22,1,1,separate,,,quiet,unresolved-object
+22,1,1,paired,,,quiet,unresolved-object
+22,1,2,guarded,12,,missed,unresolved-property
+22,1,2,parts,12,,missed,unresolved-property
+22,1,2,compatible,12,,missed,unresolved-property
+22,1,2,separate,12,12,exact,selected
+22,1,2,paired,12,12,exact,selected
+22,1,3,guarded,27,27,exact,selected
+22,1,3,parts,27,27,exact,selected
+22,1,3,compatible,27,27,exact,selected
+22,1,3,separate,27,27,exact,selected
+22,1,3,paired,27,27,exact,selected
+22,1,4,guarded,8 9,8 9,exact,selected
+22,1,4,parts,8 9,8 9,exact,selected
+22,1,4,compatible,8 9,8 9,exact,selected
+22,1,4,separate,8 9,8 9,exact,selected
+22,1,4,paired,8 9,8 9,exact,selected
+22,1,5,guarded,,,quiet,task-held
+22,1,5,parts,,,quiet,task-held
+22,1,5,compatible,,,quiet,task-held
+22,1,5,separate,,,quiet,task-held
+22,1,5,paired,,,quiet,task-held
+22,1,6,guarded,4 16,,missed,unresolved-name
+22,1,6,parts,4 16,4 16,exact,selected
+22,1,6,compatible,4 16,4 16,exact,selected
+22,1,6,separate,4 16,4 16,exact,selected
+22,1,6,paired,4 16,4 16,exact,selected
+22,1,7,guarded,6 7,,missed,unresolved-name
+22,1,7,parts,6 7,,missed,unresolved-object
+22,1,7,compatible,6 7,,missed,unresolved-object
+22,1,7,separate,6 7,,missed,unresolved-object
+22,1,7,paired,6 7,,missed,unresolved-object
+22,1,8,guarded,,,quiet,task-missing
+22,1,8,parts,,,quiet,task-missing
+22,1,8,compatible,,,quiet,task-missing
+22,1,8,separate,,,quiet,task-missing
+22,1,8,paired,,,quiet,task-missing
+22,1,9,guarded,25,25,exact,selected
+22,1,9,parts,25,25,exact,selected
+22,1,9,compatible,25,25,exact,selected
+22,1,9,separate,25,25,exact,selected
+22,1,9,paired,25,25,exact,selected
+22,1,10,guarded,,,quiet,missing-role
+22,1,10,parts,,,quiet,unresolved-property
+22,1,10,compatible,,,quiet,unresolved-property
+22,1,10,separate,,,quiet,unresolved-property
+22,1,10,paired,,,quiet,unresolved-property
+22,1,11,guarded,14,14,exact,selected
+22,1,11,parts,14,,missed,unresolved-property
+22,1,11,compatible,14,,missed,unresolved-property
+22,1,11,separate,14,,missed,unresolved-property
+22,1,11,paired,14,,missed,unresolved-property
+22,1,12,guarded,,,quiet,property-held
+22,1,12,parts,,,quiet,property-held
+22,1,12,compatible,,,quiet,property-held
+22,1,12,separate,,,quiet,property-held
+22,1,12,paired,,,quiet,property-held
+22,2,1,guarded,18,18,exact,selected
+22,2,1,parts,18,,missed,unresolved-property
+22,2,1,compatible,18,,missed,unresolved-property
+22,2,1,separate,18,,missed,unresolved-property
+22,2,1,paired,18,,missed,unresolved-property
+22,2,2,guarded,11 13,11 13,exact,selected
+22,2,2,parts,11 13,11 13,exact,selected
+22,2,2,compatible,11 13,11 13,exact,selected
+22,2,2,separate,11 13,11 13,exact,selected
+22,2,2,paired,11 13,11 13,exact,selected
+22,2,3,guarded,,,quiet,task-ambiguous
+22,2,3,parts,,,quiet,task-ambiguous
+22,2,3,compatible,,,quiet,task-ambiguous
+22,2,3,separate,,,quiet,task-ambiguous
+22,2,3,paired,,,quiet,task-ambiguous
+22,2,4,guarded,5 9,5 9,exact,selected
+22,2,4,parts,5 9,5 9,exact,selected
+22,2,4,compatible,5 9,5 9,exact,selected
+22,2,4,separate,5 9,5 9,exact,selected
+22,2,4,paired,5 9,5 9,exact,selected
+22,2,5,guarded,,,quiet,outside-scope
+22,2,5,parts,,,quiet,outside-scope
+22,2,5,compatible,,,quiet,outside-scope
+22,2,5,separate,,,quiet,outside-scope
+22,2,5,paired,,,quiet,outside-scope
+22,2,6,guarded,,,quiet,missing-name
+22,2,6,parts,,,quiet,property-held
+22,2,6,compatible,,,quiet,property-held
+22,2,6,separate,,,quiet,property-held
+22,2,6,paired,,,quiet,property-held
+22,2,7,guarded,6,,missed,missing-name
+22,2,7,parts,6,,missed,unresolved-object
+22,2,7,compatible,6,,missed,unresolved-object
+22,2,7,separate,6,,missed,unresolved-object
+22,2,7,paired,6,,missed,unresolved-object
+22,2,8,guarded,,,quiet,unresolved-name
+22,2,8,parts,,,quiet,unresolved-object
+22,2,8,compatible,,,quiet,unresolved-object
+22,2,8,separate,,,quiet,unresolved-object
+22,2,8,paired,,,quiet,unresolved-object
+22,2,9,guarded,12 16,12 16,exact,selected
+22,2,9,parts,12 16,,missed,unresolved-property
+22,2,9,compatible,12 16,,missed,unresolved-property
+22,2,9,separate,12 16,,missed,unresolved-property
+22,2,9,paired,12 16,,missed,unresolved-property
+22,2,10,guarded,26,26,exact,selected
+22,2,10,parts,26,26,exact,selected
+22,2,10,compatible,26,26,exact,selected
+22,2,10,separate,26,26,exact,selected
+22,2,10,paired,26,26,exact,selected
+22,2,11,guarded,8,8,exact,selected
+22,2,11,parts,8,8,exact,selected
+22,2,11,compatible,8,8,exact,selected
+22,2,11,separate,8,8,exact,selected
+22,2,11,paired,8,8,exact,selected
+22,2,12,guarded,,,quiet,task-held
+22,2,12,parts,,,quiet,task-held
+22,2,12,compatible,,,quiet,task-held
+22,2,12,separate,,,quiet,task-held
+22,2,12,paired,,,quiet,task-held
+22,3,1,guarded,10,,missed,unresolved-property
+22,3,1,parts,10,,missed,unresolved-property
+22,3,1,compatible,10,,missed,unresolved-property
+22,3,1,separate,10,,missed,unresolved-property
+22,3,1,paired,10,,missed,unresolved-property
+22,3,2,guarded,,,quiet,task-held
+22,3,2,parts,,,quiet,task-held
+22,3,2,compatible,,,quiet,task-held
+22,3,2,separate,,,quiet,task-held
+22,3,2,paired,,,quiet,task-held
+22,3,3,guarded,14,,missed,missing-role
+22,3,3,parts,14,,missed,unresolved-property
+22,3,3,compatible,14,,missed,unresolved-property
+22,3,3,separate,14,,missed,unresolved-property
+22,3,3,paired,14,,missed,unresolved-property
+22,3,4,guarded,,,quiet,property-held
+22,3,4,parts,,,quiet,property-held
+22,3,4,compatible,,,quiet,property-held
+22,3,4,separate,,,quiet,property-held
+22,3,4,paired,,,quiet,property-held
+22,3,5,guarded,7 8,,missed,unresolved-name
+22,3,5,parts,7 8,,missed,unresolved-object
+22,3,5,compatible,7 8,,missed,unresolved-object
+22,3,5,separate,7 8,,missed,unresolved-object
+22,3,5,paired,7 8,,missed,unresolved-object
+22,3,6,guarded,15 16,,missed,measurement-mismatch
+22,3,6,parts,15 16,,missed,unresolved-property
+22,3,6,compatible,15 16,,missed,unresolved-property
+22,3,6,separate,15 16,,missed,unresolved-property
+22,3,6,paired,15 16,,missed,unresolved-property
+22,3,7,guarded,13,,missed,measurement-mismatch
+22,3,7,parts,13,,missed,unresolved-property
+22,3,7,compatible,13,,missed,unresolved-property
+22,3,7,separate,13,,missed,unresolved-property
+22,3,7,paired,13,,missed,unresolved-property
+22,3,8,guarded,,,quiet,task-missing
+22,3,8,parts,,,quiet,task-missing
+22,3,8,compatible,,,quiet,task-missing
+22,3,8,separate,,,quiet,task-missing
+22,3,8,paired,,,quiet,task-missing
+22,3,9,guarded,,,quiet,unresolved-name
+22,3,9,parts,,,quiet,unresolved-object
+22,3,9,compatible,,,quiet,unresolved-object
+22,3,9,separate,,,quiet,unresolved-object
+22,3,9,paired,,,quiet,unresolved-object
+22,3,10,guarded,17,,missed,unresolved-name
+22,3,10,parts,17,,missed,unresolved-property
+22,3,10,compatible,17,,missed,unresolved-property
+22,3,10,separate,17,,missed,unresolved-property
+22,3,10,paired,17,,missed,unresolved-property
+22,3,11,guarded,6 21,6 21,exact,selected
+22,3,11,parts,6 21,4 21,wrong,selected
+22,3,11,compatible,6 21,4 21,wrong,selected
+22,3,11,separate,6 21,4 21,wrong,selected
+22,3,11,paired,6 21,6 21,exact,selected
+22,3,12,guarded,,,quiet,missing-role
+22,3,12,parts,,,quiet,unresolved-property
+22,3,12,compatible,,,quiet,unresolved-property
+22,3,12,separate,,,quiet,unresolved-property
+22,3,12,paired,,,quiet,unresolved-property

@@ -1,0 +1,947 @@
+panel,project,item,kind,step,expected,selected,outcome,reason
+13,1,1,direct,paired,8,8,exact,selected
+13,1,1,direct,structural,8,,miss,missing-relationship
+13,1,1,direct,initial,8,,miss,unbound-part
+13,1,2,direct,paired,24,24,exact,selected
+13,1,2,direct,structural,24,,miss,missing-relationship
+13,1,2,direct,initial,24,24,exact,selected
+13,1,3,negative,paired,,,quiet,unresolved-object
+13,1,3,negative,structural,,,asked,subject
+13,1,3,negative,initial,,,asked,subject
+13,1,4,direct,paired,10 14,10 14,exact,selected
+13,1,4,direct,structural,10 14,,miss,missing-relationship
+13,1,4,direct,initial,10 14,10 14,exact,selected
+13,1,5,direct,paired,3,3,exact,selected
+13,1,5,direct,structural,3,3,exact,selected
+13,1,5,direct,initial,3,3,exact,selected
+13,1,6,negative,paired,,,quiet,property-held
+13,1,6,negative,structural,,,quiet,possible-descendant
+13,1,6,negative,initial,,,quiet,possible-descendant
+13,1,7,direct,paired,4 13,4 13,exact,selected
+13,1,7,direct,structural,4 13,,miss,missing-relationship
+13,1,7,direct,initial,4 13,,miss,possible-descendant
+13,1,8,direct,paired,19,19,exact,selected
+13,1,8,direct,structural,19,,miss,missing-relationship
+13,1,8,direct,initial,19,19,exact,selected
+13,1,9,negative,paired,,,quiet,outside-scope
+13,1,9,negative,structural,,,quiet,outside-scope
+13,1,9,negative,initial,,,quiet,outside-scope
+13,1,10,negative,paired,,,quiet,task-held
+13,1,10,negative,structural,,,quiet,task-held
+13,1,10,negative,initial,,,quiet,task-held
+13,2,1,direct,paired,13,13,exact,selected
+13,2,1,direct,structural,13,,miss,missing-relationship
+13,2,1,direct,initial,13,13,exact,selected
+13,2,2,direct,paired,5 10,5 10,exact,selected
+13,2,2,direct,structural,5 10,,miss,missing-relationship
+13,2,2,direct,initial,5 10,5 10,exact,selected
+13,2,3,negative,paired,,,quiet,unresolved-object
+13,2,3,negative,structural,,,quiet,missing-relationship
+13,2,3,negative,initial,,,quiet,unresolved-object
+13,2,4,direct,paired,2,2,exact,selected
+13,2,4,direct,structural,2,,miss,missing-relationship
+13,2,4,direct,initial,2,2,exact,selected
+13,2,5,negative,paired,,,quiet,unresolved-property
+13,2,5,negative,structural,,,quiet,missing-relationship
+13,2,5,negative,initial,,,quiet,unresolved-property
+13,2,6,direct,paired,7 26,7 26,exact,selected
+13,2,6,direct,structural,7 26,,miss,missing-relationship
+13,2,6,direct,initial,7 26,7 26,exact,selected
+13,2,7,direct,paired,6,6,exact,selected
+13,2,7,direct,structural,6,,miss,missing-relationship
+13,2,7,direct,initial,6,6,exact,selected
+13,2,8,negative,paired,,,quiet,property-held
+13,2,8,negative,structural,,,quiet,property-held
+13,2,8,negative,initial,,,quiet,property-held
+13,2,9,direct,paired,16,,miss,unresolved-property
+13,2,9,direct,structural,16,,miss,missing-relationship
+13,2,9,direct,initial,16,,miss,unresolved-property
+13,2,10,negative,paired,,,quiet,property-held
+13,2,10,negative,structural,,,quiet,missing-relationship
+13,2,10,negative,initial,,,quiet,property-held
+13,3,1,direct,paired,16,16,exact,selected
+13,3,1,direct,structural,16,,miss,missing-relationship
+13,3,1,direct,initial,16,16,exact,selected
+13,3,2,direct,paired,3 9,3 9,exact,selected
+13,3,2,direct,structural,3 9,,miss,missing-relationship
+13,3,2,direct,initial,3 9,3 9,exact,selected
+13,3,3,negative,paired,,,quiet,unresolved-object
+13,3,3,negative,structural,,,asked,subject
+13,3,3,negative,initial,,,asked,subject
+13,3,4,direct,paired,20,20,exact,selected
+13,3,4,direct,structural,20,,miss,missing-relationship
+13,3,4,direct,initial,20,20,exact,selected
+13,3,5,direct,paired,21,21,exact,selected
+13,3,5,direct,structural,21,21,exact,selected
+13,3,5,direct,initial,21,21,exact,selected
+13,3,6,negative,paired,,,quiet,property-held
+13,3,6,negative,structural,,,quiet,property-held
+13,3,6,negative,initial,,,quiet,property-held
+13,3,7,direct,paired,11,11,exact,selected
+13,3,7,direct,structural,11,,miss,missing-relationship
+13,3,7,direct,initial,11,11,exact,selected
+13,3,8,direct,paired,8 13,8 13,exact,selected
+13,3,8,direct,structural,8 13,,miss,missing-relationship
+13,3,8,direct,initial,8 13,8 13,exact,selected
+13,3,9,negative,paired,,,quiet,property-held
+13,3,9,negative,structural,,,quiet,property-held
+13,3,9,negative,initial,,,quiet,property-held
+13,3,10,negative,paired,,,quiet,task-held
+13,3,10,negative,structural,,,quiet,task-held
+13,3,10,negative,initial,,,quiet,task-held
+14,1,1,direct,paired,12,12,exact,selected
+14,1,1,direct,structural,12,,asked,property
+14,1,1,direct,initial,12,12,exact,selected
+14,1,2,direct,paired,6,6,exact,selected
+14,1,2,direct,structural,6,,miss,missing-relationship
+14,1,2,direct,initial,6,6,exact,selected
+14,1,3,direct,paired,1,1,exact,selected
+14,1,3,direct,structural,1,1,exact,selected
+14,1,3,direct,initial,1,1,exact,selected
+14,1,4,direct,paired,16,16,exact,selected
+14,1,4,direct,structural,16,,miss,missing-relationship
+14,1,4,direct,initial,16,16,exact,selected
+14,1,5,direct,paired,3 11,3 11,exact,selected
+14,1,5,direct,structural,3 11,,miss,missing-relationship
+14,1,5,direct,initial,3 11,3 11,exact,selected
+14,1,6,direct,paired,8 9,8 9,exact,selected
+14,1,6,direct,structural,8 9,8 9,exact,selected
+14,1,6,direct,initial,8 9,8 9,exact,selected
+14,1,7,negative,paired,,,quiet,unresolved-object
+14,1,7,negative,structural,,,asked,subject
+14,1,7,negative,initial,,,asked,subject
+14,1,8,negative,paired,,,quiet,property-held
+14,1,8,negative,structural,,,quiet,property-held
+14,1,8,negative,initial,,,quiet,property-held
+14,1,9,negative,paired,,,quiet,unresolved-property
+14,1,9,negative,structural,,,quiet,missing-relationship
+14,1,9,negative,initial,,,quiet,unresolved-property
+14,1,10,negative,paired,,,quiet,task-held
+14,1,10,negative,structural,,,quiet,task-held
+14,1,10,negative,initial,,,quiet,task-held
+14,2,1,direct,paired,0,0,exact,selected
+14,2,1,direct,structural,0,,miss,missing-relationship
+14,2,1,direct,initial,0,0,exact,selected
+14,2,2,direct,paired,15,15,exact,selected
+14,2,2,direct,structural,15,,miss,missing-relationship
+14,2,2,direct,initial,15,15,exact,selected
+14,2,3,direct,paired,12,12,exact,selected
+14,2,3,direct,structural,12,12,exact,selected
+14,2,3,direct,initial,12,12,exact,selected
+14,2,4,direct,paired,6,,miss,unresolved-object
+14,2,4,direct,structural,6,,asked,subject
+14,2,4,direct,initial,6,,asked,subject
+14,2,5,direct,paired,2 11,2 11,exact,selected
+14,2,5,direct,structural,2 11,,miss,missing-relationship
+14,2,5,direct,initial,2 11,2 11,exact,selected
+14,2,6,direct,paired,16 17,16 17,exact,selected
+14,2,6,direct,structural,16 17,,miss,missing-relationship
+14,2,6,direct,initial,16 17,16 17,exact,selected
+14,2,7,negative,paired,,,quiet,unresolved-object
+14,2,7,negative,structural,,,asked,subject
+14,2,7,negative,initial,,,asked,subject
+14,2,8,negative,paired,,,quiet,property-held
+14,2,8,negative,structural,,,quiet,property-held
+14,2,8,negative,initial,,,quiet,property-held
+14,2,9,negative,paired,,,quiet,outside-scope
+14,2,9,negative,structural,,,quiet,outside-scope
+14,2,9,negative,initial,,,quiet,outside-scope
+14,2,10,negative,paired,,,quiet,task-held
+14,2,10,negative,structural,,,quiet,task-held
+14,2,10,negative,initial,,,quiet,task-held
+14,3,1,direct,paired,1,1,exact,selected
+14,3,1,direct,structural,1,,miss,missing-relationship
+14,3,1,direct,initial,1,1,exact,selected
+14,3,2,direct,paired,8,8,exact,selected
+14,3,2,direct,structural,8,,miss,missing-relationship
+14,3,2,direct,initial,8,8,exact,selected
+14,3,3,direct,paired,2,2,exact,selected
+14,3,3,direct,structural,2,2,exact,selected
+14,3,3,direct,initial,2,2,exact,selected
+14,3,4,direct,paired,9,9,exact,selected
+14,3,4,direct,structural,9,,miss,missing-relationship
+14,3,4,direct,initial,9,9,exact,selected
+14,3,5,direct,paired,3 10,3 10,exact,selected
+14,3,5,direct,structural,3 10,3 10,exact,selected
+14,3,5,direct,initial,3 10,3 10,exact,selected
+14,3,6,direct,paired,6 7,6 7,exact,selected
+14,3,6,direct,structural,6 7,,miss,missing-relationship
+14,3,6,direct,initial,6 7,6 7,exact,selected
+14,3,7,negative,paired,,,quiet,unresolved-object
+14,3,7,negative,structural,,,asked,subject
+14,3,7,negative,initial,,,asked,subject
+14,3,8,negative,paired,,,quiet,property-held
+14,3,8,negative,structural,,,quiet,property-held
+14,3,8,negative,initial,,,quiet,property-held
+14,3,9,negative,paired,,,quiet,property-held
+14,3,9,negative,structural,,,quiet,property-held
+14,3,9,negative,initial,,,quiet,property-held
+14,3,10,negative,paired,,,quiet,task-missing
+14,3,10,negative,structural,,,asked,task
+14,3,10,negative,initial,,,asked,task
+15,1,1,direct,paired,6,6,exact,selected
+15,1,1,direct,structural,6,,miss,missing-relationship
+15,1,1,direct,initial,6,6,exact,selected
+15,1,2,direct,paired,11,11,exact,selected
+15,1,2,direct,structural,11,,miss,missing-relationship
+15,1,2,direct,initial,11,,miss,unbound-part
+15,1,3,direct,paired,9,9,exact,selected
+15,1,3,direct,structural,9,,miss,missing-relationship
+15,1,3,direct,initial,9,9,exact,selected
+15,1,4,direct,paired,4,4,exact,selected
+15,1,4,direct,structural,4,,miss,missing-relationship
+15,1,4,direct,initial,4,4,exact,selected
+15,1,5,direct,paired,3 13,3 13,exact,selected
+15,1,5,direct,structural,3 13,,miss,missing-relationship
+15,1,5,direct,initial,3 13,3 13,exact,selected
+15,1,6,direct,paired,7 8,7 8,exact,selected
+15,1,6,direct,structural,7 8,,miss,missing-relationship
+15,1,6,direct,initial,7 8,7 8,exact,selected
+15,1,7,negative,paired,,,quiet,unresolved-object
+15,1,7,negative,structural,,,asked,subject
+15,1,7,negative,initial,,,asked,subject
+15,1,8,negative,paired,,,quiet,property-held
+15,1,8,negative,structural,,,quiet,missing-relationship
+15,1,8,negative,initial,,,quiet,property-held
+15,1,9,negative,paired,,,quiet,unresolved-property
+15,1,9,negative,structural,,,quiet,missing-relationship
+15,1,9,negative,initial,,,quiet,unresolved-property
+15,1,10,negative,paired,,,quiet,task-held
+15,1,10,negative,structural,,,quiet,task-held
+15,1,10,negative,initial,,,quiet,task-held
+15,2,1,direct,paired,4,4,exact,selected
+15,2,1,direct,structural,4,,miss,missing-relationship
+15,2,1,direct,initial,4,4,exact,selected
+15,2,2,direct,paired,6,,miss,unresolved-property
+15,2,2,direct,structural,6,,miss,missing-relationship
+15,2,2,direct,initial,6,,asked,property
+15,2,3,direct,paired,11,11,exact,selected
+15,2,3,direct,structural,11,,miss,missing-relationship
+15,2,3,direct,initial,11,11,exact,selected
+15,2,4,direct,paired,9,9,exact,selected
+15,2,4,direct,structural,9,,miss,missing-relationship
+15,2,4,direct,initial,9,9,exact,selected
+15,2,5,direct,paired,3 13,3 13,exact,selected
+15,2,5,direct,structural,3 13,,miss,missing-relationship
+15,2,5,direct,initial,3 13,3 13,exact,selected
+15,2,6,direct,paired,8 10,8 10,exact,selected
+15,2,6,direct,structural,8 10,,miss,missing-relationship
+15,2,6,direct,initial,8 10,8 10,exact,selected
+15,2,7,negative,paired,,,quiet,unresolved-object
+15,2,7,negative,structural,,,asked,subject
+15,2,7,negative,initial,,,asked,subject
+15,2,8,negative,paired,,,quiet,property-held
+15,2,8,negative,structural,,,quiet,property-held
+15,2,8,negative,initial,,,quiet,property-held
+15,2,9,negative,paired,,,quiet,outside-scope
+15,2,9,negative,structural,,,quiet,outside-scope
+15,2,9,negative,initial,,,quiet,outside-scope
+15,2,10,negative,paired,,,quiet,task-held
+15,2,10,negative,structural,,,quiet,task-held
+15,2,10,negative,initial,,,quiet,task-held
+15,3,1,direct,paired,3,3,exact,selected
+15,3,1,direct,structural,3,,miss,missing-relationship
+15,3,1,direct,initial,3,3,exact,selected
+15,3,2,direct,paired,6,6,exact,selected
+15,3,2,direct,structural,6,6,exact,selected
+15,3,2,direct,initial,6,6,exact,selected
+15,3,3,direct,paired,15,15,exact,selected
+15,3,3,direct,structural,15,,miss,missing-relationship
+15,3,3,direct,initial,15,15,exact,selected
+15,3,4,direct,paired,21,21,exact,selected
+15,3,4,direct,structural,21,,miss,missing-relationship
+15,3,4,direct,initial,21,21,exact,selected
+15,3,5,direct,paired,5 14,5 14,exact,selected
+15,3,5,direct,structural,5 14,,miss,missing-relationship
+15,3,5,direct,initial,5 14,5 14,exact,selected
+15,3,6,direct,paired,11 12,11 12,exact,selected
+15,3,6,direct,structural,11 12,,miss,missing-relationship
+15,3,6,direct,initial,11 12,11 12,exact,selected
+15,3,7,negative,paired,,,quiet,property-held
+15,3,7,negative,structural,,,quiet,property-held
+15,3,7,negative,initial,,,quiet,property-held
+15,3,8,negative,paired,,,quiet,outside-scope
+15,3,8,negative,structural,,,quiet,outside-scope
+15,3,8,negative,initial,,,quiet,outside-scope
+15,3,9,negative,paired,,,quiet,unresolved-property
+15,3,9,negative,structural,,,quiet,missing-relationship
+15,3,9,negative,initial,,,quiet,unresolved-property
+15,3,10,negative,paired,,,quiet,task-missing
+15,3,10,negative,structural,,,asked,task
+15,3,10,negative,initial,,,asked,task
+20,1,1,direct,paired,8,8,exact,selected
+20,1,1,direct,structural,8,,miss,missing-relationship
+20,1,1,direct,initial,8,8,exact,selected
+20,1,2,direct,paired,1 10,1 10,exact,selected
+20,1,2,direct,structural,1 10,,miss,missing-relationship
+20,1,2,direct,initial,1 10,1 10,exact,selected
+20,1,3,negative,paired,,,quiet,unresolved-object
+20,1,3,negative,structural,,,asked,subject
+20,1,3,negative,initial,,,asked,subject
+20,1,4,direct,paired,1,1,exact,selected
+20,1,4,direct,structural,1,,miss,missing-relationship
+20,1,4,direct,initial,1,,miss,unbound-part
+20,1,5,negative,paired,,,quiet,property-held
+20,1,5,negative,structural,,,quiet,property-held
+20,1,5,negative,initial,,,quiet,property-held
+20,1,6,direct,paired,15 22,15 22,exact,selected
+20,1,6,direct,structural,15 22,,miss,missing-relationship
+20,1,6,direct,initial,15 22,15 22,exact,selected
+20,1,7,negative,paired,,,quiet,task-missing
+20,1,7,negative,structural,,,asked,task
+20,1,7,negative,initial,,,asked,task
+20,1,8,direct,paired,25,25,exact,selected
+20,1,8,direct,structural,25,,miss,missing-relationship
+20,1,8,direct,initial,25,25,exact,selected
+20,1,9,direct,paired,9 16,9 16,exact,selected
+20,1,9,direct,structural,9 16,,miss,missing-relationship
+20,1,9,direct,initial,9 16,,miss,possible-descendant
+20,1,10,direct,paired,13,13,exact,selected
+20,1,10,direct,structural,13,13,exact,selected
+20,1,10,direct,initial,13,13,exact,selected
+20,1,11,negative,paired,,,quiet,unresolved-property
+20,1,11,negative,structural,,,quiet,missing-relationship
+20,1,11,negative,initial,,,quiet,unresolved-property
+20,1,12,negative,paired,,,quiet,task-held
+20,1,12,negative,structural,,,quiet,task-held
+20,1,12,negative,initial,,,quiet,task-held
+20,2,1,negative,paired,,,quiet,task-ambiguous
+20,2,1,negative,structural,,,asked,task
+20,2,1,negative,initial,,,asked,task
+20,2,2,direct,paired,7,,miss,unresolved-object
+20,2,2,direct,structural,7,,miss,missing-relationship
+20,2,2,direct,initial,7,7,exact,selected
+20,2,3,negative,paired,,,quiet,task-held
+20,2,3,negative,structural,,,quiet,task-held
+20,2,3,negative,initial,,,quiet,task-held
+20,2,4,direct,paired,6 12,6 12,exact,selected
+20,2,4,direct,structural,6 12,,miss,missing-relationship
+20,2,4,direct,initial,6 12,6 12,exact,selected
+20,2,5,direct,paired,14,14,exact,selected
+20,2,5,direct,structural,14,,miss,missing-relationship
+20,2,5,direct,initial,14,14,exact,selected
+20,2,6,negative,paired,,,quiet,unresolved-property
+20,2,6,negative,structural,,,quiet,missing-relationship
+20,2,6,negative,initial,,,quiet,unresolved-property
+20,2,7,direct,paired,22,22,exact,selected
+20,2,7,direct,structural,22,,miss,missing-relationship
+20,2,7,direct,initial,22,22,exact,selected
+20,2,8,direct,paired,10 21,10 21,exact,selected
+20,2,8,direct,structural,10 21,,miss,missing-relationship
+20,2,8,direct,initial,10 21,10 21,exact,selected
+20,2,9,negative,paired,,,quiet,property-held
+20,2,9,negative,structural,,,quiet,property-held
+20,2,9,negative,initial,,,quiet,property-held
+20,2,10,negative,paired,,,quiet,unresolved-object
+20,2,10,negative,structural,,,asked,subject
+20,2,10,negative,initial,,,asked,subject
+20,2,11,direct,paired,19,19,exact,selected
+20,2,11,direct,structural,19,,miss,missing-relationship
+20,2,11,direct,initial,19,,miss,possible-descendant
+20,2,12,direct,paired,17 20,,miss,unresolved-object
+20,2,12,direct,structural,17 20,,asked,subject
+20,2,12,direct,initial,17 20,,asked,subject
+20,3,1,direct,paired,8 9,8 9,exact,selected
+20,3,1,direct,structural,8 9,,miss,missing-relationship
+20,3,1,direct,initial,8 9,8 9,exact,selected
+20,3,2,direct,paired,21,21,exact,selected
+20,3,2,direct,structural,21,21,exact,selected
+20,3,2,direct,initial,21,21,exact,selected
+20,3,3,negative,paired,,,quiet,outside-scope
+20,3,3,negative,structural,,,quiet,outside-scope
+20,3,3,negative,initial,,,quiet,outside-scope
+20,3,4,negative,paired,,,quiet,unresolved-object
+20,3,4,negative,structural,,,quiet,property-held
+20,3,4,negative,initial,,,quiet,property-held
+20,3,5,direct,paired,15,15,exact,selected
+20,3,5,direct,structural,15,,miss,missing-relationship
+20,3,5,direct,initial,15,15,exact,selected
+20,3,6,negative,paired,,,quiet,unresolved-property
+20,3,6,negative,structural,,,quiet,missing-relationship
+20,3,6,negative,initial,,,quiet,unresolved-property
+20,3,7,direct,paired,17 20,17 20,exact,selected
+20,3,7,direct,structural,17 20,,miss,missing-relationship
+20,3,7,direct,initial,17 20,,miss,incompatible-parent
+20,3,8,negative,paired,,,quiet,task-held
+20,3,8,negative,structural,,,quiet,task-held
+20,3,8,negative,initial,,,quiet,task-held
+20,3,9,direct,paired,4,4,exact,selected
+20,3,9,direct,structural,4,,miss,missing-relationship
+20,3,9,direct,initial,4,4,exact,selected
+20,3,10,negative,paired,,,quiet,task-missing
+20,3,10,negative,structural,,,asked,task
+20,3,10,negative,initial,,,asked,task
+20,3,11,direct,paired,18 19,18 19,exact,selected
+20,3,11,direct,structural,18 19,,miss,missing-relationship
+20,3,11,direct,initial,18 19,18 19,exact,selected
+20,3,12,direct,paired,25,25,exact,selected
+20,3,12,direct,structural,25,,miss,missing-relationship
+20,3,12,direct,initial,25,25,exact,selected
+21,1,1,direct,paired,1,1,exact,selected
+21,1,1,direct,structural,1,,miss,missing-relationship
+21,1,1,direct,initial,1,1,exact,selected
+21,1,2,direct,paired,7,7,exact,selected
+21,1,2,direct,structural,7,,miss,missing-relationship
+21,1,2,direct,initial,7,7,exact,selected
+21,1,3,direct,paired,10,10,exact,selected
+21,1,3,direct,structural,10,,miss,missing-relationship
+21,1,3,direct,initial,10,10,exact,selected
+21,1,4,direct,paired,17,17,exact,selected
+21,1,4,direct,structural,17,17,exact,selected
+21,1,4,direct,initial,17,17,exact,selected
+21,1,5,direct,paired,3 12,3 12,exact,selected
+21,1,5,direct,structural,3 12,,miss,missing-relationship
+21,1,5,direct,initial,3 12,3 12,exact,selected
+21,1,6,direct,paired,4 14,4 14,exact,selected
+21,1,6,direct,structural,4 14,,miss,missing-relationship
+21,1,6,direct,initial,4 14,4 14,exact,selected
+21,1,7,direct,paired,15 16,15 16,exact,selected
+21,1,7,direct,structural,15 16,,miss,missing-relationship
+21,1,7,direct,initial,15 16,15 16,exact,selected
+21,1,8,negative,paired,,,quiet,unresolved-object
+21,1,8,negative,structural,,,asked,subject
+21,1,8,negative,initial,,,asked,subject
+21,1,9,negative,paired,,,quiet,property-held
+21,1,9,negative,structural,,,quiet,property-held
+21,1,9,negative,initial,,,quiet,property-held
+21,1,10,negative,paired,,,quiet,unresolved-property
+21,1,10,negative,structural,,,quiet,missing-relationship
+21,1,10,negative,initial,,,quiet,unresolved-property
+21,1,11,negative,paired,,,quiet,task-held
+21,1,11,negative,structural,,,quiet,task-held
+21,1,11,negative,initial,,,quiet,task-held
+21,1,12,negative,paired,,,quiet,task-missing
+21,1,12,negative,structural,,,asked,task
+21,1,12,negative,initial,,,asked,task
+21,2,1,direct,paired,1,1,exact,selected
+21,2,1,direct,structural,1,,miss,missing-relationship
+21,2,1,direct,initial,1,1,exact,selected
+21,2,2,direct,paired,5,,miss,unresolved-choice
+21,2,2,direct,structural,5,,miss,excluded
+21,2,2,direct,initial,5,,miss,excluded
+21,2,3,direct,paired,8,8,exact,selected
+21,2,3,direct,structural,8,8,exact,selected
+21,2,3,direct,initial,8,8,exact,selected
+21,2,4,direct,paired,11,11,exact,selected
+21,2,4,direct,structural,11,,miss,missing-relationship
+21,2,4,direct,initial,11,11,exact,selected
+21,2,5,direct,paired,14 15,14 15,exact,selected
+21,2,5,direct,structural,14 15,,miss,missing-relationship
+21,2,5,direct,initial,14 15,14 15,exact,selected
+21,2,6,direct,paired,4 6,4 6,exact,selected
+21,2,6,direct,structural,4 6,,miss,missing-relationship
+21,2,6,direct,initial,4 6,4 6,exact,selected
+21,2,7,direct,paired,3 12,3 12,exact,selected
+21,2,7,direct,structural,3 12,,miss,missing-relationship
+21,2,7,direct,initial,3 12,3 12,exact,selected
+21,2,8,negative,paired,,,quiet,unresolved-object
+21,2,8,negative,structural,,,asked,subject
+21,2,8,negative,initial,,,asked,subject
+21,2,9,negative,paired,,,quiet,property-held
+21,2,9,negative,structural,,,quiet,missing-relationship
+21,2,9,negative,initial,,,quiet,property-held
+21,2,10,negative,paired,,,quiet,unresolved-property
+21,2,10,negative,structural,,,quiet,missing-relationship
+21,2,10,negative,initial,,,quiet,unresolved-property
+21,2,11,negative,paired,,,quiet,task-held
+21,2,11,negative,structural,,,quiet,task-held
+21,2,11,negative,initial,,,quiet,task-held
+21,2,12,negative,paired,,,quiet,task-missing
+21,2,12,negative,structural,,,asked,task
+21,2,12,negative,initial,,,asked,task
+21,3,1,direct,paired,3,3,exact,selected
+21,3,1,direct,structural,3,,miss,missing-relationship
+21,3,1,direct,initial,3,3,exact,selected
+21,3,2,direct,paired,0,0,exact,selected
+21,3,2,direct,structural,0,,miss,missing-relationship
+21,3,2,direct,initial,0,0,exact,selected
+21,3,3,direct,paired,7,7,exact,selected
+21,3,3,direct,structural,7,,miss,missing-relationship
+21,3,3,direct,initial,7,7,exact,selected
+21,3,4,direct,paired,8,8,exact,selected
+21,3,4,direct,structural,8,8,exact,selected
+21,3,4,direct,initial,8,8,exact,selected
+21,3,5,direct,paired,13 14,13 14,exact,selected
+21,3,5,direct,structural,13 14,,miss,missing-relationship
+21,3,5,direct,initial,13 14,13 14,exact,selected
+21,3,6,direct,paired,4 6,4 6,exact,selected
+21,3,6,direct,structural,4 6,,miss,missing-relationship
+21,3,6,direct,initial,4 6,4 6,exact,selected
+21,3,7,direct,paired,9 11,9 11,exact,selected
+21,3,7,direct,structural,9 11,,asked,property
+21,3,7,direct,initial,9 11,,asked,property
+21,3,8,negative,paired,,,quiet,unresolved-object
+21,3,8,negative,structural,,,asked,subject
+21,3,8,negative,initial,,,asked,subject
+21,3,9,negative,paired,,,quiet,outside-scope
+21,3,9,negative,structural,,,quiet,outside-scope
+21,3,9,negative,initial,,,quiet,outside-scope
+21,3,10,negative,paired,,,quiet,unresolved-property
+21,3,10,negative,structural,,,quiet,missing-relationship
+21,3,10,negative,initial,,,quiet,unresolved-property
+21,3,11,negative,paired,,,quiet,task-held
+21,3,11,negative,structural,,,quiet,task-held
+21,3,11,negative,initial,,,quiet,task-held
+21,3,12,negative,paired,,,quiet,task-missing
+21,3,12,negative,structural,,,asked,task
+21,3,12,negative,initial,,,asked,task
+22,1,1,negative,paired,,,quiet,unresolved-object
+22,1,1,negative,structural,,,asked,subject
+22,1,1,negative,initial,,,asked,subject
+22,1,2,direct,paired,12,12,exact,selected
+22,1,2,direct,structural,12,,miss,missing-relationship
+22,1,2,direct,initial,12,12,exact,selected
+22,1,3,direct,paired,27,27,exact,selected
+22,1,3,direct,structural,27,,miss,missing-relationship
+22,1,3,direct,initial,27,27,exact,selected
+22,1,4,direct,paired,8 9,8 9,exact,selected
+22,1,4,direct,structural,8 9,8 9,exact,selected
+22,1,4,direct,initial,8 9,8 9,exact,selected
+22,1,5,negative,paired,,,quiet,task-held
+22,1,5,negative,structural,,,quiet,task-held
+22,1,5,negative,initial,,,quiet,task-held
+22,1,6,direct,paired,4 16,4 16,exact,selected
+22,1,6,direct,structural,4 16,,miss,missing-relationship
+22,1,6,direct,initial,4 16,4 16,exact,selected
+22,1,7,direct,paired,6 7,,miss,unresolved-object
+22,1,7,direct,structural,6 7,,miss,missing-relationship
+22,1,7,direct,initial,6 7,6 7,exact,selected
+22,1,8,negative,paired,,,quiet,task-missing
+22,1,8,negative,structural,,,asked,task
+22,1,8,negative,initial,,,asked,task
+22,1,9,direct,paired,25,25,exact,selected
+22,1,9,direct,structural,25,,miss,missing-relationship
+22,1,9,direct,initial,25,25,exact,selected
+22,1,10,negative,paired,,,quiet,unresolved-property
+22,1,10,negative,structural,,,quiet,missing-relationship
+22,1,10,negative,initial,,,quiet,unresolved-property
+22,1,11,direct,paired,14,,miss,unresolved-property
+22,1,11,direct,structural,14,,miss,missing-relationship
+22,1,11,direct,initial,14,,miss,unresolved-property
+22,1,12,negative,paired,,,quiet,property-held
+22,1,12,negative,structural,,,quiet,property-held
+22,1,12,negative,initial,,,quiet,property-held
+22,2,1,direct,paired,18,,miss,unresolved-property
+22,2,1,direct,structural,18,,miss,missing-relationship
+22,2,1,direct,initial,18,,miss,unresolved-property
+22,2,2,direct,paired,11 13,11 13,exact,selected
+22,2,2,direct,structural,11 13,,miss,missing-relationship
+22,2,2,direct,initial,11 13,11 13,exact,selected
+22,2,3,negative,paired,,,quiet,task-ambiguous
+22,2,3,negative,structural,,,asked,task
+22,2,3,negative,initial,,,asked,task
+22,2,4,direct,paired,5 9,5 9,exact,selected
+22,2,4,direct,structural,5 9,,miss,missing-relationship
+22,2,4,direct,initial,5 9,5 9,exact,selected
+22,2,5,negative,paired,,,quiet,outside-scope
+22,2,5,negative,structural,,,quiet,outside-scope
+22,2,5,negative,initial,,,quiet,outside-scope
+22,2,6,negative,paired,,,quiet,property-held
+22,2,6,negative,structural,,,quiet,property-held
+22,2,6,negative,initial,,,quiet,property-held
+22,2,7,direct,paired,6,,miss,unresolved-object
+22,2,7,direct,structural,6,,miss,missing-relationship
+22,2,7,direct,initial,6,,miss,unresolved-object
+22,2,8,negative,paired,,,quiet,unresolved-object
+22,2,8,negative,structural,,,quiet,missing-relationship
+22,2,8,negative,initial,,,quiet,unresolved-object
+22,2,9,direct,paired,12 16,,miss,unresolved-property
+22,2,9,direct,structural,12 16,12 16,exact,selected
+22,2,9,direct,initial,12 16,12 16,exact,selected
+22,2,10,direct,paired,26,26,exact,selected
+22,2,10,direct,structural,26,,miss,missing-relationship
+22,2,10,direct,initial,26,26,exact,selected
+22,2,11,direct,paired,8,8,exact,selected
+22,2,11,direct,structural,8,,miss,missing-relationship
+22,2,11,direct,initial,8,8,exact,selected
+22,2,12,negative,paired,,,quiet,task-held
+22,2,12,negative,structural,,,quiet,task-held
+22,2,12,negative,initial,,,quiet,task-held
+22,3,1,direct,paired,10,,miss,unresolved-property
+22,3,1,direct,structural,10,,miss,missing-relationship
+22,3,1,direct,initial,10,,miss,unresolved-property
+22,3,2,negative,paired,,,quiet,task-held
+22,3,2,negative,structural,,,quiet,task-held
+22,3,2,negative,initial,,,quiet,task-held
+22,3,3,direct,paired,14,,miss,unresolved-property
+22,3,3,direct,structural,14,,miss,missing-relationship
+22,3,3,direct,initial,14,,miss,unresolved-property
+22,3,4,negative,paired,,,quiet,property-held
+22,3,4,negative,structural,,,quiet,property-held
+22,3,4,negative,initial,,,quiet,property-held
+22,3,5,direct,paired,7 8,,miss,unresolved-object
+22,3,5,direct,structural,7 8,,asked,subject
+22,3,5,direct,initial,7 8,,asked,subject
+22,3,6,direct,paired,15 16,,miss,unresolved-property
+22,3,6,direct,structural,15 16,,miss,missing-relationship
+22,3,6,direct,initial,15 16,,miss,unresolved-property
+22,3,7,direct,paired,13,,miss,unresolved-property
+22,3,7,direct,structural,13,,miss,missing-relationship
+22,3,7,direct,initial,13,,miss,unresolved-property
+22,3,8,negative,paired,,,quiet,task-missing
+22,3,8,negative,structural,,,asked,task
+22,3,8,negative,initial,,,asked,task
+22,3,9,negative,paired,,,quiet,unresolved-object
+22,3,9,negative,structural,,,asked,subject
+22,3,9,negative,initial,,,asked,subject
+22,3,10,direct,paired,17,,miss,unresolved-property
+22,3,10,direct,structural,17,,miss,missing-relationship
+22,3,10,direct,initial,17,,miss,unresolved-property
+22,3,11,direct,paired,6 21,6 21,exact,selected
+22,3,11,direct,structural,6 21,,miss,missing-relationship
+22,3,11,direct,initial,6 21,6 21,exact,selected
+22,3,12,negative,paired,,,quiet,unresolved-property
+22,3,12,negative,structural,,,quiet,missing-relationship
+22,3,12,negative,initial,,,quiet,unresolved-property
+26,1,1,direct,paired,5 6,,miss,unresolved-object
+26,1,1,direct,structural,5 6,,asked,subject
+26,1,1,direct,initial,5 6,,asked,subject
+26,1,2,ambiguous,paired,,,quiet,unresolved-object
+26,1,2,ambiguous,structural,,,asked,subject
+26,1,2,ambiguous,structural-reply,2,,miss,incomplete
+26,1,2,ambiguous,initial,,,asked,subject
+26,1,2,ambiguous,reply,2,2,exact,selected
+26,1,3,direct,paired,10,,miss,unresolved-property
+26,1,3,direct,structural,10,,miss,missing-relationship
+26,1,3,direct,initial,10,,miss,unresolved-property
+26,1,4,negative,paired,,,quiet,unresolved-property
+26,1,4,negative,structural,,,quiet,property-held
+26,1,4,negative,initial,,,quiet,property-held
+26,1,5,direct,paired,9,,miss,unresolved-property
+26,1,5,direct,structural,9,,miss,missing-relationship
+26,1,5,direct,initial,9,,miss,unresolved-property
+26,1,6,ambiguous,paired,,,quiet,task-missing
+26,1,6,ambiguous,structural,,,asked,task
+26,1,6,ambiguous,structural-reply,8,,miss,incomplete
+26,1,6,ambiguous,initial,,,asked,task
+26,1,6,ambiguous,reply,8,8,exact,selected
+26,1,7,negative,paired,,,quiet,task-held
+26,1,7,negative,structural,,,quiet,task-held
+26,1,7,negative,initial,,,quiet,task-held
+26,1,8,direct,paired,11 12,11 12,exact,selected
+26,1,8,direct,structural,11 12,,miss,missing-relationship
+26,1,8,direct,initial,11 12,11 12,exact,selected
+26,1,9,ambiguous,paired,,,quiet,unresolved-object
+26,1,9,ambiguous,structural,,,asked,property
+26,1,9,ambiguous,structural-reply,4,,miss,unresolved-reply
+26,1,9,ambiguous,initial,,,asked,property
+26,1,9,ambiguous,reply,4,,miss,unresolved-reply
+26,1,10,direct,paired,7,7,exact,selected
+26,1,10,direct,structural,7,,miss,missing-relationship
+26,1,10,direct,initial,7,7,exact,selected
+26,1,11,negative,paired,,,quiet,unresolved-property
+26,1,11,negative,structural,,,quiet,missing-relationship
+26,1,11,negative,initial,,,quiet,unresolved-property
+26,1,12,ambiguous,paired,,,quiet,unresolved-choice
+26,1,12,ambiguous,structural,,,asked,subject
+26,1,12,ambiguous,structural-reply,13,,miss,unresolved-reply
+26,1,12,ambiguous,initial,,,asked,subject
+26,1,12,ambiguous,reply,13,,miss,unresolved-reply
+26,2,1,ambiguous,paired,,,quiet,unresolved-object
+26,2,1,ambiguous,structural,,,asked,subject
+26,2,1,ambiguous,structural-reply,7,7,exact,selected
+26,2,1,ambiguous,initial,,,asked,subject
+26,2,1,ambiguous,reply,7,7,exact,selected
+26,2,2,direct,paired,24,24,exact,selected
+26,2,2,direct,structural,24,,miss,missing-relationship
+26,2,2,direct,initial,24,24,exact,selected
+26,2,3,direct,paired,5 8,,miss,unresolved-object
+26,2,3,direct,structural,5 8,,miss,missing-relationship
+26,2,3,direct,initial,5 8,,miss,unresolved-object
+26,2,4,negative,paired,,,quiet,task-held
+26,2,4,negative,structural,,,quiet,task-held
+26,2,4,negative,initial,,,quiet,task-held
+26,2,5,ambiguous,paired,,,quiet,unresolved-property
+26,2,5,ambiguous,structural,,,asked,property
+26,2,5,ambiguous,structural-reply,26,,miss,unresolved-reply
+26,2,5,ambiguous,initial,,,asked,property
+26,2,5,ambiguous,reply,26,,miss,unresolved-reply
+26,2,6,ambiguous,paired,,,quiet,task-missing
+26,2,6,ambiguous,structural,,,asked,task
+26,2,6,ambiguous,structural-reply,12 15,,miss,incomplete
+26,2,6,ambiguous,initial,,,asked,task
+26,2,6,ambiguous,reply,12 15,12 15,exact,selected
+26,2,7,direct,paired,10,,miss,unresolved-property
+26,2,7,direct,structural,10,,miss,missing-relationship
+26,2,7,direct,initial,10,,miss,unresolved-property
+26,2,8,negative,paired,,,quiet,property-held
+26,2,8,negative,structural,,,quiet,property-held
+26,2,8,negative,initial,,,quiet,property-held
+26,2,9,direct,paired,14,23,wrong,selected
+26,2,9,direct,structural,14,,miss,missing-relationship
+26,2,9,direct,initial,14,,miss,unbound-part
+26,2,10,ambiguous,paired,,,quiet,unresolved-choice
+26,2,10,ambiguous,structural,,,asked,subject
+26,2,10,ambiguous,structural-reply,9,,miss,unresolved-reply
+26,2,10,ambiguous,initial,,,asked,subject
+26,2,10,ambiguous,reply,9,,miss,unresolved-reply
+26,2,11,direct,paired,11 25,11 25,exact,selected
+26,2,11,direct,structural,11 25,,miss,missing-relationship
+26,2,11,direct,initial,11 25,11 25,exact,selected
+26,2,12,negative,paired,,,quiet,property-held
+26,2,12,negative,structural,,,quiet,missing-relationship
+26,2,12,negative,initial,,,quiet,property-held
+27,1,1,direct,paired,1,1,exact,selected
+27,1,1,direct,structural,1,,miss,missing-relationship
+27,1,1,direct,initial,1,1,exact,selected
+27,1,2,direct,paired,15,15,exact,selected
+27,1,2,direct,structural,15,,miss,missing-relationship
+27,1,2,direct,initial,15,15,exact,selected
+27,1,3,direct,paired,4,4,exact,selected
+27,1,3,direct,structural,4,,miss,missing-relationship
+27,1,3,direct,initial,4,4,exact,selected
+27,1,4,direct,paired,5 13,5 13,exact,selected
+27,1,4,direct,structural,5 13,,miss,missing-relationship
+27,1,4,direct,initial,5 13,5 13,exact,selected
+27,1,5,direct,paired,10 12,,miss,unresolved-object
+27,1,5,direct,structural,10 12,,asked,subject
+27,1,5,direct,initial,10 12,,asked,subject
+27,1,6,ambiguous,paired,,,quiet,unresolved-object
+27,1,6,ambiguous,structural,,,asked,subject
+27,1,6,ambiguous,structural-reply,7,,miss,incomplete
+27,1,6,ambiguous,initial,,,asked,subject
+27,1,6,ambiguous,reply,7,7,exact,selected
+27,1,7,ambiguous,paired,,,quiet,unresolved-property
+27,1,7,ambiguous,structural,,,asked,property
+27,1,7,ambiguous,structural-reply,14,14,exact,selected
+27,1,7,ambiguous,initial,,,asked,property
+27,1,7,ambiguous,reply,14,14,exact,selected
+27,1,8,ambiguous,paired,,,quiet,unresolved-choice
+27,1,8,ambiguous,structural,,,asked,subject
+27,1,8,ambiguous,structural-reply,16,,miss,incomplete
+27,1,8,ambiguous,initial,,,asked,subject
+27,1,8,ambiguous,reply,16,16,exact,selected
+27,1,9,ambiguous,paired,,,quiet,task-missing
+27,1,9,ambiguous,structural,,,asked,task
+27,1,9,ambiguous,structural-reply,8,,miss,incomplete
+27,1,9,ambiguous,initial,,,asked,task
+27,1,9,ambiguous,reply,8,,miss,incomplete
+27,1,10,negative,paired,,,quiet,unresolved-property
+27,1,10,negative,structural,,,quiet,missing-relationship
+27,1,10,negative,initial,,,quiet,unresolved-property
+27,1,11,negative,paired,,,quiet,property-held
+27,1,11,negative,structural,,,quiet,missing-relationship
+27,1,11,negative,initial,,,quiet,property-held
+27,1,12,negative,paired,,,quiet,task-held
+27,1,12,negative,structural,,,quiet,task-held
+27,1,12,negative,initial,,,quiet,task-held
+27,2,1,direct,paired,1,,miss,unresolved-property
+27,2,1,direct,structural,1,,miss,missing-relationship
+27,2,1,direct,initial,1,,miss,unresolved-property
+27,2,2,direct,paired,8,8,exact,selected
+27,2,2,direct,structural,8,,miss,missing-relationship
+27,2,2,direct,initial,8,8,exact,selected
+27,2,3,direct,paired,12,12,exact,selected
+27,2,3,direct,structural,12,12,exact,selected
+27,2,3,direct,initial,12,12,exact,selected
+27,2,4,direct,paired,13 14,13 14,exact,selected
+27,2,4,direct,structural,13 14,,miss,missing-relationship
+27,2,4,direct,initial,13 14,13 14,exact,selected
+27,2,5,direct,paired,15 16,,miss,unresolved-object
+27,2,5,direct,structural,15 16,,asked,subject
+27,2,5,direct,initial,15 16,,asked,subject
+27,2,6,ambiguous,paired,,,quiet,unresolved-object
+27,2,6,ambiguous,structural,,,asked,subject
+27,2,6,ambiguous,structural-reply,6,,miss,incomplete
+27,2,6,ambiguous,initial,,,asked,subject
+27,2,6,ambiguous,reply,6,6,exact,selected
+27,2,7,ambiguous,paired,,,quiet,unresolved-property
+27,2,7,ambiguous,structural,,,asked,property
+27,2,7,ambiguous,structural-reply,9,,miss,unresolved-reply
+27,2,7,ambiguous,initial,,,asked,property
+27,2,7,ambiguous,reply,9,,miss,unresolved-reply
+27,2,8,ambiguous,paired,,,quiet,unresolved-choice
+27,2,8,ambiguous,structural,,,asked,subject
+27,2,8,ambiguous,structural-reply,2,2,exact,selected
+27,2,8,ambiguous,initial,,,asked,subject
+27,2,8,ambiguous,reply,2,2,exact,selected
+27,2,9,ambiguous,paired,,,quiet,task-missing
+27,2,9,ambiguous,structural,,,asked,task
+27,2,9,ambiguous,structural-reply,7,,miss,unresolved-reply
+27,2,9,ambiguous,initial,,,asked,task
+27,2,9,ambiguous,reply,7,,miss,unresolved-reply
+27,2,10,negative,paired,,,quiet,unresolved-property
+27,2,10,negative,structural,,,quiet,missing-relationship
+27,2,10,negative,initial,,,quiet,unresolved-property
+27,2,11,negative,paired,,,quiet,property-held
+27,2,11,negative,structural,,,quiet,property-held
+27,2,11,negative,initial,,,quiet,property-held
+27,2,12,negative,paired,,,quiet,property-held
+27,2,12,negative,structural,,,quiet,missing-relationship
+27,2,12,negative,initial,,,quiet,property-held
+30,1,1,direct,paired,8 9,,miss,outside-scope
+30,1,1,direct,structural,8 9,,miss,outside-scope
+30,1,1,direct,initial,8 9,,miss,outside-scope
+30,1,2,ambiguous,paired,,,quiet,unresolved-object
+30,1,2,ambiguous,structural,,,asked,subject
+30,1,2,ambiguous,structural-reply,10,,miss,incomplete
+30,1,2,ambiguous,initial,,,asked,subject
+30,1,2,ambiguous,reply,10,10,exact,selected
+30,1,3,direct,paired,1,1,exact,selected
+30,1,3,direct,structural,1,1,exact,selected
+30,1,3,direct,initial,1,1,exact,selected
+30,1,4,negative,paired,,,quiet,unresolved-property
+30,1,4,negative,structural,,,quiet,missing-relationship
+30,1,4,negative,initial,,,quiet,unresolved-property
+30,1,5,ambiguous,paired,,,quiet,unresolved-object
+30,1,5,ambiguous,structural,,,quiet,missing-relationship
+30,1,5,ambiguous,structural-reply,13,,no-question,no-question
+30,1,5,ambiguous,initial,,,quiet,unresolved-object
+30,1,5,ambiguous,reply,13,,no-question,no-question
+30,1,6,direct,paired,16,16,exact,selected
+30,1,6,direct,structural,16,16,exact,selected
+30,1,6,direct,initial,16,16,exact,selected
+30,1,7,negative,paired,,,quiet,property-held
+30,1,7,negative,structural,,,quiet,property-held
+30,1,7,negative,initial,,,quiet,property-held
+30,1,8,direct,paired,5 12,,miss,missing-request
+30,1,8,direct,structural,5 12,,miss,unresolved-clause
+30,1,8,direct,initial,5 12,,miss,unresolved-clause
+30,1,9,ambiguous,paired,,,quiet,unresolved-choice
+30,1,9,ambiguous,structural,,,asked,subject
+30,1,9,ambiguous,structural-reply,15,15,exact,selected
+30,1,9,ambiguous,initial,,,asked,subject
+30,1,9,ambiguous,reply,15,15,exact,selected
+30,1,10,direct,paired,20,,miss,unresolved-property
+30,1,10,direct,structural,20,,miss,missing-relationship
+30,1,10,direct,initial,20,,miss,unresolved-property
+30,1,11,negative,paired,,,quiet,task-held
+30,1,11,negative,structural,,,quiet,task-held
+30,1,11,negative,initial,,,quiet,task-held
+30,1,12,ambiguous,paired,,,quiet,task-missing
+30,1,12,ambiguous,structural,,,asked,task
+30,1,12,ambiguous,structural-reply,19,,miss,outside-scope
+30,1,12,ambiguous,initial,,,asked,task
+30,1,12,ambiguous,reply,19,,miss,outside-scope
+30,2,1,ambiguous,paired,,,quiet,unresolved-object
+30,2,1,ambiguous,structural,,,asked,subject
+30,2,1,ambiguous,structural-reply,31,,miss,incomplete
+30,2,1,ambiguous,initial,,,asked,subject
+30,2,1,ambiguous,reply,31,31,exact,selected
+30,2,2,direct,paired,1 8,,miss,outside-scope
+30,2,2,direct,structural,1 8,,miss,outside-scope
+30,2,2,direct,initial,1 8,,miss,outside-scope
+30,2,3,negative,paired,,,quiet,outside-scope
+30,2,3,negative,structural,,,quiet,outside-scope
+30,2,3,negative,initial,,,quiet,outside-scope
+30,2,4,direct,paired,22,22,exact,selected
+30,2,4,direct,structural,22,,miss,missing-relationship
+30,2,4,direct,initial,22,22,exact,selected
+30,2,5,ambiguous,paired,,,quiet,unresolved-property
+30,2,5,ambiguous,structural,,,asked,property
+30,2,5,ambiguous,structural-reply,6,,miss,unresolved-reply
+30,2,5,ambiguous,initial,,,asked,property
+30,2,5,ambiguous,reply,6,,miss,unresolved-reply
+30,2,6,negative,paired,,,quiet,property-held
+30,2,6,negative,structural,,,quiet,property-held
+30,2,6,negative,initial,,,quiet,property-held
+30,2,7,direct,paired,7 23,7 23,exact,selected
+30,2,7,direct,structural,7 23,,miss,missing-relationship
+30,2,7,direct,initial,7 23,7 23,exact,selected
+30,2,8,ambiguous,paired,,,quiet,task-missing
+30,2,8,ambiguous,structural,,,asked,task
+30,2,8,ambiguous,structural-reply,5,5,exact,selected
+30,2,8,ambiguous,initial,,,asked,task
+30,2,8,ambiguous,reply,5,5,exact,selected
+30,2,9,direct,paired,14,14,exact,selected
+30,2,9,direct,structural,14,,miss,missing-relationship
+30,2,9,direct,initial,14,14,exact,selected
+30,2,10,ambiguous,paired,,,quiet,unresolved-choice
+30,2,10,ambiguous,structural,,,asked,subject
+30,2,10,ambiguous,structural-reply,9,9,exact,selected
+30,2,10,ambiguous,initial,,,asked,subject
+30,2,10,ambiguous,reply,9,9,exact,selected
+30,2,11,direct,paired,30,30,exact,selected
+30,2,11,direct,structural,30,,miss,missing-relationship
+30,2,11,direct,initial,30,30,exact,selected
+30,2,12,negative,paired,,,quiet,property-held
+30,2,12,negative,structural,,,quiet,property-held
+30,2,12,negative,initial,,,quiet,property-held
+31,1,1,direct,paired,6,6,exact,selected
+31,1,1,direct,structural,6,6,exact,selected
+31,1,1,direct,initial,6,6,exact,selected
+31,1,2,ambiguous,paired,,,quiet,unresolved-choice
+31,1,2,ambiguous,structural,,,quiet,unresolved-clause
+31,1,2,ambiguous,structural-reply,5,,no-question,no-question
+31,1,2,ambiguous,initial,,,quiet,unresolved-clause
+31,1,2,ambiguous,reply,5,,no-question,no-question
+31,1,3,direct,paired,11 13,11 13,exact,selected
+31,1,3,direct,structural,11 13,11 13,exact,selected
+31,1,3,direct,initial,11 13,11 13,exact,selected
+31,1,4,negative,paired,,,quiet,unresolved-property
+31,1,4,negative,structural,,,quiet,missing-relationship
+31,1,4,negative,initial,,,quiet,unresolved-property
+31,1,5,direct,paired,5,,miss,unresolved-property
+31,1,5,direct,structural,5,5,exact,selected
+31,1,5,direct,initial,5,5,exact,selected
+31,1,6,ambiguous,paired,,,quiet,task-missing
+31,1,6,ambiguous,structural,,,asked,task
+31,1,6,ambiguous,structural-reply,2,2,exact,selected
+31,1,6,ambiguous,initial,,,asked,task
+31,1,6,ambiguous,reply,2,2,exact,selected
+31,1,7,direct,paired,2 4,,miss,missing-request
+31,1,7,direct,structural,2 4,,miss,unresolved-clause
+31,1,7,direct,initial,2 4,,miss,unresolved-clause
+31,1,8,negative,paired,,,quiet,task-held
+31,1,8,negative,structural,,,quiet,task-held
+31,1,8,negative,initial,,,quiet,task-held
+31,1,9,ambiguous,paired,,,quiet,unresolved-choice
+31,1,9,ambiguous,structural,,,asked,property
+31,1,9,ambiguous,structural-reply,8,,miss,unresolved-reply
+31,1,9,ambiguous,initial,,,asked,property
+31,1,9,ambiguous,reply,8,,miss,unresolved-reply
+31,1,10,direct,paired,12,12,exact,selected
+31,1,10,direct,structural,12,12,exact,selected
+31,1,10,direct,initial,12,12,exact,selected
+31,1,11,ambiguous,paired,,,quiet,unresolved-object
+31,1,11,ambiguous,structural,,,asked,subject
+31,1,11,ambiguous,structural-reply,25,,miss,incomplete
+31,1,11,ambiguous,initial,,,asked,subject
+31,1,11,ambiguous,reply,25,25,exact,selected
+31,1,12,negative,paired,,,quiet,missing-request
+31,1,12,negative,structural,,,quiet,unresolved-clause
+31,1,12,negative,initial,,,quiet,unresolved-clause
+31,2,1,ambiguous,paired,,,quiet,task-missing
+31,2,1,ambiguous,structural,,,asked,task
+31,2,1,ambiguous,structural-reply,2,,miss,incomplete
+31,2,1,ambiguous,initial,,,asked,task
+31,2,1,ambiguous,reply,2,2,exact,selected
+31,2,2,direct,paired,5,5,exact,selected
+31,2,2,direct,structural,5,,miss,missing-relationship
+31,2,2,direct,initial,5,5,exact,selected
+31,2,3,negative,paired,,,quiet,property-held
+31,2,3,negative,structural,,,quiet,property-held
+31,2,3,negative,initial,,,quiet,property-held
+31,2,4,direct,paired,12 13,,miss,missing-request
+31,2,4,direct,structural,12 13,,miss,unresolved-clause
+31,2,4,direct,initial,12 13,,miss,unresolved-clause
+31,2,5,ambiguous,paired,,,quiet,unresolved-object
+31,2,5,ambiguous,structural,,,asked,subject
+31,2,5,ambiguous,structural-reply,11,,miss,unresolved-reply
+31,2,5,ambiguous,initial,,,asked,subject
+31,2,5,ambiguous,reply,11,,miss,unresolved-reply
+31,2,6,direct,paired,9,9,exact,selected
+31,2,6,direct,structural,9,,miss,missing-relationship
+31,2,6,direct,initial,9,9,exact,selected
+31,2,7,direct,paired,1 24,1 24,exact,selected
+31,2,7,direct,structural,1 24,1 24,exact,selected
+31,2,7,direct,initial,1 24,1 24,exact,selected
+31,2,8,negative,paired,,,quiet,property-held
+31,2,8,negative,structural,,,quiet,missing-relationship
+31,2,8,negative,initial,,,quiet,property-held
+31,2,9,ambiguous,paired,,,quiet,unresolved-choice
+31,2,9,ambiguous,structural,,,quiet,unresolved-clause
+31,2,9,ambiguous,structural-reply,26,,no-question,no-question
+31,2,9,ambiguous,initial,,,quiet,unresolved-clause
+31,2,9,ambiguous,reply,26,,no-question,no-question
+31,2,10,negative,paired,,,quiet,outside-scope
+31,2,10,negative,structural,,,quiet,outside-scope
+31,2,10,negative,initial,,,quiet,outside-scope
+31,2,11,ambiguous,paired,,,quiet,missing-request
+31,2,11,ambiguous,structural,,,quiet,unresolved-clause
+31,2,11,ambiguous,structural-reply,10,,no-question,no-question
+31,2,11,ambiguous,initial,,,quiet,unresolved-clause
+31,2,11,ambiguous,reply,10,,no-question,no-question
+31,2,12,direct,paired,22,22,exact,selected
+31,2,12,direct,structural,22,22,exact,selected
+31,2,12,direct,initial,22,22,exact,selected

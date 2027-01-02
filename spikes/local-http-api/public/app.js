@@ -346,10 +346,10 @@
     sizeInput();
   }
 
-  function recallExplanation(text, query) {
+  function recallExplanation(text, query, checked) {
     const excerpt = text.toLowerCase();
     const terms = [...new Set(query.toLowerCase().split(/\s+/))];
-    const matches = terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
+    const matches = checked ?? terms.filter(term => new Blob([term]).size > 2 && excerpt.includes(term));
     return matches.length
       ? 'This excerpt matches ' + matches.map(term => '“' + term + '”').join(', ') + '.'
       : 'Returned by the vault search. The excerpt shows no matching search term.';
@@ -366,12 +366,12 @@
       if (!Array.isArray(records) || records.some(record =>
         !record || ['id', 'kind', 'text'].some(key => typeof record[key] !== 'string' || !record[key].trim())
       )) throw new Error('Invalid recall results');
-      for (const { id, kind, text } of records) {
+      for (const { id, kind, text, matched_terms } of records) {
         const row = element('li');
         const source = element('p', kind + ' · ');
         source.append(element('code', id));
         const quote = element('blockquote', text);
-        row.append(source, quote, element('p', recallExplanation(text, query)));
+        row.append(source, quote, element('p', recallExplanation(text, query, matched_terms)));
         excerpts.append(row);
       }
       status.textContent = records.length
@@ -445,7 +445,8 @@
         }
       }
       const turn = {
-        reply: String(data.reply || '(empty reply)'),
+        reply: data.declaration && typeof data.reconfirmation === 'string'
+          ? data.reconfirmation : String(data.reply || '(empty reply)'),
         provider: data.providerLabel || data.provider || selected.label,
         model: data.model_id ?? data.model, route: data.route, pii: data.pii,
         context: Array.isArray(data.contextUsed) ? data.contextUsed.filter(Boolean) : [],
@@ -563,6 +564,21 @@
     try {
       const report = await request('/api/leaderboard');
       body.replaceChildren();
+      if (report.tasks?.length) {
+        body.append(element('h3', 'Automatic work this month'));
+        body.append(element('small', 'Job value combines task checks, delivery reliability and quoted price against your rate limits. Cost per full result includes reservations. Record grades are separate.'));
+        for (const task of report.tasks) {
+          const line = element('article', 'board-entry');
+          line.append(element('strong', task.task + ' · ' + task.provider + ' / ' + task.model));
+          line.append(element('small', 'Revision ' + task.revision.slice(0, 10) + ' · ' +
+            task.correct + '/' + task.cases + ' checks · ' + task.delivered + '/' + task.calls + ' delivered'));
+          line.append(element('p', (task.value336 == null ? 'Unpriced' : task.value336 + '/336 job value') + ' · ' +
+            (task.costPerFull === null ? 'Cost unknown' : '$' + (task.costPerFull / 1e6).toFixed(6) + ' per full result') +
+            ' · ' + (task.graded ? task.fullScores + '/' + task.graded + ' full grades, average ' + task.averageGrade
+              : 'No recorded grade')));
+          body.append(line);
+        }
+      }
       if (!report.providers.length) {
         body.append(element('small', 'No captured turns yet. Full score is 336 (6 × 7 × 8).'));
         return;

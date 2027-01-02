@@ -111,17 +111,20 @@ export function projectBrief(items, options) {
   }
   eligible.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   brief.omitted.budget = eligible.length;
-  const size = () => bytes(JSON.stringify(brief));
-  if (size() > maxBytes) throw new RangeError('Project brief metadata exceeds byte limit');
+  // Count each JSON row once, including escaping and any comma. Only
+  // the decimal width of the remaining budget count changes in the header.
+  let used = bytes(JSON.stringify(brief));
+  if (used > maxBytes) throw new RangeError('Project brief metadata exceeds byte limit');
   for (const [key] of SECTIONS) {
     for (const item of eligible) {
       if (sectionOf(item.kind) !== key) continue;
+      const remaining = brief.omitted.budget;
+      const next = used + bytes(JSON.stringify(item)) + (brief[key].length ? 1 : 0)
+        + String(remaining - 1).length - String(remaining).length;
+      if (next > maxBytes) continue;
       brief[key].push(item);
       brief.omitted.budget--;
-      if (size() > maxBytes) {
-        brief[key].pop();
-        brief.omitted.budget++;
-      }
+      used = next;
     }
   }
   return brief;

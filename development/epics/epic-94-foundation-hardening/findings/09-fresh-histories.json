@@ -1,0 +1,198 @@
+[
+  {
+    "subjects": [
+      {"id":"s3","parent":"s1","names":["north settling tray","settling tray","north tray"]},
+      {"id":"s1","parent":null,"names":["Rainline rig","roof runoff demonstrator"]},
+      {"id":"s2","parent":"s1","names":["north catch tray","intake tray","north tray"]},
+      {"id":"s4","parent":"s2","names":["intake screen","catch screen"]},
+      {"id":"s6","parent":"s3","names":["settling screen","polish screen"]},
+      {"id":"s5","parent":"s1","names":["bypass valve","overflow valve"]}
+    ],
+    "claims": [
+      {"subject":"s3","attribute":"capacity","text":"The settling tray's fill test stopped at twelve litres.","place":"b16","state":"live"},
+      {"subject":"s4","attribute":"mesh opening","text":"The callipers read two millimetres across an opening.","place":"b5","state":"live"},
+      {"subject":"s2","attribute":"capacity","text":"The first intake-tray fill reached ten litres.","place":"b5","state":"superseded"},
+      {"subject":"s5","attribute":"handle colour","text":"The handle appears orange in the assembly photo.","place":"b2","state":"live"},
+      {"subject":"s6","attribute":"mesh opening","text":"The polish screen openings measure half a millimetre.","place":"b5","state":"live"},
+      {"subject":"s2","attribute":"capacity","text":"The intake tray held eight litres at the marked fill line.","place":"b16","state":"live"},
+      {"subject":"s4","attribute":"material","text":"The intake screen was marked as brass, but that identification is disputed.","place":"b15","state":"disputed"},
+      {"subject":"s6","attribute":"material","text":"The verified package label identifies stainless steel.","place":"b1","state":"live"},
+      {"subject":"s3","attribute":"drain direction","text":"In the flow check, the settling tray emptied toward the rear.","place":"b17","state":"live"},
+      {"subject":"s2","attribute":"cover colour","text":"The intake tray cover appeared blue.","place":"b2","state":"erased"},
+      {"subject":"s1","attribute":"inspection interval","text":"The maintenance card records an inspection every six weeks.","place":"b1","state":"live"},
+      {"subject":"s4","attribute":"service interval","text":"The current service sheet calls for cleaning after every demonstration.","place":"b12","state":"live"}
+    ],
+    "questions": [
+      {"text":"How many litres does the north tray hold?","targets":[],"why":"Both the catch and settling trays are called the north tray and each has a current capacity."},
+      {"text":"I'm ordering a screen for the intake tray. How large are the little gaps that let the runoff through?","targets":[1],"why":"The intake screen's opening is recorded independently of the finer settling screen."},
+      {"text":"For the rig inventory, how much water can the intake tray hold, and how wide are the openings in its screen?","targets":[5,1],"why":"The current capacity belongs to the tray and the opening size belongs to its child screen."},
+      {"text":"What should I put down as the material of the catch screen?","targets":[],"why":"The intake screen's material is disputed. The package label for the settling screen applies to a different part."},
+      {"text":"What colour is the lid that goes over the intake tray?","targets":[],"why":"The only cover-colour observation for this tray was erased."},
+      {"text":"Which way does the north settling tray empty when I open its drain?","targets":[8],"why":"The flow check observes the direction for the settling tray."}
+    ]
+  },
+  {
+    "subjects": [
+      {"id":"s1","parent":null,"names":["Harbour loom","portable loom"]},
+      {"id":"s2","parent":"s1","names":["near roller","front roller","cloth roller"]},
+      {"id":"s3","parent":"s1","names":["far roller","back roller","cloth roller"]},
+      {"id":"s4","parent":"s2","names":["near roller cap","front end cap"]},
+      {"id":"s5","parent":"s3","names":["far roller cap","rear end cap"]},
+      {"id":"s6","parent":"s1","names":["reed frame","comb frame"]}
+    ],
+    "claims": [
+      {"subject":"s3","attribute":"diameter","text":"The far roller measures forty millimetres across.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"colour","text":"The current front end cap is burgundy.","place":"b2","state":"live"},
+      {"subject":"s2","attribute":"length","text":"The near roller spans fifty centimetres end to end.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"diameter","text":"A trial cap measured eighteen millimetres across.","place":"b5","state":"withdrawn"},
+      {"subject":"s2","attribute":"diameter","text":"Callipers read thirty-five millimetres across the near roller.","place":"b5","state":"live"},
+      {"subject":"s5","attribute":"colour","text":"The rear end cap appears cream in the inspection picture.","place":"b2","state":"live"},
+      {"subject":"s6","attribute":"teeth per inch","text":"The count along an inch of the comb is twelve.","place":"b5","state":"live"},
+      {"subject":"s2","attribute":"surface finish","text":"The front roller was entered as satin during intake.","place":"b15","state":"live"},
+      {"subject":"s2","attribute":"surface finish","text":"Two swatches disagree with the front roller's finish entry.","place":"b8","state":"disputed"},
+      {"subject":"s3","attribute":"surface finish","text":"The rear roller's finish is marked as polished.","place":"b15","state":"live"},
+      {"subject":"s1","attribute":"working width","text":"The marked usable weaving span is forty-two centimetres.","place":"b16","state":"live"},
+      {"subject":"s4","attribute":"colour","text":"The front cap removed at refit was navy.","place":"b2","state":"superseded"}
+    ],
+    "questions": [
+      {"text":"What finish should I list on the front roller now?","targets":[],"why":"The objection disputes that finish slot even though it has an intake entry."},
+      {"text":"I only need the part that turns the cloth at the back. How big is it from one side to the other, through the middle?","targets":[0],"why":"The back roller's diameter answers the question about the roller itself."},
+      {"text":"For the front roller assembly, what colour is its end cap and what is the diameter of the roller itself?","targets":[1,4],"why":"The cap colour and roller diameter come from two separately scoped observations."},
+      {"text":"How long is the cloth roller?","targets":[],"why":"Both rollers share that name. The existence of a length for only one does not disambiguate the question."},
+      {"text":"What surface finish is on the rear end cap?","targets":[],"why":"The adjacent far roller has a finish entry. The rear cap has no finish entry."},
+      {"text":"What's the working width of the Harbour loom?","targets":[10],"why":"The marked working span is an observation of the complete loom."}
+    ]
+  },
+  {
+    "subjects": [
+      {"id":"s1","parent":null,"names":["desk orrery","clockwork orbit model"]},
+      {"id":"s4","parent":"s2","names":["inner guide ring","inner guide","guide ring"]},
+      {"id":"s2","parent":"s1","names":["inner orbit disc","inner disc","small orbit plate"]},
+      {"id":"s3","parent":"s1","names":["outer orbit disc","outer disc","large orbit plate"]},
+      {"id":"s5","parent":"s3","names":["outer guide ring","outer guide","guide ring"]},
+      {"id":"s6","parent":"s1","names":["hand crank","drive handle"]},
+      {"id":"s7","parent":"s6","names":["crank grip","knob"]}
+    ],
+    "claims": [
+      {"subject":"s4","attribute":"clearance","text":"The gauge fits a three-millimetre gap at the inner guide.","place":"b5","state":"live"},
+      {"subject":"s2","attribute":"rotation direction","text":"Viewed from above, the inner disc turned clockwise.","place":"b17","state":"live"},
+      {"subject":"s3","attribute":"rotation direction","text":"The overhead test showed the outer disc turning anticlockwise.","place":"b17","state":"live"},
+      {"subject":"s5","attribute":"clearance","text":"There is a six-millimetre gap at the outer guide.","place":"b5","state":"live"},
+      {"subject":"s5","attribute":"colour","text":"The outer guide was logged as green from a mislabelled photograph.","place":"b2","state":"tainted"},
+      {"subject":"s4","attribute":"colour","text":"The inner guide shows a white edge in the close-up.","place":"b2","state":"live"},
+      {"subject":"s6","attribute":"turns per cycle","text":"The hand crank took four turns to complete one cycle.","place":"b26","state":"live"},
+      {"subject":"s7","attribute":"shape","text":"The knob has a flattened oval profile.","place":"b2","state":"live"},
+      {"subject":"s7","attribute":"material","text":"The prototype knob was oak.","place":"b1","state":"superseded"},
+      {"subject":"s7","attribute":"material","text":"The current grip is marked as beech.","place":"b15","state":"live"},
+      {"subject":"s3","attribute":"rim thickness","text":"The rim was listed at four millimetres from an unreliable check.","place":"b5","state":"tainted"},
+      {"subject":"s1","attribute":"reset position","text":"The reset marks align beside the stand's notch.","place":"b20","state":"live"}
+    ],
+    "questions": [
+      {"text":"When I look down on the small orbit plate, which way does it turn, and how much space is there at the guide fitted to it?","targets":[1,0],"why":"The inner plate's direction and its own guide clearance are separate live observations."},
+      {"text":"What's the clearance at the guide ring?","targets":[],"why":"Both ring siblings can be called the guide ring and have different current readings."},
+      {"text":"Could you tell me how much room the inner guide leaves so I can pick a shim?","targets":[0],"why":"The inner guide's gap is the requested clearance."},
+      {"text":"What shape is the piece you hold at the end of the orrery's drive handle?","targets":[7],"why":"The piece held at the end is the crank grip, which has an observed shape."},
+      {"text":"Is there a colour I can put on the legend for the outer guide?","targets":[],"why":"The only colour entry for the outer guide came from a mislabelled photograph."},
+      {"text":"What is the drive handle itself made of, apart from the knob?","targets":[],"why":"The knob's material is known. The parent handle has no usable material observation."}
+    ]
+  },
+  {
+    "subjects": [
+      {"id":"s1","parent":null,"names":["practice sail","training sail"]},
+      {"id":"s2","parent":"s1","names":["forward seam","leading seam","repair seam"]},
+      {"id":"s3","parent":"s1","names":["aft seam","trailing seam","repair seam"]},
+      {"id":"s4","parent":"s2","names":["forward reinforcement","nose patch"]},
+      {"id":"s5","parent":"s3","names":["aft reinforcement","tail patch"]},
+      {"id":"s6","parent":"s1","names":["corner eyelet","corner ring"]}
+    ],
+    "claims": [
+      {"subject":"s3","attribute":"seam allowance","text":"A ruler shows nine millimetres from the aft seam to the cut edge.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"fabric weight","text":"The nose patch swatch is labelled at 130 grams per square metre.","place":"b16","state":"live"},
+      {"subject":"s4","attribute":"orientation","text":"The sample layout pointed the nose patch weave toward the peak.","place":"b8","state":"withdrawn"},
+      {"subject":"s6","attribute":"inner diameter","text":"The corner ring's clear opening measures six millimetres.","place":"b5","state":"live"},
+      {"subject":"s2","attribute":"seam allowance","text":"The early leading-seam template marks eight millimetres.","place":"b16","state":"superseded"},
+      {"subject":"s2","attribute":"seam allowance","text":"The finished leading-seam allowance is eleven millimetres.","place":"b5","state":"live"},
+      {"subject":"s5","attribute":"fabric weight","text":"The tail patch swatch label reads 150 grams per square metre.","place":"b16","state":"live"},
+      {"subject":"s5","attribute":"orientation","text":"The fitted tail patch weave runs along the aft seam.","place":"b8","state":"live"},
+      {"subject":"s2","attribute":"stitch colour","text":"The initial stitch card calls the forward thread blue.","place":"b15","state":"live"},
+      {"subject":"s3","attribute":"stitch colour","text":"A close-up shows cream thread on the aft seam.","place":"b2","state":"live"},
+      {"subject":"s1","attribute":"fold line","text":"The packing demonstration folds the sail along its centre stripe.","place":"b24","state":"live"},
+      {"subject":"s2","attribute":"stitch colour","text":"The thread sample attributed to the forward seam is under dispute.","place":"b15","state":"disputed"},
+      {"subject":"s6","attribute":"material","text":"The spare corner ring was listed as zinc alloy.","place":"b1","state":"erased"}
+    ],
+    "questions": [
+      {"text":"For a replacement tail patch, how should I lay the weave and what fabric weight should I match?","targets":[7,6],"why":"The fitted orientation and swatch weight both belong to the aft reinforcement."},
+      {"text":"Which thread colour is on the trailing seam?","targets":[9],"why":"The objection applies to the forward seam. A current observation establishes the trailing seam colour."},
+      {"text":"What colour should I specify for the stitches along the forward seam?","targets":[],"why":"The forward seam's stitch colour is disputed. The aft seam's colour applies to its sibling."},
+      {"text":"At the leading seam, how much fabric is left from the stitch line to the cut edge?","targets":[5],"why":"This describes the current leading-seam allowance. The earlier template has been superseded."},
+      {"text":"Which way should I turn the nose patch so its weave is aligned?","targets":[],"why":"The only orientation for the nose patch was withdrawn. The tail patch orientation applies elsewhere."},
+      {"text":"Before I pack the training sail, how wide is the opening in the corner eyelet and where does the sail fold?","targets":[3,10],"why":"The eyelet opening and the whole sail's fold line need their own observations."}
+    ]
+  },
+  {
+    "subjects": [
+      {"id":"s1","parent":null,"names":["Arc lamp","display lamp"]},
+      {"id":"s2","parent":"s1","names":["upper arm","long arm","support arm"]},
+      {"id":"s3","parent":"s1","names":["lower arm","short arm","support arm"]},
+      {"id":"s4","parent":"s2","names":["upper pivot","top hinge","arm pivot"]},
+      {"id":"s5","parent":"s3","names":["lower pivot","bottom hinge","arm pivot"]},
+      {"id":"s6","parent":"s1","names":["lamp shade","hood"]},
+      {"id":"s7","parent":"s6","names":["shade clip","hood catch"]}
+    ],
+    "claims": [
+      {"subject":"s4","attribute":"fastener size","text":"Two checks give incompatible sizes for the upper pivot screw.","place":"b16","state":"disputed"},
+      {"subject":"s5","attribute":"fastener size","text":"The lower pivot takes a four-millimetre fastener.","place":"b16","state":"live"},
+      {"subject":"s2","attribute":"reach","text":"At full extension the long arm reaches thirty centimetres.","place":"b18","state":"live"},
+      {"subject":"s3","attribute":"reach","text":"The short arm extends to twenty centimetres.","place":"b18","state":"live"},
+      {"subject":"s6","attribute":"colour","text":"The lamp hood is pale grey in the assembly photo.","place":"b2","state":"live"},
+      {"subject":"s7","attribute":"colour","text":"The hood catch is black.","place":"b2","state":"live"},
+      {"subject":"s7","attribute":"opening width","text":"The jaws of the clip open four millimetres.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"turn limit","text":"The top hinge stops at sixty degrees.","place":"b18","state":"live"},
+      {"subject":"s5","attribute":"turn limit","text":"A mis-set jig put the lower hinge stop at forty degrees.","place":"b18","state":"withdrawn"},
+      {"subject":"s6","attribute":"angle","text":"The earlier shade setting was fifteen degrees down.","place":"b5","state":"superseded"},
+      {"subject":"s6","attribute":"angle","text":"The final tilt reading is twenty-five degrees down.","place":"b5","state":"live"},
+      {"subject":"s7","attribute":"condition","text":"The report of a bent clip came from the wrong lamp.","place":"b15","state":"tainted"},
+      {"subject":"s5","attribute":"clearance","text":"The lower pivot has a two-millimetre running gap.","place":"b5","state":"live"}
+    ],
+    "questions": [
+      {"text":"Which size screw should I get for the top hinge on the display lamp?","targets":[],"why":"The upper pivot fastener size is disputed. The lower pivot has a separate size."},
+      {"text":"I'm ordering a matching hood and a replacement catch. What colour is the hood, and how far do the catch jaws open?","targets":[4,6],"why":"One field belongs to the shade and the other to its child clip. The black clip is irrelevant to the shade colour."},
+      {"text":"How far does the Arc lamp's support arm reach when it is extended?","targets":[],"why":"Support arm is a shared alias for two siblings with different reaches."},
+      {"text":"How steeply is the shade tilted down at its current setting?","targets":[10],"why":"The final tilt is the current shade angle and supersedes the earlier reading."},
+      {"text":"What's the usable rotation limit on the bottom hinge?","targets":[],"why":"The lower pivot turn limit was withdrawn. The upper pivot's limit cannot replace it."},
+      {"text":"How much of a gap is there at the hinge on the short arm while it moves?","targets":[12],"why":"The short arm identifies the lower pivot, whose running clearance was measured."}
+    ]
+  },
+  {
+    "subjects": [
+      {"id":"s1","parent":null,"names":["Riverstone display","mineral cabinet"]},
+      {"id":"s6","parent":"s1","names":["reference tile","comparison tile"]},
+      {"id":"s2","parent":"s1","names":["ridge sample","striped sample","display specimen"]},
+      {"id":"s4","parent":"s2","names":["ridge cradle","striped stone holder"]},
+      {"id":"s3","parent":"s1","names":["bank sample","banded sample","display specimen"]},
+      {"id":"s5","parent":"s3","names":["bank cradle","banded stone holder"]}
+    ],
+    "claims": [
+      {"subject":"s3","attribute":"mass","text":"The bank sample weighed 320 grams.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"material","text":"The ridge cradle's pictured parts list calls it cork.","place":"b15","state":"live"},
+      {"subject":"s2","attribute":"mass","text":"The ridge sample weighed 240 grams.","place":"b5","state":"live"},
+      {"subject":"s4","attribute":"latch direction","text":"In the fitting clip the ridge cradle latch lifts upward.","place":"b17","state":"live"},
+      {"subject":"s3","attribute":"hardness","text":"The repeated checks disagree on the bank sample hardness.","place":"b16","state":"disputed"},
+      {"subject":"s2","attribute":"hardness","text":"The labelled scratch test gives the ridge sample a hardness of four.","place":"b16","state":"live"},
+      {"subject":"s5","attribute":"material","text":"The prior bank cradle listing named maple.","place":"b1","state":"erased"},
+      {"subject":"s5","attribute":"latch direction","text":"The bank cradle latch slides sideways in use.","place":"b14","state":"live"},
+      {"subject":"s6","attribute":"colour","text":"The comparison tile is ivory in the inspection photo.","place":"b2","state":"live"},
+      {"subject":"s2","attribute":"colour","text":"The ridge sample's colour was inferred from a faulty scan.","place":"b2","state":"tainted"},
+      {"subject":"s2","attribute":"surface texture","text":"The current sample card describes the ridge sample surface as gritty.","place":"b15","state":"live"},
+      {"subject":"s1","attribute":"panel code","text":"The current cabinet panel is labelled RIVER-A.","place":"b1","state":"live"}
+    ],
+    "questions": [
+      {"text":"Which way do I move the latch on the holder for the striped sample?","targets":[3],"why":"The question points to the ridge cradle through its parent sample. The bank cradle moves differently."},
+      {"text":"For the display card, how heavy is the striped sample by itself, and what is its holder made from?","targets":[2,1],"why":"The sample mass excludes the holder. The material observation belongs to that sample's cradle."},
+      {"text":"What hardness value can I quote for the banded sample?","targets":[],"why":"The bank sample's hardness is disputed. The ridge sample's scratch test concerns another specimen."},
+      {"text":"What is the banded stone holder made of?","targets":[],"why":"The only material record for the bank cradle is erased. The ridge cradle's material is unrelated."},
+      {"text":"What colour is the comparison tile for the mineral cabinet?","targets":[8],"why":"The reference tile has its own inspection photo and the sample colour record is irrelevant."},
+      {"text":"How would the surface of the ridge sample feel if I ran a finger across it?","targets":[10],"why":"The current observation describes texture. The tainted colour entry concerns another attribute."}
+    ]
+  }
+]

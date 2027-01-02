@@ -46,6 +46,7 @@
       const chosen = PRESETS[preset.selectedIndex];
       model.value = chosen.model || '';
       remote.checked = chosen.remote === true;
+      remote.disabled = chosen.remote === true;
     });
     const model = document.createElement('input');
     model.placeholder = 'Model id (from the provider)';
@@ -97,7 +98,7 @@
             base_url: baseUrl.value.trim(),
             ...(model.value.trim() ? { model: model.value.trim() } : { library: true }),
             api_key: key.value.trim(),
-            ...(remote.checked ? { remote: true } : {}),
+            ...(remote.checked || PRESETS[preset.selectedIndex].remote ? { remote: true } : {}),
           }),
         });
         const data = await res.json();

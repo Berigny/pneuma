@@ -34,6 +34,7 @@ For example, save “Use a tab separator for exports.” and “Check a quoted f
 | --- | --- |
 | `record decision`, `record commitment`, `record work`, `record conflict` | Create one sealed item and generate its key. A conflict is an explicit unresolved note. The host does not infer conflicts from free prose. |
 | `resume`, `resume json` | Render local Markdown or the bounded structured review. Source labels are inert links for inspection. The commit identifies checkout history. Neither establishes a document's truth or verifies uncommitted work. |
+| `resume counts` | Print JSON with visible decision, open and conflict totals and four omission counts. No statements, paths or identifiers are included. Counts can themselves be sensitive. |
 | `correct` | Select the old item, then provide a new reference and value. The new record identifies the previous version. |
 | `complete`, `withdraw` | Close open work or suppress a current entry. No predecessor becomes current. |
 | `erase` | Select a live item and type ERASE. This destroys only its current sealed payload. Historical versions, copies and exports have separate custody. Withdrawal alone leaves the payload intact. |
@@ -59,3 +60,5 @@ The private child mode has no HTTP listener. A host that can read all the local 
 ## Checks
 
 Run `node spikes/local-http-api/node/bench/projectReport.mjs` for the independent synthetic comparison. Set the bridge path before running the Node tests. Build the bridge with `--features trial-read` for the entire pre-existing suite. See [E92](../../development/epics/epic-92-project-handoff/README.md) for the review boundary and evidence.
+
+See the [coding assistant trial](project-mcp.md) for owner-reviewed proposals, one-use resume and the practical controls.

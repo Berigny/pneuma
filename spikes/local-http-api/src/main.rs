@@ -57,6 +57,14 @@ struct AppState {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChatRead {
+    session_id: String,
+    receipt: Option<String>,
+    query: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct EndSessionBody {
     session_id: String,
 }
@@ -172,11 +180,13 @@ struct ChatWrite {
     receipt: Option<String>,
 }
 
-async fn chat(
-    State(state): State<Arc<AppState>>,
-    Json(req): Json<EndSessionBody>,
-) -> impl IntoResponse {
-    identity_response(move || state.bridge.chat_session(req.session_id)).await
+async fn chat(State(state): State<Arc<AppState>>, Json(req): Json<ChatRead>) -> impl IntoResponse {
+    identity_response(move || {
+        state
+            .bridge
+            .chat_at_reservation(req.session_id, req.query, req.receipt)
+    })
+    .await
 }
 
 async fn change_declaration(
@@ -307,8 +317,14 @@ fn app(bridge: CaptureBridge) -> Router {
     routes.with_state(state)
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // A standalone stream operation has no vault, key or listener arguments.
+    if std::env::args_os().skip(1).eq(["--project-impact"]) {
+        return match pneuma_local_http_api::applicability::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     let args = Args::parse();
     if args.project_stdio {
         return match pneuma_local_http_api::project::run(&args.vault, &args.keys) {
@@ -320,12 +336,13 @@ async fn main() -> ExitCode {
         };
     }
 
-    if let (Some(destination), Some(fresh_keys)) = (args.migrate_profile_to, args.migration_keys) {
+    if let (Some(destination), Some(fresh_keys)) = (&args.migrate_profile_to, &args.migration_keys)
+    {
         return match pneuma_local_http_api::migration::migrate(
             &args.vault,
             &args.keys,
-            &destination,
-            &fresh_keys,
+            destination,
+            fresh_keys,
         ) {
             Ok(()) => {
                 eprintln!("Imported profile into a new instance. The original plaintext and history remain at the source.");
@@ -346,7 +363,7 @@ async fn main() -> ExitCode {
             }
         };
     }
-    use pneuma_local_http_api::restore::{read_position, save_position};
+    use pneuma_local_http_api::restore::save_position;
     if let Some(path) = args.save_position {
         return match save_position(&args.vault, &args.keys, &path) {
             Ok(()) => ExitCode::SUCCESS,
@@ -356,6 +373,13 @@ async fn main() -> ExitCode {
             }
         };
     }
+    serve(args)
+}
+
+// The single-request project pipe needs no network runtime or worker pool.
+#[tokio::main]
+async fn serve(args: Args) -> ExitCode {
+    use pneuma_local_http_api::restore::read_position;
     let opened = if let Some(path) = args.restore_position {
         read_position(&path)
             .and_then(|position| CaptureBridge::start_restored(args.vault, args.keys, position))

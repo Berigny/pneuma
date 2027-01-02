@@ -30,6 +30,10 @@ struct Request {
 enum Command {
     Init {},
     Read {},
+    Find {
+        position: String,
+        query: String,
+    },
     Change {
         position: String,
         operation: Operation,
@@ -245,8 +249,10 @@ fn execute(dir: &Path, keys: &Path, req: Request) -> Result<Value, BridgeError> 
                 value: Some(VERSION.into()),
             }),
         )?;
-        snapshot(&vault, &session)?;
-        return Ok(json!({"created":true}));
+        let (position, anchors, _) = snapshot(&vault, &session)?;
+        return Ok(json!({"created":true, "next":{
+            "version":VERSION, "position":position, "anchors":anchors
+        }}));
     }
     if !fs::symlink_metadata(dir)?.is_dir()
         || !fs::symlink_metadata(keys)?.is_dir()
@@ -267,6 +273,25 @@ fn execute(dir: &Path, keys: &Path, req: Request) -> Result<Value, BridgeError> 
             return Ok(
                 json!({"version":VERSION,"position":current,"anchors":rows, "instanceId":profile.instance_id, "sponsorId":profile.sponsor}),
             );
+        }
+        Command::Find { position, query } => {
+            if position != current || query.trim().is_empty() || query.len() > 2048 {
+                return Err(invalid());
+            }
+            let texts = rows
+                .iter()
+                .map(|row| {
+                    let entry: Entry =
+                        serde_json::from_str(&row.body.value).map_err(|_| invalid())?;
+                    Ok((
+                        row.source_id.as_str(),
+                        row.record_id.as_str(),
+                        format!("{} {}", entry.kind, entry.text),
+                    ))
+                })
+                .collect::<Result<Vec<_>, BridgeError>>()?;
+            let ids = super::foundation::focus(&vault, &position, &query, texts)?;
+            return Ok(json!({"position":position,"ids":ids}));
         }
         Command::Witness { path, position } => {
             if position != current {
@@ -308,7 +333,12 @@ fn execute(dir: &Path, keys: &Path, req: Request) -> Result<Value, BridgeError> 
                     value,
                 }),
             )?;
-            snapshot(&vault, &session)?;
+            // Return the verified post-write snapshot under the same writer
+            // lease. Never use it for a later read or another command.
+            let (position, anchors, _) = snapshot(&vault, &session)?;
+            return Ok(json!({"applied":true, "next":{
+                "version":VERSION, "position":position, "anchors":anchors
+            }}));
         }
     }
     Ok(json!({"applied":true}))

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { ProviderRegistry } from './providerRegistry.js';
 import { independentReader } from './liveEvaluation.js';
+import { taskPerformance, jobValue } from './leaderboard.js';
 import { quote } from './inferencePolicy.js';
 
 const tasks = new Set(['capture', 'interpretation', 'correction', 'retrieval', 'reasoning', 'chat', 'draft', 'summarise']);
@@ -26,11 +27,13 @@ function evidence(report, target, now) {
 function compare(a, b) {
   const p = a.preferences;
   const quality = b.quality - a.quality;
-  const speed = a.report.latencyMs - b.report.latencyMs;
+  const speed = a.latencyMs - b.latencyMs;
   const cost = a.estimate - b.estimate;
-  const target = Number(a.report.latencyMs > p.targetMs) - Number(b.report.latencyMs > p.targetMs);
+  const target = Number(a.latencyMs > p.targetMs) - Number(b.latencyMs > p.targetMs);
   const local = p.privacy === 'prefer-local' ? Number(b.worker.local) - Number(a.worker.local) : 0;
-  const first = { quality, speed, cost, balanced: target || quality }[p.mode];
+  const expected = b.performance.expectedPPM - a.performance.expectedPPM;
+  const expense = (a.performance.costPerFull ?? Infinity) - (b.performance.costPerFull ?? Infinity);
+  const first = { quality, speed, cost, balanced: target || expected || expense }[p.mode];
   const grade = a.task === 'capture' ? b.report.meanGrade - a.report.meanGrade : 0;
   const ka = JSON.stringify([a.providerId, a.modelId]);
   const kb = JSON.stringify([b.providerId, b.modelId]);
@@ -110,19 +113,26 @@ export class AutoRouter {
     if (decision.eligible !== true || !unsigned(reserve) || decision.reserve !== reserve
         || reserve > facts.remaining || inputRate > facts.maxInput || outputRate > facts.maxOutput
         || (facts.localOnly && !facts.local) || report.context < required) return null;
+    const estimate = quote(required - 512, 512, facts);
+    const ceiling = quote(required - 512, 512, { inputRate: preferences.maxInput, outputRate: preferences.maxOutput });
+    const history = this.policy.observations(target, report);
+    const performance = Object.freeze(taskPerformance({ ...report, ...history, cost: estimate }));
+    const latencyMs = history.delivered >= 3 ? history.latencyMs : report.latencyMs;
     return Object.freeze({ target, task, providerId, modelId, digest, report, worker, model, preferences,
       context: report.context, inputRate, outputRate, required, localOnly, reserve,
       quality: Math.floor(report.correct * 1_000_000 / report.cases),
-      estimate: quote(required - 512, 512, facts) });
+      latencyMs, performance, estimate, ceiling, value336: jobValue(performance.expectedPPM, estimate, ceiling) });
   }
 
-  async rank(task, { bytes = 1024, localOnly = false } = {}) {
+  async rank(task, { bytes = 1024, localOnly = false, scope } = {}) {
     const preferences = Object.freeze(this.policy.preferences());
     if (!preferences.automatic || !tasks.has(task) || !unsigned(bytes) || bytes > 1_000_000) return [];
     const required = bytes + 512 + 128;
     const candidates = [];
     for (const { id, models } of this.registry.list()) {
+      if (scope !== undefined && id !== scope?.providerId) continue;
       for (const model of models) {
+        if (scope !== undefined && (!Array.isArray(scope.models) || !scope.models.includes(model.id))) continue;
         try {
           const match = await this.candidate(task, id, model, required, localOnly, preferences);
           if (match) candidates.push(match);
@@ -170,6 +180,17 @@ export class AutoRouter {
       result = await worker.complete(randomUUID(), { userPrompt: state.userPrompt, maxTokens: 512 }, current);
       if (!id || !this.permitted(worker, task) || typeof result?.text !== 'string' || !result.text.trim()
           || ((result.model || worker.kind !== 'mock') && result.model !== route.modelId)) throw new Error('Unconfirmed worker response');
+      // A reservation is already charged. Recheck authorisation on return
+      // without reserving again or ranking against the reduced balance.
+      const currentWorker = await this.registry.resolve(providerId, route.modelId);
+      const evaluate = this.live || (currentWorker.kind === 'mock' && this.assess);
+      const receiptReport = evaluate && evidence(await evaluate(route.target, currentWorker.admission),
+        route.target, this.policy.now());
+      if (!isDeepStrictEqual(receiptReport, route.report)
+          || !isDeepStrictEqual(this.policy.preferences(), preferences)
+          || !isDeepStrictEqual(worker.admission, currentWorker.admission)
+          || currentWorker.local !== worker.local || !this.permitted(currentWorker, task)
+          || this.policy.now() >= route.report.validUntil) throw new Error('Changed worker receipt');
       this.policy.finish(id, route, Math.ceil(performance.now() - started), result.usage, false);
       return { ...result, routeId: id };
     } catch (err) {

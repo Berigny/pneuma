@@ -2,6 +2,10 @@
 // text from an outgoing worker or caller-supplied history to rebuild them.
 import { requestedSlot } from './interpretDeclaration.js';
 import { parseCommand } from './memoryProjection.js';
+import { subjectFocus } from './subjectFocus.js';
+import { reconfirmation } from './reconfirmation.js';
+
+export const localMemorySearch = prompt => /^find\s+memory\b/i.test(prompt.trim());
 
 const present = s => typeof s === 'string' && s.trim().length > 0;
 const writes = new Set(['remember', 'correct', 'withdraw', 'complete']);
@@ -35,8 +39,12 @@ export class ChatSession {
     return response.json();
   }
 
-  async read(sessionId, identityClient) {
-    const read = () => this.post('session', { session_id: sessionId });
+  async read(sessionId, identityClient, prompt, receipt) {
+    const query = prompt?.trim().replace(/^find\s+memory(?:\s+|$)/i, '').slice(0, 4096);
+    // A possessive can be one token in the exact normaliser. Include the
+    // original subject spelling for the first step of a local question.
+    const seed = query && localMemorySearch(prompt) ? query.replace(/['’]s\b/gi, '') : query;
+    const read = () => this.post('session', { session_id: sessionId, receipt, ...(seed ? { query: seed } : {}) });
     const s = await read().catch(async error => {
       if (!(error instanceof BootstrapRequired)) throw error;
       await identityClient.get();
@@ -62,6 +70,11 @@ export class ChatSession {
       if (a.support !== 'owner-declaration' ||
           ![a.record_id, a.source_id, a.kind, a.key, a.value].every(present)) throw new Error('Invalid declaration');
     }
+    if (s.focus !== undefined) {
+      for (const a of s.anchors) ids.add(a.record_id);
+      if (!Array.isArray(s.focus) || new Set(s.focus).size !== s.focus.length ||
+          s.focus.some(id => !ids.has(id))) throw new Error('Unverified selection');
+    }
     return s;
   }
 
@@ -77,6 +90,22 @@ export class ChatSession {
   // Reserved commands are served locally. They do not enter a model prompt,
   // the ordinary transcript, search, provider logs or the leaderboard.
   async command(s, prompt, compat) {
+    if (localMemorySearch(prompt)) {
+      if (compat || !Array.isArray(s.focus)) throw new Error('Local memory search requires a query');
+      const byId = new Map(s.anchors.map(a => [a.record_id, a]));
+      const question = prompt.trim().replace(/^find\s+memory\s+/i, '').replace(/\s+/g, ' ');
+      const selection = subjectFocus(question, s.anchors, s.focus);
+      // No fallback to neighbouring matches after a failed relationship
+      // check. Plain keywords remain a navigation request.
+      const asks = question.includes('?') ||
+        /^(?:please )?(?:who|what|where|when|why|which|whose|how|do|does|did|can|could|is|are|was|were|would|should|tell|show|give)\b/i.test(question);
+      const rows = selection?.rows ?? (asks ? []
+        : s.focus.map(id => byId.get(id)).filter(Boolean).slice(0, 6));
+      return { declaration: true, provider: 'local', providerLabel: 'Personal memory', model: 'local',
+        contextUsed: rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value })),
+        reply: rows.map(a => a.kind + ' ' + a.key + ' = ' + a.value).join('\n') ||
+          'No matching current declaration in this conversation.' };
+    }
     const cmd = parseCommand(prompt) ?? requestedDeclaration(prompt);
     if (!cmd) {
       if (/^(?:please\s+)?(?:remember:?\s+that\b|(?:remember|correct|withdraw|complete|recall|draft|summarise):?\s+(?:fact|preference|relationship|commitment|work|open)\b)/i.test(prompt)) {
@@ -94,6 +123,10 @@ export class ChatSession {
     if (cmd.action !== 'recall' && cmd.action !== 'open') throw new Error('Unsupported private command');
     const rows = s.anchors.filter(a => cmd.action === 'open'
       ? ['commitment', 'work'].includes(a.kind) : a.kind === cmd.kind && a.key === cmd.key);
+    if (!compat && cmd.action === 'recall' && !rows.length) {
+      const hint = reconfirmation(cmd.kind, cmd.key);
+      if (hint) result.reconfirmation = hint;
+    }
     result.contextUsed = rows.map(a => ({ kind: 'declaration', id: a.record_id, sourceId: a.source_id, text: a.value }));
     result.reply = rows.length ? rows.map(a => a.kind + ' ' + a.key + ' = ' + a.value).join('\n')
       : 'No current declaration in this conversation.';

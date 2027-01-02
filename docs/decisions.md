@@ -1146,3 +1146,27 @@ Automatic choice may skip unavailable deployments before sending a prompt. Reche
 ## Synthetic project handoff
 
 2027-01-01. The owner approved six parallel streams for project continuity, explicit capture, bounded review, local custody, worker switching and independent comparison. [E92](../development/epics/epic-92-project-handoff/README.md) builds and checks them in Pneuma first. The later monorepo port stays separate. Existing custody, worker and evidence decisions remain in force. No hosted inference or real data is needed.
+
+## Project handoff in a coding assistant
+
+2027-01-01. The owner requested a review of the new gateway and concurrent work on MCP project handoff, practical comparison and live switching between independently admitted local models. The [E92 scope](../development/epics/epic-92-project-handoff/README.md) keeps these trials synthetic. A loopback forwarding gateway does not establish the destination, identity or locality of the model that answers. Remote disclosure and live project use remain outside this trial.
+
+## First coding trial on Pneuma
+
+2027-01-01. The owner asked to improve project latency, test stronger identifiable local workers and compare real coding work against maintained Markdown. Use a real code change in disposable copies of Pneuma with scripted handoff material. [E92 pilot](../development/epics/epic-92-project-handoff/findings/03-coding-pilot.md) keeps project release, worker admission, and the participant trial separate. No established store bytes change.
+
+## Ongoing development pilot
+
+2027-01-01. The owner requested automatic technical observations, recurring cross-session trials, a second qualified local worker and a task-specific comparison sensitive to price and quality. [E92](../development/epics/epic-92-project-handoff/findings/04-development-pilot.md) retains evidence grades separately from pricing. Host observations carry no authority to create decisions or publish project data.
+
+## Repository-aware handoff
+
+2027-01-01. The owner endorsed a read-only view of changes since a project decision. E92-T07 to T11 cover scoped Git observations, explicit artifact links, rule decisions, reviewed snapshots and independent controls. Reachable history alone cannot establish current applicability. Keep observational metadata separate from owner statements and CI evidence. No network, other checkout scans, automatic repository changes or established store changes.
+
+## Project inspection, verification and selection
+
+2027-01-01. The owner requested faster inspection, independent current revision receipts and cost-sensitive trials with more workers. Extend E92-T05 and T07 through T11. Keep Git observations offline, verification authority separate, model evaluation synthetic and local, and pricing experiments separate from evidence grades.
+
+## Foundation first
+
+2027-01-01. The owner prioritised [E93](../development/epics/epic-93-shared-retrieval/README.md) before further MVP work. Compare against the coding pilot at `57bb423`, keep the original rare and scale controls and use the foundation across interfaces. Preserve the existing approval, erasure and custody boundaries.

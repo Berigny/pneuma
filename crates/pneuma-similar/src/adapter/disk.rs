@@ -4,8 +4,8 @@
 //! rewritten index, and old folders stay until a later step prunes them.
 //!
 //! One writer at a time builds, swaps and erases (the vault serialises its
-//! writers); readers may open and search at any moment, and always find
-//! the old index or the new one whole.
+//! writers). Readers see either complete index across a swap. The host
+//! must fence readers throughout erasure, including any recovery.
 
 #![allow(
     clippy::disallowed_methods,
@@ -69,6 +69,34 @@ fn write_synced(path: &Path, bytes: &[u8]) -> Result<(), SimilarError> {
     file.sync_all().map_err(io)
 }
 
+fn sync_dir(path: &Path) -> Result<(), SimilarError> {
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        // Opening a directory needs the flag. Flushing it needs write access.
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        options.write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    }
+    options
+        .open(path)
+        .and_then(|dir| dir.sync_all())
+        .map_err(io)
+}
+
+enum DirectoryStep<'a> {
+    Sync(&'a Path),
+    Rename { from: &'a Path, to: &'a Path },
+}
+
+fn run_directory_step(step: DirectoryStep<'_>) -> Result<(), SimilarError> {
+    match step {
+        DirectoryStep::Sync(path) => sync_dir(path),
+        DirectoryStep::Rename { from, to } => fs::rename(from, to).map_err(io),
+    }
+}
+
 /// The folders directly in `dir`, in name order.
 fn folders(dir: &Path) -> Result<Vec<PathBuf>, SimilarError> {
     let mut out = Vec::new();
@@ -85,7 +113,13 @@ fn folders(dir: &Path) -> Result<Vec<PathBuf>, SimilarError> {
 /// The index in `folder` under `dir`, refused unless its model's hash is
 /// the folder's.
 fn read_index(dir: &Path, folder: &Folder) -> Result<SimilarIndex, SimilarError> {
-    let bytes = fs::read(dir.join(folder.path()).join(INDEX_FILE)).map_err(io)?;
+    let generation = dir.join(folder.path());
+    // An interrupted erase leaves the old index complete, but unsafe to
+    // publish. Neither open nor swap can finish the vault's erasure for it.
+    if generation.join(INDEX_NEXT).try_exists().map_err(io)? {
+        return Err(SimilarError::Io(ErrorKind::WouldBlock));
+    }
+    let bytes = fs::read(generation.join(INDEX_FILE)).map_err(io)?;
     let index = SimilarIndex::from_bytes(&bytes)?;
     if index.version().hash() != folder.model() {
         return Err(SimilarError::BadIndex);
@@ -95,7 +129,7 @@ fn read_index(dir: &Path, folder: &Folder) -> Result<SimilarIndex, SimilarError>
 
 impl SimilarIndex {
     /// Build an index of `items` through `m` in a new folder under `dir`,
-    /// the similarity folder (section 5.1): `<model hash>/<generation>`,
+    /// the similarity folder under an existing vault (section 5.1): `<model hash>/<generation>`,
     /// one past the model's largest. The index that serves is not touched,
     /// and `current` still names it until [`SimilarIndex::swap`].
     pub fn build_beside(
@@ -103,10 +137,39 @@ impl SimilarIndex {
         m: &dyn SimilarityModel,
         items: &mut dyn Iterator<Item = (String, String)>,
     ) -> Result<Built, SimilarError> {
+        Self::build_with(dir, m, items, run_directory_step)
+    }
+
+    fn build_with(
+        dir: &Path,
+        m: &dyn SimilarityModel,
+        items: &mut dyn Iterator<Item = (String, String)>,
+        mut step: impl FnMut(DirectoryStep<'_>) -> Result<(), SimilarError>,
+    ) -> Result<Built, SimilarError> {
         let (index, skipped) = SimilarIndex::build(m, items)?;
         let model = index.version().hash();
         let model_dir = dir.join(&model);
-        fs::create_dir_all(&model_dir).map_err(io)?;
+        // The host supplies the vault directory. On first publication,
+        // persist the similarity root in it before creating a generation.
+        // Repeat this barrier on retry even when the new root is visible.
+        if !dir.join(POINTER).try_exists().map_err(io)? {
+            if !dir.try_exists().map_err(io)? {
+                // A retry cannot tell whether a missing ancestor was
+                // durably created. Require the existing vault as parent.
+                fs::create_dir(dir).map_err(io)?;
+            }
+            if let Some(parent) = dir.parent() {
+                let parent = if parent.as_os_str().is_empty() {
+                    Path::new(".")
+                } else {
+                    parent
+                };
+                step(DirectoryStep::Sync(parent))?;
+            }
+        }
+        if !model_dir.try_exists().map_err(io)? {
+            fs::create_dir(&model_dir).map_err(io)?;
+        }
         let mut names = Vec::new();
         for entry in fs::read_dir(&model_dir).map_err(io)? {
             names.push(entry.map_err(io)?.file_name());
@@ -118,9 +181,10 @@ impl SimilarIndex {
         // Not create_dir_all: a folder that is already there is refused.
         fs::create_dir(&path).map_err(io)?;
         write_synced(&path.join(INDEX_FILE), &index.to_bytes())?;
-        fs::File::open(&model_dir)
-            .and_then(|f| f.sync_all())
-            .map_err(io)?;
+        // Persist the index name, then the generation and model directory names.
+        step(DirectoryStep::Sync(&path))?;
+        step(DirectoryStep::Sync(&model_dir))?;
+        step(DirectoryStep::Sync(dir))?;
         Ok(Built {
             folder,
             entries: index.len(),
@@ -134,10 +198,22 @@ impl SimilarIndex {
     /// never a part. Gives the index as read from disk, so an erasure since
     /// the build holds.
     pub fn swap(dir: &Path, b: Built) -> Result<SimilarIndex, SimilarError> {
+        Self::swap_with(dir, b, run_directory_step)
+    }
+
+    fn swap_with(
+        dir: &Path,
+        b: Built,
+        mut step: impl FnMut(DirectoryStep<'_>) -> Result<(), SimilarError>,
+    ) -> Result<SimilarIndex, SimilarError> {
         let index = read_index(dir, &b.folder)?;
-        write_synced(&dir.join(POINTER_NEXT), &b.folder.pointer_bytes())?;
-        fs::rename(dir.join(POINTER_NEXT), dir.join(POINTER)).map_err(io)?;
-        fs::File::open(dir).and_then(|f| f.sync_all()).map_err(io)?;
+        let next = dir.join(POINTER_NEXT);
+        write_synced(&next, &b.folder.pointer_bytes())?;
+        step(DirectoryStep::Rename {
+            from: &next,
+            to: &dir.join(POINTER),
+        })?;
+        step(DirectoryStep::Sync(dir))?;
         Ok(index)
     }
 
@@ -159,6 +235,14 @@ impl SimilarIndex {
     /// lines through `index.next` and one rename. Gives the number of lines
     /// taken out. A reader that opened the old file keeps it whole.
     pub fn erase(dir: &Path, id: &str) -> Result<u32, SimilarError> {
+        Self::erase_with(dir, id, run_directory_step)
+    }
+
+    fn erase_with(
+        dir: &Path,
+        id: &str,
+        mut step: impl FnMut(DirectoryStep<'_>) -> Result<(), SimilarError>,
+    ) -> Result<u32, SimilarError> {
         let mut removed = 0u32;
         for model in folders(dir)? {
             for folder in folders(&model)? {
@@ -169,12 +253,22 @@ impl SimilarIndex {
                     Err(e) => return Err(io(e)),
                 };
                 if let Some((kept, n)) = drop_lines(&bytes, id) {
-                    write_synced(&folder.join(INDEX_NEXT), &kept)?;
-                    fs::rename(folder.join(INDEX_NEXT), &file).map_err(io)?;
+                    let next = folder.join(INDEX_NEXT);
+                    write_synced(&next, &kept)?;
+                    step(DirectoryStep::Rename {
+                        from: &next,
+                        to: &file,
+                    })?;
                     removed += n;
                 }
+                // A previous attempt may have renamed successfully and then
+                // failed here. Seeing the new file is not a durability check.
+                step(DirectoryStep::Sync(&folder))?;
             }
         }
         Ok(removed)
     }
 }
+
+#[cfg(test)]
+mod tests;

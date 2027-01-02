@@ -13,6 +13,21 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 id = "rule-92-06"
 says = "Independent scripted cases compare the handoff with current Markdown, chronological notes and an existing assistant memory control, scoring mistakes, omissions and appropriate silence separately."
 artifacts = [
+  { path = "development/epics/epic-92-project-handoff/findings/04-development-pilot.md" },
+  { path = "spikes/local-http-api/node/src/developmentEvents.js" },
+  { path = "spikes/local-http-api/node/test/developmentEvents.test.js" },
+  { path = "development/epics/epic-92-project-handoff/findings/03-coding-pilot.md" },
+  { path = "spikes/local-http-api/node/bench/codingPilot.mjs" },
+  { path = "spikes/local-http-api/node/bench/operatorHandoff.mjs" },
+  { path = "spikes/local-http-api/node/test/operatorHandoff.test.js" },
+  { path = "spikes/local-http-api/node/bench/projectLatency.mjs" },
+  { path = "development/epics/epic-92-project-handoff/findings/02-assistant-trial.md" },
+  { path = "spikes/local-http-api/project-mcp.md" },
+  { path = "spikes/local-http-api/node/bench/handoffCases.mjs" },
+  { path = "spikes/local-http-api/node/bench/practicalHandoff.mjs" },
+  { path = "spikes/local-http-api/node/bench/projectActions.mjs" },
+  { path = "spikes/local-http-api/node/test/handoffCases.test.js" },
+  { path = "spikes/local-http-api/node/test/practicalHandoff.test.js" },
   { path = "spikes/local-http-api/node/bench/projectComparison.mjs" },
   { path = "spikes/local-http-api/node/bench/projectReport.mjs" },
   { path = "spikes/local-http-api/node/test/projectHost.test.js" },
@@ -23,6 +38,8 @@ artifacts = [
   { path = "development/epics/epic-92-project-handoff/findings/SYNTHESIS.md" }
 ]
 checks = [
+  { command = "node spikes/local-http-api/node/bench/projectLatency.mjs", by = "local" },
+  { command = "node spikes/local-http-api/node/bench/practicalHandoff.mjs", by = "local" },
   { command = "npm.cmd test --prefix spikes/local-http-api/node", by = "local" },
   { command = "node spikes/local-http-api/node/bench/projectReport.mjs", by = "local" }
 ]
@@ -48,3 +65,9 @@ Check the named cases against the epic contract. Record local checks separately 
 ## Result
 
 Local synthetic checks are recorded in the [integration report](../findings/01-trial.md). No CI capture.
+
+The [assistant trial](../findings/02-assistant-trial.md) records the local follow-up and remaining limits.
+
+[First coding trial on Pneuma](../findings/03-coding-pilot.md) adds local observations only.
+
+[Ongoing development pilot](../findings/04-development-pilot.md) records local results only.

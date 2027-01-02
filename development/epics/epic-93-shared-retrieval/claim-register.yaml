@@ -1,0 +1,12 @@
+claims:
+  - id: CLAIM-93-01
+    epic: PNEUMA-EPIC-93
+    kind: default
+    text: "Use the foundation through application interfaces while retaining custody, source identity, abstention and the coding pilot comparison."
+    evidence_refs:
+      - findings/SYNTHESIS.md
+    overturn_conditions:
+      - text: "Disclosure crosses a scope, evidence is stale or a comparison is overstated."
+        mitigating_ticket: E93-T99
+    spl_overturn_rule: d-retrieval-broken
+    tickets: [E93-T01, E93-T02, E93-T03, E93-T04, E93-T05, E93-T06, E93-T07, E93-T99]

@@ -1,0 +1,1146 @@
+[
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "coastal seed register"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "sandy shelf"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "low grass patch"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "ribbon grass"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "seed head"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "outer glume",
+          "glume"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s5",
+        "names": [
+          "inner glume",
+          "glume"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "sheltered hedge"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "hollow hedge section"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "bead vine"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "ripe cluster"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "vine seed",
+          "seed"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "storm beach bank"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "reference cabinet"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "collection slip"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "specimen portrait"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "bench sheet"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "margin register"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "foredune count",
+          "dune tally"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "hedgerow inventory",
+          "hedge round"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "wrack survey"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "plot count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "ground cover",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "leaf length",
+        "source": "s15",
+        "state": "superseded"
+      },
+      {
+        "subject": "s5",
+        "attribute": "seed count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "tip shape",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "tip shape",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "sample count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "canopy height",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "leaf arrangement",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "berry count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "seed width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "leaf length",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "surface texture",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "surface texture",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "bare sand share",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "strand marker",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s2",
+        "attribute": "boundary tag",
+        "source": "s15",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s5",
+        "attribute": "head diameter",
+        "source": "s17",
+        "state": "erased"
+      },
+      {
+        "subject": "s11",
+        "attribute": "salt crust",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s3",
+        "attribute": "bare sand share",
+        "source": "s15",
+        "state": "disputed"
+      },
+      {
+        "subject": "s10",
+        "attribute": "growth direction",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "growth direction",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "edge colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "visit time",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s9",
+        "attribute": "boundary tag",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s17",
+        "attribute": "sheet count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "seed outline",
+        "source": "s16",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How many samples made it into the hedgerow inventory for the sheltered hedge?",
+        "targets": [
+          6
+        ]
+      },
+      {
+        "text": "For the dune tally, how long are the leaves of the ribbon grass?",
+        "targets": [
+          11
+        ]
+      },
+      {
+        "text": "How many berries were in the ripe cluster during the hedge round?",
+        "targets": [
+          9
+        ]
+      },
+      {
+        "text": "What shape is the very end of the outer glume in the foredune count?",
+        "targets": [
+          4
+        ]
+      },
+      {
+        "text": "For the foredune count, can you give me the number of seeds on the seed head and describe the surface of its inner glume?",
+        "targets": [
+          3,
+          13
+        ]
+      },
+      {
+        "text": "On the hedge round, how high was the canopy in the hollow hedge section, and how were the leaves arranged on its bead vine?",
+        "targets": [
+          7,
+          8
+        ]
+      },
+      {
+        "text": "What shape was the glume tip on the dune tally?",
+        "targets": []
+      },
+      {
+        "text": "How much of the low grass patch was bare sand on the foredune count?",
+        "targets": []
+      },
+      {
+        "text": "What width did we measure for the ribbon grass leaf on the dune tally?",
+        "targets": []
+      },
+      {
+        "text": "Which strand marker identified the storm beach bank on the wrack survey?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "courtyard meal"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "soup station"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "evening kettle"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "stock insert"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "herb pouch"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "parsley stalk bundle",
+          "parsley bundle",
+          "bundle"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s5",
+        "names": [
+          "thyme stalk bundle",
+          "bundle"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "bread table"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "grain basket"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "oat loaf"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "cut end"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s9",
+        "names": [
+          "rye loaf"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "pickle side board"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "recipe folder"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "tasting sheet"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "scale slip"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "table plan"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "simmer check",
+          "broth tasting"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "basket tally",
+          "bread service"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "pickle count"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "allergen note",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "kettle volume",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s4",
+        "attribute": "salt level",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "pouch weight",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "stalk count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "stalk count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "service time",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "loaf capacity",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "slice count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "crumb texture",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "slice count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "kettle volume",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "tie colour",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "binding material",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "salt level",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "crust colour",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "dish count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "table position",
+        "source": "s17",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s10",
+        "attribute": "loaf price",
+        "source": "s17",
+        "state": "erased"
+      },
+      {
+        "subject": "s8",
+        "attribute": "holding time",
+        "source": "s15",
+        "state": "tainted"
+      },
+      {
+        "subject": "s7",
+        "attribute": "supplier name",
+        "source": "s15",
+        "state": "disputed"
+      },
+      {
+        "subject": "s9",
+        "attribute": "basket lining",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "seed topping",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s14",
+        "attribute": "page count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "slice width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "broth colour",
+        "source": "s15",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "During the broth tasting, how many stalks were in the parsley bundle?",
+        "targets": [
+          4
+        ]
+      },
+      {
+        "text": "When does bread service start at the bread table?",
+        "targets": [
+          6
+        ]
+      },
+      {
+        "text": "What volume does the evening kettle hold now according to the simmer check?",
+        "targets": [
+          11
+        ]
+      },
+      {
+        "text": "How can I describe the feel of the crumb at the oat loaf's cut end for the basket tally?",
+        "targets": [
+          9
+        ]
+      },
+      {
+        "text": "For the simmer check, could you tell me what the herb pouch weighed and what was used to bind the parsley stalk bundle inside it?",
+        "targets": [
+          3,
+          13
+        ]
+      },
+      {
+        "text": "Could you give me the slice totals for the rye loaf and then the oat loaf from the basket tally?",
+        "targets": [
+          10,
+          8
+        ]
+      },
+      {
+        "text": "How many stalks were in the bundle during the broth tasting?",
+        "targets": []
+      },
+      {
+        "text": "What salt level did we settle on for the stock insert in the simmer check?",
+        "targets": []
+      },
+      {
+        "text": "What does the bread service sheet say about the size of the evening kettle?",
+        "targets": []
+      },
+      {
+        "text": "How many dishes were set out on the pickle side board for the pickle count?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "riverside coat exchange"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "try on corner"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "teen rack"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "spare hook rail"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "long coat hook"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "long coat",
+          "coat"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s6",
+        "names": [
+          "long coat tag",
+          "tag"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "collection table"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "outgoing rail"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "return rack"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "quilted coat",
+          "coat"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s10",
+        "names": [
+          "fleece coat",
+          "coat"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s11",
+        "names": [
+          "quilted coat tag",
+          "tag"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "old donation booth"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s1",
+        "names": [
+          "desk records"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s15",
+        "names": [
+          "tag register"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s15",
+        "names": [
+          "sizing card"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s15",
+        "names": [
+          "closing checklist"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "fitting round",
+          "fit check"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "collection desk check",
+          "pickup review"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "donation count"
+        ],
+        "root": "s14",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "opening time",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "hanger spacing",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "hook count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "hook height",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "coat size",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s7",
+        "attribute": "tag lettering colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "desk number",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "rail end mark",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "rack colour",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "coat size",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "coat size",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "outer fabric",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "outer fabric",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "tag lettering colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "coat size",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "tag fastening",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "collection date",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s16",
+        "attribute": "line count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "collection date",
+        "source": "s18",
+        "state": "disputed"
+      },
+      {
+        "subject": "s14",
+        "attribute": "crate count",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s10",
+        "attribute": "sign wording",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s10",
+        "attribute": "sign wording",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "lining note",
+        "source": "s16",
+        "state": "tainted"
+      },
+      {
+        "subject": "s5",
+        "attribute": "hook label",
+        "source": "s16",
+        "state": "erased"
+      },
+      {
+        "subject": "s6",
+        "attribute": "coat colour",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "coat colour",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "queue limit",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "pocket count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s14",
+        "attribute": "bag capacity",
+        "source": "s18",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "During the fitting round, how high was the long coat hook?",
+        "targets": [
+          3
+        ]
+      },
+      {
+        "text": "Which desk number was posted at the collection table for the pickup review?",
+        "targets": [
+          6
+        ]
+      },
+      {
+        "text": "For the fit check, how is the long coat tag attached?",
+        "targets": [
+          15
+        ]
+      },
+      {
+        "text": "At the collection desk check, what words were on the current return rack sign?",
+        "targets": [
+          21
+        ]
+      },
+      {
+        "text": "For the fitting round, what size is the long coat and what colour is the lettering on its tag?",
+        "targets": [
+          14,
+          5
+        ]
+      },
+      {
+        "text": "Can you tell me the outer fabric of the fleece coat followed by that of the quilted coat from the pickup review?",
+        "targets": [
+          12,
+          11
+        ]
+      },
+      {
+        "text": "What collection date is confirmed on the quilted coat tag in the collection desk check?",
+        "targets": []
+      },
+      {
+        "text": "For the pickup review, what colour was the print on the long coat tag?",
+        "targets": []
+      },
+      {
+        "text": "For the fit check, what side of the long coat is the tag on?",
+        "targets": []
+      },
+      {
+        "text": "What size is the coat?",
+        "targets": []
+      }
+    ]
+  }
+]

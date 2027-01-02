@@ -34,10 +34,11 @@ async function fixture(t) {
   const stateDir = join(root, 'private');
   const credentialPath = join(root, 'separate.key');
   const options = { stateDir, credentialPath, directory, bridge };
-  const run = (args, input = '', cwd = directory, ok = true) => {
+  const run = (args, input = '', cwd = directory, ok = true, maxBytes = 8192) => {
     const result = spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8', cwd, windowsHide: true,
       env: { ...env, PNEUMA_VERIFIED_BRIDGE: bridge, PNEUMA_PROJECT_HOME: stateDir,
-        PNEUMA_PROJECT_CREDENTIAL: credentialPath, PNEUMA_PROJECT_WITNESS: join(root, 'position') } });
+        PNEUMA_PROJECT_CREDENTIAL: credentialPath, PNEUMA_PROJECT_WITNESS: join(root, 'position'),
+        PNEUMA_PROJECT_BYTES: String(maxBytes) } });
     assert.equal(result.status, ok ? 0 : 1, result.stderr);
     if (!ok) {
       assert.equal(result.stdout, '');
@@ -47,6 +48,40 @@ async function fixture(t) {
   };
   return { root, repo, sibling, git, options, run };
 }
+
+test('local CLI resume counts reports visible rows and budget omissions only', integration, async t => {
+  const { run } = await fixture(t);
+  run(['init']);
+  run(['record', 'decision'], 'ADR-8\nStore the sample grid by row.\n');
+  run(['record', 'work'], 'Issue 31\nCheck the amber fixture.\n');
+  run(['record', 'conflict'], 'Issue 32\nTwo diagrams show different axes.\n');
+
+  const json = run(['resume', 'json']);
+  const brief = JSON.parse(json);
+  const lookup = term => JSON.parse(run(['find'], term + '\n'));
+  assert.deepEqual(lookup('AMBER').matches, brief.open);
+  assert.deepEqual(lookup('grid grid').matches, brief.decisions);
+  assert.deepEqual(lookup('gri').matches, []);
+  assert.deepEqual(lookup('amber').conflicts, brief.conflicts);
+  assert.equal(brief.decisions[0].text, 'Store the sample grid by row.');
+  assert.equal(brief.open[0].text, 'Check the amber fixture.');
+  assert.equal(brief.conflicts[0].text, 'Two diagrams show different axes.');
+  assert.match(run(['resume']), /## Unresolved conflicts/);
+  assert.deepEqual(JSON.parse(run(['resume', 'counts'])), {
+    decisions: 1, open: 1, conflicts: 1,
+    omitted: { invalid: 0, duplicate: 0, stale: 0, budget: 0 },
+  });
+
+  const maxBytes = Buffer.byteLength(json.trimEnd(), 'utf8') - 1;
+  assert.deepEqual(JSON.parse(run(['resume', 'counts'], '', undefined, true, maxBytes)), {
+    decisions: 1, open: 1, conflicts: 0,
+    omitted: { invalid: 0, duplicate: 0, stale: 0, budget: 1 },
+  });
+  assert.match(run(['--help']), /resume \[json\|counts\]/);
+  run(['resume', 'unknown'], '', undefined, false);
+  run(['resume', ''], '', undefined, false);
+  run(['resume', 'counts', 'extra'], '', undefined, false);
+});
 
 test('local CLI resumes across worktrees, hides stale branches and rejects a sibling project', integration, async t => {
   const { root, git, run, sibling, options } = await fixture(t);

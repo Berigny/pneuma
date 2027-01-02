@@ -63,7 +63,7 @@ function isolateSettings(root) {
   };
 }
 
-async function openBridge(executable, root, timeoutMs) {
+export async function openBridge(executable, root, timeoutMs) {
   const child = spawn(executable, ['--vault', join(root, 'vault'), '--keys', join(root, 'keys')], {
     windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'],
   });
