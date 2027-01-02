@@ -88,15 +88,61 @@ def identify(part, labels, paths, prior):
     return found
 
 
-def choose(part, key, labels, fields, strict):
+
+def resolve_part(text, labels, paths, prior):
+    """Follow a named relation in the current clause or its antecedent."""
+    found = names_for(text, labels, paths)
+    if prior is None or len(found) == 1:
+        return identify(text, labels, paths, prior)
+    terms = set(words(text))
+    if found:
+        descendants = {k for k in found if prior in paths[k][:-1]}
+        if len(descendants) == 1 and terms & {"that", "this", "it", "its", "itself"}:
+            return descendants
+        return found
+    if terms & {"it", "its", "itself", "that", "this"}:
+        # Identify the part or its parent by the referenced noun.
+        related = {k for k in paths[prior] if any(terms & name for name in labels[k])}
+        if len(related) == 1 and "its" not in terms:
+            return related
+        if len(related) > 1:
+            return set()
+        inherited = set().union(*labels[prior])
+        children = {k for k in labels if paths[k][:-1] == paths[prior]
+                    and any((name-inherited) & terms for name in labels[k])}
+        if children:
+            return children
+        if terms & {"it", "its", "itself"}:
+            return {prior}
+    return identify(text, labels, paths, prior)
+
+
+def property_head(part, terms):
+    if re.search(r"\b(?:front to (?:the )?back|how far (?:back|down|in))\b", part, re.I):
+        return {"depth"}
+    if re.search(r"\bhow many\b.*\b(?:fit|sit|take|carry|hold|accommodate)\b", part, re.I):
+        return {"capacity"}
+    if re.search(r"\b(?:move|slide|pull|travel|stroke)\b", part, re.I) and (
+            "far" in terms or "travel" in terms or "linear" in families(part)):
+        return {"travel", "stroke"}
+    if "gap" in terms:
+        return {"gap", "clearance", "spacing"}
+    if "pitch" in terms:
+        return {"pitch"}
+    if re.search(r"\bhow wide\b", part, re.I) and "angle" not in terms:
+        return {"width", "opening"}
+    return intent(part)
+
+def choose(part, key, labels, fields, strict, separate):
     terms = set(words(part))
-    request = intent(part)
     names = set().union(*labels[key])
+    request = property_head(part, terms - names) if separate else intent(part)
+    cues = terms - names if separate else terms
     options = []
     for subject, field in fields:
         if key != subject or request and not request & field:
             continue
-        score = strength(terms, field - names)
+        score = strength(cues, field - names)
         if score or request:
             options.append((score, field))
     best = max((score for score, _ in options), default=0)
@@ -109,12 +155,12 @@ def choose(part, key, labels, fields, strict):
         required = (terms - names) & DIMENSIONS
         if "rating" in field and "load" in field and terms & {"rated", "rating"}:
             required.discard("weight")
-        if not required <= field or not compatible(part, field):
+        if not required <= field or not compatible(part, field, motion=separate):
             return None
     return key, field
 
 
-def bind(body, labels, paths, fields, *, strict):
+def bind(body, labels, paths, fields, *, strict, separate=False):
     if re.search(EXCLUDE, body, re.I):
         return (), "unresolved-choice"
     sentences = re.split(r"[.!?;]", body.rstrip(" ?!"))
@@ -126,10 +172,11 @@ def bind(body, labels, paths, fields, *, strict):
         return (), "many-parts"
     prior = names_for(" ".join(sentences[:-1]), labels, paths)
     prior = next(iter(prior)) if len(prior) == 1 else None
-    candidates = [identify(parts[0], labels, paths, prior)]
+    resolve = resolve_part if separate else identify
+    candidates = [resolve(parts[0], labels, paths, prior)]
     if len(parts) == 2:
         left = next(iter(candidates[0])) if len(candidates[0]) == 1 else None
-        candidates.append(identify(parts[1], labels, paths, left))
+        candidates.append(resolve(parts[1], labels, paths, left))
         # One object may carry two independently requested fields.
         for i in range(2):
             if (not candidates[i] and len(candidates[1-i]) == 1 and intent(parts[i])
@@ -140,13 +187,15 @@ def bind(body, labels, paths, fields, *, strict):
     chosen = []
     for i, group in enumerate(candidates):
         key = next(iter(group))
-        prop = choose(parts[i], key, labels, fields, strict)
+        prop = choose(parts[i], key, labels, fields, strict, separate)
         if not prop and len(parts) == 2 and group != candidates[1-i]:
             # Shared property on two named objects. An explicit second
             # question or unit must never borrow the first answer.
-            if (not intent(parts[i]) and not families(parts[i])
+            if (not intent(parts[i]) and (not families(parts[i]) or (separate and len(families(parts[i])) == 1))
                     and not re.search(r"\b(?:how|what|which|when|where)\b", parts[i], re.I)):
-                prop = choose(parts[1-i], key, labels, fields, strict)
+                prop = choose(parts[1-i], key, labels, fields, strict, separate)
+        if separate and prop and not compatible(parts[i], prop[1], motion=True):
+            return (), "incompatible-unit"
         if not prop or prop in chosen:
             return (), "unresolved-property"
         chosen.append(prop)

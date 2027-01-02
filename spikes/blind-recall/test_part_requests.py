@@ -47,6 +47,24 @@ class Parts(unittest.TestCase):
                       q.replace("mm", "inches")):
             self.assertFalse(cut.read(wrong, "compatible").selected)
 
+    def test_an_adjective_in_the_name_is_not_a_request(self):
+        tree = [*TREE, node("dial", "left", "wide dial")]
+        rows = [dict(subject="dial", attribute="opening width", state="live", source="card")]
+        cut = Snapshot(tree, TASKS, rows)
+        for absent in ("thread pitch", "finish", "material", "count"):
+            text = f"For renewal, what is the {absent} of the wide dial?"
+            self.assertFalse(cut.read(text, "separate").selected)
+        text = "For renewal, how wide is the opening of the wide dial?"
+        self.assertEqual((0,), cut.read(text, "separate").selected)
+
+    def test_second_clause_can_return_to_an_explicit_parent(self):
+        rows = [dict(ROWS[1], attribute="diameter"), dict(ROWS[3], attribute="angle")]
+        cut = Snapshot(TREE, TASKS, rows)
+        q = "For renewal, what diameter is the pin on the hinge and what angle is that hinge at?"
+        self.assertEqual((0, 1), cut.read(q, "separate").selected)
+        self.assertFalse(cut.read(q.replace("diameter", "length"), "separate").selected)
+        self.assertFalse(cut.read(q, "separate", blocked=["joint"]).selected)
+
     def test_exact_values_keep_object_dimension_and_literal(self):
         for field, a, b in [("leaf width", "2 metres", "200 cm"),
                             ("mass", "2 kg", "2000 g"), ("volume", "1 L", "1000 ml"),
@@ -65,8 +83,8 @@ class Parts(unittest.TestCase):
 
 
 PANELS = ("13-deep-histories", "14-deep-histories", "15-transfer-histories",
-          "20-components", "21-measurements")
-MODES = ("guarded", "parts", "compatible")
+          "20-components", "21-measurements", "22-independent-parts")
+MODES = ("guarded", "parts", "compatible", "separate")
 
 
 def compare(project):
@@ -80,7 +98,7 @@ def compare(project):
             assert result.selected == tuple(sorted(len(rows)-1-i for i in reverse.selected))
             assert result.reason == reverse.reason
             assert result.open_fields == reverse.open_fields
-            if mode == "compatible":
+            if mode in ("compatible", "separate"):
                 for i in result.selected:
                     row = rows[i]
                     subject, source = row["subject"], row["source"]

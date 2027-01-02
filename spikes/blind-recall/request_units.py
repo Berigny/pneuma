@@ -50,7 +50,7 @@ def families(text):
     return units
 
 
-def compatible(text, field):
+def compatible(text, field, *, motion=False):
     if re.search(r"\bper (?:second|minute|hour)\b", text, re.I):
         return "rate" in field and families(text) == {"time"}
     units = families(text)
@@ -58,6 +58,8 @@ def compatible(text, field):
         return True
     if len(units) != 1:
         return False
+    if motion and units == {"linear"} and "travel" in field:
+        return True
     return bool(field & PROPERTIES.get(next(iter(units)), set()))
 
 
