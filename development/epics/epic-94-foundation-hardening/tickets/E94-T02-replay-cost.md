@@ -13,6 +13,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-02"
 says = "Measure each stage of durable application open and lookup, then compare any replay shortcut with complete replay across cuts and restores."
 artifacts = [
+  { path = "tools/hand_mutants.toml" },
   { path = "crates/pneuma-vault/src/vault.rs" },
   { path = "crates/pneuma-vault/src/idem.rs" },
   { path = "crates/pneuma-vault/src/erasure.rs" },
@@ -34,7 +35,9 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib verified_use::application_scale::durable_application_read_probe -- --exact --ignored --nocapture", by = "local" },
+checks = [{ command = "python -I -B tools/hand_mutants.py --check", by = "local" },
+          { command = "python -I -B tools/hand_mutants.py 'vault restore: the erasures'", by = "local" },
+          { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib verified_use::application_scale::durable_application_read_probe -- --exact --ignored --nocapture", by = "local" },
           { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib verified_use::application_scale::durable_application_read -- --exact --ignored --nocapture", by = "local" },
           { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib replay_parity", by = "local" },
           { command = "node spikes/local-http-api/node/bench/foundationRuntime.mjs --sizes 8,32 --repeats 10 --restarts 5", by = "local" }]
@@ -60,3 +63,5 @@ Use the [controls and stop conditions](../findings/SYNTHESIS.md). Add the implem
 ## Result
 
 The local series separates vault verification, state fold, projection and source checks. The existing reader matched a fresh projection across the exercised cuts. No new checkpoint or persisted cache is in use. The separate E09 workload remains outside this measurement. See the [local measurements and outstanding checks](../findings/01-integration.md). Awaiting independently confirmed CI evidence.
+
+Integration recheck before publishing the T04 trial. The startup stage marker had displaced the test that simulates applying erasure too late on restore. Updated the test's search text to include that marker on both paths. No vault code changed here. The list check located all 270 mutations and the focused restore test rejected the deliberately late erasure. Local checks only.
