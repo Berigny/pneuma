@@ -19,4 +19,6 @@ The [full cubical follow-up](findings/04-cubical-trial.md) checks the proposed d
 
 The [recursive subject comparison](findings/08-recursive-reader.md) follows the cubical experiment within T04. Keep all observations separate from changes to live admission.
 
+The [task and evidence trial](findings/12-task-subject-evidence.md) separates activity, object and source paths in deeper synthetic projects. Test early ranking bounds against complete scoring.
+
 Use a separate decision for any production change to authority, movement rules, storage bytes, grade semantics or mandatory CI.

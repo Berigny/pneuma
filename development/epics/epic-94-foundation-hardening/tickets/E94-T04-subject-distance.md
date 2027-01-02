@@ -13,6 +13,9 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "spikes/blind-recall/test_task_paths.py" },
+  { path = "spikes/blind-recall/task_paths.py" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/12-task-subject-evidence.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/06-subject-paraphrases.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/07-subject-histories.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/09-fresh-histories.json" },
@@ -79,6 +82,10 @@ The owner requested a full distance comparison before other work resumes. Use th
 ### Recursive interpretation
 
 Run the [automatic subject comparison](../findings/08-recursive-reader.md) before any change to retrieval defaults. Separate a descriptive subject path from transition evidence. Evaluate complementary sources and competing readings with and without checked parents. Record the original comparisons, new failures and scope limits.
+
+### Separate task and evidence paths
+
+Run the [deeper comparison](../findings/12-task-subject-evidence.md) on new independently authored histories. Preserve rival interpretations, check each relationship and compare block bounds against full scoring.
 
 ## Acceptance criteria
 
