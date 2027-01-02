@@ -235,7 +235,10 @@ class Conversation:
 
     def ask(self, text):
         self._pending = None
-        return self._read(text)
+        # Strip sentence terminators before detecting task spans, checking
+        # scope and binding clauses. Keep internal boundaries unchanged.
+        request = text.rstrip(" \r\n\t.!?;")
+        return self._read(request) if request else Turn(reason="empty-request")
 
     def reply(self, text):
         pending, self._pending = self._pending, None

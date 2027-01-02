@@ -39,6 +39,16 @@ class Clarification(unittest.TestCase):
             self.assertEqual((1,), session.ask(QUERY.replace("pin", "hinge pin")).selected)
             self.assertFalse(session.ask(question.replace("flarn0", "hinge flarn0")).selected)
 
+    def test_terminal_punctuation_never_skips_the_last_request_or_its_scope(self):
+        session = Conversation(TREE, TASKS, ROWS)
+        for end in ("", "?", ".", ".  ", "!", ";", "...", ".\n"):
+            self.assertEqual((1, 3), session.ask(PAIR[:-1] + end).selected)
+            self.assertFalse(session.ask(QUERY[:-1].replace("pin", "kitchen pin") + end).selected)
+            ambiguous = fixture()
+            self.assertEqual("subject", ambiguous.ask(QUERY[:-1] + end).reason)
+            self.assertEqual((1,), ambiguous.reply("hinge").selected)
+        self.assertFalse(session.ask(" .!").question)
+
     def test_unknown_component_and_conversational_reply(self):
         for structural in (True, False):
             s = Conversation(TREE, TASKS, ROWS, structural=structural)

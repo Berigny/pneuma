@@ -141,6 +141,8 @@ Failover follows the no-replay rule. A step fails over only when nothing was sen
 
 ## Finding evidence locally
 
+For a synthetic application comparison, build from the repository root with `cargo build --release --locked --manifest-path spikes/local-http-api/Cargo.toml --features trial-lookup`. This includes `trial-read`. It binds compact posting rows to the current admitted source IDs for verified search, recall and citation focus. A mismatched binding stops the read. Blank searches keep the existing path. This feature is off by default. The [protocol and measurements](../../development/epics/epic-94-foundation-hardening/findings/25-application-and-clarification.md) distinguish lookup from startup and source checks. The synthetic clarification experiment is separate.
+
 The shared reader selects exact terms through the vault term key. A match identifies a source. It cannot confirm an answer, restore a withdrawn statement or grant worker access.
 
 - **Recall only** in the local UI searches the scoped transcript. The bridge supplies matched terms from the excerpt. Search creates no use receipt. A second query at the same position can reuse postings. Returned sources are checked again.

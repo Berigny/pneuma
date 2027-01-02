@@ -1,0 +1,15 @@
+panel,project,item,kind,step,expected,selected,outcome,reason
+30,1,8,direct,structural,5 12,5 12,exact,selected
+30,1,8,direct,initial,5 12,5 12,exact,selected
+31,1,2,ambiguous,structural,,,quiet,incomplete
+31,1,2,ambiguous,initial,,,quiet,incomplete
+31,1,7,direct,structural,2 4,,miss,missing-relationship
+31,1,7,direct,initial,2 4,2 4,exact,selected
+31,1,12,negative,structural,,,quiet,property-held
+31,1,12,negative,initial,,,quiet,property-held
+31,2,4,direct,structural,12 13,,miss,missing-relationship
+31,2,4,direct,initial,12 13,12 13,exact,selected
+31,2,9,ambiguous,structural,,,quiet,incomplete
+31,2,9,ambiguous,initial,,,quiet,incomplete
+31,2,11,ambiguous,structural,,,quiet,missing-relationship
+31,2,11,ambiguous,initial,,,quiet,unresolved-property

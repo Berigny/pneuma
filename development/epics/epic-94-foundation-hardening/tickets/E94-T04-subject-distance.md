@@ -13,6 +13,12 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/29-application-measures.csv" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/33-terminal-punctuation.csv" },
+  { path = "spikes/local-http-api/README.md" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/30-branch-transfer.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/31-dialogue-transfer.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/32-transfer-results.csv" },
   { path = "development/epics/epic-94-foundation-hardening/findings/26-relations.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/27-clarification.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/28-relationship-results.csv" },
@@ -83,7 +89,11 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+checks = [{ command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml --lib verified_use::application_scale::durable_application_read -- --exact --ignored --nocapture", by = "local" },
+          { command = "cargo build --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-lookup", by = "local" },
+          { command = "node spikes/local-http-api/node/run-tests.mjs --test-concurrency=2", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p 'test_*.py'", by = "local" },
+          { command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
           { command = "cargo test --locked --release --offline --features trial-lookup --manifest-path spikes/local-http-api/Cargo.toml --lib verified_use::application_scale::durable_application_read_probe -- --exact --ignored --nocapture", by = "local" },
           { command = "python -I -B spikes/blind-recall/test_relationship_reader.py", by = "local" },
           { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_relationship_reader.py", by = "local" },
@@ -169,3 +179,9 @@ In the [independent task and source trial](../findings/12-task-subject-evidence.
 ### Component and quantity follow-up
 
 The [local comparison](../findings/19-parts-and-lookup.md) found 25/42 complete sets on six new projects and one unsafe selection. The later revision found 9/21 on three more unseen projects and made one wrong paired selection. The previous reader found 11/21 there. Keep the later 49/63 replay separate. On the broad synthetic 50,000-record panel the checked visitor reduced median warm lookup through ranking from about 35 ms to 2.5 ms in two runs. Single hits showed little improvement. All tested hit counts, proposed focus and ordered results agreed. No default changed. Application replay, independent CI and T01 remain outstanding.
+
+### Checked application lookup and clarification
+
+The [measurement report](../findings/25-application-and-clarification.md) preserves the two frozen readers, post-inspection changes and stage timings. All 812 paired responses matched. At 50,001 records the experimental visitor reduced broad warm search p95 from 55.971 to 39.032 ms. Selective p95 rose from 0.963 to 1.128 ms. Cold launch showed no benefit. Keep the switch off by default.
+
+On the second independent panel the revised synthetic reader selected 14 of 20 direct sets and resolved eight of 16 ambiguous requests through clarification. It selected no incorrect sources. A later punctuation repair recovered three more direct sets on replay. Earlier panels lost five direct successes against the paired control. The first panel's parent substitution remains recorded. The application does not automatically interpret subject choices from this experiment. T01, independently verified CI and review remain outstanding.
