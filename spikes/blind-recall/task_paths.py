@@ -9,6 +9,7 @@ import re
 
 from recursive_reader import STATES, level, lens_rules, registry, words
 import role_reader
+import property_requests
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,7 @@ class Snapshot:
 
     def read(self, text, mode="walk", *, blocked=(), detached=()):
         """A detached triple removes a checked subject/field/artifact link."""
-        if mode not in {"scoped", "plain", "walk"}:
+        if mode not in {"scoped", "plain", "walk", "anchored"}:
             raise ValueError("unknown control")
         tasks, body = task_request(text, self.tasks)
         traces = []
@@ -128,7 +129,7 @@ class Snapshot:
             return decision["allowed"]
 
         if len(tasks) != 1:
-            if mode == "walk":
+            if mode in {"walk", "anchored"}:
                 for t in tasks:
                     verify("task-alternative", (t,), doubt=True)
             return result("task-ambiguous" if tasks else "task-missing")
@@ -155,7 +156,7 @@ class Snapshot:
         # Record explicit scope failures and objections separately. A
         # refusal on a branch does not turn its sibling into a match.
         for k in alternatives:
-            if mode == "walk":
+            if mode in {"walk", "anchored"}:
                 verify("alternative", self.chains[k], relation=k in scoped)
             if k not in scoped and k not in self.chains[root]:
                 if any(not any(name <= other for other in inside) for name in mentions[k]):
@@ -167,7 +168,8 @@ class Snapshot:
         extra = set(words(expanded)) - set(words(body))
         if any(extra & name for names in labels.values() for name in names):
             expanded = body
-        proposals, reason = role_reader.bind(expanded, labels, paths, fields)
+        bind = property_requests.bind if mode == "anchored" else role_reader.bind
+        proposals, reason = bind(expanded, labels, paths, fields)
         if not proposals:
             return result(reason)
         if any(len(self.fields[k]) != 1 for k in proposals):

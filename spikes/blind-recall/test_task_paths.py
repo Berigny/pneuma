@@ -97,6 +97,9 @@ class Links(unittest.TestCase):
             Snapshot(TREE, TASKS, [dict(ROWS[1], state="unverified")])
 
 
+READERS = ("previous", "scoped", "plain", "walk", "anchored")
+
+
 def controls(history, rows):
     subjects, tasks = history["subjects"], history["tasks"]
     index = Snapshot(subjects, tasks, rows)
@@ -105,7 +108,7 @@ def controls(history, rows):
         text = case["text"]
         previous = role_reader.read(text, subjects, rows, "bound")
         yield "previous", previous.sources, previous.reason, ()
-        for mode in ("scoped", "plain", "walk"):
+        for mode in READERS[1:]:
             result = index.read(text, mode)
             other = reverse.read(text, mode)
             assert result.selected == tuple(sorted(len(rows)-1-i for i in other.selected))
@@ -116,13 +119,13 @@ def controls(history, rows):
             yield mode, result.selected, result.reason, result.alternatives
 
 
-def replay(project):
+def replay(project, mode="walk"):
     """Check a longer prefix and replay changes over independent snapshots."""
     rows = project["claims"]
     subjects, tasks = project["subjects"], project["tasks"]
     questions = [q["text"] for q in project["questions"]]
     baseline = Snapshot(subjects, tasks, rows)
-    expected = [baseline.read(text) for text in questions]
+    expected = [baseline.read(text, mode) for text in questions]
     timings = []
     mutations = Counter()
     for n in (0, 4096, 32768):
@@ -133,7 +136,7 @@ def replay(project):
             start = perf_counter_ns()
             snapshot = Snapshot(subjects, tasks, full)
             t = perf_counter_ns()
-            answers = [snapshot.read(text) for text in questions]
+            answers = [snapshot.read(text, mode) for text in questions]
             builds.append(t-start)
             reads.append((perf_counter_ns()-t)//len(questions))
             for a, b in zip(answers, expected):
@@ -152,19 +155,19 @@ def replay(project):
                           if (c["subject"], c["attribute"]) == pair and c["state"] != "superseded"]
                 assert active == [n+i] and full[n+i]["state"] == "live"
                 for key in set(snapshot.chains[row["source"]] + snapshot.chains[row["subject"]]):
-                    assert not snapshot.read(text, blocked=[key]).selected
+                    assert not snapshot.read(text, mode, blocked=[key]).selected
                     mutations["blocked"] += 1
                 link = (row["subject"], row["attribute"], row["source"])
-                assert not snapshot.read(text, detached=[link]).selected
+                assert not snapshot.read(text, mode, detached=[link]).selected
                 mutations["detached"] += 1
                 changed = full + [dict(row, state="disputed")]
-                assert not Snapshot(subjects, tasks, changed).read(text).selected
+                assert not Snapshot(subjects, tasks, changed).read(text, mode).selected
                 mutations["rival"] += 1
                 changed = full.copy()
                 changed[n+i] = dict(row, state="erased")
-                assert not Snapshot(subjects, tasks, changed).read(text).selected
+                assert not Snapshot(subjects, tasks, changed).read(text, mode).selected
                 mutations["erased"] += 1
-                assert snapshot.read(text).selected == tuple(n+j for j in original.selected)
+                assert snapshot.read(text, mode).selected == tuple(n+j for j in original.selected)
     return timings, mutations
 
 
@@ -172,13 +175,13 @@ def score():
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(["panel", "project", "question", "reader", "expected", "proposed",
                   "outcome", "reason", "mentioned_subjects"])
-    for number in (13, 14):
+    for number in (13, 14, 15):
         panel = json.loads((FINDINGS / f"{number}-deep-histories.json").read_text(encoding="utf8"))
         for h, project in enumerate(panel, 1):
             rows = project["claims"]
             proposals = list(controls(project, rows))
             for j, (mode, got, reason, alternatives) in enumerate(proposals):
-                q = j//4
+                q = j//len(READERS)
                 target = tuple(sorted(project["questions"][q]["targets"]))
                 assert len(set(target)) == len(target)
                 assert all(0 <= k < len(rows) and rows[k]["state"] == "live" for k in target)
@@ -186,8 +189,9 @@ def score():
                     "missed" if not got else "unsafe" if not target else "wrong")
                 out.writerow([number, h, q+1, mode, " ".join(map(str, target)),
                               " ".join(map(str, got)), outcome, reason, " ".join(alternatives)])
-            times, cuts = replay(project)
-            print(number, h, len(rows), times, dict(cuts), file=sys.stderr)
+            for check in ("walk", "anchored"):
+                times, cuts = replay(project, check)
+                print(number, h, check, len(rows), times, dict(cuts), file=sys.stderr)
 
 
 if __name__ == "__main__":
