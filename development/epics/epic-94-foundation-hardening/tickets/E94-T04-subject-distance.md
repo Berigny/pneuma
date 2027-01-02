@@ -13,6 +13,15 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/20-components.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/21-measurements.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/22-independent-parts.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/23-part-results.csv" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/24-lookup.csv" },
+  { path = "crates/pneuma-recall/Cargo.toml" },
+  { path = "crates/pneuma-recall/src/index.rs" },
+  { path = "spikes/local-http-api/Cargo.toml" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/automatic/blocks/lookup.rs" },
   { path = "spikes/blind-recall/part_requests.py" },
   { path = "spikes/blind-recall/test_part_requests.py" },
   { path = "spikes/blind-recall/request_units.py" },
@@ -65,7 +74,13 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "python -I -B spikes/blind-recall/test_task_paths.py", by = "local" },
+checks = [{ command = "python -I -B spikes/blind-recall/test_part_requests.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_part_requests.py", by = "local" },
+          { command = "cargo test --release --locked --offline -p pneuma-recall", by = "local" },
+          { command = "cargo test --offline --release --locked -p pneuma-recall --features trial-read-rows", by = "local" },
+          { command = "cargo check --manifest-path spikes/local-http-api/Cargo.toml --release --locked --offline --lib --features trial-read", by = "local" },
+          { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib comparison::automatic::blocks::lookup -- --include-ignored --nocapture --test-threads=1", by = "local" },
+          { command = "python -I -B spikes/blind-recall/test_task_paths.py", by = "local" },
           { command = "python -I -B spikes/blind-recall/test_changing_cuts.py", by = "local" },
           { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_task_paths.py", by = "local" },
           { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_property_requests.py", by = "local" },
@@ -133,3 +148,7 @@ On 26 independent answerable questions the nearest cubical distance with supplie
 ### Deeper histories and early bounds
 
 In the [independent task and source trial](../findings/12-task-subject-evidence.md), the checked reader found 21/36 complete sets and made one incorrect selection on the first six projects. It withheld all 24 unsupported requests. The property revision transferred to three new projects with 13/18 complete sets and one unsafe selection. After inspection the measurement guard held all 36 unsupported requests across the nine projects and returned 41/54 complete sets. Plain and recursive checks agreed. Replaying 32,768 older rows preserved each decision. Both early bounds retained the full ordered top six in all 25,344 comparisons. Adding cubical distance to the bound saved some scoring and did not improve observed median ranking time. Retain the experiment without changing authority or production behaviour. T01 and independently confirmed CI evidence remain outstanding.
+
+### Component and quantity follow-up
+
+The [local comparison](../findings/19-parts-and-lookup.md) found 25/42 complete sets on six new projects and one unsafe selection. The later revision found 9/21 on three more unseen projects and made one wrong paired selection. The previous reader found 11/21 there. Keep the later 49/63 replay separate. On the broad synthetic 50,000-record panel the checked visitor reduced median warm lookup through ranking from about 35 ms to 2.5 ms in two runs. Single hits showed little improvement. All tested hit counts, proposed focus and ordered results agreed. No default changed. Application replay, independent CI and T01 remain outstanding.

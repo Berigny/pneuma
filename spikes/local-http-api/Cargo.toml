@@ -32,6 +32,7 @@ serde_json = "1"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net"] }
 
 [dev-dependencies]
+pneuma-recall = { path = "../../crates/pneuma-recall", features = ["trial-read-rows"] }
 pneuma-depth = { path = "../../crates/pneuma-depth" }
 pneuma-vault = { path = "../../crates/pneuma-vault", features = ["open-timing"] }
 tempfile = "3"

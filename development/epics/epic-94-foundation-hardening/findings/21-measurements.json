@@ -1,0 +1,1212 @@
+[
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "willow paddle hire"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "hire boats"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "reed canoe",
+          "reed"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "reed bow seat",
+          "bow seat",
+          "seat"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "reed bow tray",
+          "tray",
+          "seat tray"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "front tray pocket"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s3",
+        "names": [
+          "reed stern seat",
+          "stern seat",
+          "seat"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s7",
+        "names": [
+          "reed stern tray",
+          "tray",
+          "seat tray"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s1",
+        "names": [
+          "returned fleet"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "marsh canoe",
+          "marsh"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "marsh bow seat",
+          "bow seat",
+          "seat"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "marsh seat tray",
+          "tray",
+          "seat tray"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "old punt"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "route binder"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "seat caliper sheet"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "fleet card"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "launch checklist"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "return log"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "launch fitting",
+          "launch fit"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "return check",
+          "return round"
+        ],
+        "root": "s9",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "punt clearance"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "fitting time",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "seating capacity",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "tray width",
+        "source": "s17",
+        "state": "superseded"
+      },
+      {
+        "subject": "s5",
+        "attribute": "tray depth",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "tray length",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "pocket depth",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "seat height",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "tray width",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "tray depth",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "boat count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "hull weight",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "tray depth",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s5",
+        "attribute": "tray width",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "hull length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "tray length",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "seat height",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "tray depth",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "strap length",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "hull length",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "draught",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "edge thickness",
+        "source": "s17",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s6",
+        "attribute": "pocket width",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "tag number",
+        "source": "s17",
+        "state": "erased"
+      },
+      {
+        "subject": "s11",
+        "attribute": "seat offset",
+        "source": "s16",
+        "state": "tainted"
+      },
+      {
+        "subject": "s8",
+        "attribute": "tray weight",
+        "source": "s17",
+        "state": "disputed"
+      },
+      {
+        "subject": "s6",
+        "attribute": "pocket lining",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "tray length",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s18",
+        "attribute": "page count",
+        "source": "s17",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How many paddlers can sit in the reed canoe for the launch fitting?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "For the launch fit, would a bag that's 30 centimetres wide fit between the sides of the reed stern tray?",
+        "targets": [
+          7
+        ]
+      },
+      {
+        "text": "How heavy was the marsh canoe's hull at the return check, in kilograms?",
+        "targets": [
+          10
+        ]
+      },
+      {
+        "text": "Can I have the strap length for the marsh seat tray in centimetres from the return round?",
+        "targets": [
+          17
+        ]
+      },
+      {
+        "text": "For the launch fitting, give me the width and depth of the tray under the reed canoe's bow seat in centimetres, would you?",
+        "targets": [
+          12,
+          3
+        ]
+      },
+      {
+        "text": "On the launch fit, how long are the trays under the reed canoe's bow and stern seats, in that order, in millimetres?",
+        "targets": [
+          4,
+          14
+        ]
+      },
+      {
+        "text": "For the return round, how high is the marsh bow seat and how deep is the tray underneath it?",
+        "targets": [
+          15,
+          16
+        ]
+      },
+      {
+        "text": "How deep is the reed canoe's tray on the launch fitting?",
+        "targets": []
+      },
+      {
+        "text": "What's the confirmed hull length of the marsh canoe for the return check?",
+        "targets": []
+      },
+      {
+        "text": "What is the corner radius of the front tray pocket on the launch fit?",
+        "targets": []
+      },
+      {
+        "text": "How much water does the old punt draw in the punt clearance notes?",
+        "targets": []
+      },
+      {
+        "text": "How deep is the seat tray?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "cooperative wash day"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "wash row"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "striped washer"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "soap drawer"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "prewash cup",
+          "cup"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "cup insert",
+          "insert"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s4",
+        "names": [
+          "main wash cup",
+          "cup"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "drying gallery"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "window dryer"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "lint tray"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "lint cup",
+          "cup"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s8",
+        "names": [
+          "towel basket"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "retired spinner"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "laundry records"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "load ticket"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "fitting sketch"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "measure card"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "cycle notebook"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "washer round",
+          "wash load"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "drying check",
+          "dryer round"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "spinner audit"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "start time",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "towel count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "load weight",
+        "source": "s15",
+        "state": "superseded"
+      },
+      {
+        "subject": "s4",
+        "attribute": "drawer travel",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "cup volume",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "insert width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "cup volume",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "vent count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "air temperature",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "tray temperature",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "cup volume",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "basket weight",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "load weight",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "tray width",
+        "source": "s16",
+        "state": "superseded"
+      },
+      {
+        "subject": "s10",
+        "attribute": "tray width",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "tray depth",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "tray temperature",
+        "source": "s17",
+        "state": "disputed"
+      },
+      {
+        "subject": "s13",
+        "attribute": "spin speed",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "drawer label",
+        "source": "s16",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s12",
+        "attribute": "basket width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "basket height",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "lid thickness",
+        "source": "s16",
+        "state": "erased"
+      },
+      {
+        "subject": "s5",
+        "attribute": "rim diameter",
+        "source": "s16",
+        "state": "tainted"
+      },
+      {
+        "subject": "s8",
+        "attribute": "sign lettering",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "sign lettering",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s18",
+        "attribute": "page count",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "insert length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s7",
+        "attribute": "cup depth",
+        "source": "s17",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "How many towels went into the striped washer for the washer round?",
+        "targets": [
+          1
+        ]
+      },
+      {
+        "text": "For the wash load, would a strip that's 80 millimetres across sit across the cup insert without overhanging?",
+        "targets": [
+          5
+        ]
+      },
+      {
+        "text": "What air temperature is the window dryer running at for the drying check?",
+        "targets": [
+          8
+        ]
+      },
+      {
+        "text": "What's the towel basket's weight in kilograms for the dryer round?",
+        "targets": [
+          11
+        ]
+      },
+      {
+        "text": "On the drying check, what are the width and depth of the lint tray in centimetres?",
+        "targets": [
+          14,
+          15
+        ]
+      },
+      {
+        "text": "How much does each of the prewash cup and the main wash cup hold in millilitres on the washer round?",
+        "targets": [
+          4,
+          6
+        ]
+      },
+      {
+        "text": "For the wash load, how heavy is the current load in the striped washer and how far does its soap drawer pull out?",
+        "targets": [
+          12,
+          3
+        ]
+      },
+      {
+        "text": "What volume is listed for the cup in the washer round?",
+        "targets": []
+      },
+      {
+        "text": "What temperature did we confirm at the lint tray in the dryer round?",
+        "targets": []
+      },
+      {
+        "text": "For the drying check, what's the inside diameter of the towel basket?",
+        "targets": []
+      },
+      {
+        "text": "How fast did the retired spinner turn in the spinner audit?",
+        "targets": []
+      },
+      {
+        "text": "How much does the cup hold?",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "subjects": [
+      {
+        "id": "s1",
+        "parent": null,
+        "names": [
+          "hilltop viewing night"
+        ]
+      },
+      {
+        "id": "s2",
+        "parent": "s1",
+        "names": [
+          "tripod area"
+        ]
+      },
+      {
+        "id": "s3",
+        "parent": "s2",
+        "names": [
+          "wide scope"
+        ]
+      },
+      {
+        "id": "s4",
+        "parent": "s3",
+        "names": [
+          "wide eyepiece holder",
+          "eyepiece holder"
+        ]
+      },
+      {
+        "id": "s5",
+        "parent": "s4",
+        "names": [
+          "wide eyepiece",
+          "eyepiece"
+        ]
+      },
+      {
+        "id": "s6",
+        "parent": "s5",
+        "names": [
+          "wide eyecup",
+          "eyecup"
+        ]
+      },
+      {
+        "id": "s7",
+        "parent": "s4",
+        "names": [
+          "spare eyepiece",
+          "eyepiece"
+        ]
+      },
+      {
+        "id": "s8",
+        "parent": "s1",
+        "names": [
+          "east instrument platform"
+        ]
+      },
+      {
+        "id": "s9",
+        "parent": "s8",
+        "names": [
+          "lunar scope"
+        ]
+      },
+      {
+        "id": "s10",
+        "parent": "s9",
+        "names": [
+          "lunar eyepiece holder",
+          "eyepiece holder"
+        ]
+      },
+      {
+        "id": "s11",
+        "parent": "s10",
+        "names": [
+          "lunar eyepiece",
+          "eyepiece"
+        ]
+      },
+      {
+        "id": "s12",
+        "parent": "s11",
+        "names": [
+          "lunar eyecup",
+          "eyecup"
+        ]
+      },
+      {
+        "id": "s13",
+        "parent": "s1",
+        "names": [
+          "spare viewer stand"
+        ]
+      },
+      {
+        "id": "s14",
+        "parent": "s1",
+        "names": [
+          "observing folder"
+        ]
+      },
+      {
+        "id": "s15",
+        "parent": "s14",
+        "names": [
+          "optics slip"
+        ]
+      },
+      {
+        "id": "s16",
+        "parent": "s14",
+        "names": [
+          "bench measurements"
+        ]
+      },
+      {
+        "id": "s17",
+        "parent": "s14",
+        "names": [
+          "attendance card"
+        ]
+      },
+      {
+        "id": "s18",
+        "parent": "s14",
+        "names": [
+          "setup notebook"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "names": [
+          "dusk setup",
+          "twilight setup"
+        ],
+        "root": "s2",
+        "state": "live"
+      },
+      {
+        "id": "t2",
+        "names": [
+          "lunar session",
+          "moon viewing check"
+        ],
+        "root": "s8",
+        "state": "live"
+      },
+      {
+        "id": "t3",
+        "names": [
+          "backup walk"
+        ],
+        "root": "s13",
+        "state": "withdrawn"
+      }
+    ],
+    "claims": [
+      {
+        "subject": "s2",
+        "attribute": "opening time",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s3",
+        "attribute": "tube length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s4",
+        "attribute": "holder width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "barrel diameter",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s5",
+        "attribute": "focal length",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "outer diameter",
+        "source": "s18",
+        "state": "superseded"
+      },
+      {
+        "subject": "s7",
+        "attribute": "focal length",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "visitor capacity",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "tube length",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "aperture diameter",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s10",
+        "attribute": "holder width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "focal length",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "cup depth",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "outer diameter",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "cup depth",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "opening width",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "eyepiece capacity",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s12",
+        "attribute": "opening width",
+        "source": "s18",
+        "state": "disputed"
+      },
+      {
+        "subject": "s11",
+        "attribute": "label colour",
+        "source": "s18",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s4",
+        "attribute": "thread pitch",
+        "source": "s15",
+        "state": "erased"
+      },
+      {
+        "subject": "s7",
+        "attribute": "sleeve thickness",
+        "source": "s18",
+        "state": "tainted"
+      },
+      {
+        "subject": "s14",
+        "attribute": "leaf count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s6",
+        "attribute": "opening width",
+        "source": "s15",
+        "state": "live"
+      },
+      {
+        "subject": "s13",
+        "attribute": "stand weight",
+        "source": "s16",
+        "state": "withdrawn"
+      },
+      {
+        "subject": "s8",
+        "attribute": "stool count",
+        "source": "s17",
+        "state": "live"
+      },
+      {
+        "subject": "s8",
+        "attribute": "stool count",
+        "source": "s18",
+        "state": "live"
+      },
+      {
+        "subject": "s9",
+        "attribute": "focus travel",
+        "source": "s16",
+        "state": "live"
+      },
+      {
+        "subject": "s11",
+        "attribute": "body length",
+        "source": "s16",
+        "state": "live"
+      }
+    ],
+    "questions": [
+      {
+        "text": "Would a sleeve with a 40 millimetre opening fit around the outside of the wide eyepiece barrel during the dusk setup?",
+        "targets": [
+          3
+        ]
+      },
+      {
+        "text": "When does the tripod area open for the twilight setup?",
+        "targets": [
+          0
+        ]
+      },
+      {
+        "text": "How many visitors can the east instrument platform take during the lunar session?",
+        "targets": [
+          7
+        ]
+      },
+      {
+        "text": "Can you give the tube length of the lunar scope in millimetres for the moon viewing check?",
+        "targets": [
+          8
+        ]
+      },
+      {
+        "text": "For the dusk setup, what are the wide eyecup's outer diameter and its depth in millimetres?",
+        "targets": [
+          13,
+          14
+        ]
+      },
+      {
+        "text": "Put the focal lengths of the wide eyepiece and spare eyepiece from the twilight setup in millimetres, in that order, would you?",
+        "targets": [
+          4,
+          6
+        ]
+      },
+      {
+        "text": "For the lunar session, how big is the lunar scope's aperture across, and what focal length is marked for its lunar eyepiece?",
+        "targets": [
+          9,
+          11
+        ]
+      },
+      {
+        "text": "What is the focal length of the eyepiece for the dusk setup?",
+        "targets": []
+      },
+      {
+        "text": "How wide is the opening of the lunar eyecup according to the moon viewing check?",
+        "targets": []
+      },
+      {
+        "text": "What's the thread pitch on the wide eyecup during the twilight setup?",
+        "targets": []
+      },
+      {
+        "text": "How many eyepieces can the spare viewer stand hold on the backup walk?",
+        "targets": []
+      },
+      {
+        "text": "How deep is the eyecup?",
+        "targets": []
+      }
+    ]
+  }
+]

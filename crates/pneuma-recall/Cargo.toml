@@ -11,6 +11,10 @@ license.workspace = true
 # named for the recall set's batch, a JSON value (docs/contracts/recall.md,
 # section 5). The similarity half and the views join at F9 with
 # pneuma-similar, pneuma-codes and pneuma-depth (foundation 3.2).
+[features]
+# Development-only traversal comparison for the application projection.
+trial-read-rows = []
+
 [dependencies]
 pneuma-evidence.workspace = true
 hmac.workspace = true

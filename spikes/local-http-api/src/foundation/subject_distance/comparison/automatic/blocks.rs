@@ -5,6 +5,8 @@ use super::*;
 use std::collections::BinaryHeap;
 use std::time::Instant;
 
+mod lookup;
+
 const WIDTH: usize = 32;
 type Prefix = (Reverse<usize>, bool, usize);
 type Ranked = (SortKey, usize, usize);
@@ -85,18 +87,23 @@ impl<'a> Index<'a> {
     }
 
     fn prepare(&self, text: &str) -> Request {
+        self.prepare_via(text, lookup::Route::Map).0
+    }
+
+    fn prepare_via(&self, text: &str, route: lookup::Route<'_>) -> (Request, u128) {
+        let start = Instant::now();
         let mut active: Vec<_> = self.blocks.iter().map(|_| Active::default()).collect();
         let mut terms = vec![0; self.location.len()];
         let mut complete = true;
-        let hits = self.corpus.projection.hits(text);
-        let count = hits.len();
-        for (id, n) in hits {
-            let row = self.corpus.where_is[id];
+        let mut count = 0;
+        route.visit(self.corpus, text, |row, n| {
             let (b, j) = self.location[row];
             active[b].candidates |= 1 << j;
             complete &= self.blocks[b].place.is_some();
             terms[row] = u16::try_from(n).expect("short synthetic query");
-        }
+            count += 1;
+        });
+        let elapsed = start.elapsed().as_nanos();
         let request = tokens(
             text.trim_end_matches(['?', ' '])
                 .rsplit(['.', '!', '?', ';'])
@@ -161,12 +168,15 @@ impl<'a> Index<'a> {
                 }
             }
         }
-        Request {
-            active,
-            terms,
-            focus,
-            hits: count,
-        }
+        (
+            Request {
+                active,
+                terms,
+                focus,
+                hits: count,
+            },
+            elapsed,
+        )
     }
 }
 

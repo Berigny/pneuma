@@ -65,6 +65,57 @@ class Parts(unittest.TestCase):
         self.assertFalse(cut.read(q.replace("diameter", "length"), "separate").selected)
         self.assertFalse(cut.read(q, "separate", blocked=["joint"]).selected)
 
+    def test_dimension_in_the_name_of_an_instrument(self):
+        tree = [*TREE, node("probe", "left", "height gauge")]
+        rows = [dict(ROWS[1], subject="probe", attribute="height")]
+        cut = Snapshot(tree, TASKS, rows)
+        self.assertFalse(cut.read("For renewal, what finish is on the height gauge?", "paired").selected)
+        height = "For renewal, what height was recorded on the height gauge?"
+        self.assertEqual((0,), cut.read(height, "paired").selected)
+
+    def test_both_containers_need_the_same_component(self):
+        tree = TREE + [node("a", "left", "upper desk"), node("b", "left", "lower desk"),
+                       node("x", "a", "desk knob"), node("y", "b", "desk knob")]
+        rows = [dict(ROWS[1], subject=key, attribute="width") for key in ("a", "b", "x", "y")]
+        ask = "For renewal, what are the widths of the knobs on the upper desk and lower desk?"
+        self.assertEqual((2, 3), Snapshot(tree, TASKS, rows).read(ask, "paired").selected)
+        for state in ("disputed", "erased", "withdrawn"):
+            changed = rows[:3] + [dict(rows[3], state=state)]
+            self.assertFalse(Snapshot(tree, TASKS, changed).read(ask, "paired").selected)
+        missing = Snapshot(tree[:-1], TASKS, rows[:3])
+        self.assertFalse(missing.read(ask, "paired").selected)
+        ambiguous = Snapshot(tree + [node("z", "b", "rear knob")], TASKS, rows)
+        self.assertFalse(ambiguous.read(ask, "paired").selected)
+        self.assertFalse(Snapshot(tree, TASKS, rows).read(ask, "paired", blocked=["b"]).selected)
+
+    def test_measurement_substitutions(self):
+        # Isolate unit and property roles. All cases share the same
+        # admitted object and source. Quantity text never supplies a link.
+        families = {
+            "linear": (("width", "height", "length", "depth", "diameter", "thickness"),
+                       ("mm", "cm", "metres")),
+            "mass": (("weight", "mass"), ("grams", "kg", "mg")),
+            "volume": (("volume", "capacity"), ("mL", "litres", "ml")),
+            "time": (("duration", "interval"), ("seconds", "minutes", "hours")),
+        }
+        totals = Counter()
+        for group, (properties, units) in families.items():
+            for prop in properties:
+                cut = Snapshot(TREE, TASKS, [dict(ROWS[1], attribute="rim " + prop)])
+                for changed, (_, alternatives) in families.items():
+                    for unit in alternatives:
+                        q = f"For renewal, what is the rim {prop} of the hinge pin in {unit}?"
+                        picks = cut.read(q, "paired").selected
+                        self.assertEqual((0,) if changed == group else (), picks, q)
+                        totals["correct" if changed == group else "withheld"] += 1
+                for other in properties:
+                    if other == prop:
+                        continue
+                    q = f"For renewal, what is the rim {other} of the hinge pin in {units[0]}?"
+                    self.assertFalse(cut.read(q, "paired").selected, q)
+                    totals["different"] += 1
+        self.assertEqual(Counter(correct=36, withheld=108, different=36), totals)
+
     def test_exact_values_keep_object_dimension_and_literal(self):
         for field, a, b in [("leaf width", "2 metres", "200 cm"),
                             ("mass", "2 kg", "2000 g"), ("volume", "1 L", "1000 ml"),
@@ -84,7 +135,7 @@ class Parts(unittest.TestCase):
 
 PANELS = ("13-deep-histories", "14-deep-histories", "15-transfer-histories",
           "20-components", "21-measurements", "22-independent-parts")
-MODES = ("guarded", "parts", "compatible", "separate")
+MODES = ("guarded", "parts", "compatible", "separate", "paired")
 
 
 def compare(project):
@@ -98,7 +149,7 @@ def compare(project):
             assert result.selected == tuple(sorted(len(rows)-1-i for i in reverse.selected))
             assert result.reason == reverse.reason
             assert result.open_fields == reverse.open_fields
-            if mode in ("compatible", "separate"):
+            if mode in ("compatible", "separate", "paired"):
                 for i in result.selected:
                     row = rows[i]
                     subject, source = row["subject"], row["source"]

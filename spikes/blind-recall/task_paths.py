@@ -106,7 +106,7 @@ class Snapshot:
 
     def read(self, text, mode="walk", *, blocked=(), detached=()):
         """A detached triple removes a checked subject/field/artifact link."""
-        if mode not in {"scoped", "plain", "walk", "anchored", "guarded", "parts", "compatible", "separate"}:
+        if mode not in {"scoped", "plain", "walk", "anchored", "guarded", "parts", "compatible", "separate", "paired"}:
             raise ValueError("unknown control")
         tasks, body = task_request(text, self.tasks)
         traces = []
@@ -135,7 +135,7 @@ class Snapshot:
             return decision["allowed"]
 
         if len(tasks) != 1:
-            if mode in {"walk", "anchored", "guarded", "parts", "compatible", "separate"}:
+            if mode in {"walk", "anchored", "guarded", "parts", "compatible", "separate", "paired"}:
                 for t in tasks:
                     verify("task-alternative", (t,), doubt=True)
             return result("task-ambiguous" if tasks else "task-missing")
@@ -162,7 +162,7 @@ class Snapshot:
         # Record explicit scope failures and objections separately. A
         # refusal on a branch does not turn its sibling into a match.
         for k in alternatives:
-            if mode in {"walk", "anchored", "guarded", "parts", "compatible", "separate"}:
+            if mode in {"walk", "anchored", "guarded", "parts", "compatible", "separate", "paired"}:
                 verify("alternative", self.chains[k], relation=k in scoped)
             if k not in scoped and k not in self.chains[root]:
                 if any(not any(name <= other for other in inside) for name in mentions[k]):
@@ -174,9 +174,10 @@ class Snapshot:
         extra = set(words(expanded)) - set(words(body))
         if any(extra & name for names in labels.values() for name in names):
             expanded = body
-        if mode in {"parts", "compatible", "separate"}:
+        if mode in {"parts", "compatible", "separate", "paired"}:
             proposals, reason = part_requests.bind(
-                body, labels, paths, fields, strict=mode != "parts", separate=mode == "separate")
+                body, labels, paths, fields, strict=mode != "parts",
+                separate=mode in {"separate", "paired"}, paired=mode == "paired")
         elif mode == "guarded":
             proposals, reason = property_requests.guarded(
                 expanded, labels, paths, fields, original=body)

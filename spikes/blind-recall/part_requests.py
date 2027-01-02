@@ -88,7 +88,6 @@ def identify(part, labels, paths, prior):
     return found
 
 
-
 def resolve_part(text, labels, paths, prior):
     """Follow a named relation in the current clause or its antecedent."""
     found = names_for(text, labels, paths)
@@ -109,7 +108,7 @@ def resolve_part(text, labels, paths, prior):
             return set()
         inherited = set().union(*labels[prior])
         children = {k for k in labels if paths[k][:-1] == paths[prior]
-                    and any((name-inherited) & terms for name in labels[k])}
+                    and any((name - inherited) & terms for name in labels[k])}
         if children:
             return children
         if terms & {"it", "its", "itself"}:
@@ -132,6 +131,7 @@ def property_head(part, terms):
     if re.search(r"\bhow wide\b", part, re.I) and "angle" not in terms:
         return {"width", "opening"}
     return intent(part)
+
 
 def choose(part, key, labels, fields, strict, separate):
     terms = set(words(part))
@@ -160,7 +160,36 @@ def choose(part, key, labels, fields, strict, separate):
     return key, field
 
 
-def bind(body, labels, paths, fields, *, strict, separate=False):
+def parallel_children(parts, candidates, labels, paths):
+    """Resolve a plural component under two named sibling containers.
+
+    The child relationship must exist in the registry on both sides.
+    Never substitute the container's own property for a missing child.
+    """
+    if len(parts) != 2 or any(len(group) != 1 for group in candidates):
+        return None
+    if re.search(r"\b(?:what|which|how|when|itself|its|whose)\b", parts[1], re.I):
+        return None
+    left, right = (next(iter(group)) for group in candidates)
+    if len(paths[left]) < 2 or paths[left][:-2] != paths[right][:-1]:
+        return None
+    first = paths[left][-2]
+    if right == first:
+        return None
+    plural = {w[:-1] for w in re.findall(r"\b[a-z]{3,}s\b", parts[0].lower())}
+    named_part = set().union(*labels[left]) - set().union(*labels[first])
+    common = named_part & plural
+    if not common:
+        return None
+    def children(parent):
+        return {k for k in paths if paths[k][:-1] == paths[parent]
+                and any(name & common for name in labels[k])}
+    if children(first) != {left}:
+        return set()
+    return children(right)
+
+
+def bind(body, labels, paths, fields, *, strict, separate=False, paired=False):
     if re.search(EXCLUDE, body, re.I):
         return (), "unresolved-choice"
     sentences = re.split(r"[.!?;]", body.rstrip(" ?!"))
@@ -182,12 +211,25 @@ def bind(body, labels, paths, fields, *, strict, separate=False):
             if (not candidates[i] and len(candidates[1-i]) == 1 and intent(parts[i])
                     and not re.search(r"\b(?:other|another|second)\b", parts[i], re.I)):
                 candidates[i] = candidates[1-i]
+    parallel = parallel_children(parts, candidates, labels, paths) if paired else None
+    if parallel is not None:
+        candidates[1] = parallel
     if any(len(group) != 1 for group in candidates):
         return (), "unresolved-object"
     chosen = []
     for i, group in enumerate(candidates):
         key = next(iter(group))
         prop = choose(parts[i], key, labels, fields, strict, separate)
+        if paired and prop:
+            # A named instrument can contain a dimension noun. It cannot
+            # answer an unrelated question simply by repeating that noun.
+            tokens = words(parts[i])
+            properties = prop[1] & DIMENSIONS
+            name = set().union(*labels[key])
+            if (properties and properties <= name
+                    and not any(tokens.count(w) > 1 for w in properties)
+                    and not heads(parts[i]) & properties):
+                return (), "property-in-name"
         if not prop and len(parts) == 2 and group != candidates[1-i]:
             # Shared property on two named objects. An explicit second
             # question or unit must never borrow the first answer.
@@ -199,4 +241,6 @@ def bind(body, labels, paths, fields, *, strict, separate=False):
         if not prop or prop in chosen:
             return (), "unresolved-property"
         chosen.append(prop)
+    if parallel is not None and chosen[0][1] != chosen[1][1]:
+        return (), "unresolved-comparison"
     return chosen, "proposed"

@@ -413,4 +413,69 @@ impl ReadIndex {
         }
         counts
     }
+
+    /// Experimental traversal for development comparisons only. The
+    /// ordinal belongs solely to this projection, in successful insertion
+    /// order. Consumers must retain the original identity and recheck
+    /// eligibility. The callback order carries no ranking information.
+    #[cfg(feature = "trial-read-rows")]
+    pub fn visit_matches(
+        &self,
+        scope: &Scope,
+        query: &str,
+        mut visit: impl FnMut(usize, &RecordId, usize),
+    ) {
+        let Some(rows) = self.0.postings.get(scope) else {
+            return;
+        };
+        let terms: BTreeSet<_> = crate::terms(query).into_iter().collect();
+        let postings: Vec<_> = terms
+            .iter()
+            .filter_map(|word| rows.get(&self.0.term_id(word)))
+            .collect();
+        let mut emit = |handle: usize, count| {
+            if let Some(Some(id)) = self.0.ids.get(handle) {
+                visit(handle, id, count);
+            }
+        };
+
+        // No per-projection scratch for absent or single-term results.
+        match postings.as_slice() {
+            [] => return,
+            [only] => {
+                for &handle in *only {
+                    emit(handle, 1);
+                }
+                return;
+            }
+            _ => {}
+        }
+        let total = postings
+            .iter()
+            .fold(0usize, |n, p| n.saturating_add(p.len()));
+        // Keep sparse scratch below one word per 64 projected rows.
+        // This is a memory budget, not a change in eligibility.
+        if total <= self.0.ids.len() / 64 {
+            let mut handles = Vec::with_capacity(total);
+            for posting in postings {
+                handles.extend_from_slice(posting);
+            }
+            handles.sort_unstable();
+            for equal in handles.chunk_by(|a, b| a == b) {
+                emit(equal[0], equal.len());
+            }
+            return;
+        }
+        let mut counts = vec![0usize; self.0.ids.len()];
+        for posting in postings {
+            for &handle in posting {
+                counts[handle] += 1;
+            }
+        }
+        for (handle, count) in counts.into_iter().enumerate() {
+            if count > 0 {
+                emit(handle, count);
+            }
+        }
+    }
 }
