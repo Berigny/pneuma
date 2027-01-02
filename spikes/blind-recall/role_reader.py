@@ -142,8 +142,62 @@ def propose(text, labels, chains, slots):
     return chosen, "proposed"
 
 
+def bind(text, labels, chains, slots):
+    """Diagnostic after the second panel. Never transfer one clause's
+    evidence to discharge an unrelated or explicitly excluded request."""
+    if re.search(r"\b(?:not|except|excluding|apart from|other than|rather than|"
+                 r"instead of|without)\b", text, re.I):
+        return (), "unresolved-exclusion"
+    # Require the final request to stand on its own in this control.
+    request = re.split(r"[.!?;]", text.rstrip(" ?!"))[-1].strip()
+    if not request:
+        return (), "missing-request"
+    terms = question_terms(request)
+    if "or" in terms:
+        return (), "ambiguous"
+    parts = re.split(r"\band\b", request, flags=re.I)
+    if len(parts) > 2:
+        return (), "unresolved-roles"
+    if len(parts) == 1:
+        return propose(request, labels, chains, slots)
+
+    cues = [question_terms(c) for c in parts]
+    # When both sides ask for their own value, demand independent
+    # matches. One shared property ("both colours") stays a joint query.
+    starters = {"what", "when", "where", "how", "which", "whose"}
+    if not all(side & starters for side in cues):
+        return propose(request, labels, chains, slots)
+    wanted = []
+    for side, clause in zip(cues, parts):
+        reading, reason = propose(clause, labels, chains, slots)
+        possessive = "its" in side and reason == "ambiguous"
+        if not reading and wanted and (reason == "missing-name" or possessive):
+            # Resolve an omitted parent against the first subject only
+            # when the second clause explicitly names a child or itself.
+            first = wanted[0][0]
+            if "itself" in side:
+                relatives = [k for k in chains[first][:-1]
+                             if any(name & side for name in labels[k])]
+            else:
+                relatives = [k for k, chain in chains.items() if chain[:-1] == chains[first]
+                             and any(side & (name - set().union(*labels[first]))
+                                     for name in labels[k])]
+            if len(relatives) != 1:
+                return (), "unresolved-reference"
+            relative = relatives[0]
+            fields = [field for key, field in slots if key == relative and
+                      strength(side, field - set().union(*labels[relative]))]
+            if len(fields) != 1:
+                return (), "unresolved-roles"
+            reading = [(relative, fields[0])]
+        if len(reading) != 1 or reading[0] in wanted:
+            return (), "incomplete-request"
+        wanted.extend(reading)
+    return wanted, "proposed"
+
+
 def read(text, subjects, claims, mode="walk", *, blocked=()):
-    if mode not in {"role", "walk"}:
+    if mode not in {"role", "walk", "bound"}:
         raise ValueError("unknown reader")
     try:
         labels, chains = registry(subjects)
@@ -155,7 +209,8 @@ def read(text, subjects, claims, mode="walk", *, blocked=()):
         if not field or row["subject"] not in labels or row["state"] not in STATES:
             return Reading(reason="unknown-state")
         slots[row["subject"], field].append(i)
-    requested, reason = propose(text, labels, chains, slots)
+    select = bind if mode == "bound" else propose
+    requested, reason = select(text, labels, chains, slots)
     if not requested:
         return Reading(reason=reason)
 
@@ -164,7 +219,7 @@ def read(text, subjects, claims, mode="walk", *, blocked=()):
         rows = slots[key, field]
         live = [i for i in rows if claims[i]["state"] == "live"]
         doubt = any(claims[i]["state"] not in {"live", "superseded"} for i in rows)
-        if mode == "walk":
+        if mode != "role":
             result = check_path(chains[key], source=bool(live),
                                 doubt=doubt or len(live) > 1, blocked=blocked)
             walks.append(result)

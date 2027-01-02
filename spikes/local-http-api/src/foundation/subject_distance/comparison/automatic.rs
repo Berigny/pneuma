@@ -5,6 +5,7 @@ use super::*;
 use pneuma_recall::terms;
 use std::collections::BTreeMap;
 mod frames;
+mod schedule;
 type Words = BTreeSet<String>;
 
 fn normalize(word: &str) -> String {
@@ -283,6 +284,7 @@ fn corpus(panel: &[Task], open: &Open) -> Corpus {
 fn compare(name: &str, questions: &[String], panel: &[Task]) {
     assert_eq!(questions.len(), panel.len());
     let open = wide();
+    schedule::verify(name, questions, panel);
     let subject = corpus(panel, &open);
     let initial = corpus(panel, &Open::none());
     let mut seed = 9411;
@@ -350,4 +352,36 @@ fn original_automatic_comparison() {
     let panel = tasks();
     let questions: Vec<_> = panel.iter().map(|t| t.question.clone()).collect();
     compare("original", &questions, &panel);
+}
+
+#[test]
+fn independently_reworded_queries() {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Wording {
+        plain: String,
+        distracted: String,
+    }
+    let variants:Vec<Wording>=serde_json::from_str(include_str!("../../../../../../development/epics/epic-94-foundation-hardening/findings/06-subject-paraphrases.json")).expect("synthetic questions");
+    let panel = tasks();
+    assert_eq!(variants.len(), panel.len());
+    let mut observed = BTreeSet::new();
+    for (form, questions) in [
+        (
+            "plain",
+            variants.iter().map(|x| x.plain.clone()).collect::<Vec<_>>(),
+        ),
+        (
+            "distracted",
+            variants
+                .iter()
+                .map(|x| x.distracted.clone())
+                .collect::<Vec<_>>(),
+        ),
+    ] {
+        for q in &questions {
+            assert!(!q.trim().is_empty() && observed.insert(q.clone()));
+        }
+        compare(form, &questions, &panel);
+    }
 }

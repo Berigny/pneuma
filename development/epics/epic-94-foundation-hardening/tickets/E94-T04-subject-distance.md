@@ -13,6 +13,20 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X
 id = "rule-94-04"
 says = "Compare mode overlap and dense lookup with exact retrieval on unseen subject questions without granting new openings or changing the supported set."
 artifacts = [
+  { path = "development/epics/epic-94-foundation-hardening/findings/06-subject-paraphrases.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/07-subject-histories.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/09-fresh-histories.json" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/10-navigation.csv" },
+  { path = "development/epics/epic-94-foundation-hardening/findings/11-interpretations.csv" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/automatic.rs" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/automatic/frames.rs" },
+  { path = "spikes/local-http-api/src/foundation/subject_distance/comparison/automatic/schedule.rs" },
+  { path = "spikes/blind-recall/recursive_reader.py" },
+  { path = "spikes/blind-recall/test_recursive_reader.py" },
+  { path = "spikes/blind-recall/role_reader.py" },
+  { path = "spikes/blind-recall/test_role_reader.py" },
+  { path = "spikes/blind-recall/test_competing_paths.py" },
+  { path = "spikes/blind-recall/test_shell_order.py" },
   { path = "development/epics/epic-94-foundation-hardening/findings/08-recursive-reader.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/03-subject-questions.json" },
   { path = "development/epics/epic-94-foundation-hardening/findings/05-subject-results.csv" },
@@ -34,7 +48,16 @@ artifacts = [
   { path = "development/epics/epic-94-foundation-hardening/findings/01-integration.md" },
   { path = "development/epics/epic-94-foundation-hardening/findings/INDEPENDENT.md" }
 ]
-checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture --test-threads=1", by = "local" },
+checks = [{ command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib comparison::automatic -- --nocapture --test-threads=1", by = "local" },
+          { command = "cargo test --locked --release --offline --features trial-read --manifest-path spikes/local-http-api/Cargo.toml", by = "local" },
+          { command = "python -I -B spikes/blind-recall/test_recursive_reader.py", by = "local" },
+          { command = "python -I -B spikes/blind-recall/test_role_reader.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_lens_rules.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_recursive_reader.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_role_reader.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_competing_paths.py", by = "local" },
+          { command = "python -I -B -m unittest discover -s spikes/blind-recall -p test_shell_order.py", by = "local" },
+          { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture --test-threads=1", by = "local" },
           { command = "cargo test --release --locked --offline --manifest-path spikes/local-http-api/Cargo.toml --features trial-read --lib subject_distance -- --nocapture", by = "local" },
           { command = "node --test spikes/local-http-api/node/test/subjectHoldouts.test.js", by = "local" },
           { command = "python -I -B spikes/local-http-api/foundation_panel.py ORIGINAL_DIRECTORY", by = "local" }]
@@ -72,3 +95,7 @@ The local tie cases gained one cited hit and lost one. The independent chains st
 ### Full cubical follow-up
 
 On 26 independent answerable questions the nearest cubical distance with supplied task focus raised complete top-six coverage from 71.93 to 90.77 percent under equal terms. Four questions regressed. In the pooled wording comparison, exact coverage across possible record orders rose from 83.58 to 89.23 percent, driven by four questions. An automatic focus from the leading terms did not replicate the gain. See the [independent panel and counterexamples](../findings/04-cubical-trial.md). Retain existing openings and ordering pending stronger evidence. These are local checks only.
+
+### Recursive identification and traversal
+
+[Local follow-up](../findings/08-recursive-reader.md) at frozen readers `56a93da` and `07fb892`. Separating request cues from context raised complete top-six coverage from the leading-hit 82.51 percent to 100 percent on the original wording, with 75 percent under distraction. Exact inferred focus matched only two of the original 32 tasks. On fresh project histories the second checked reader selected 9 of 20 complete sets with one wrong set and one unsafe selection. A subsequent diagnostic corrected the observed errors on replay. Bounds tied to the primary score preserved ordering on all tested permutations. The cubic grouping did more work than the simple cutoff. Keep current defaults. Independent replication on new histories and confirmed CI evidence remain outstanding.
