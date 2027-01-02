@@ -3,7 +3,7 @@
 use super::*;
 use std::collections::BTreeMap;
 
-fn inventory(task: &Task) -> Vec<String> {
+pub(super) fn inventory(task: &Task) -> Vec<String> {
     let (_, list) = task
         .why
         .split_once("In pool order, the matching artifacts are ")

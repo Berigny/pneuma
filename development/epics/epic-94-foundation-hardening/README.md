@@ -17,4 +17,6 @@ Start with the [independent audit and decision table](findings/SYNTHESIS.md). Fo
 
 The [full cubical follow-up](findings/04-cubical-trial.md) checks the proposed distance against flat identity, mode overlap and actual term postings. Its advantage depends on a checked task focus. Keep it experimental.
 
+The [recursive subject comparison](findings/08-recursive-reader.md) follows the cubical experiment within T04. Keep all observations separate from changes to live admission.
+
 Use a separate decision for any production change to authority, movement rules, storage bytes, grade semantics or mandatory CI.

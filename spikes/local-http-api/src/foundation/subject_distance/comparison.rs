@@ -404,4 +404,5 @@ pub(in crate::foundation) fn check_unfocused(counts: impl Iterator<Item = usize>
     );
 }
 
+mod automatic;
 mod wording;
